@@ -142,6 +142,11 @@ async function agreements(browser){
     buildGymSession('Push');showPage('today');out.resume=!!document.querySelector('#gym-resume .gr-bar');showPage('train');switchTrainTab('gym');
     // Race kit: the plan's splits finish on its target, and race mode renders
     const rp=racePacePlan(state.race);out.race=!!rp&&rp.splits[rp.splits.length-1].t===Math.round(rp.target);
+    // Race result: the bespoke sheet saves a race run and the debrief replaces the card
+    {const rd=state.race.date;state.race.date=dk(today());const n0=loadRunData().length;openRaceResult();
+      document.getElementById('rr-time').value='44.30';pickRacePacing('fast');saveRaceResult();
+      const rr=loadRunData().slice(-1)[0];out.rr={n:loadRunData().length-n0,effort:rr.effort,time:rr.time,pace:(state.raceResults[dk(today())]||{}).pacing,deb:(renderRaceMode(),!!document.querySelector('#race-mode .rm-report'))};
+      saveRunData(loadRunData().slice(0,-1));delete state.raceResults[dk(today())];state.race.date=rd;}
     _rmOpen=true;renderRaceMode();out.rm=!!document.querySelector('#race-mode .rm-plan')&&(openRacePlan(),document.querySelectorAll('#session-detail-content .rm-split').length>0);closeModal('session-detail-modal');
     return out;
   });
@@ -161,6 +166,7 @@ async function agreements(browser){
   check(r.resume,'no resume bar on Today for a session in progress');
   check(r.fin.n===1&&r.fin.effort==='Solid'&&r.fin.nig==='Shoulder'&&!r.fin.live,`finish didn't save in one tap: ${JSON.stringify(r.fin)}`);
   if(!r.prog.ctx)check(r.prog.up>60&&r.prog.hold===60,`progression from sets wrong: held -> ${r.prog.up}, fell -> ${r.prog.hold}`);
+  check(r.rr&&r.rr.n===1&&r.rr.effort==='Race'&&r.rr.time==='44:30'&&r.rr.pace==='fast'&&r.rr.deb,`race result sheet didn't save a race or show the debrief: ${JSON.stringify(r.rr)}`);
   check(r.rm,'race card has no plan line, or the full plan has no splits');
   check(errors.length===0,`agreements: page errors: ${errors.join(' | ')}`);
   await ctx.close();

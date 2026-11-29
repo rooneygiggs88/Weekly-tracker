@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="133">
+<meta name="app-version" content="134">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2999,7 +2999,7 @@ function saveRaceResult(){
   const row=prev&&runs.find(x=>x.date===prev.date&&(x.loggedAt||0)===(prev.loggedAt||0)&&x.km===prev.km);
   if(row)Object.assign(row,{km,time,hr,effort:'Race'});
   else{
-    runs.push({date:r.date,km,time,note:note||r.name||'Race',effort:'Race',startTime:start,ts:st.getTime(),hr,loggedAt:Date.now()});
+    runs.push({date:r.date,km,time,note:r.name||'Race',effort:'Race',startTime:start,ts:st.getTime(),hr,loggedAt:Date.now()});
     const k=`${r.date}:session:run`;if(!state.data[k])state.data[k]=[];state.data[k].push(`${km}km`);
   }
   saveRunData(runs);
@@ -3044,7 +3044,24 @@ function raceReportHtml(){
   const pl=_racePacingLine(r,run,res.pacing);
   if(pl)lines.push(`<div class="rm-tip">${pl}</div>`);
   if(res.note)lines.push(`<div class="rm-tip rr-memo"><b>For next time:</b> ${esc(res.note)}</div>`);
-  // The next race, re-predicted from this one.
+  // What the race did to the numbers: whether predictions are now calibrated to it,
+  // how far training paces moved since going in, and a new max heart rate if it set one.
+  const fm=getFitnessModel(),nums=[];
+  const nm=esc(r.name||'This race');
+  if(fm&&fm.rCal){
+    if(fm.rCal.date===r.date)nums.push(`${nm} is now the race your predictions are calibrated to: against your fitness on the day, it's your strongest recent result.`);
+    else nums.push(`Predictions stay calibrated to ${esc(fm.rCal.name||'an earlier race')} (${_pbDate(fm.rCal.date)}): against your fitness at the time, that's still your strongest race, so ${nm} backs the numbers up rather than moving them.`);
+  }
+  if(fm&&snap){
+    const adj=+state.vdotAdj||0,vThen=vdotFromRace(+r.km,snap)+adj,dv=fm.tvdot-vThen;
+    const tp=v=>fmtMS(_paceAtPct(v,0.88)),ep=v=>fmtMS(_paceAtPct(v,0.66));
+    nums.push(Math.abs(dv)<0.15||tp(vThen)===tp(fm.tvdot)?`Training paces haven't moved: tempo is still ${tp(fm.tvdot)}/km and easy ${ep(fm.tvdot)}/km.`
+      :`Training paces have ${dv>0?'quickened':'eased'} since race morning: tempo ${tp(vThen)} → <b>${tp(fm.tvdot)}/km</b>, easy ${ep(vThen)} → ${ep(fm.tvdot)}/km.`);
+  }
+  if(run.hr>0){const hm=getHrMax(),mine=Math.round(run.hr/_RACE_HR_FRAC(+run.km));
+    const before=Math.round(Math.max(0,...loadRunData().filter(x=>x!==run&&+x.hr>0&&_tlEffortKey(x.effort)==='Race'&&+x.km>0&&!(x.date===run.date&&x.loggedAt===run.loggedAt)).map(x=>x.hr/_RACE_HR_FRAC(+x.km))));
+    if(hm.src==='from your races'&&mine===hm.v&&mine>before)nums.push(`Your race heart rate puts your max at about ${hm.v} bpm, so heart-rate zones and targets now use that.`);}
+  // The next race, predicted from the numbers as they now stand.
   const nx=getRaces().find(x=>x.date>r.date);
   const np=nx?getRaceProjection(nx):null;
   const nd=nx?daysUntil(nx.date):0;
@@ -3054,7 +3071,7 @@ function raceReportHtml(){
   const rec=Math.max(3,Math.round(r.km/1.609)),since=-daysUntil(r.date),squeezed=nx&&nd<=rec+3;
   if(nx&&np){
     const ng=nx.goalTime?parseTimeToSecs(nx.goalTime):0;
-    nxLine=`Your fitness numbers now include this race, so <b>${nxName}</b> on ${nxDay} is predicted at <b>${np.projTime}</b>`;
+    nxLine=`<b>${nxName}</b> on ${nxDay} is predicted at <b>${np.projTime}</b>`;
     if(ng){const g2=np.projSecs-ng;
       nxLine+=Math.abs(g2)<30?`, right on your ${esc(nx.goalTime)} goal.`:g2<0?`, ${fmtDurationFromSecs(-g2)} inside your ${esc(nx.goalTime)} goal.${squeezed?` With only ${nd} days to recover, keep the goal and run its pace to ${fmtKm(Math.round(nx.km*0.75))} km; anything quicker after that is a bonus.`:' That goal looks conservative.'}`:`, ${fmtDurationFromSecs(g2)} outside your ${esc(nx.goalTime)} goal. Run the first half at predicted pace and see what's there after it.`;
       if(g2<=-60&&!squeezed)goalBtn=`<button onclick="setRaceGoal('${nx.date}',${np.projSecs})">Make ${np.projTime} the goal</button>`;}
@@ -3073,6 +3090,7 @@ function raceReportHtml(){
       <div class="rm-count"><b>✓</b><span>${head}</span></div></div>
     <div class="rm-plan"><b>${esc(normTime(run.time))}</b>${verdict?`<span>${verdict}</span>`:''}</div>
     ${lines.join('')}
+    ${nums.length?`<div class="rm-sub" style="margin-top:14px;">What it changed</div><div class="rm-tip" style="margin-top:0;">${nums.join(' ')}</div>`:''}
     ${nxLine?`<div class="rm-sub" style="margin-top:14px;">What it means for ${nxName}</div><div class="rm-tip" style="margin-top:0;">${nxLine}</div>`:''}
     ${next||nrTxt?`<div class="rm-sub" style="margin-top:14px;">What next</div><div class="rm-tip" style="margin-top:0;">${next}${nrTxt}</div>`:''}
     <div class="rm-acts">${goalBtn}<button onclick="openRaceResult('${r.date}')">Edit result</button></div>
@@ -8041,7 +8059,7 @@ function getFitnessModel(){
     for(const win of [182,365]){
       runs.filter(r=>_tlEffortKey(r.effort)==='Race'&&+r.km>=3&&+r.km<=42.5&&parseTimeToSecs(r.time)>0&&r.date>=_dsAgo(win)).forEach(r=>{
         const rv=_vo2At(ests,r.date);if(!rv)return;const q=vdotFromRace(+r.km,parseTimeToSecs(r.time))/rv;
-        if(rRatio==null||q>rRatio){rRatio=q;rCal={type:'race',date:r.date,km:+r.km,name:r.note||''};}
+        if(rRatio==null||q>rRatio){rRatio=q;const rc=[state.race,...(state.extraRaces||[]),...(state.pastRaces||[])].find(x=>x&&x.date===r.date);rCal={type:'race',date:r.date,km:+r.km,name:rc&&rc.name||r.note||''};}
       });
       if(rRatio!=null)break;
     }

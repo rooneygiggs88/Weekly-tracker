@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="132">
+<meta name="app-version" content="133">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -3005,7 +3005,7 @@ function saveRaceResult(){
   saveRunData(runs);
   state.raceResults=state.raceResults||{};
   state.raceResults[r.date]={pacing:_rrPace,note,name:r.name||'Race'};
-  _cwMemo={};saveState();
+  _cwMemo={};_cdCache={k:'',t:0,v:null};normalizeRaces();saveState();
   closeModal('session-detail-modal');haptic('success');
   const ach=getRunAchievement(_raceRun(r));
   toastMsg(ach&&/PB/.test(ach.head)?`${ach.head}!`:`${r.name||'Race'}: ${time} saved`,2600);
@@ -3098,7 +3098,7 @@ function renderRaceMode(){
   if(d===0&&rep){el.innerHTML=rep;return;}
   if(d<0){
     const logged=runs.some(x=>x.date===r.date);
-    el.innerHTML=d>=-3&&!logged?`<button class="rm-after" onclick="openRaceResult('${r.date}')"><span class="rm-flag">${svgIcon('flag',26)}</span><span><b>How did ${esc(r.name||'the race')} go?</b><span>Log your result for the debrief; predictions, PBs and the plan update from it.</span></span><span class="brief-go">›</span></button>`:'';
+    el.innerHTML=logged?rep:d>=-3?`<button class="rm-after" onclick="openRaceResult('${r.date}')"><span class="rm-flag">${svgIcon('flag',26)}</span><span><b>How did ${esc(r.name||'the race')} go?</b><span>Log your result for the debrief; predictions, PBs and the plan update from it.</span></span><span class="brief-go">›</span></button>`:'';
     return;
   }
   // Race day, once you'd expect to be over the line: the morning plan has done its job,
@@ -3117,13 +3117,15 @@ function renderRaceMode(){
     return;
   }
   if(d>10){el.innerHTML=rep;return;}
+  // The day of a race just run, the next one waits as a strip below the debrief.
+  const justRaced=!!rep&&getRaces().some(x=>x.date===dk(today())&&_raceDone(x));
   snapRacePrediction(r);
   const km=+r.km,goal=r.goalTime?parseTimeToSecs(r.goalTime):0;
   const proj=getRaceProjection();
   const nx=(state.extraRaces||[]).filter(x=>x.date&&x.date>r.date).sort((a,b)=>a.date.localeCompare(b.date))[0];
   const thenTxt=nx?`Then ${esc(nx.name||`${fmtKm(nx.km)} km`)} on ${new Date(nx.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}`:'';
-  if(d>7&&!_rmOpen){
-    el.innerHTML=`<button class="rm-strip" onclick="toggleRaceMode()"><span class="rm-strip-days"><b>${d}</b><i>days</i></span><span class="rm-strip-mid"><b>${esc(r.name||'Race')}</b><span>${fmtKm(km)} km${r.goalTime?` · goal ${esc(r.goalTime)}`:''}${proj?` · predicted ${proj.projTime}`:''}</span>${thenTxt?`<span class="rm-then">${thenTxt}</span>`:''}</span><span class="brief-go">›</span></button>`;
+  if((d>7||justRaced)&&!_rmOpen){
+    el.innerHTML=rep+`<button class="rm-strip" onclick="toggleRaceMode()"><span class="rm-strip-days"><b>${d}</b><i>days</i></span><span class="rm-strip-mid"><b>${esc(r.name||'Race')}</b><span>${fmtKm(km)} km${r.goalTime?` · goal ${esc(r.goalTime)}`:''}${proj?` · predicted ${proj.projTime}`:''}</span>${thenTxt?`<span class="rm-then">${thenTxt}</span>`:''}</span><span class="brief-go">›</span></button>`;
     return;
   }
   const RP=racePacePlan(r),RM=raceMorning(r);
@@ -3152,7 +3154,7 @@ function renderRaceMode(){
   const open=all.filter(c=>c.d===d||(c.d>d&&!checks[c.id]));
   const items2=_rmAllChecks?all:open;
   const morning=RM?`<div class="rm-sub" style="margin-top:12px;">Race morning</div><div class="rm-time">${RM.map(([t,x])=>`<div><b>${t}</b><span>${x}</span></div>`).join('')}</div>`:'';
-  el.innerHTML=`<div class="rm-card">
+  el.innerHTML=`${rep}<div class="rm-card">
     <div class="rm-top">
       <div><div class="rm-eyebrow">Race mode</div><div class="rm-name">${esc(r.name||'Race')}</div><div class="rm-meta">${new Date(r.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · ${fmtKm(km)} km${r.goalTime?` · goal ${esc(r.goalTime)}`:''}</div>${thenTxt?`<div class="rm-then">${thenTxt}</div>`:''}</div>
       <div class="rm-count"><b>${d===0?'Today':d}</b>${d===0?'':`<span>day${d===1?'':'s'}</span>`}</div>
@@ -3167,9 +3169,9 @@ function renderRaceMode(){
       <button onclick="openRacePlan()">${close?'Splits':'Full race plan'}</button>
       <button onclick="toggleRaceChecksAll()">${_rmAllChecks?'Just today\'s jobs':'Whole checklist'}</button>
       ${d===0?`<button onclick="openRaceResult('${r.date}')">Finished? Log result</button>`:''}
-      ${d>7?`<button onclick="toggleRaceMode()">Collapse</button>`:''}
+      ${d>7||justRaced?`<button onclick="toggleRaceMode()">Collapse</button>`:''}
     </div>
-  </div>${rep}`;
+  </div>`;
   _rmSheet={RP,splits,paceTip,morning,fuel:raceFuel(r),name:r.name||'Race',pace,goal,proj};
   setTimeout(()=>fillRaceWx(r),0);
 }
@@ -3383,7 +3385,7 @@ function renderRunCoachCard(){
         <p class="rc-p">${ran.map(r=>`${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}`).join(' and ')} logged today.${s0?` Next: <b>${_CAL_DAY[nx.i]}, ${s0.km} km ${esc((s0.title||s0.type).toLowerCase())}</b>.`:''}</p></div>`;
     }}
   const fm=getFitnessModel(),rd=computeReadiness(),rk=rd&&rd.state?rd.state.key:null;
-  const next=getRaces().filter(r=>daysUntil(r.date)>=0)[0],dNext=next?daysUntil(next.date):null;
+  const next=getUpcomingRaces()[0],dNext=next?daysUntil(next.date):null;
   if(dNext===0)return'';
   if(P.restDay){
     return`<div class="chart-card rc-card"><div class="rc-eyebrow">Today's run</div><div class="rc-big">Rest day</div>
@@ -4039,7 +4041,7 @@ function renderTodayPlanFromCalendar(readiness){
   const doneTxt=d.done.length?`Already logged today: ${d.done.map(r=>`${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}`).join(', ')}.`:'';
   const race=d.planned.find(x=>x.type==='Race');
   const run=d.planned.filter(x=>x.type!=='Race').sort((a,b)=>b.km-a.km)[0];
-  if(race)return`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">Race day</div><div class="today-plan-meta">${race.desc||''}</div>${adv('Trust the taper; the work is done.')}`;
+  if(race&&!d.done.some(x=>_tlEffortKey(x.effort)==='Race'))return`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">Race day</div><div class="today-plan-meta">${race.desc||''}</div>${adv('Trust the taper; the work is done.')}`;
   if(run){
     const fm=getFitnessModel();
     const zone={Easy:[0.62,0.70],Long:[0.62,0.72],Tempo:[0.86,0.88]}[run.type];
@@ -4189,7 +4191,7 @@ function renderRunTrendsCoach(runs){
   }
   // Race goal: how far the fitness has to move.
   const r=state.race;
-  if(fm&&r&&r.goalTime&&+r.km>0&&daysUntil(r.date)>=0){
+  if(fm&&r&&r.goalTime&&+r.km>0&&daysUntil(r.date)>=0&&!_raceDone(r)){
     const need=vdotFromRace(+r.km,parseTimeToSecs(r.goalTime)),gap=need-fm.vdot;
     lines.push(gap<=0.15?`<b>${esc(r.name||'The race')} goal (${esc(r.goalTime)}) is within reach</b> at your current fitness. Pace it evenly and it's there.`
       :`<b>${esc(r.name||'The race')} at ${esc(r.goalTime)} needs about ${gap.toFixed(1)} more race fitness.</b> ${gap<=1?'Close: a good day and even pacing could do it.':'That is more than one taper can find; a realistic target is '+fmtDurationFromSecs(timeForVdot(fm.vdot,+r.km))+', and the goal for the next block.'}`);
@@ -4413,7 +4415,7 @@ function getSleepCoachLine(){
 // ── WELLNESS COACH (weight, nicotine) ──
 function getWellnessCoachLines(){
   const out=[],td=dk(today()),w=getWellnessSnapshot();
-  const next=getRaces().filter(r=>daysUntil(r.date)>=0)[0],dNext=next?daysUntil(next.date):null;
+  const next=getUpcomingRaces()[0],dNext=next?daysUntil(next.date):null;
   // Nicotine: a concrete target for today, 10% under the recent average.
   const v=loadVapingData().filter(x=>x.date&&+x.puffs>=0).sort((a,b)=>a.date.localeCompare(b.date));
   if(v.length){
@@ -4486,7 +4488,7 @@ function getGymCoachLine(){
   const daysAgo=ds=>Math.round((new Date(td+'T12:00:00')-new Date(ds+'T12:00:00'))/864e5);
   const lastAny=gym[gym.length-1],gap=daysAgo(lastAny.date);
   const rd=computeReadiness(),rk=rd&&rd.state?rd.state.key:null;
-  const next=getRaces().filter(x=>daysUntil(x.date)>=0)[0],dNext=next?daysUntil(next.date):null;
+  const next=getUpcomingRaces()[0],dNext=next?daysUntil(next.date):null;
   const rn=next?esc(next.name||'your race'):'';
   const yw=getYearGoalWeek(),pw=yw&&yw.plan&&yw.plan.weeks[0];
   const shaped=pw&&(pw.kind==='race'||pw.kind==='taper')&&!pw.overridden;
@@ -4590,7 +4592,7 @@ function coachWeekAdvice(yw,done){
   const pw=yw.plan&&yw.plan.weeks[0];if(!pw)return'';
   const now=today(),dayIdx=(now.getDay()+6)%7,daysLeft=7-dayIdx;
   const nm=r=>esc(r.name||`${fmtKm(r.km)} km race`);
-  const next=getRaces().filter(r=>daysUntil(r.date)>=0)[0];
+  const next=getUpcomingRaces()[0];
   const dNext=next?daysUntil(next.date):null;
   const nextWeekRace=getRaces().find(r=>{const w=Math.round((getMonday(new Date(r.date+'T12:00:00'))-getMonday(now))/(7*864e5));return w===1;});
   const base=yw.base||0,pct=base?Math.round((yw.target/base-1)*100):0;
@@ -6949,6 +6951,7 @@ function saveRun(){
   if(!state.data[`${logDate}:session:run`])state.data[`${logDate}:session:run`]=[];
   state.data[`${logDate}:session:run`].push(`${km}km`);
   _runLogDate=logDate; // stay on the day just logged so its debrief shows
+  if(selectedEffort==='Race')normalizeRaces();
   saveState();selectedEffort='';toastMsg('Run saved');haptic('success');renderRunSection();
   window.scrollTo({top:0,behavior:'smooth'});
   if(logDate===dk(today()))setTimeout(_afterRunGymPrompt,700);
@@ -8916,7 +8919,7 @@ function buildCoachSummary(){
   if(ld.ratio!=null)L.push(`\nTraining load: last 7 days ${Math.round(ld.acute)}/day vs 4-week normal ${Math.round(ld.chronic)}/day (${ld.ratio.toFixed(2)}x). Load = minutes x effort.`);
   const h=getFffHistory();
   if(h&&h.history){const n=h.days[h.days.length-1];L.push(`Fitness ${Math.round(n.fit)}, fatigue ${Math.round(n.fat)}, form ${Math.round(n.form)}% (${fffZone(n.form).label}).`);}
-  if(state.race&&state.race.date&&daysUntil(state.race.date)>=0){
+  if(state.race&&state.race.date&&daysUntil(state.race.date)>=0&&!_raceDone(state.race)){
     const t=getRaceTaperPlan();
     L.push(`\nNext race: ${state.race.name||'Race'}, ${state.race.km||'?'} km on ${state.race.date}${state.race.goalTime?`, goal ${state.race.goalTime}`:''} (${daysUntil(state.race.date)} days).${t?` Planned taper from ${t.taperStart}, projected race-morning form ${Math.round(t.raceMorning.form)}%.`:''}`);
   }
@@ -11285,7 +11288,7 @@ function setRacePriority(date,p,e){
 // What each lever would do to the shortfall, worked out by re-running the plan.
 function whatIfPlans(){
   const g=state.yearRunGoal,w=getYearGoalWeek();if(!w)return'';
-  const races=[state.race,...(state.extraRaces||[])].filter(r=>r&&r.date&&daysUntil(r.date)>=0);
+  const races=[state.race,...(state.extraRaces||[])].filter(r=>r&&r.date&&daysUntil(r.date)>=0&&!_raceDone(r));
   const run=fn=>{const saveCap=g.capMode,saveP=races.map(r=>r.priority);fn();const P=buildYearPlan(getMonday(today()),w.plan.R);g.capMode=saveCap;races.forEach((r,i)=>{r.priority=saveP[i];});return P.shortfall;};
   const opts=[];
   if(g.capMode==='goal')return'';
@@ -11299,7 +11302,7 @@ function toggleYearPlan(e){if(e)e.stopPropagation();_ygPlanOpen=!_ygPlanOpen;ren
 function renderYearPlanBlock(){
   const w=getYearGoalWeek();if(!w||!w.plan)return'';
   const P=w.plan,g=state.yearRunGoal;
-  const races=getRaces().filter(r=>daysUntil(r.date)>=0&&r.date<=`${g.year}-12-31`);
+  const races=getUpcomingRaces().filter(r=>r.date<=`${g.year}-12-31`);
   const fixed=P.weeks.filter(x=>x.fixed),build=P.weeks.filter(x=>!x.fixed);
   const fmtD=ds=>new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
   const raceTxt=races.length?races.map(r=>esc(r.name||`${fmtKm(r.km)} km`)).join(' and '):'';
@@ -11316,7 +11319,7 @@ function renderYearPlanBlock(){
   }
   const tag={race:'Race',taper:'Taper',recovery:'Recovery',build:'Build'};
   const rows=P.weeks.map((x,i)=>`<div class="yp-row${i===0?' now':''}"><span class="yp-wk">${fmtD(x.mon)}${i===0?' · now':''}</span><span class="yp-tag ${x.kind}">${tag[x.kind]||'Build'}</span><span class="yp-km">${x.target}</span><span class="yp-note">${x.note}</span></div>`).join('');
-  const upRaces=getRaces().filter(r=>daysUntil(r.date)>=0&&r.date<=`${g.year}-12-31`);
+  const upRaces=getUpcomingRaces().filter(r=>r.date<=`${g.year}-12-31`);
   const what=P.shortfall>1?whatIfPlans():null;
   const controls=`<div class="yp-ctl">
     <div class="yp-ctl-row"><span>Build limit</span><span class="yp-seg"><button class="${P.capMode==='safe'?'on':''}" onclick="setPlanCap('safe',event)">Safe +15%</button><button class="${P.capMode==='stretch'?'on':''}" onclick="setPlanCap('stretch',event)">Stretch +25%</button><button class="${P.capMode==='goal'?'on goal':'goal'}" onclick="setPlanCap('goal',event)">Meet the goal</button></span></div>
@@ -12012,9 +12015,12 @@ function _weekKmBefore(mon,n){
 // reads it); state.extraRaces holds the ones after it. Once a race is done (result
 // logged, or two days have passed) the next one steps up automatically.
 function _raceOk(r){return r&&r.date&&+r.km>0;}
+// Raced: a result is logged for it (a race-tagged run on the day). From then on it's a
+// past race everywhere, even if it's still the same day.
+function _raceDone(r){return!!(r&&r.date&&daysUntil(r.date)<=0&&loadRunData().some(x=>x.date===r.date&&_tlEffortKey(x.effort)==='Race'));}
 function _raceFinished(r){
-  if(!r||!r.date)return true;const d=daysUntil(r.date);if(d>=0)return false;
-  return d<=-2||loadRunData().some(x=>x.date===r.date&&_tlEffortKey(x.effort)==='Race');
+  if(!r||!r.date)return true;const d=daysUntil(r.date);if(d>0)return false;
+  return d<=-2||_raceDone(r);
 }
 function normalizeRaces(){
   const extra=(state.extraRaces||[]).filter(r=>r&&r.date);
@@ -12033,6 +12039,8 @@ function normalizeRaces(){
 }
 // Every race that can shape training: upcoming ones plus any in the last three weeks
 // (for recovery), soonest first.
+// Races still to run: today's counts until its result is logged.
+function getUpcomingRaces(){return getRaces().filter(r=>daysUntil(r.date)>=0&&!_raceDone(r));}
 function getRaces(){
   const all=[state.race,...(state.extraRaces||[]),...(state.pastRaces||[])].filter(_raceOk);
   const seen=new Set();
@@ -14027,7 +14035,7 @@ function getTemplateConflicts(){
 function getGymContext(){
   const g=loadGymData();const last=g.length?g[g.length-1].date:null;
   const layoff=last?Math.round((new Date(dk(today())+'T12:00:00')-new Date(last+'T12:00:00'))/864e5):0;
-  const next=getRaces().filter(r=>daysUntil(r.date)>=0)[0];
+  const next=getUpcomingRaces()[0];
   return{layoff,comeback:layoff>=14,race:next&&daysUntil(next.date)<=7?next:null,dRace:next?daysUntil(next.date):null};
 }
 // What last time's sets say about next time, with no extra taps: reps held across the
@@ -14338,7 +14346,7 @@ function _progSlotOf(ex){if(!ex||!ex._slot)return null;const [t,i]=ex._slot.spli
 // today (you lift first, so legs would go into it tired) or tomorrow.
 function _progLegsHold(){
   const ctx=getGymContext(),phase=getGymRacePhase();
-  if(ctx.dRace!=null&&ctx.dRace<=10){const r=getRaces().filter(x=>daysUntil(x.date)>=0)[0];return`${esc(r&&r.name||'your race')} is ${ctx.dRace===0?'today':ctx.dRace===1?'tomorrow':`in ${ctx.dRace} days`}`;}
+  if(ctx.dRace!=null&&ctx.dRace<=10){const r=getUpcomingRaces()[0];return`${esc(r&&r.name||'your race')} is ${ctx.dRace===0?'today':ctx.dRace===1?'tomorrow':`in ${ctx.dRace} days`}`;}
   if(phase&&phase.key==='recovery')return'your legs are still recovering from the race';
   if(phase&&phase.key==='taper')return'it\'s a taper week';
   const t0=_gcPlanDay(0),t1=_gcPlanDay(1);

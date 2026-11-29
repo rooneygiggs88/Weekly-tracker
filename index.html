@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="131">
+<meta name="app-version" content="132">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -639,6 +639,22 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .rm-after>span:nth-child(2){flex:1;display:flex;flex-direction:column;font-size:12.5px;color:var(--text2);}
 .rm-after b{font-size:15px;color:var(--text);}
 .rm-flag{font-size:26px;}
+.rr-form{display:flex;flex-direction:column;gap:12px;}
+.rr-form label{display:flex;flex-direction:column;gap:6px;font-size:12px;font-weight:700;color:var(--text2);}
+.rr-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.rr-time{font-family:var(--display);font-size:30px!important;letter-spacing:-0.5px;padding:10px 16px!important;font-variant-numeric:tabular-nums;}
+.rr-hint{font-size:12px;color:var(--text3);line-height:1.45;}
+.rr-lab{font-size:12px;font-weight:700;color:var(--text2);margin-bottom:-4px;}
+.rr-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.rr-chips button{background:var(--surface2);border:1px solid transparent;border-radius:99px;padding:9px 13px;font-family:inherit;font-size:13px;font-weight:700;color:var(--text2);cursor:pointer;}
+.rr-chips button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
+.rr-save,.rr-cta{width:100%;border:0;border-radius:var(--radius-xs);padding:14px;font-family:inherit;font-size:15px;font-weight:800;background:var(--text);color:var(--bg);cursor:pointer;}
+.rr-cta{margin-top:14px;}
+.rr-pb{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 11px;border-radius:10px;font-size:12.5px;color:var(--text2);background:color-mix(in srgb,var(--c-gold) 16%,var(--surface2));}
+.rr-pb svg{color:var(--c-gold);flex-shrink:0;}
+.rr-pb b{color:var(--text);}
+.rr-memo b{color:var(--text);}
+.rm-count b svg{display:block;margin:0 auto 2px;}
 .rm-strip{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font-family:inherit;color:var(--text);cursor:pointer;margin-bottom:12px;padding:12px 16px 12px 20px;border-radius:var(--radius);border:none;background:var(--surface);position:relative;overflow:hidden;}
 .rm-strip::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:repeating-linear-gradient(180deg,var(--accent) 0 8px,transparent 8px 13px);}
 .rm-strip-days{display:flex;flex-direction:column;align-items:center;line-height:1;}
@@ -2924,22 +2940,152 @@ function fillRaceWx(r){
     el.innerHTML=`<div class="rm-sub" style="margin-top:12px;">Forecast at ${String(hr).padStart(2,'0')}:00</div><div class="rm-tip">${Math.round(t)}°C, wind ${Math.round(w)} km/h${rain>=40?`, ${rain}% chance of rain`:''}. ${heat>=1&&plan?`Warm and humid enough to cost about ${Math.round(heat)}%: aim for ${fmtDurationFromSecs(Math.round(plan.target*(1+heat/100)))} and run by effort.`:t<=4?'Cold: gloves and a layer you can throw away; the first km will feel slow.':'Good racing weather.'}${w>=20?' Tuck in behind others into the wind.':''}</div>`;
   }).catch(()=>{});
 }
-// After a race: the result against the goal and the prediction, what it says about your
-// fitness, and what it means for the next one.
+// ── RACE RESULT + DEBRIEF ──
+// Logging a race is its own sheet, not the everyday run logger: the chip time, the race's
+// official distance (not the watch's), how the pacing went and one thing to remember.
+// The debrief then reads it back: the result against the goal and the prediction going
+// in, a PB if there is one, what the pacing says for next time, what the race does to
+// the next one's prediction, and what the next few days look like.
+const RACE_PACING=[
+  {id:'fast',t:'Went out too fast'},
+  {id:'even',t:'Even all the way'},
+  {id:'strong',t:'Finished strong'},
+];
+let _rrPace='',_rrDate='';
+function _raceByDate(ds){return[state.race,...(state.extraRaces||[]),...(state.pastRaces||[])].find(x=>x&&x.date===ds);}
+function _raceRun(r){
+  const runs=loadRunData().filter(x=>x.date===r.date&&x.time);
+  const tagged=runs.filter(x=>_tlEffortKey(x.effort)==='Race');
+  return(tagged.length?tagged:runs).sort((a,b)=>Math.abs(a.km-r.km)-Math.abs(b.km-r.km))[0]||null;
+}
+function openRaceResult(ds){
+  const r=_raceByDate(ds||(state.race&&state.race.date));if(!r)return;
+  _rrDate=r.date;
+  const prev=_raceRun(r),res=(state.raceResults||{})[r.date]||{};
+  _rrPace=res.pacing||'';
+  const RP=racePacePlan(r),hint=RP?fmtDurationFromSecs(RP.target):'44:51';
+  document.getElementById('session-detail-content').innerHTML=`<h3>${esc(r.name||'Race')}: the result</h3>
+    <div class="rr-form">
+      <label>Finish time<input class="run-field rr-time" id="rr-time" type="text" inputmode="decimal" placeholder="e.g. ${hint}" value="${prev?esc(normTime(prev.time)):''}" oninput="this.style.borderColor=''"></label>
+      <div class="rr-two">
+        <label>Distance (km)<input class="run-field" id="rr-km" type="number" inputmode="decimal" step="0.01" value="${prev?prev.km:+r.km}"></label>
+        <label>Avg heart rate<input class="run-field" id="rr-hr" type="number" inputmode="numeric" placeholder="optional" value="${prev&&prev.hr?prev.hr:''}"></label>
+      </div>
+      <div class="rr-hint">Chip time and the race's official distance, even if your watch says a bit more: that's what PBs and predictions use.</div>
+      <div class="rr-lab">How did the pacing go?</div>
+      <div class="rr-chips">${RACE_PACING.map(p=>`<button type="button" class="${_rrPace===p.id?'on':''}" onclick="pickRacePacing('${p.id}')">${p.t}</button>`).join('')}</div>
+      <label>One thing to remember for next time<input class="run-field rr-note" id="rr-note" type="text" placeholder="optional: the hill at 7 km, the gel, the shoes…" value="${esc(res.note||'')}"></label>
+      <button class="rr-save" onclick="saveRaceResult()">${prev?'Update result':'Save result'}</button>
+    </div>`;
+  openModal('session-detail-modal');haptic('light');
+  if(!prev)setTimeout(()=>{const t=document.getElementById('rr-time');if(t)t.focus();},250);
+}
+function pickRacePacing(id){
+  _rrPace=_rrPace===id?'':id;haptic('light');
+  document.querySelectorAll('#session-detail-content .rr-chips button').forEach((b,i)=>b.classList.toggle('on',RACE_PACING[i].id===_rrPace));
+}
+function saveRaceResult(){
+  const r=_raceByDate(_rrDate);if(!r)return;
+  const tEl=document.getElementById('rr-time');
+  const time=normTime(tEl.value),secs=parseTimeToSecs(time);
+  const km=parseFloat(document.getElementById('rr-km').value)||+r.km;
+  const hr=parseInt(document.getElementById('rr-hr').value)||null;
+  const note=(document.getElementById('rr-note').value||'').trim();
+  if(!(secs>0)){tEl.style.borderColor='var(--red)';toastMsg('Add your finish time');haptic('error');return;}
+  const runs=loadRunData();
+  const prev=_raceRun(r);
+  const start=r.start||(()=>{const d=new Date(Date.now()-secs*1000);return`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;})();
+  const [h,m]=start.split(':').map(Number);const st=new Date(r.date+'T00:00:00');st.setHours(h,m,0,0);
+  const row=prev&&runs.find(x=>x.date===prev.date&&(x.loggedAt||0)===(prev.loggedAt||0)&&x.km===prev.km);
+  if(row)Object.assign(row,{km,time,hr,effort:'Race'});
+  else{
+    runs.push({date:r.date,km,time,note:note||r.name||'Race',effort:'Race',startTime:start,ts:st.getTime(),hr,loggedAt:Date.now()});
+    const k=`${r.date}:session:run`;if(!state.data[k])state.data[k]=[];state.data[k].push(`${km}km`);
+  }
+  saveRunData(runs);
+  state.raceResults=state.raceResults||{};
+  state.raceResults[r.date]={pacing:_rrPace,note,name:r.name||'Race'};
+  _cwMemo={};saveState();
+  closeModal('session-detail-modal');haptic('success');
+  const ach=getRunAchievement(_raceRun(r));
+  toastMsg(ach&&/PB/.test(ach.head)?`${ach.head}!`:`${r.name||'Race'}: ${time} saved`,2600);
+  refreshActivePage();
+  setTimeout(()=>{const el=document.getElementById('race-mode');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},120);
+}
+function setRaceGoal(ds,secs){
+  const r=_raceByDate(ds);if(!r||!(secs>0))return;
+  r.goalTime=fmtDurationFromSecs(secs);_cwMemo={};saveState();haptic('success');
+  toastMsg(`${r.name||'Race'} goal: ${r.goalTime}`);refreshActivePage();
+}
+// What the pacing says, against the plan the race card gave.
+function _racePacingLine(r,run,pacing){
+  const RP=racePacePlan(r),first=RP?fmtMS(RP.first+4):null;
+  if(pacing==='fast')return`Went out too fast: the most common way to lose time, and the easiest to fix. Next time make the first km ${first?`${first}/km `:''}even if it feels silly; the time comes back in the second half, with interest.`;
+  if(pacing==='even')return'Even pacing all the way: the hardest thing in racing to get right, and you got it right. That makes the result an honest read of your fitness.';
+  if(pacing==='strong')return'Finished strong, so there was a bit more in there. Next time you can afford to start a touch braver; the finish says the engine can take it.';
+  return'';
+}
 function raceReportHtml(){
   const td=dk(today());
   const r=[state.race,...(state.extraRaces||[]),...(state.pastRaces||[])].filter(x=>x&&x.date&&x.date<=td&&daysUntil(x.date)>=-3).sort((a,b)=>b.date.localeCompare(a.date))[0];
   if(!r)return'';
-  const run=loadRunData().filter(x=>x.date===r.date&&x.time).sort((a,b)=>Math.abs(a.km-r.km)-Math.abs(b.km-r.km))[0];
+  const run=_raceRun(r);
   if(!run||Math.abs(run.km-r.km)>r.km*0.15)return'';
   const secs=parseTimeToSecs(run.time),goal=r.goalTime?parseTimeToSecs(r.goalTime):0,snap=(state.racePredSnap||{})[r.date];
-  const vs=(a,b)=>{const d=a-b;return Math.abs(d)<5?'bang on':d<0?`${fmtDurationFromSecs(-d)} faster`:`${fmtDurationFromSecs(d)} slower`;};
+  const res=(state.raceResults||{})[r.date]||{};
+  const ach=getRunAchievement(run);
+  const beat=goal&&secs<=goal;
+  const gap=goal?Math.abs(secs-goal):0;
+  const verdict=goal?(gap<5?'Bang on the goal':beat?`${fmtDurationFromSecs(gap)} inside the ${esc(r.goalTime)} goal`:`${fmtDurationFromSecs(gap)} outside the ${esc(r.goalTime)} goal`):'';
+  const head=goal?(beat?'Goal beaten':gap<=30?'So close':'Race done'):'Race done';
+  const lines=[];
+  if(ach)lines.push(`<div class="rr-pb">${svgIcon('medal',18)}<span><b>${esc(ach.head)}</b> · ${esc(ach.sub)}</span></div>`);
+  if(snap){const d2=secs-snap;lines.push(`<div class="rm-tip">${Math.abs(d2)<10?`Bang on the ${fmtDurationFromSecs(snap)} the app predicted going in.`:d2<0?`${fmtDurationFromSecs(-d2)} faster than the ${fmtDurationFromSecs(snap)} predicted going in: your fitness was ahead of the numbers, and they move up from here.`:`${fmtDurationFromSecs(d2)} slower than the ${fmtDurationFromSecs(snap)} predicted going in. One race is one day; the trend matters more than any single result.`}</div>`);}
+  const pl=_racePacingLine(r,run,res.pacing);
+  if(pl)lines.push(`<div class="rm-tip">${pl}</div>`);
+  if(res.note)lines.push(`<div class="rm-tip rr-memo"><b>For next time:</b> ${esc(res.note)}</div>`);
+  // The next race, re-predicted from this one.
   const nx=getRaces().find(x=>x.date>r.date);
   const np=nx?getRaceProjection(nx):null;
-  const days=Math.max(3,Math.round(r.km/1.609));
-  return`<div class="rm-card rm-report"><div class="rm-eyebrow">Race report</div><div class="rm-name">${esc(r.name||'Race')}: ${esc(run.time)}</div>
-    <div class="rm-tip">${goal?`${vs(secs,goal)} than your ${esc(r.goalTime)} goal`:''}${goal&&snap?'; ':''}${snap?`${vs(secs,snap)} than the app predicted going in (${fmtDurationFromSecs(snap)})`:''}. ${fmtPace(run.km/secs)} average.</div>
-    <div class="rm-tip">Your fitness numbers now include this race${nx&&np?`, so ${esc(nx.name||'the next race')} on ${new Date(nx.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} is now predicted at <b>${np.projTime}</b>${nx.goalTime?` against your ${esc(nx.goalTime)} goal`:''}`:''}. Easy running only for about ${days} days; the plan has already eased off.</div></div>`;
+  const nd=nx?daysUntil(nx.date):0;
+  const nxName=nx?esc(nx.name||`the ${fmtKm(nx.km)} km`):'';
+  const nxDay=nx?new Date(nx.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}):'';
+  let nxLine='',goalBtn='';
+  const rec=Math.max(3,Math.round(r.km/1.609)),since=-daysUntil(r.date),squeezed=nx&&nd<=rec+3;
+  if(nx&&np){
+    const ng=nx.goalTime?parseTimeToSecs(nx.goalTime):0;
+    nxLine=`Your fitness numbers now include this race, so <b>${nxName}</b> on ${nxDay} is predicted at <b>${np.projTime}</b>`;
+    if(ng){const g2=np.projSecs-ng;
+      nxLine+=Math.abs(g2)<30?`, right on your ${esc(nx.goalTime)} goal.`:g2<0?`, ${fmtDurationFromSecs(-g2)} inside your ${esc(nx.goalTime)} goal.${squeezed?` With only ${nd} days to recover, keep the goal and run its pace to ${fmtKm(Math.round(nx.km*0.75))} km; anything quicker after that is a bonus.`:' That goal looks conservative.'}`:`, ${fmtDurationFromSecs(g2)} outside your ${esc(nx.goalTime)} goal. Run the first half at predicted pace and see what's there after it.`;
+      if(g2<=-60&&!squeezed)goalBtn=`<button onclick="setRaceGoal('${nx.date}',${np.projSecs})">Make ${np.projTime} the goal</button>`;}
+    else nxLine+='.';
+  }
+  // The next few days: recovery, and a race close behind this one squeezes it.
+  let next='';
+  if(squeezed)next=`${nxName} is ${nd===1?'tomorrow':`${nd} days away`}, so the next ${nd-1>1?`${nd-1} days are`:'day is'} for recovering, not adding fitness: you can't build anything in a week, only arrive tired. Easy running only, a few strides two days out, and nothing new.`;
+  else if(since<rec)next=`Easy running only for about ${rec-since} more day${rec-since===1?'':'s'} (roughly one per mile raced); the plan has already eased off.`;
+  const nr=getNextRunAfterToday();
+  const nrTxt=nr&&nr.km?` Next up: ${nr.km} km ${esc(nr.label)}${nr.day?` on ${nr.day}`:''}.`:'';
+  if(since===0)next=`Tonight: eat properly, carbs and protein, and get to bed early. ${next}`.trim();
+  return`<div class="rm-card rm-report">
+    <div class="rm-eyebrow">Race debrief</div>
+    <div class="rm-top"><div><div class="rm-name">${esc(r.name||'Race')}</div><div class="rm-meta">${new Date(r.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · ${fmtKm(run.km)} km · ${fmtPace(run.km/secs)}${run.hr?` · ${run.hr} bpm`:''}</div></div>
+      <div class="rm-count"><b>✓</b><span>${head}</span></div></div>
+    <div class="rm-plan"><b>${esc(normTime(run.time))}</b>${verdict?`<span>${verdict}</span>`:''}</div>
+    ${lines.join('')}
+    ${nxLine?`<div class="rm-sub" style="margin-top:14px;">What it means for ${nxName}</div><div class="rm-tip" style="margin-top:0;">${nxLine}</div>`:''}
+    ${next||nrTxt?`<div class="rm-sub" style="margin-top:14px;">What next</div><div class="rm-tip" style="margin-top:0;">${next}${nrTxt}</div>`:''}
+    <div class="rm-acts">${goalBtn}<button onclick="openRaceResult('${r.date}')">Edit result</button></div>
+  </div>`;
+}
+// When you'd expect to be over the line: the start time plus the target (or prediction)
+// plus a quarter of an hour, or 1pm with no start time.
+function _raceLikelyOver(r){
+  const now=new Date(),nowM=now.getHours()*60+now.getMinutes();
+  if(!r.start)return nowM>=13*60;
+  const [h,m]=r.start.split(':').map(Number),P=racePacePlan(r),proj=getRaceProjection(r);
+  const secs=P?P.target:proj?proj.projSecs:+r.km*360;
+  return nowM>=h*60+m+secs/60+15;
 }
 function renderRaceMode(){
   const el=document.getElementById('race-mode');if(!el)return;
@@ -2952,7 +3098,22 @@ function renderRaceMode(){
   if(d===0&&rep){el.innerHTML=rep;return;}
   if(d<0){
     const logged=runs.some(x=>x.date===r.date);
-    el.innerHTML=d>=-3&&!logged?`<button class="rm-after" onclick="showPage('train');switchTrainTab('run');selectRunDay('${r.date}');setTimeout(()=>selectEffort('Race'),60)"><span class="rm-flag">${svgIcon('flag',26)}</span><span><b>How did ${esc(r.name||'the race')} go?</b><span>Log your result and your predictions, PBs and trophies update.</span></span><span class="brief-go">›</span></button>`:'';
+    el.innerHTML=d>=-3&&!logged?`<button class="rm-after" onclick="openRaceResult('${r.date}')"><span class="rm-flag">${svgIcon('flag',26)}</span><span><b>How did ${esc(r.name||'the race')} go?</b><span>Log your result for the debrief; predictions, PBs and the plan update from it.</span></span><span class="brief-go">›</span></button>`:'';
+    return;
+  }
+  // Race day, once you'd expect to be over the line: the morning plan has done its job,
+  // so the card asks for the result instead.
+  if(d===0&&_raceLikelyOver(r)){
+    snapRacePrediction(r);
+    const P=racePacePlan(r),proj=getRaceProjection();
+    el.innerHTML=`<div class="rm-card rm-finish">
+      <div class="rm-top"><div><div class="rm-eyebrow">Race day</div><div class="rm-name">${esc(r.name||'Race')}</div><div class="rm-meta">${fmtKm(+r.km)} km${r.goalTime?` · goal ${esc(r.goalTime)}`:''}${proj?` · predicted ${proj.projTime}`:''}</div></div>
+        <div class="rm-count"><b>${svgIcon('flag',34)}</b><span>finished?</span></div></div>
+      <button class="rr-cta" onclick="openRaceResult('${r.date}')">Log your result</button>
+      <div class="rr-hint" style="margin-top:8px;">Your chip time, how the pacing went and one thing to remember. The debrief comes straight back${(state.extraRaces||[]).length?', along with what it means for the next race':''}.</div>
+      <div class="rm-acts"><button onclick="openRacePlan()">Race plan</button></div>
+    </div>`;
+    _rmSheet={RP:P,splits:'',paceTip:'',morning:'',fuel:raceFuel(r),name:r.name||'Race',pace:null,goal:0,proj};
     return;
   }
   if(d>10){el.innerHTML=rep;return;}
@@ -3005,6 +3166,7 @@ function renderRaceMode(){
     <div class="rm-acts">
       <button onclick="openRacePlan()">${close?'Splits':'Full race plan'}</button>
       <button onclick="toggleRaceChecksAll()">${_rmAllChecks?'Just today\'s jobs':'Whole checklist'}</button>
+      ${d===0?`<button onclick="openRaceResult('${r.date}')">Finished? Log result</button>`:''}
       ${d>7?`<button onclick="toggleRaceMode()">Collapse</button>`:''}
     </div>
   </div>${rep}`;

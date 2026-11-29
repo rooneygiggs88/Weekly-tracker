@@ -274,13 +274,15 @@ async function programme(browser){
       o.fresh=_progTarget('Romanian deadlift',sl,[]);
       // Every upper-body muscle gets a direct lift in every Strength and Size session, short or standard
       {const UP=['Chest','Back','Shoulders','Biceps','Triceps'],keepCW=getCalendarWeek,keepLen=_gymLen;o.cover=[];
-       for(const day of [[],[{type:'Tempo',sub:'Tempo',km:8}]]){getCalendarWeek=()=>({days:[{isToday:true,planned:day}]});
+       // The real week with only today's runs swapped, so everything reading the plan sees a whole week
+       const realWk=keepCW(0);
+       for(const day of [[],[{type:'Tempo',sub:'Tempo',km:8}]]){getCalendarWeek=()=>({...realWk,days:realWk.days.map(d=>d.isToday?{...d,planned:day}:d)});_cdCache={k:'',t:0,v:null};
          for(const len of ['short','coach'])for(const t of ['Strength','Size']){_gymLen=len;const P=planGymSession(t);
            const miss=UP.filter(m=>!P.rows.some(r=>(exCat(r.name)||{m:[]}).m.includes(m)));if(miss.length)o.cover.push(`${t} ${len}: ${miss}`);if(len==='short'&&P.mins>30)o.cover.push(`${t} short is ${P.mins} min`);}}
        // Supersets only ever pair lifts at the same spot
        const shot=[];for(const t of ['Strength','Size','Pump']){_gymLen='coach';const P=planGymSession(t);P.rows.forEach(r=>{if(r.pairWith&&exStation(r.name)!==exStation(r.pairWith))shot.push(`${r.name}+${r.pairWith}`);});}
        if(shot.length)o.cover.push(`two-station supersets: ${shot}`);
-       getCalendarWeek=keepCW;_gymLen=keepLen;}
+       getCalendarWeek=keepCW;_gymLen=keepLen;_cdCache={k:'',t:0,v:null};}
       // Legs: held with a race in five days, in (and eased) when the calendar is clear
       getGymContext=()=>({layoff:3,comeback:false,race:null,dRace:5});
       o.held=planGymSession('Strength').rows.some(x=>x.legs);

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="161">
+<meta name="app-version" content="162">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1287,8 +1287,9 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .meal-mac{font-size:11.5px;color:var(--text3);margin-top:2px;}
 .meal-row{padding:11px 0;}
 .meal-skip{background:none;border:0;padding:0 0 0 8px;font-family:inherit;font-size:11.5px;font-weight:700;color:var(--text3);text-decoration:underline;cursor:pointer;}
-.meal-row.skipped b{color:var(--text3);text-decoration:line-through;}
-.meal-row.skipped em .meal-skip{padding:0;}
+.meal-out{color:var(--text2);font-weight:700;}
+.meal-row.out em .meal-skip{padding:0;}
+.meal-row.out .meal-lab{color:var(--text3);}
 .shop-list div{cursor:pointer;}
 .meals-day{margin-top:16px;}
 .shop-list{display:flex;flex-direction:column;margin-top:10px;}
@@ -4408,10 +4409,11 @@ function dayMeals(d,isToday){
   const row=(t,html,em,cls)=>`<div class="meal-row${cls||''}${t!=null&&t+45<nm?' past':''}"><i>${t==null?'':_hm(t)}</i><span>${html}${em?`<em>${em}</em>`:''}</span></div>`;
   const rows=[...EW.windows.map(w=>({t:w.t,h:row(w.t,w.items.map(name).join(''),w.items.length>1?`Eat together, one window · ${w.items.reduce((a,x)=>a+(x.m.kcal||0),0)} kcal`:'')})),
     ...EW.during.map(x=>({t:x.t,h:row(x.t,`<div class="meal-it"><span class="meal-lab">During the run</span><b>${esc(x.m.name)}</b></div>`,x.m.fuel?`During the run: first about 30 min in${x.m.fuel.gels>1?`, then every ${x.m.fuel.every} min`:''}`:'During the run')})),
-    ...L.filter(x=>x.skip).map(x=>({t:x.t,h:row(x.t,`<b>${esc(x.m.name)}</b>`,_skipWeekly(ds,x.slot)&&((state.mealSkips||{})[ds]||{})[x.slot]===undefined
-        ?`Eating out every ${day} · ${btn(`toggleMealSkip('${ds}','${x.slot}')`,'cook this one')} · ${btn(`toggleMealSkipWeekly('${ds}','${x.slot}')`,`stop every ${day}`)}`
-        :`Skipped / eating out · ${btn(`toggleMealSkip('${ds}','${x.slot}')`,'undo')} · ${btn(`toggleMealSkipWeekly('${ds}','${x.slot}')`,`every ${day}`)}`,' skipped')})),
-    ...L.filter(x=>x.m.none).map(x=>({t:x.t,h:row(x.t,`<b>No leftovers from last night</b>`,'Last night\'s dinner wasn\'t cooked, so lunch is up to you',' skipped')}))].sort((a,b)=>(a.t??0)-(b.t??0));
+    // Eating out: a plain row, not a crossed-out meal. Not in the shopping list.
+    ...L.filter(x=>x.skip).map(x=>{const wk=_skipWeekly(ds,x.slot)&&((state.mealSkips||{})[ds]||{})[x.slot]===undefined;
+      return{t:x.t,h:row(x.t,`<div class="meal-it"><span class="meal-lab">${lab(x)}</span><b class="meal-out">Eating out${wk?` · every ${day}`:''}</b></div>`,
+        `Not in the shopping list · ${btn(`toggleMealSkip('${ds}','${x.slot}')`,wk?'cook this one':'cook it after all')} · ${btn(`toggleMealSkipWeekly('${ds}','${x.slot}')`,wk?`stop every ${day}`:`every ${day}`)}`,' out')};}),
+    ...L.filter(x=>x.m.none).map(x=>({t:x.t,h:row(x.t,`<div class="meal-it"><span class="meal-lab">Lunch</span><b class="meal-out">Your choice</b></div>`,'No leftovers, since last night was out. Not in the shopping list.',' out')}))].sort((a,b)=>(a.t??0)-(b.t??0));
   return{type,label:MEAL_DAY_TYPES[type],kcal:tot('kcal'),protein:tot('protein'),carbs:tot('carbs'),
     note:[M.type!==type?`Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.`:'',shortNote].filter(Boolean).join(' '),rows:rows.map(r=>r.h).join('')};
 }

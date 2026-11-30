@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="144">
+<meta name="app-version" content="145">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4085,18 +4085,20 @@ function fillTodayWx(){
 function _beforeEvening(){return new Date().getHours()<16;}
 // ── RUN FUEL ──
 // How much to take during a run, from carbs per hour (sports-nutrition guidance, tiered by
-// duration): nothing under 90 minutes (75 for a race), about 30 g an hour up to 2 hours,
-// rising smoothly to about 60 g an hour at 3 hours and beyond, from about 30 minutes in.
-// In the 16 weeks before a marathon, long runs of 2 hours or more practise race-day
-// fuelling at 60 g an hour, since the gut learns to take carbs.
+// duration), from about 30 minutes in: nothing under 90 minutes (75 for a race), about
+// 30 g an hour up to 2 hours, rising with duration. Races go up to about 60 g an hour at
+// 3 hours. Easy training runs stop at 45 g: at easy pace you burn proportionally more fat,
+// and the higher rates are for racing. In the last 10 weeks before a marathon (the build
+// and peak phases), long runs of 2 hours or more practise race-day fuelling at 60 g an
+// hour, since the gut learns to take carbs; before that, long runs are fuelled as easy.
 // Then gels, by what your gels actually carry (SiS GO Isotonic, 22 g, unless you set
 // otherwise).
 const GEL_PRESETS=[{name:'SiS GO Isotonic',carbs:22},{name:'SiS Beta Fuel',carbs:40}];
 function _gel(){const g=state.gel||{};return{name:g.name||GEL_PRESETS[0].name,carbs:+g.carbs>0?+g.carbs:GEL_PRESETS[0].carbs};}
-function _marathonPractice(){return getUpcomingRaces().some(r=>r.priority!=='B'&&+r.km>=40&&daysUntil(r.date)<=112);}
+function _marathonPractice(){return getUpcomingRaces().some(r=>r.priority!=='B'&&+r.km>=40&&daysUntil(r.date)<=70);}
 function runFuel(dur,o){
   o=o||{};if(!(dur>=(o.race?75:90)))return null;
-  const G=_gel(),base=dur<=120?30:dur>=180?60:Math.round((30+30*(dur-120)/60)/5)*5;
+  const G=_gel(),ramp=dur<=120?30:dur>=180?60:Math.round((30+30*(dur-120)/60)/5)*5,base=o.race?ramp:Math.min(45,ramp);
   const practice=!o.race&&dur>=120&&base<60&&_marathonPractice();
   const gph=practice||(o.race&&o.km>=40)?60:base;
   const carbs=gph*(dur-30)/60,gels=Math.max(1,Math.round(carbs/G.carbs));

@@ -220,6 +220,9 @@ async function agreements(browser){
        P3.dayTypes.easy=[{timing:'lunch',leftover:true,options:[{name:'LO pork',kcal:800,items:[]},{name:'LO chicken',kcal:780,items:[]}]},P3.dayTypes.easy[0]];
        state.mealPlan=P3;state.mealSkips={};state.mealSkipWeekly={};_mealMapMemo=null;const tm=addDays(today(),1),day={ds:dk(tm),i:(tm.getDay()+6)%7,planned:[],done:[],gym:null};
        skip.restLeft=/^LO /.test(dayFood(day).L.find(x=>x.m.timing==='lunch').m.name);}
+      // Re-importing the plan doesn't flip the alternation
+      {state.mealPlan=P2;state.mealSkips={};state.mealSkipWeekly={};_mealMapMemo=null;const before=[1,2,3].map(i=>_pickMeal(dn,dk(addDays(today(),i))).name).join();
+       state.mealPlan={...P2,importedAt:dk(addDays(today(),7))};_mealMapMemo=null;skip.reimport=[1,2,3].map(i=>_pickMeal(dn,dk(addDays(today(),i))).name).join()===before;}
       [state.mealSkips,state.mealSkipWeekly,state.packSizes]=keepS;state.mealPlan=keep;_mealMapMemo=null;
       out.skip=skip;
       out.opts={left:matches,n:dn.options.length,kcal:dn.kcal,alt:seq.every((x,i)=>!i||x!==seq[i-1]),days:L2.days,total:(pk+ck)/250,split:Math.abs(pk-ck)<=250};}
@@ -273,7 +276,7 @@ async function agreements(browser){
   if(r.split)check(r.split.on&&r.split.km===5&&r.split.skip,`split day: 6 of 11 km this morning should leave a 5 km second run today, and "Not today" should spread it: ${JSON.stringify(r.split)}`);
   check(r.fuel&&r.fuel.T&&r.fuel.easy&&r.fuel.long,`fuel timing: usual times or eating windows wrong ${JSON.stringify(r.fuel)}`);
   {const o=r.opts||{};check(o.left&&o.n===2&&o.kcal===790&&o.alt&&o.total===o.days&&o.split,`meal options: not alternating or not counted per day ${JSON.stringify(o)}`);}
-  {const k=r.skip||{};check(k.drop&&k.none&&k.step&&k.flag&&k.weekly&&k.pack&&k.restLeft,`skipped meals / leftovers / packs wrong ${JSON.stringify(k)}`);}
+  {const k=r.skip||{};check(k.drop&&k.none&&k.step&&k.flag&&k.weekly&&k.pack&&k.restLeft&&k.reimport,`skipped meals / leftovers / packs wrong ${JSON.stringify(k)}`);}
   {const q=r.shortRun||{};check(q.short&&q.normal&&q.k9&&q.k6&&q.tempo&&q.whey&&q.target,`distance rules wrong: ${JSON.stringify(q)}`);}
   check(r.week===7,`this week's food should show 7 days, showed ${r.week}`);
   check(r.shop&&r.shop.sat&&r.shop.fri&&r.shop.days===r.shop.want,`shopping list isn't for the next Saturday shop (Sat to Fri): ${JSON.stringify(r.shop)}`);

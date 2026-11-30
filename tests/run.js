@@ -218,6 +218,10 @@ async function agreements(browser){
       [state.mealSkips,state.mealSkipWeekly,state.packSizes]=keepS;state.mealPlan=keep;_mealMapMemo=null;
       out.skip=skip;
       out.opts={left:matches,n:dn.options.length,kcal:dn.kcal,alt:seq.every((x,i)=>!i||x!==seq[i-1]),days:L2.days,total:(pk+ck)/250,split:Math.abs(pk-ck)<=250};}
+     // A short easy run (under 45 min) drops the pre-run fuel; a normal one keeps it
+     {const keepP=state.mealPlan;state.mealPlan={dayTypes:{rest:[M('breakfast','B',[])],easy:[M('breakfast','B',[]),M('pre','Gainz',[{item:'Gainz',qty:125,unit:'g'}]),M('dinner','D',[])]},importedAt:dk(today())};_mealMapMemo=null;
+      const tm=addDays(today(),1),day=km=>({ds:dk(tm),i:(tm.getDay()+6)%7,planned:[{type:'Easy',km,sub:'Easy'}],done:[],gym:null});
+      const pre=km=>dayFood(day(km)).L.some(x=>x.m.name==='Gainz');out.shortRun={short:!pre(4),normal:pre(12)};state.mealPlan=keepP;_mealMapMemo=null;}
      // Meals in at most 4 windows: five meals fold into four (a snack into lunch); gels during
      // a run aren't a window, and nothing merges across the run
      {const day=[M('breakfast','B',[]),M('snack','S',[]),M('lunch','L',[]),M('pre','P',[]),M('post','D',[])];
@@ -254,6 +258,7 @@ async function agreements(browser){
   check(r.fuel&&r.fuel.T&&r.fuel.easy&&r.fuel.long,`fuel timing: usual times or eating windows wrong ${JSON.stringify(r.fuel)}`);
   {const o=r.opts||{};check(o.left&&o.n===2&&o.kcal===790&&o.alt&&o.total===o.days&&o.split,`meal options: not alternating or not counted per day ${JSON.stringify(o)}`);}
   {const k=r.skip||{};check(k.drop&&k.none&&k.step&&k.flag&&k.weekly&&k.pack,`skipped meals / leftovers / packs wrong ${JSON.stringify(k)}`);}
+  check(r.shortRun&&r.shortRun.short&&r.shortRun.normal,`short easy run should drop pre-run fuel, normal run keep it: ${JSON.stringify(r.shortRun)}`);
   check(r.week===7,`this week's food should show 7 days, showed ${r.week}`);
   check(r.shop&&r.shop.sat&&r.shop.fri&&r.shop.days===r.shop.want,`shopping list isn't for the next Saturday shop (Sat to Fri): ${JSON.stringify(r.shop)}`);
   check(r.meals&&r.meals.types===3&&r.meals.bad&&r.meals.rows>=2&&r.meals.oats&&r.meals.ck===r.meals.exp,`meal plan: import, today's card or shopping list wrong ${JSON.stringify(r.meals)}`);

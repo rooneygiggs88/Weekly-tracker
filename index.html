@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="159">
+<meta name="app-version" content="160">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4378,14 +4378,18 @@ function eatingWindows(L,sess){
 function dayFood(d){
   const ds=d?d.ds:dk(today()),type=d?mealDayType(d):'rest',M=_mealsFor(type);if(!M)return null;
   const sess=d?_daySession(d,type):null;let meals=M.meals.filter(m=>m.timing!=='during').map(m=>_pickMeal(m,ds));
+  // A short easy run (under 45 minutes, like a recovery jog) doesn't need pre-run fuel.
+  const runMin=sess&&type==='easy'?Math.round(sess.E-sess.S):null,short=runMin!=null&&runMin<45&&meals.some(m=>m.timing==='pre');
+  if(short)meals=meals.filter(m=>m.timing!=='pre');
   if(sess&&type!=='gym'&&type!=='rest'){const r=type==='race'&&_calRaceOn(ds);const F=runFuel(sess.E-sess.S,{race:type==='race',km:r?+r.km:0});
     if(F)meals=[...meals,{timing:'during',name:`${F.gels} ${F.G.name} gel${F.gels>1?'s':''}`,kcal:F.carbs*4,protein:0,carbs:F.carbs,fat:0,items:[],fuel:F}];}
   const L=mealTimes(meals,sess,type);
   L.forEach(x=>{x.slot=_mealSlot(x.m,x.t);x.skip=x.m.timing!=='during'&&!x.m.none&&mealSkipped(ds,x.slot);});
-  return{ds,type,M,sess,L};
+  return{ds,type,M,sess,L,shortRun:short?runMin:null};
 }
 function dayMeals(d,isToday){
   const F=dayFood(d);if(!F)return null;const{ds,type,M,sess,L}=F;
+  const shortNote=F.shortRun!=null?`Short run today (about ${F.shortRun} min), so no pre-run fuel.`:'';
   const live=L.filter(x=>!x.skip&&!x.m.none),EW=eatingWindows(live,sess),day=_CAL_DAY[_wdOf(ds)];
   const nm=isToday?new Date().getHours()*60+new Date().getMinutes():-1,tot=k=>live.reduce((a,x)=>a+(x.m[k]||0),0);
   const btn=(fn,txt)=>`<button class="meal-skip" onclick="event.stopPropagation();${fn}">${txt}</button>`;
@@ -4398,7 +4402,7 @@ function dayMeals(d,isToday){
         :`Skipped / eating out · ${btn(`toggleMealSkip('${ds}','${x.slot}')`,'undo')} · ${btn(`toggleMealSkipWeekly('${ds}','${x.slot}')`,`every ${day}`)}`,' skipped')})),
     ...L.filter(x=>x.m.none).map(x=>({t:x.t,h:row(x.t,`<b>No leftovers from last night</b>`,'Last night\'s dinner wasn\'t cooked, so lunch is up to you',' skipped')}))].sort((a,b)=>(a.t??0)-(b.t??0));
   return{type,label:MEAL_DAY_TYPES[type],kcal:tot('kcal'),protein:tot('protein'),carbs:tot('carbs'),
-    note:M.type!==type?`Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.`:'',rows:rows.map(r=>r.h).join('')};
+    note:[M.type!==type?`Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.`:'',shortNote].filter(Boolean).join(' '),rows:rows.map(r=>r.h).join('')};
 }
 function renderTodayMeals(){
   const el=document.getElementById('today-meals');if(!el)return;
@@ -4419,7 +4423,7 @@ function openMealsWeek(){
     <div class="rm-tip" style="margin-top:0;">From the coach's plan. If a day changes, so does its food.</div>
     ${days.map(d=>{const D=dayMeals(d,d.ds===td);if(!D)return'';
       const nm=d.ds===td?'Today':d.ds===tm?'Tomorrow':new Date(d.ds+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
-      return`<div class="meals-day"><div class="meals-h"><span>${nm} · ${D.label}</span>${D.kcal?`<b>${D.kcal} kcal · ${D.protein} g protein · ${D.carbs} g carbs</b>`:''}</div>${D.rows}</div>`;}).join('')}`;
+      return`<div class="meals-day"><div class="meals-h"><span>${nm} · ${D.label}</span>${D.kcal?`<b>${D.kcal} kcal · ${D.protein} g protein · ${D.carbs} g carbs</b>`:''}</div>${D.note?`<div class="meals-note">${D.note}</div>`:''}${D.rows}</div>`;}).join('')}`;
   openModal('session-detail-modal');
 }
 // The shopping list for your next shop. You shop on Saturdays (sometimes Sunday), so a

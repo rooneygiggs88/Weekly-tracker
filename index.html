@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="152">
+<meta name="app-version" content="153">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4474,7 +4474,11 @@ function renderTodayPlanFromCalendar(readiness){
   }
   if(d.done.length)return _todayDoneHtml(d,nxTxt);
   return`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">Rest</div>
-    <div class="today-plan-meta">${cw.coach&&planMode()==='coach'&&!cw.coach.free.includes(d.i)?'You\'re busy today, so nothing\'s planned.':'Recovery is where the training turns into fitness.'} ${nxTxt}</div>
+    <div class="today-plan-meta">${(()=>{const C=cw.coach;
+      // Why it's a rest day: the day after a race, a day you've marked busy, or just the plan.
+      if(C&&C.afterRaceDay===d.ds){const r=getRaces().find(x=>x.date===dk(addDays(new Date(d.ds+'T12:00:00'),-1)));return`The day after ${r?esc(r.name||'your race'):'a race'} is always a rest day: let the legs recover.`;}
+      if(C&&planMode()==='coach'&&(C.busy||[]).includes(d.i))return'You\'re busy today, so nothing\'s planned.';
+      return'Recovery is where the training turns into fitness.';})()} ${nxTxt}</div>
     ${n100Html()}
     ${adv(rk==='go'?'Fully recovered: enjoy the day off; tomorrow you\'ll be fresh.':rk==='recover'||rk==='pace'?'Good timing for a rest day.':'')}
     <button class="today-plan-cta" style="background:var(--surface2);color:var(--text2);box-shadow:none;border:1px solid var(--border);" onclick="openModal('train-picker-modal')">Log something anyway</button>`;
@@ -12134,7 +12138,7 @@ function _coachWeek(o,mode,monK,td){
   if(lowAny)notes.unshift(`Not 100% (${(_LOW[state.low.reason]||_LOW.tired).lbl}): easy running only, and less of it.`);
   else if(retAny)notes.unshift('Easing back in: no intervals yet.');
   if(mode==='coach'&&rest.length)summary=summary.replace(/\.$/,'')+`; rest ${_CAL_DAY[rest[0]]}.`;
-  return{sessions,gym,summary,notes,free:F,mode,rest};
+  return{sessions,gym,summary,notes,free:F,mode,rest,busy:mode==='coach'?[0,1,2,3,4,5,6].filter(i=>inR(i)&&!canRun(i)):[],afterRaceDay,prevRace:prevRace||null};
 }
 
 // A session's steps; a one-step run (an easy 10 km) just needs its pace, since the title

@@ -65,7 +65,7 @@ async function planRules(browser,label,mutate){
       const caps=Object.fromEntries(S.map(s=>[s.day,s.hard||s.cap||99]));
       out.push({o,kind:w.kind,mode:w.coach.mode,days,subs:S.map(s=>s.day+':'+s.sub),raceDay:(S.find(s=>s.sub==='Race')||{}).day,
         plannedKm,caps,rest:w.coach.rest||[],gym:(w.coach.gym||[]).map(g=>g.day),summary:w.coach.summary,vol:(w.coach.notes||[]).some(n=>/^Volume week/.test(n)),
-        restFull:w.days.filter(d=>!d.past&&!d.planned.length&&!d.gym&&!d.done.length).length,anyPastEmpty:w.days.some(d=>d.past&&!d.done.length)});
+        restFull:w.days.filter(d=>!d.past&&!d.planned.length&&!d.gym&&!d.done.length).length,busyN:(w.coach.busy||[]).length,anyPastEmpty:w.days.some(d=>d.past&&!d.done.length)});
     }
     return out;
   });
@@ -79,6 +79,8 @@ async function planRules(browser,label,mutate){
       if(w.raceDay!=null)check(w.raceDay-d>=3||d>w.raceDay,`${tag}: quality within 2 days of the race ${w.subs}`);});
     w.plannedKm.forEach(p=>check(p.km<=(w.caps[p.day]||99)+1,`${tag}: ${p.km} km on day ${p.day} is over its ceiling ${w.caps[p.day]}`));
     check(!!w.summary,`${tag}: no summary`);
+    // Busy only when you've said so: with no limits set, no day is busy
+    if(label==='coach'||label==='coach+goal')check(w.busyN===0,`${tag}: ${w.busyN} day(s) called busy with no limits set`);
     // Volume weeks (well above normal, e.g. chasing a year goal) are all easy
     if(w.vol)check(!w.subs.some(x=>/Tempo|Intervals/.test(x)),`${tag}: hard session in a volume week ${w.subs}`);
     if(w.mode==='coach'&&!w.anyPastEmpty&&w.o>0)check(w.restFull>=1,`${tag}: no full rest day ${w.subs} gym ${w.gym}`);

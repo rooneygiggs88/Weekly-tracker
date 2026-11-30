@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="135">
+<meta name="app-version" content="136">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1270,6 +1270,7 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .checkin-row-head>span:first-child em,.checkin-opt{font-style:normal;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text3);margin-left:4px;font-size:11px;}
 .checkin-unit{font-size:12px;color:var(--text3);margin-left:3px;}
 .checkin-val-word{font-family:inherit;font-size:18px;}
+.checkin-feel-hint{font-size:12.5px;color:var(--text3);line-height:1.4;margin-top:8px;min-height:18px;}
 .checkin-type{display:none;margin:8px 0 0;}
 .checkin-hrv-pick{font-family:var(--mono);}
 .checkin-feel{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;}
@@ -2079,6 +2080,7 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 
     <div class="checkin-row-head checkin-gap"><span>How do you feel?</span><span class="checkin-val checkin-val-word" id="checkin-feel-val">–</span></div>
     <div class="checkin-feel" id="checkin-feel"></div>
+    <div class="checkin-feel-hint" id="checkin-feel-hint"></div>
 
     <div class="checkin-row-head checkin-gap"><span>Anything last night? <em>optional</em></span></div>
     <div class="checkin-tags" id="checkin-tags"></div>
@@ -12779,6 +12781,7 @@ function _renderCheckinAll(){
     });
   });
   document.getElementById('checkin-feel-val').textContent=_checkin.feel!=null?FEEL_LABELS[_checkin.feel]:'–';
+  const fh=document.getElementById('checkin-feel-hint');if(fh)fh.textContent=_checkin.feel!=null?FEEL_HINTS[_checkin.feel]:'';
   document.querySelectorAll('#checkin-feel .checkin-feel-btn').forEach(el=>el.classList.toggle('active',+el.dataset.val===_checkin.feel));
   document.querySelectorAll('#checkin-tags .checkin-tag').forEach(el=>el.classList.toggle('active',_checkin.tags.includes(el.dataset.tag)));
   _updateCheckinSavePreview();
@@ -12931,6 +12934,9 @@ const RD_STATES=[
   {key:'recover',min:0,label:'Recover',col:'var(--st-recover)'},
 ];
 const FEEL_LABELS={1:'Rough',2:'Flat',3:'Okay',4:'Good',5:'Great'};
+// What each answer means. Only Rough is a warning sign; Flat is the normal heaviness after
+// a race or a big week, and counts in the score without capping it.
+const FEEL_HINTS={1:'Ill, wrecked or properly sore. The app treats this as a warning sign.',2:'A bit heavy, no spark. Normal after a race or a big week.',3:'Normal for you.',4:'Fresh and up for it.',5:'Bouncing.'};
 const RD_STATUS_COL={good:'var(--st-go)',ok:'var(--st-ready)',warn:'var(--st-pace)',bad:'var(--st-recover)',calib:'var(--text3)',missing:'var(--text3)'};
 function rdState(score){return RD_STATES.find(s=>score>=s.min)||RD_STATES[RD_STATES.length-1];}
 function rdStatus(g){return g>=0.5?'good':g>=-0.5?'ok':g>=-1.2?'warn':'bad';}
@@ -13020,7 +13026,7 @@ function _computeReadiness(ds,override){
       else if(zT<-1)c.driver="HRV's 7-day trend is under your normal range";
       else if(zA<-1)c.driver='HRV dipped last night. One night is noise until the trend agrees';
       else if(zA>0.8&&zA<=2.5)c.goodDriver='HRV above your normal';
-      if(zA<-1||zT<-1)flags.push('hrv');
+      if(zT<-1||zA<-2)flags.push('hrv');
       if(c.g<-0.3){const lift=_recentHeavyLift(end);if(lift)c.note=`Expected after ${lift.type} ${lift.when}: hard lifting suppresses HRV for 24–48 hours.`;}
     }
     C.push(c);
@@ -13081,7 +13087,7 @@ function _computeReadiness(ds,override){
       c.status=rdStatus(c.g);
       c.value=FEEL_LABELS[feel]||`${feel}/5`;c.sub=`${feel} of 5`;
       c.bar={min:1,max:5,lo:3,hi:4,val:feel};
-      if(feel<=2){flags.push('feel');c.driver=`You said you feel ${(FEEL_LABELS[feel]||'low').toLowerCase()}`;}
+      if(feel<=2){if(feel<=1)flags.push('feel');c.driver=`You said you feel ${(FEEL_LABELS[feel]||'low').toLowerCase()}`;}
       else if(feel>=5)c.goodDriver='you feel great';
     }
     C.push(c);

@@ -189,14 +189,13 @@ async function agreements(browser){
        race:mealTimes([M('pre','B',[])],{S:570,E:680},'race')[0].t,
        lunch:mealTimes([M('post','Shake',[]),M('lunch','L',[])],{S:645,E:755},'long').map(x=>x.t),
        gymFirst:mealTimes([M('pre','Shake',[])],{S:1110,E:1180,G:975},'run_gym')[0].t};
-     // Eating windows: five meals fold into four (a snack into lunch); the run with gels is a
-     // window and nothing merges across it; with gels taken aligners-in, the run doesn't count
+     // Meals in at most 4 windows: five meals fold into four (a snack into lunch); gels during
+     // a run aren't a window, and nothing merges across the run
      {const day=[M('breakfast','B',[]),M('snack','S',[]),M('lunch','L',[]),M('pre','P',[]),M('post','D',[])];
-      const W5=eatingWindows(mealTimes(day,{S:1110,E:1180},'easy'),{S:1110,E:1180},{max:4,gels:'window'});
-      const lr=[M('pre','B',[]),{timing:'during',name:'Gels',kcal:0,items:[]},M('post','Shake',[]),M('lunch','L',[]),M('dinner','D',[])];
-      const sess={S:645,E:755},WL=eatingWindows(mealTimes(lr,sess,'long'),sess,{max:4,gels:'window'}),WR=eatingWindows(mealTimes(lr,sess,'long'),sess,{max:4,gels:'rinse'});
-      out.win={five:W5.windows.length,snackLunch:W5.windows.some(w=>w.items.map(x=>x.m.name).join()==='S,L'),long:WL.windows.length,run:WL.windows.filter(w=>w.run).length,
-        shakeLunch:WL.windows.some(w=>w.items.map(x=>x.m.name).join()==='Shake,L'),preAlone:WL.windows[0].items.length===1,rinse:WR.windows.length===4&&WR.free.length===1&&!WR.runOut,runOut:WL.runOut};}
+      const W5=eatingWindows(mealTimes(day,{S:1110,E:1180},'easy'),{S:1110,E:1180});
+      const lr=[M('pre','B',[]),{timing:'during',name:'Gels',kcal:0,items:[]},M('post','Shake',[]),M('lunch','L',[]),M('dinner','D',[]),M('snack','X',[])];
+      const sess={S:645,E:755},WL=eatingWindows(mealTimes(lr,sess,'long'),sess);
+      out.win={five:W5.windows.length,snackLunch:W5.windows.some(w=>w.items.map(x=>x.m.name).join()==='S,L'),long:WL.windows.length,during:WL.during.length,preAlone:WL.windows[0].items.length===1};}
      state.mealPlan=null;}
     // Run fuel: carbs per hour rising smoothly with duration, turned into gels by their carbs
     {const keepG=state.gel;state.gel=null;const g=m=>{const F=runFuel(m);return F?F.gels:0;};
@@ -226,7 +225,7 @@ async function agreements(browser){
   check(r.fuel&&r.fuel.T&&r.fuel.easy&&r.fuel.long,`fuel timing: usual times or eating windows wrong ${JSON.stringify(r.fuel)}`);
   check(r.meals&&r.meals.types===3&&r.meals.bad&&r.meals.rows>=2&&r.meals.oats&&r.meals.ck===r.meals.exp,`meal plan: import, today's card or shopping list wrong ${JSON.stringify(r.meals)}`);
   check(r.meals&&r.meals.race===420&&JSON.stringify(r.meals.lunch)==='[785,875]'&&r.meals.gymFirst===885,`meal timing: race breakfast ${r.meals&&r.meals.race} (want 420), lunch after recovery ${JSON.stringify(r.meals&&r.meals.lunch)} (want [785,875]), pre-gym ${r.meals&&r.meals.gymFirst} (want 885)`);
-  {const w=r.win||{};check(w.five===4&&w.snackLunch&&w.long===4&&w.run===1&&w.shakeLunch&&w.preAlone&&w.rinse&&w.runOut,`eating windows: merging wrong ${JSON.stringify(w)}`);}
+  {const w=r.win||{};check(w.five===4&&w.snackLunch&&w.long===4&&w.during===1&&w.preAlone,`eating windows: merging wrong ${JSON.stringify(w)}`);}
   check(r.meals&&JSON.stringify(r.meals.times)===JSON.stringify([450,645,750]),`meal plan: long-run day times should be pre 07:30, during 10:45, post 12:30, got ${JSON.stringify(r.meals&&r.meals.times)}`);
   {const G=r.gels||{};check(G.short===0&&G.r100===2&&G.r135===3&&G.r184===5&&G.race184===7&&G.race75&&G.train80&&G.mar===60&&G.beta===3,`run fuel: gels by duration off ${JSON.stringify(G)}`);}
   check(r.at&&r.at.today&&r.at.gym&&r.at.stale,`different time today: not applied, or stuck past today ${JSON.stringify(r.at)}`);

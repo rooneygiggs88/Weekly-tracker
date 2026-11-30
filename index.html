@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="148">
+<meta name="app-version" content="149">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1907,10 +1907,6 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
     <div class="chart-card" style="padding:0 0;">
       <div class="settings-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openGelSettings()">
         <div><div class="settings-row-label">Energy gels</div><div class="settings-row-meta">Carbs per gel, for long-run and race fuel</div></div>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-      </div>
-      <div class="settings-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openEatWindows()">
-        <div><div class="settings-row-label">Eating windows</div><div class="settings-row-meta">For Invisalign: the most times a day you eat</div></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
       <div class="settings-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openMealPlanSettings()">
@@ -4211,8 +4207,8 @@ Rules:
 - "timing" is one of: breakfast, pre, post, lunch, snack, dinner, evening. It's relative to training, not a clock time, because my training time changes: "pre" = the meal or snack before the session (on long-run days, the pre-run breakfast), "post" = straight after. My app works out the clock times. Only add "at": "HH:MM" to a meal that's always at a fixed time.
 - Leave out fuel during runs: my app works out energy gels from each run's length.
 - Ingredients: one entry per ingredient, with the quantity for that meal in g, ml, or a count (unit ""). Use exactly the same ingredient name every time so my shopping list adds them up: always "Chicken breast", never "chicken" in one place and "chicken fillet" in another.
+- I wear Invisalign, so I can't graze: no more than 4 eating occasions a day, snacks included. Gels during runs don't count.
 - Keep to the calorie and macro targets we agreed for each day type.`;
-function mealPrompt(){const c=eatWindowsCfg();return c?MEAL_PROMPT+`\n- I wear Invisalign, so I can't graze: no more than ${c.max} eating occasions a day, snacks included.${c.gels==='window'?` On long-run and race days the run counts as one (I take gels with my aligners out), so plan no more than ${c.max-1} meals on those days.`:''}`:MEAL_PROMPT;}
 function _parseMealPlan(txt){
   let t=String(txt||'').trim();const fence=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(fence)t=fence[1];
   const a=t.indexOf('{'),b=t.lastIndexOf('}');
@@ -4289,53 +4285,32 @@ function mealTimes(meals,sess,type){
   };
   return meals.map(m=>({m,t:t(m)})).sort((a,b)=>(a.t??(S!=null?S+45:11*60))-(b.t??(S!=null?S+45:11*60)));
 }
-// ── EATING WINDOWS (Invisalign) ──
-// With aligners, every meal, snack or gel means aligners out, brush, aligners in: a window.
-// Set a maximum and Today's food is grouped to fit: meals within 30 minutes share a window,
-// then the closest windows merge (a snack folds into lunch, a recovery shake into lunch)
-// until it fits. Pre-run food never moves after the session, nor recovery food before it,
-// and nothing merges into the run. Gels either make the run itself a window (aligners out
-// for the run) or don't count (aligners in, rinse after each gel): your orthodontist's call.
-function eatWindowsCfg(){const c=state.eatWindows;return c&&c.max>0?{max:c.max,gels:c.gels==='rinse'?'rinse':'window'}:null;}
-function eatingWindows(L,sess,cfg){
+// ── MEALS IN WINDOWS ──
+// No grazing: the day's food is shown as at most 4 eating windows. Meals within 30 minutes
+// share a window, then the closest ones merge (a snack into lunch, a recovery shake into
+// lunch) until it fits. Pre-run food stays before the session and recovery food after it.
+// Gels during runs aren't a window.
+const MEAL_WINDOWS=4;
+function eatingWindows(L,sess){
   const S=sess?sess.S:null,E=sess?sess.E:null;
-  const pri=m=>m.timing==='during'?4:m.timing==='pre'||m.timing==='post'?3:['breakfast','lunch','dinner'].includes(m.timing)?2:1;
-  const free=[],W=[];
+  const pri=m=>m.timing==='pre'||m.timing==='post'?3:['breakfast','lunch','dinner'].includes(m.timing)?2:1;
+  const during=[],W=[];
   L.forEach(x=>{
-    if(x.m.timing==='during'){if(cfg.gels==='rinse')free.push(x);else W.push({t:x.t!=null?x.t:S,items:[x],run:true,pri:4});return;}
+    if(x.m.timing==='during'){during.push(x);return;}
     const last=W[W.length-1];
-    if(last&&!last.run&&x.t!=null&&last.t!=null&&x.t-last.t<=30&&!(S!=null&&last.t<S&&x.t>=S)){last.items.push(x);last.pri=Math.max(last.pri,pri(x.m));}
-    else W.push({t:x.t,items:[x],run:false,pri:pri(x.m)});
+    if(last&&x.t!=null&&last.t!=null&&x.t-last.t<=30&&!(S!=null&&last.t<S&&x.t>=S)){last.items.push(x);last.pri=Math.max(last.pri,pri(x.m));}
+    else W.push({t:x.t,items:[x],pri:pri(x.m)});
   });
-  W.sort((a,b)=>(a.t??0)-(b.t??0));
   const side=w=>S==null||w.t==null?0:w.t<S?-1:w.t>=E?1:0;
-  while(W.length>cfg.max){
+  while(W.length>MEAL_WINDOWS){
     let best=-1,gap=1e9;
-    for(let i=0;i<W.length-1;i++){const a=W[i],b=W[i+1];
-      if(a.run||b.run||side(a)!==side(b))continue;
-      const g=(b.t??0)-(a.t??0);if(g<gap){gap=g;best=i;}}
+    for(let i=0;i<W.length-1;i++){if(side(W[i])!==side(W[i+1]))continue;const g=(W[i+1].t??0)-(W[i].t??0);if(g<gap){gap=g;best=i;}}
     if(best<0)break;
     const a=W[best],b=W[best+1],keep=b.pri>a.pri?b:a;
-    W.splice(best,2,{t:keep.t,items:[...a.items,...b.items],run:false,pri:Math.max(a.pri,b.pri)});
+    W.splice(best,2,{t:keep.t,items:[...a.items,...b.items],pri:Math.max(a.pri,b.pri)});
   }
-  const runW=W.find(w=>w.run),outMin=Math.round(W.filter(w=>!w.run).length*40+(runW&&S!=null?(E-S)+20:0));
-  return{windows:W,free,over:W.length>cfg.max,outMin,runOut:!!runW};
+  return{windows:W,during};
 }
-function openEatWindows(){
-  const c=state.eatWindows||{};
-  document.getElementById('session-detail-content').innerHTML=`<h3>Eating windows</h3>
-    <div class="rm-tip" style="margin-top:0;">For Invisalign or anything else that means you can't graze. Today's food is grouped into no more than this many windows a day, merging the closest meals to fit around your training.</div>
-    <label class="modal-label" style="margin-top:14px;display:block;">Most windows a day</label>
-    <div class="rr-chips">${[0,3,4,5].map(n=>`<button class="${(c.max||0)===n?'on':''}" onclick="setEatWindows(${n},null)">${n?n:'Off'}</button>`).join('')}</div>
-    <label class="modal-label" style="margin-top:14px;display:block;">Gels on long runs and races</label>
-    <div class="rr-chips" style="flex-direction:column;align-items:stretch;">
-      <button class="${c.gels!=='rinse'?'on':''}" onclick="setEatWindows(null,'window')">Aligners out for the run (the run counts as a window)</button>
-      <button class="${c.gels==='rinse'?'on':''}" onclick="setEatWindows(null,'rinse')">Aligners stay in, rinse after each gel (doesn't count)</button>
-    </div>
-    <div class="rr-hint" style="margin-top:10px;">Which is right for gels is a question for your orthodontist.</div>`;
-  openModal('session-detail-modal');
-}
-function setEatWindows(max,gels){const c={...(state.eatWindows||{})};if(max!=null)c.max=max;if(gels)c.gels=gels;state.eatWindows=c.max?c:(gels?{...c,max:0}:null);saveState();haptic('light');openEatWindows();refreshActivePage();}
 function renderTodayMeals(){
   const el=document.getElementById('today-meals');if(!el)return;
   if(!state.mealPlan){el.innerHTML='';return;}
@@ -4346,23 +4321,17 @@ function renderTodayMeals(){
     if(F)meals=[...meals,{timing:'during',name:`${F.gels} ${F.G.name} gel${F.gels>1?'s':''}`,kcal:F.carbs*4,protein:0,carbs:F.carbs,fat:0,items:[],fuel:F}];}
   const L=mealTimes(meals,sess,type);
   const nm=new Date().getHours()*60+new Date().getMinutes(),tot=k=>meals.reduce((a,m)=>a+(m[k]||0),0);
-  const cfg=eatWindowsCfg();
-  if(cfg){
-    const EW=eatingWindows(L,sess,cfg),nW=EW.windows.length;
-    const fuelEm=m=>m.fuel?`first about 30 min in${m.fuel.gels>1?`, then every ${m.fuel.every} min`:''}`:'';
-    el.innerHTML=`<div class="chart-card meals-card">
-      <div class="meals-h"><span>Today's food · ${MEAL_DAY_TYPES[type]} · ${nW} eating window${nW===1?'':'s'}</span>${tot('kcal')?`<b>${tot('kcal')} kcal · ${tot('protein')} g protein · ${tot('carbs')} g carbs</b>`:''}</div>
-      ${M.type!==type?`<div class="meals-note">Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.</div>`:''}
-      ${EW.windows.map(w=>{const kc=w.items.reduce((a,x)=>a+(x.m.kcal||0),0);
-        return w.run?`<div class="meal-row${w.t!=null&&w.t+45<nm?' past':''}"><i>${w.t==null?'run':_hm(w.t)}</i><span><b>The run: ${esc(w.items[0].m.name)}</b><em>Aligners out for the run · ${fuelEm(w.items[0].m)}</em></span></div>`
-          :`<div class="meal-row${w.t!=null&&w.t+45<nm?' past':''}"><i>${w.t==null?'':_hm(w.t)}</i><span><b>${w.items.map(x=>esc(x.m.name)).join(' + ')}</b>${kc?`<em>${kc} kcal${w.items.length>1?' · eat together, one window':''}</em>`:''}</span></div>`;}).join('')}
-      ${EW.free.map(x=>`<div class="meal-row"><i>run</i><span><b>${esc(x.m.name)}</b><em>Aligners in: rinse well after each · ${fuelEm(x.m)}</em></span></div>`).join('')}
-      ${EW.over?`<div class="meals-note" style="margin-top:8px;">Today's plan doesn't fit ${cfg.max} windows around your training. Ask your nutrition chat to fold a snack into a meal for ${MEAL_DAY_TYPES[M.type].toLowerCase()}s.</div>`:''}
-      ${EW.runOut?`<div class="meals-note" style="margin-top:8px;">Aligners out about ${Math.floor(EW.outMin/60)}h${String(EW.outMin%60).padStart(2,'0')} today, including the run. If that's more than your orthodontist allows, ask them about gels with aligners in.</div>`:''}
-      <div class="rm-acts"><button onclick="openShoppingList(0)">Shopping list</button><button onclick="openMealPlanSettings()">Meal plan</button><button onclick="openEatWindows()">Windows</button></div>
-    </div>`;
-    return;
-  }
+  const EW=eatingWindows(L,sess);
+  const row=(t,name,em)=>`<div class="meal-row${t!=null&&t+45<nm?' past':''}"><i>${t==null?'':_hm(t)}</i><span><b>${name}</b>${em?`<em>${em}</em>`:''}</span></div>`;
+  const rows=[...EW.windows.map(w=>({t:w.t,h:row(w.t,w.items.map(x=>esc(x.m.name)).join(' + '),`${w.items.reduce((a,x)=>a+(x.m.kcal||0),0)} kcal${w.items.length>1?' · together':''}`)})),
+    ...EW.during.map(x=>({t:x.t,h:row(x.t,esc(x.m.name),x.m.fuel?`During the run: first about 30 min in${x.m.fuel.gels>1?`, then every ${x.m.fuel.every} min`:''}`:'During the run')}))].sort((a,b)=>(a.t??0)-(b.t??0));
+  el.innerHTML=`<div class="chart-card meals-card">
+    <div class="meals-h"><span>Today's food · ${MEAL_DAY_TYPES[type]}</span>${tot('kcal')?`<b>${tot('kcal')} kcal · ${tot('protein')} g protein · ${tot('carbs')} g carbs</b>`:''}</div>
+    ${M.type!==type?`<div class="meals-note">Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.</div>`:''}
+    ${rows.map(r=>r.h).join('')}
+    <div class="rm-acts"><button onclick="openShoppingList(0)">Shopping list</button><button onclick="openMealPlanSettings()">Meal plan</button></div>
+  </div>`;
+  return;
   el.innerHTML=`<div class="chart-card meals-card">
     <div class="meals-h"><span>Today's food · ${MEAL_DAY_TYPES[type]}</span>${tot('kcal')?`<b>${tot('kcal')} kcal · ${tot('protein')} g protein · ${tot('carbs')} g carbs</b>`:''}</div>
     ${M.type!==type?`<div class="meals-note">Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.</div>`:''}
@@ -4424,7 +4393,7 @@ function openMealPlanSettings(){
 }
 function copyMealPrompt(){
   const done=()=>{toastMsg('Prompt copied. Paste it into your nutrition chat');haptic('success');};
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(mealPrompt()).then(done).catch(()=>_showSummaryText(mealPrompt()));else _showSummaryText(mealPrompt());
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(MEAL_PROMPT).then(done).catch(()=>_showSummaryText(MEAL_PROMPT));else _showSummaryText(MEAL_PROMPT);
 }
 function importMealPlan(){
   const err=document.getElementById('meal-import-err');

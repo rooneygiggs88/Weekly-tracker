@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="155">
+<meta name="app-version" content="156">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4208,6 +4208,7 @@ Rules:
 - "timing" is one of: breakfast, pre, post, lunch, snack, dinner, evening. It's relative to training, not a clock time, because my training time changes: "pre" = the meal or snack before the session (on long-run days, the pre-run breakfast), "post" = straight after. My app works out the clock times. Only add "at": "HH:MM" to a meal that's always at a fixed time.
 - Leave out fuel during runs: my app works out energy gels from each run's length.
 - Interchangeable meals (like two dinners with about the same calories): give one meal with its "timing" and an "options" list of the meals, each with its own name, macros and items, e.g. { "timing": "dinner", "options": [ {meal A}, {meal B} ] }. My app alternates them day by day and adds up the right one for the shopping list.
+- Leftovers: a meal that's the other half of last night's batch (e.g. tomorrow's lunch) gets "leftover": true and the same options in the same order as the dinner, e.g. { "timing": "lunch", "leftover": true, "options": [ {meal A lunch}, {meal B lunch} ] }. My app gives it whichever option last night's dinner was.
 - Ingredients: one entry per ingredient, with the quantity for that meal in g, ml, or a count (unit ""). Use exactly the same ingredient name every time so my shopping list adds them up: always "Chicken breast", never "chicken" in one place and "chicken fillet" in another.
 - I wear Invisalign, so I can't graze: no more than 4 eating occasions a day, snacks included. Gels during runs don't count.
 - Keep to the calorie and macro targets we agreed for each day type.`;
@@ -4224,16 +4225,18 @@ function _parseMealPlan(txt){
       // Interchangeable meals (two dinners): "options", alternated day by day.
       const opts=Array.isArray(m.options)?m.options.map(one).filter(o=>o.name):[];
       if(opts.length>=2){const av=k=>Math.round(opts.reduce((a,o)=>a+o[k],0)/opts.length);
-        return{timing,at:/^\d{1,2}:\d{2}$/.test(m.at||'')?m.at:null,name:String(m.name||opts.map(o=>o.name).join(' / ')).slice(0,120),kcal:av('kcal'),protein:av('protein'),carbs:av('carbs'),fat:av('fat'),items:[],options:opts};}
+        return{timing,at:/^\d{1,2}:\d{2}$/.test(m.at||'')?m.at:null,name:String(m.name||opts.map(o=>o.name).join(' / ')).slice(0,120),kcal:av('kcal'),protein:av('protein'),carbs:av('carbs'),fat:av('fat'),items:[],options:opts,leftover:!!m.leftover};}
       return{timing,...one(opts[0]||m)};}).filter(m=>m.name);
     if(meals.length)out[k]=meals;});
   if(!out.rest&&!out.easy)throw new Error('The plan needs at least a rest day and an easy run day.');
   return{dayTypes:out,title:String(j.title||'').slice(0,60),importedAt:dk(today())};
 }
 // A meal with options takes one per day, alternating by date: never the same two days running.
+// A "leftover" meal (tomorrow's lunch from tonight's batch) takes yesterday's option instead,
+// so with its options in the same order as the dinner's, it matches what you cooked.
 function _pickMeal(m,ds){
   if(!m.options||!m.options.length)return m;
-  const n=Math.round(Date.parse((ds||dk(today()))+'T12:00:00Z')/864e5),o=m.options[((n%m.options.length)+m.options.length)%m.options.length];
+  const n=Math.round(Date.parse((ds||dk(today()))+'T12:00:00Z')/864e5)-(m.leftover?1:0),o=m.options[((n%m.options.length)+m.options.length)%m.options.length];
   return{...o,timing:m.timing,at:o.at||m.at,alt:m.options.length};
 }
 // What kind of day it is for food, from the coach's plan and what's been logged.

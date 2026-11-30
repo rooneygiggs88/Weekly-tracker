@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="169">
+<meta name="app-version" content="171">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1291,6 +1291,7 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .meal-row.out em .meal-skip{padding:0;}
 .meal-row.out .meal-lab{color:var(--text3);}
 .shop-list div{cursor:pointer;}
+.meals-h b.meals-train{font-size:15px;font-weight:800;color:var(--text);margin-top:2px;}
 .meals-day{margin-top:16px;}
 .shop-list{display:flex;flex-direction:column;margin-top:10px;}
 .shop-list div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:13.5px;}
@@ -4412,12 +4413,12 @@ function applyDistanceRules(meals,d,type,sess){
   if(gi>=0&&R.kind){
     if(R.kind==='easy'&&R.km<11){
       meals.splice(gi,1);
-      note=`${fmtKm(R.km)} km easy run: no Gainz under 11 km.`;
+      note='No Gainz: runs under 11 km don\'t need it.';
     }else{
       const g=meals[gi],S=sess&&sess.S,E=sess&&sess.E;
       const t=R.kind==='tempo'?(S!=null?S-150:null):R.kind==='race'?(E!=null?E+10:null):(E!=null?E+30:null);
       meals[gi]={...g,timing:R.kind==='tempo'?'pre':'post',_t:t};
-      note=R.kind==='tempo'?'Tempo: Gainz 2½ hours before the run, nothing after.':R.kind==='race'?'Gainz straight after the race.':`${fmtKm(R.km)} km ${R.kind==='long'?'long':'easy'} run: Gainz about 30 minutes after.`;
+      note=R.kind==='tempo'?'Tempo: Gainz 2½ hours before the run, nothing after.':R.kind==='race'?'Gainz straight after the race.':'Gainz about 30 minutes after the run.';
     }
   }
   // Gainz replaces the post-gym diet whey on a gym day
@@ -4485,10 +4486,24 @@ function dayFood(d){
     for(let i=0;i<n&&hosts.length;i++){const h=hosts[i%hosts.length],F=TOPUPS[foods[(off+i)%foods.length]],b=h.m;
       h.m={...b,name:`${b.name} + ${F.label}`,kcal:b.kcal+F.kcal,protein:b.protein+F.protein,carbs:b.carbs+F.carbs,fat:b.fat+F.fat,items:[...b.items,...F.items]};
       added.push(`${F.label} with ${h.slot==='dinner'?'dinner':h.m.timing==='lunch'?'lunch':'breakfast'}`);}
-    if(added.length)topNote=`Today needs about ${T.total.toLocaleString('en-GB')} kcal${DR.run.km?` (${fmtKm(DR.run.km)} km${T.gym?' + gym':''})`:T.gym?' (gym)':''}; the plan gives ${food.toLocaleString('en-GB')}, so: +${added.join(', +')}.`;
+    if(added.length)topNote=`The day needs about ${T.total.toLocaleString('en-GB')} kcal; the plan gives ${food.toLocaleString('en-GB')}, so: +${added.join(', +')}.`;
   }
   const wa=T.wa,waNote=wa&&wa.kcal?`Your weight is trending ${wa.slope<0?'down':'up'} ${Math.abs(wa.slope).toFixed(1)} kg a week against ${wa.aim?`the plan's ${Math.abs(wa.aim)} kg a week loss`:'a hold-steady plan'}, so targets are ${Math.abs(wa.kcal)} kcal a day ${wa.kcal>0?'higher':'lower'}${wa.kcal<0&&food>T.total+100?`. The plan gives ${(food-T.total).toLocaleString('en-GB')} more than today needs: a smaller portion somewhere would do it`:''}.`:'';
   return{ds,type,M,sess,L,distNote:[DR.note,topNote,waNote].filter(Boolean).join(' '),run:DR.run,target:T,food};
+}
+// What the coach has on for the day, for the food headings: "4 km recovery run, about 18:00
+// + Strength gym session". Runs already logged are ticked; races by name.
+function dayTrainingLabel(d,sess){
+  if(!d)return'Rest day';
+  const nice=p=>{const t=(p.title||p.sub||p.type||'run').trim();return/^easy$/i.test(t)?'easy run':/^long$/i.test(t)?'long run':t.charAt(0).toLowerCase()+t.slice(1);};
+  const parts=[];
+  (d.done||[]).forEach(r=>parts.push(`${fmtKm(+r.km)} km ${(_tlEffortKey(r.effort)||'run').toLowerCase().replace(/^easy$/,'easy run')} ✓`));
+  d.planned.forEach(p=>{if(p.type==='Race'){const r=_calRaceOn(d.ds);parts.push(`${esc(r&&r.name||'Race')} (${fmtKm(+p.km)} km)`);}
+    else parts.push(`${fmtKm(+p.km)} km ${esc(nice(p))}${sess&&sess.S!=null&&!(d.done||[]).length?`, about ${_hm(sess.S)}`:''}`);});
+  const gymDone=loadGymData().find(g=>g.date===d.ds);
+  if(gymDone)parts.push(`${esc(gymDone.type||'Gym')} gym session ✓`);
+  else if(d.gym){const g=d.gym==='Gym'?_coachGymType():d.gym;parts.push(g==='Upper body'?'upper-body gym session':`${esc(g)} gym session`);}
+  return parts.length?parts.join(' + '):'Rest day';
 }
 function dayMeals(d,isToday){
   const F=dayFood(d);if(!F)return null;const{ds,type,M,sess,L}=F;
@@ -4510,7 +4525,7 @@ function dayMeals(d,isToday){
       return{t:x.t,h:row(x.t,`<div class="meal-it"><span class="meal-lab">${lab(x)}</span><b class="meal-out">Eating out${wk?` · every ${day}`:''}</b></div>`,
         `Not in the shopping list · ${btn(`toggleMealSkip('${ds}','${x.slot}')`,wk?'cook this one':'cook it after all')} · ${btn(`toggleMealSkipWeekly('${ds}','${x.slot}')`,wk?`stop every ${day}`:`every ${day}`)}`,' out')};}),
     ...L.filter(x=>x.m.none).map(x=>({t:x.t,h:row(x.t,`<div class="meal-it"><span class="meal-lab">Lunch</span><b class="meal-out">Your choice</b></div>`,'No leftovers, since last night was out. Not in the shopping list.',' out')}))].sort((a,b)=>(a.t??0)-(b.t??0));
-  return{type,label:MEAL_DAY_TYPES[type],kcal:tot('kcal'),protein:tot('protein'),carbs:tot('carbs'),
+  return{type,label:MEAL_DAY_TYPES[type],training:dayTrainingLabel(d,sess),kcal:tot('kcal'),protein:tot('protein'),carbs:tot('carbs'),
     note:[M.type!==type?`Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.`:'',shortNote].filter(Boolean).join(' '),rows:rows.map(r=>r.h).join('')};
 }
 // With a meal plan in, Today's food is the one source for what and when to eat: the Fuel line
@@ -4521,7 +4536,7 @@ function renderTodayMeals(){
   if(!state.mealPlan){el.innerHTML='';return;}
   const cw=getCalendarWeek(0),D=dayMeals(cw&&cw.days.find(x=>x.isToday),true);if(!D){el.innerHTML='';return;}
   el.innerHTML=`<div class="chart-card meals-card">
-    <div class="meals-h"><span>Today's food · ${D.label}</span>${D.kcal?`<b>${D.kcal} kcal · ${D.protein} g protein · ${D.carbs} g carbs</b>`:''}</div>
+    <div class="meals-h"><span>Today's food</span><b class="meals-train">${D.training}</b>${D.kcal?`<b>${D.kcal} kcal · ${D.protein} g protein · ${D.carbs} g carbs</b>`:''}</div>
     ${D.note?`<div class="meals-note">${D.note}</div>`:''}
     ${D.rows}
     ${(()=>{const cw2=getCalendarWeek(0),dd=cw2&&cw2.days.find(x=>x.isToday);return dd&&mealDayType(dd)!=='rest'?trainAtHtml():'';})()}
@@ -4536,7 +4551,7 @@ function openMealsWeek(){
     <div class="rm-tip" style="margin-top:0;">From the coach's plan. If a day changes, so does its food.</div>
     ${days.map(d=>{const D=dayMeals(d,d.ds===td);if(!D)return'';
       const nm=d.ds===td?'Today':d.ds===tm?'Tomorrow':new Date(d.ds+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
-      return`<div class="meals-day"><div class="meals-h"><span>${nm} · ${D.label}</span>${D.kcal?`<b>${D.kcal} kcal · ${D.protein} g protein · ${D.carbs} g carbs</b>`:''}</div>${D.note?`<div class="meals-note">${D.note}</div>`:''}${D.rows}</div>`;}).join('')}`;
+      return`<div class="meals-day"><div class="meals-h"><span>${nm}</span><b class="meals-train">${D.training}</b>${D.kcal?`<b>${D.kcal} kcal · ${D.protein} g protein · ${D.carbs} g carbs</b>`:''}</div>${D.note?`<div class="meals-note">${D.note}</div>`:''}${D.rows}</div>`;}).join('')}`;
   openModal('session-detail-modal');
 }
 // The shopping list for your next shop. You shop on Saturdays (sometimes Sunday), so a

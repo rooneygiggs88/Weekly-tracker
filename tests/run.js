@@ -199,9 +199,20 @@ async function agreements(browser){
      // shopping list counts the one scheduled each day
      {const P2=_parseMealPlan(JSON.stringify({dayTypes:{rest:[{timing:'dinner',options:[{name:'Pork',kcal:800,items:[{item:'Pork mince',qty:250,unit:'g'}]},{name:'Chicken',kcal:780,items:[{item:'Chicken breast',qty:250,unit:'g'}]}]}],
         easy:[{timing:'dinner',options:[{name:'Pork',kcal:800,items:[{item:'Pork mince',qty:250,unit:'g'}]},{name:'Chicken',kcal:780,items:[{item:'Chicken breast',qty:250,unit:'g'}]}]}]}}));
+      const keep=state.mealPlan,keepS=[state.mealSkips,state.mealSkipWeekly,state.packSizes];state.mealPlan=P2;state.mealSkips={};state.mealSkipWeekly={};_mealMapMemo=null;
       const dn=P2.dayTypes.rest[0],seq=[0,1,2,3].map(i=>_pickMeal(dn,dk(addDays(today(),i))).name);
-      const keep=state.mealPlan;state.mealPlan=P2;const L2=shoppingList(),pk=(L2.items.find(i=>i.item==='Pork mince')||{}).qty||0,ck=(L2.items.find(i=>i.item==='Chicken breast')||{}).qty||0;state.mealPlan=keep;
+      const L2=shoppingList(),pk=(L2.items.find(i=>i.item==='Pork mince')||{}).qty||0,ck=(L2.items.find(i=>i.item==='Chicken breast')||{}).qty||0;
       const lf={...dn,leftover:true},matches=[1,2,3].every(i=>_pickMeal(lf,dk(addDays(today(),i))).name===_pickMeal(dn,dk(addDays(today(),i-1))).name);
+      // Skipping: a skipped dinner leaves the shopping list, the next day's leftovers are
+      // empty, and the alternation doesn't use a turn (the day after is the other meal)
+      const d1=dk(addDays(today(),1)),d2=dk(addDays(today(),2)),d3=dk(addDays(today(),3)),before0=_pickMeal(dn,dk(today())).name;
+      const tot0=L2.items.reduce((a,i)=>a+i.qty,0);toggleMealSkip(d1,'dinner');
+      const L3=shoppingList(),tot1=L3.items.reduce((a,i)=>a+i.qty,0),inShop=d1>=L3.range.start&&d1<=L3.range.end;
+      const skip={drop:inShop?tot1===tot0-250:tot1===tot0,none:!!_pickMeal(lf,d2).none,step:_pickMeal(dn,d2).name!==before0,flag:mealSkipped(d1,'dinner')};
+      toggleMealSkip(d1,'dinner');toggleMealSkipWeekly(d3,'dinner');skip.weekly=mealSkipped(dk(addDays(today(),10)),'dinner')&&!mealSkipped(dk(addDays(today(),9)),'dinner');
+      state.packSizes={'pork mince':{qty:500,label:'pack'}};skip.pack=_shopQty({item:'Pork mince',unit:'g',qty:750})==='2 packs (750 g)';
+      [state.mealSkips,state.mealSkipWeekly,state.packSizes]=keepS;state.mealPlan=keep;_mealMapMemo=null;
+      out.skip=skip;
       out.opts={left:matches,n:dn.options.length,kcal:dn.kcal,alt:seq.every((x,i)=>!i||x!==seq[i-1]),days:L2.days,total:(pk+ck)/250,split:Math.abs(pk-ck)<=250};}
      // Meals in at most 4 windows: five meals fold into four (a snack into lunch); gels during
      // a run aren't a window, and nothing merges across the run
@@ -238,6 +249,7 @@ async function agreements(browser){
   if(r.split)check(r.split.on&&r.split.km===5&&r.split.skip,`split day: 6 of 11 km this morning should leave a 5 km second run today, and "Not today" should spread it: ${JSON.stringify(r.split)}`);
   check(r.fuel&&r.fuel.T&&r.fuel.easy&&r.fuel.long,`fuel timing: usual times or eating windows wrong ${JSON.stringify(r.fuel)}`);
   {const o=r.opts||{};check(o.left&&o.n===2&&o.kcal===790&&o.alt&&o.total===o.days&&o.split,`meal options: not alternating or not counted per day ${JSON.stringify(o)}`);}
+  {const k=r.skip||{};check(k.drop&&k.none&&k.step&&k.flag&&k.weekly&&k.pack,`skipped meals / leftovers / packs wrong ${JSON.stringify(k)}`);}
   check(r.week===7,`this week's food should show 7 days, showed ${r.week}`);
   check(r.shop&&r.shop.sat&&r.shop.fri&&r.shop.days===r.shop.want,`shopping list isn't for the next Saturday shop (Sat to Fri): ${JSON.stringify(r.shop)}`);
   check(r.meals&&r.meals.types===3&&r.meals.bad&&r.meals.rows>=2&&r.meals.oats&&r.meals.ck===r.meals.exp,`meal plan: import, today's card or shopping list wrong ${JSON.stringify(r.meals)}`);

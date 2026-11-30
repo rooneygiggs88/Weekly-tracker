@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="157">
+<meta name="app-version" content="158">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4329,7 +4329,8 @@ function mealTimes(meals,sess,type){
       // comes first. Before an early run, just a little something.
       case'pre':return S==null?15*60+30:type==='long'||type==='race'?S-150:G!=null?G-90:early?S-30:S-120;
       case'during':return S==null?null:S+45;
-      case'post':return E==null?13*60:E+30;
+      // The main dinner (the alternating one) stays in the evening even after an afternoon run.
+      case'post':return E==null?13*60:m.main?Math.max(E+30,18*60+30):E+30;
       case'lunch':{let x=S!=null&&S<14*60&&E>12*60?Math.max(12*60+30,E+30):12*60+30;
         // A recovery meal around lunchtime: lunch comes about 90 minutes after it.
         if(postT!=null&&Math.abs(x-postT)<75)x=postT+90;

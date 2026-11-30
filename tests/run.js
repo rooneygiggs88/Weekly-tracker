@@ -194,7 +194,9 @@ async function agreements(browser){
        // on a run + gym day the pre-session food comes before the gym
        race:mealTimes([M('pre','B',[])],{S:570,E:680},'race')[0].t,
        lunch:mealTimes([M('post','Shake',[]),M('lunch','L',[])],{S:645,E:755},'long').map(x=>x.t),
-       gymFirst:mealTimes([M('pre','Shake',[])],{S:1110,E:1180,G:975},'run_gym')[0].t};
+       gymFirst:mealTimes([M('pre','Shake',[])],{S:1110,E:1180,G:975},'run_gym')[0].t,
+       // The alternating main dinner stays in the evening after an afternoon run
+       eveDinner:mealTimes([{...M('post','Dinner',[]),main:true}],{S:870,E:885},'easy')[0].t};
      // A meal with options alternates by date (never the same two days running), and the
      // shopping list counts the one scheduled each day
      {const P2=_parseMealPlan(JSON.stringify({dayTypes:{rest:[{timing:'dinner',options:[{name:'Pork',kcal:800,items:[{item:'Pork mince',qty:250,unit:'g'}]},{name:'Chicken',kcal:780,items:[{item:'Chicken breast',qty:250,unit:'g'}]}]}],
@@ -253,7 +255,7 @@ async function agreements(browser){
   check(r.week===7,`this week's food should show 7 days, showed ${r.week}`);
   check(r.shop&&r.shop.sat&&r.shop.fri&&r.shop.days===r.shop.want,`shopping list isn't for the next Saturday shop (Sat to Fri): ${JSON.stringify(r.shop)}`);
   check(r.meals&&r.meals.types===3&&r.meals.bad&&r.meals.rows>=2&&r.meals.oats&&r.meals.ck===r.meals.exp,`meal plan: import, today's card or shopping list wrong ${JSON.stringify(r.meals)}`);
-  check(r.meals&&r.meals.race===420&&JSON.stringify(r.meals.lunch)==='[785,875]'&&r.meals.gymFirst===885,`meal timing: race breakfast ${r.meals&&r.meals.race} (want 420), lunch after recovery ${JSON.stringify(r.meals&&r.meals.lunch)} (want [785,875]), pre-gym ${r.meals&&r.meals.gymFirst} (want 885)`);
+  check(r.meals&&r.meals.race===420&&JSON.stringify(r.meals.lunch)==='[785,875]'&&r.meals.gymFirst===885&&r.meals.eveDinner===1110,`meal timing: race breakfast ${r.meals&&r.meals.race} (want 420), lunch after recovery ${JSON.stringify(r.meals&&r.meals.lunch)} (want [785,875]), pre-gym ${r.meals&&r.meals.gymFirst} (want 885)`);
   {const w=r.win||{};check(w.five===4&&w.snackLunch&&w.long===4&&w.during===1&&w.preAlone,`eating windows: merging wrong ${JSON.stringify(w)}`);}
   check(r.meals&&JSON.stringify(r.meals.times)===JSON.stringify([450,645,750]),`meal plan: long-run day times should be pre 07:30, during 10:45, post 12:30, got ${JSON.stringify(r.meals&&r.meals.times)}`);
   {const G=r.gels||{};check(G.short===0&&G.r100===2&&G.r135===3&&G.r184===5&&G.race184===7&&G.race75&&G.train80&&G.mar===60&&G.beta===3,`run fuel: gels by duration off ${JSON.stringify(G)}`);}

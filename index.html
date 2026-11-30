@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="164">
+<meta name="app-version" content="165">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4396,7 +4396,8 @@ function dayRun(d){
   if(!d)return{km:0,kind:null};
   const runs=[...(d.done||[]).filter(r=>_tlEffortKey(r.effort)!=='Race').map(r=>({km:+r.km||0,k:_tlEffortKey(r.effort)||''})),...(d.planned||[]).filter(p=>p.type!=='Race').map(p=>({km:+p.km||0,k:p.sub||p.type||''}))];
   const race=(d.planned||[]).some(p=>p.type==='Race')||(d.done||[]).some(r=>_tlEffortKey(r.effort)==='Race');
-  const km=Math.round(runs.reduce((a,r)=>a+r.km,0)*10)/10;
+  const rk=race?Math.max(...[...(d.planned||[]).filter(p=>p.type==='Race').map(p=>+p.km||0),...(d.done||[]).filter(r=>_tlEffortKey(r.effort)==='Race').map(r=>+r.km||0),0]):0;
+  const km=Math.round((runs.reduce((a,r)=>a+r.km,0)+rk)*10)/10;
   const kind=race?'race':runs.some(r=>/Tempo|Interval|Sharpener/.test(r.k))?'tempo':runs.some(r=>/Long|B2B/.test(r.k))?'long':runs.length?'easy':null;
   return{km,kind};
 }
@@ -4406,11 +4407,7 @@ function applyDistanceRules(meals,d,type,sess){
   if(gi>=0&&R.kind){
     if(R.kind==='easy'&&R.km<11){
       meals.splice(gi,1);
-      const add=type==='run_gym'?null:R.km>=8?TOAST.full:R.km>=5?TOAST.half:null;
-      if(add){const bi=meals.findIndex(m=>m.timing==='breakfast');
-        if(bi>=0){const b=meals[bi];meals[bi]={...b,name:`${b.name} + ${add.label}`,kcal:b.kcal+add.kcal,protein:b.protein+add.protein,carbs:b.carbs+add.carbs,fat:b.fat+add.fat,items:[...b.items,...add.items]};}
-        else meals.push({timing:'breakfast',name:add.label,...add});}
-      note=`${fmtKm(R.km)} km easy run: no Gainz under 11 km${add?`; ${add.label} added to breakfast`:''}.`;
+      note=`${fmtKm(R.km)} km easy run: no Gainz under 11 km.`;
     }else{
       const g=meals[gi],S=sess&&sess.S,E=sess&&sess.E;
       const t=R.kind==='tempo'?(S!=null?S-150:null):R.kind==='race'?(E!=null?E+10:null):(E!=null?E+30:null);
@@ -4421,6 +4418,21 @@ function applyDistanceRules(meals,d,type,sess){
   // Gainz replaces the post-gym diet whey on a gym day
   if(meals.some(isG)&&(type==='gym'||type==='run_gym'||(d&&d.gym)))meals=meals.filter(m=>!(/whey/i.test(m.name||'')&&!isG(m)&&(m.kcal||0)<200));
   return{meals,note,run:R};
+}
+// ── DAY TARGET AND TOP-UP ──
+// What the day needs: base (BMR from your latest weight, height and age, x1.3 for a desk
+// job), plus the coach's planned running (about 0.95 kcal per kg per km) and about 250
+// kcal per gym session. If the plan's food (after the Gainz rules, gels included) comes up
+// 100 kcal or more short, breakfast gets toast in 175 kcal steps (1 slice wholemeal and 15 g
+// peanut butter), up to 3. Not on a day with a meal out or no leftovers: that day isn't all
+// from the plan.
+const TOPUP={kcal:175,protein:8,carbs:17,fat:9,items:[{item:'Wholemeal bread',qty:1,unit:''},{item:'Peanut butter',qty:15,unit:'g'}]};
+function _latestWeight(){const h=loadHealthData().filter(x=>+x.weight>0).sort((a,b)=>a.date.localeCompare(b.date));return h.length?+h[h.length-1].weight:72;}
+function dayTarget(d,type,R){
+  const p=state.profile||{},w=_latestWeight(),h=+p.heightCm||180,age=p.birthYear?today().getFullYear()-p.birthYear:32;
+  const bmr=10*w+6.25*h-5*age+(p.sex==='f'?-161:5),base=bmr*1.3,run=(R&&R.km||0)*w*0.95;
+  const gym=(type==='gym'||type==='run_gym'||(d&&d.gym))?250:0;
+  return{total:Math.round(base+run+gym),base:Math.round(base),run:Math.round(run),gym};
 }
 // One day's food: its type from the coach, the meals (options picked, leftovers resolved,
 // gels added) at their times, each marked if it's skipped.
@@ -4437,7 +4449,16 @@ function dayFood(d){
     if(F)meals=[...meals,{timing:'during',name:`${F.gels} ${F.G.name} gel${F.gels>1?'s':''}`,kcal:F.carbs*4,protein:0,carbs:F.carbs,fat:0,items:[],fuel:F}];}
   const L=mealTimes(meals,sess,type);
   L.forEach(x=>{x.slot=_mealSlot(x.m,x.t);x.skip=x.m.timing!=='during'&&!x.m.none&&mealSkipped(ds,x.slot);});
-  return{ds,type,M,sess,L,distNote:DR.note,run:DR.run};
+  // Top up to what the day needs
+  const T=dayTarget(d,type,DR.run),food=L.reduce((a,x)=>a+(x.m.kcal||0),0),gap=T.total-food;let topNote='';
+  if(!L.some(x=>x.skip||x.m.none)&&gap>=100){
+    const n=Math.min(3,Math.max(1,Math.round(gap/TOPUP.kcal))),bi=L.findIndex(x=>x.m.timing==='breakfast'),host=bi>=0?L[bi]:L[0];
+    if(host){const b=host.m,lbl=`${n} slice${n>1?'s':''} wholemeal toast and ${15*n} g peanut butter`;
+      host.m={...b,name:`${b.name} + ${lbl}`,kcal:b.kcal+TOPUP.kcal*n,protein:b.protein+TOPUP.protein*n,carbs:b.carbs+TOPUP.carbs*n,fat:b.fat+TOPUP.fat*n,
+        items:[...b.items,...TOPUP.items.map(i=>({...i,qty:i.qty*n}))]};
+      topNote=`Today needs about ${T.total.toLocaleString('en-GB')} kcal${DR.run.km?` (${fmtKm(DR.run.km)} km${T.gym?' + gym':''})`:T.gym?' (gym)':''}; the plan gives ${food.toLocaleString('en-GB')}, so +${lbl} with breakfast.`;}
+  }
+  return{ds,type,M,sess,L,distNote:[DR.note,topNote].filter(Boolean).join(' '),run:DR.run,target:T,food};
 }
 function dayMeals(d,isToday){
   const F=dayFood(d);if(!F)return null;const{ds,type,M,sess,L}=F;

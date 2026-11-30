@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="138">
+<meta name="app-version" content="139">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -11558,6 +11558,13 @@ function _coachWeek(o,mode,monK,td){
   const lowAny=F.some(i=>{const l=low(i);return l&&l.phase==='low';});
   const retAny=F.some(i=>{const l=low(i);return l&&l.phase==='return';});
   const kind=o.kind||'build';
+  // Volume week: well above your normal (30%+ over your last six weeks' average, as a
+  // weekly rate), as when chasing a year goal. The km are the point, so it's all easy:
+  // no hard session on top, and the long run kept to about a quarter of the week. Quality
+  // comes back by itself once the weeks are back near normal.
+  const nIn=[0,1,2,3,4,5,6].filter(i=>inR(i)).length||7,normal=_weekKmBefore(getMonday(today()),6);
+  const volPct=normal>=20&&(kind==='build'||kind==='recovery')?(o.target*7/nIn)/normal-1:0;
+  const volume=volPct>=0.3;
   const needLong=!doneLong&&kind!=='race'&&R>=8&&!lowAny;
   const weekNo=Math.floor((mon-new Date(mon.getFullYear(),0,1))/(7*864e5));
   const PH=kind==='build'?weekPhase(monK):null;
@@ -11565,7 +11572,7 @@ function _coachWeek(o,mode,monK,td){
   // The phase shapes the quality: tempo only in base, race-specific in peak.
   if(PH&&PH.phase==='base')qSub='Tempo';
   if(PH&&PH.phase==='peak')qSub=PH.short?'Intervals':'Tempo';
-  const needQ=!doneQ&&!postRace&&!lowAny&&kind!=='recovery'&&R>=6&&!(PH&&PH.phase==='base'&&weekNo%2);
+  const needQ=!doneQ&&!postRace&&!lowAny&&!volume&&kind!=='recovery'&&R>=6&&!(PH&&PH.phase==='base'&&weekNo%2);
   const chosen=new Map();const notes=[];
   const set=(i,sub,why)=>chosen.set(i,{day:i,sub,why});
   const allRunDays=()=>[...S.filter(s=>!s.past).map(s=>s.day),...chosen.keys()];
@@ -11586,7 +11593,8 @@ function _coachWeek(o,mode,monK,td){
     F.forEach(i=>{
       const t=fixedT(i);if(t==='Auto'){auto.push(i);return;}
       let sub=t==='Long'?'Long':t==='Intervals'?'Intervals':t==='Tempo'?'Tempo':'Easy',why='From your usual week.';
-      if((sub==='Tempo'||sub==='Intervals')&&(postRace||kind==='recovery')){sub='Easy';why=postRace?'Your quality day, run easy: no hard sessions the week after a race.':'Your quality day, run easy: it\'s a recovery week.';}
+      if((sub==='Tempo'||sub==='Intervals')&&volume&&!postRace&&kind!=='recovery'){sub='Easy';why='Your quality day, run easy: it\'s a volume week, so the km are the point.';}
+      else if((sub==='Tempo'||sub==='Intervals')&&(postRace||kind==='recovery')){sub='Easy';why=postRace?'Your quality day, run easy: no hard sessions the week after a race.':'Your quality day, run easy: it\'s a recovery week.';}
       else if((sub==='Tempo'||sub==='Intervals')&&(kind==='taper'||kind==='race')){sub='Sharpener';why='Your quality day becomes race-pace reps: sharp, not tiring, before the race.';}
       // Nothing hard in the two days before a race, even on your usual quality day.
       if(['Tempo','Intervals','Sharpener'].includes(sub)&&raceI!=null&&raceI>=i&&raceI-i<3){sub='Easy';why=`Your quality day, run easy: it's ${raceI-i===1?'the day before':'two days before'} the race.`;}
@@ -11618,7 +11626,7 @@ function _coachWeek(o,mode,monK,td){
     // Back-to-back long runs: when one long run would be well past anything you've done
     // lately, split it over two long-run days in a row (the ultra way).
     let b2b=null;
-    if(needLong&&kind==='build'&&n>=3){
+    if(needLong&&kind==='build'&&n>=3&&!volume){
       const wsum=16+(needQ?10:0)+9*Math.max(0,n-1-(needQ?1:0));
       const longEst=R*16/wsum,cap=Math.max(18,stats.longest*1.1);
       if(longEst>cap*1.05||(PH&&PH.ultra&&PH.phase==='peak'&&longEst>=16)){
@@ -11729,13 +11737,16 @@ function _coachWeek(o,mode,monK,td){
   // into one dangerous run: the long run up to ~1.2 × your recent longest, easy runs up to
   // ~1.6 × your normal run, quality sessions at sensible lengths.
   const ez=kind==='race'?Math.max(6,stats.avg*0.9):kind==='taper'?Math.max(8,stats.avg*1.2):Math.max(12,stats.avg*1.6);
-  const capOf={Long:Math.max(24,stats.longest*1.2),B2B:Math.max(16,stats.longest*0.8),Tempo:16,Intervals:15,Sharpener:kind==='race'?9:12,Easy:ez,Strides:ez,Recovery:Math.max(6,stats.avg*0.8),Shakeout:5};
+  // In a volume week or a recovery week the long run is kept to about a quarter of the week.
+  const longQ=volume||kind==='recovery'?Math.max(14,Math.round(o.target*7/nIn*0.25)):Infinity;
+  const capOf={Long:Math.min(longQ,Math.max(24,stats.longest*1.2)),B2B:Math.max(16,stats.longest*0.8),Tempo:16,Intervals:15,Sharpener:kind==='race'?9:12,Easy:ez,Strides:ez,Recovery:Math.max(6,stats.avg*0.8),Shakeout:5};
   const sessions=[...S,...chosen.values()].map(s=>({...s,type:_CW_PIPE[s.sub]||'Easy',w:_CW_W[s.sub]??9,cap:s.done||s.sub==='Race'?null:Math.round(capOf[s.sub]||16),hard:s.done||s.sub==='Race'?null:Math.round(['Easy','Strides','Long','B2B'].includes(s.sub)?Math.max(capOf[s.sub]||16,capOf.Long):(capOf[s.sub]||16))})).sort((a,b)=>a.day-b.day);
   const fut=sessions.filter(s=>!s.done&&!s.past);
   const free=mode==='coach'?[0,1,2,3,4,5,6].filter(i=>inR(i)&&ds(i)>=td&&A[i].run).length:null;
   const keyTxt=fut.filter(s=>['Long','B2B','Tempo','Intervals','Sharpener'].includes(s.sub)).map(s=>`${s.sub==='B2B'?'back-to-back':s.sub==='Sharpener'?'race-pace reps':s.sub.toLowerCase()} ${_CAL_DAY[s.day]}`).join(', ');
   const rc=fut.find(s=>s.sub==='Race');
   if(PH)notes.unshift(`${PH.phase[0].toUpperCase()+PH.phase.slice(1)} phase: ${PH.weeksTo} weeks to ${esc(PH.race.name||'your A race')}${PH.phase==='base'?', so easy volume and light quality':PH.phase==='build'?', so quality every week':PH.ultra?', so race-specific long runs and back-to-backs':', so race-specific sessions'}.`);
+  if(volume)notes.unshift(`Volume week: ${Math.round(o.target*7/nIn)} km a week is ${Math.round(volPct*100)}% above your normal ${Math.round(normal)} km, so it's all easy. No hard session, and the long run is kept to about ${Math.round(capOf.Long)} km. Quality sessions come back by themselves once your weeks are back near normal.`);
   const nF=fut.filter(s=>s.sub!=='Race').length,kmF=Math.round(R+(rc?o.race.km:0));
   let summary=mode==='coach'?`${nF} run${nF===1?'':'s'}${wk===0?' left':''}${state.availCustom?` on ${free} free day${free===1?'':'s'}`:`, ${kmF} km`}${keyTxt?`: ${keyTxt}`:''}${rc?`, then the race ${_CAL_DAY[rc.day]}`:''}${gym.length?`; gym ${gym.map(g=>_CAL_DAY[g.day]).join(', ')}`:''}.`:'';
   if(mode==='manual'){const picks=[...chosen.values()].filter(c=>c.why.startsWith('Coach'));summary=`${fut.filter(s=>s.sub!=='Race').length} run${fut.filter(s=>s.sub!=='Race').length===1?'':'s'}${wk===0?' left':''} from your usual week${keyTxt?`: ${keyTxt}`:''}${rc?`, then the race ${_CAL_DAY[rc.day]}`:''}.${picks.length?` Coach's picks: ${picks.map(c=>`${c.sub==='Sharpener'?'race-pace reps':c.sub.toLowerCase()} ${_CAL_DAY[c.day]}`).join(', ')}.`:''}`;}

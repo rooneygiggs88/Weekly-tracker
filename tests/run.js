@@ -64,7 +64,7 @@ async function planRules(browser,label,mutate){
       const plannedKm=w.days.flatMap(d=>d.planned.filter(p=>p.type!=='Race').map(p=>({day:d.i,km:p.km,sub:p.sub})));
       const caps=Object.fromEntries(S.map(s=>[s.day,s.hard||s.cap||99]));
       out.push({o,kind:w.kind,mode:w.coach.mode,days,subs:S.map(s=>s.day+':'+s.sub),raceDay:(S.find(s=>s.sub==='Race')||{}).day,
-        plannedKm,caps,rest:w.coach.rest||[],gym:(w.coach.gym||[]).map(g=>g.day),summary:w.coach.summary,
+        plannedKm,caps,rest:w.coach.rest||[],gym:(w.coach.gym||[]).map(g=>g.day),summary:w.coach.summary,vol:(w.coach.notes||[]).some(n=>/^Volume week/.test(n)),
         restFull:w.days.filter(d=>!d.past&&!d.planned.length&&!d.gym&&!d.done.length).length,anyPastEmpty:w.days.some(d=>d.past&&!d.done.length)});
     }
     return out;
@@ -79,10 +79,13 @@ async function planRules(browser,label,mutate){
       if(w.raceDay!=null)check(w.raceDay-d>=3||d>w.raceDay,`${tag}: quality within 2 days of the race ${w.subs}`);});
     w.plannedKm.forEach(p=>check(p.km<=(w.caps[p.day]||99)+1,`${tag}: ${p.km} km on day ${p.day} is over its ceiling ${w.caps[p.day]}`));
     check(!!w.summary,`${tag}: no summary`);
+    // Volume weeks (well above normal, e.g. chasing a year goal) are all easy
+    if(w.vol)check(!w.subs.some(x=>/Tempo|Intervals/.test(x)),`${tag}: hard session in a volume week ${w.subs}`);
     if(w.mode==='coach'&&!w.anyPastEmpty&&w.o>0)check(w.restFull>=1,`${tag}: no full rest day ${w.subs} gym ${w.gym}`);
   }
   check(errors.length===0,`${label}: page errors: ${errors.join(' | ')}`);
   await ctx.close();
+  return res.filter(w=>w.vol).length;
 }
 
 // Agreements between features that have drifted apart before.
@@ -354,6 +357,9 @@ async function programme(browser){
     await sweep(browser);
     await planRules(browser,'coach');
     await planRules(browser,'coach+busy',d=>{d.state.availCustom=true;d.state.avail=[0,1,2,3,4,5,6].map(i=>({run:i!==4,long:i>=5,gym:i===0||i===3}));});
+    // Meeting a big year goal: weeks far above normal turn into all-easy volume weeks
+    {const vol=await planRules(browser,'coach+goal',d=>{d.state.yearRunGoal.capMode='goal';d.state.yearRunGoal.startRemaining+=400;});
+     check(vol>0,'coach+goal: no volume week found where the goal needs far more km than normal');}
     await planRules(browser,'manual',d=>{d.state.planMode='manual';d.state.weekPlan=['Rest','Run','Run','Run','Rest','Run','Run'];d.state.weekPlanRunType=[null,'Tempo','Easy','Auto','Easy','Easy','Long'];d.state.weekPlanGym=['Push',null,null,'Pull',null,null,null];});
     await agreements(browser);
     await gymLive(browser);

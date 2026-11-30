@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="165">
+<meta name="app-version" content="166">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4421,8 +4421,9 @@ function applyDistanceRules(meals,d,type,sess){
 }
 // ── DAY TARGET AND TOP-UP ──
 // What the day needs: base (BMR from your latest weight, height and age, x1.3 for a desk
-// job), plus the coach's planned running (about 0.95 kcal per kg per km) and about 250
-// kcal per gym session. If the plan's food (after the Gainz rules, gels included) comes up
+// job), plus the coach's planned running (about 0.95 kcal per kg per km) and about 150
+// kcal per gym session (50 min of weights is about 210-300 kcal gross; the base already
+// covers what you'd burn sitting, and watch figures for lifting run high). If the plan's food (after the Gainz rules, gels included) comes up
 // 100 kcal or more short, breakfast gets toast in 175 kcal steps (1 slice wholemeal and 15 g
 // peanut butter), up to 3. Not on a day with a meal out or no leftovers: that day isn't all
 // from the plan.
@@ -4431,7 +4432,7 @@ function _latestWeight(){const h=loadHealthData().filter(x=>+x.weight>0).sort((a
 function dayTarget(d,type,R){
   const p=state.profile||{},w=_latestWeight(),h=+p.heightCm||180,age=p.birthYear?today().getFullYear()-p.birthYear:32;
   const bmr=10*w+6.25*h-5*age+(p.sex==='f'?-161:5),base=bmr*1.3,run=(R&&R.km||0)*w*0.95;
-  const gym=(type==='gym'||type==='run_gym'||(d&&d.gym))?250:0;
+  const gym=(type==='gym'||type==='run_gym'||(d&&d.gym))?150:0;
   return{total:Math.round(base+run+gym),base:Math.round(base),run:Math.round(run),gym};
 }
 // One day's food: its type from the coach, the meals (options picked, leftovers resolved,

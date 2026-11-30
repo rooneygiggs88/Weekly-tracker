@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="136">
+<meta name="app-version" content="137">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -3054,8 +3054,8 @@ function raceReportHtml(forDate){
   const fm=getFitnessModel(),nums=[];
   const nm=esc(r.name||'This race');
   if(fm&&fm.rCal){
-    if(fm.rCal.date===r.date)nums.push(`${nm} is now the race your predictions are calibrated to: against your fitness on the day, it's your strongest recent result.`);
-    else nums.push(`Predictions stay calibrated to ${esc(fm.rCal.name||'an earlier race')} (${_pbDate(fm.rCal.date)}): against your fitness at the time, that's still your strongest race, so ${nm} backs the numbers up rather than moving them.`);
+    if((fm.rCal.races||[]).includes(r.date))nums.push(fm.rCal.n>1?`${nm} now counts towards your predictions alongside your other ${fm.rCal.n-1} race${fm.rCal.n===2?'':'s'} from the last year, recent ones counting most. One race can nudge them, not rewrite them.`:`${nm} is the race your predictions are calibrated to, until there are others to weigh it against.`);
+    else nums.push(`${nm} isn't in your predictions: there weren't enough logged runs with heart rate around it to judge it against. They stay calibrated to your other races.`);
   }
   if(fm&&snap){
     const adj=+state.vdotAdj||0,vThen=vdotFromRace(+r.km,snap)+adj,dv=fm.tvdot-vThen;
@@ -8054,20 +8054,22 @@ function getFitnessModel(){
     // Two calibrations. The VO2max *number* is put on your watch's scale when you've
     // logged Garmin readings, so it matches what you see there. Race *predictions* are
     // calibrated to real race results, because watch VO2max typically reads higher than
-    // the race fitness (VDOT) your results show. The strongest recent race wins: races
-    // are best efforts, so a slow one is more likely an off day than lost fitness.
+    // the race fitness (VDOT) your results show. Every race in the last year counts, weighted
+    // to the recent ones (a race's weight halves every six months): your typical race, not
+    // your best. Picking the best of several noisy results always reads optimistic.
     const clamp=v=>Math.max(0.8,Math.min(1.35,v));
     const logs=getVo2Log().slice(-3).map(l=>{const r=_vo2At(ests,l.date);return r?{l,ratio:l.vo2/r}:null;}).filter(Boolean);
     let gRatio=null,gCal=null;
     if(logs.length){gRatio=clamp(logs.reduce((a,x)=>a+x.ratio,0)/logs.length);const L=logs[logs.length-1].l;gCal={type:'garmin',date:L.date,vo2:L.vo2};}
     let rRatio=null,rCal=null;
-    for(const win of [182,365]){
-      runs.filter(r=>_tlEffortKey(r.effort)==='Race'&&+r.km>=3&&+r.km<=42.5&&parseTimeToSecs(r.time)>0&&r.date>=_dsAgo(win)).forEach(r=>{
-        const rv=_vo2At(ests,r.date);if(!rv)return;const q=vdotFromRace(+r.km,parseTimeToSecs(r.time))/rv;
-        if(rRatio==null||q>rRatio){rRatio=q;const rc=[state.race,...(state.extraRaces||[]),...(state.pastRaces||[])].find(x=>x&&x.date===r.date);rCal={type:'race',date:r.date,km:+r.km,name:rc&&rc.name||r.note||''};}
-      });
-      if(rRatio!=null)break;
-    }
+    {const all=[state.race,...(state.extraRaces||[]),...(state.pastRaces||[])];
+     const used=runs.filter(r=>_tlEffortKey(r.effort)==='Race'&&+r.km>=3&&+r.km<=42.5&&parseTimeToSecs(r.time)>0&&r.date>=_dsAgo(365)).map(r=>{
+       const rv=_vo2At(ests,r.date);if(!rv)return null;
+       const age=(new Date(td+'T12:00:00')-new Date(r.date+'T12:00:00'))/864e5,rc=all.find(x=>x&&x.date===r.date);
+       return{date:r.date,km:+r.km,name:rc&&rc.name||r.note||'',q:vdotFromRace(+r.km,parseTimeToSecs(r.time))/rv,w:Math.pow(0.5,age/182)};
+     }).filter(Boolean).sort((x,y)=>x.date.localeCompare(y.date));
+     if(used.length){const W=used.reduce((t,x)=>t+x.w,0);rRatio=used.reduce((t,x)=>t+x.q*x.w,0)/W;
+       const last=used[used.length-1];rCal={type:'race',n:used.length,races:used.map(x=>x.date),date:last.date,km:last.km,name:last.name};}}
     if(rRatio!=null)rRatio=clamp(rRatio);
     const dRatio=gRatio??rRatio??1,pRatio=rRatio??gRatio??1;
     const series=[];for(let k=25;k>=0;k--){const ds=_dsAgo(k*7);const v=_vo2At(ests,ds);if(v!=null)series.push({ds,v:v*dRatio});}
@@ -8093,7 +8095,7 @@ function renderRacePredictorCard(runs){
   const chgHtml=chg==null?'':Math.abs(chg)<0.3?`<span style="color:var(--text3);">steady over 4 weeks</span>`:`<span style="color:${chg>0?'var(--green)':'var(--red)'};">${chg>0?'▲':'▼'} ${Math.abs(chg).toFixed(1)} in 4 weeks</span>`;
   const calTxt=[
     m.gCal?`VO2max is on your Garmin's scale (you logged ${m.gCal.vo2} on ${fmtD(m.gCal.date)}).`:'',
-    m.rCal?`Times are calibrated to your strongest recent race, ${m.rCal.name?esc(m.rCal.name)+', ':''}${fmtKm(m.rCal.km)} km on ${fmtD(m.rCal.date)}, since watch VO2max usually reads higher than race results.`:'',
+    m.rCal?`Times are calibrated to ${m.rCal.n>1?`your ${m.rCal.n} races in the last year, recent ones counting most (latest: ${m.rCal.name?esc(m.rCal.name)+', ':''}${fmtD(m.rCal.date)})`:`your race ${m.rCal.name?esc(m.rCal.name)+', ':''}${fmtKm(m.rCal.km)} km on ${fmtD(m.rCal.date)}`}, since watch VO2max usually reads higher than race results.`:'',
     !m.gCal&&!m.rCal?'Not calibrated yet. Log a race, or your Garmin VO2max in Me → Body &amp; settings, to sharpen it.':'',
   ].filter(Boolean).join(' ');
   const r=state.race;let goalHtml='';

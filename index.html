@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="154">
+<meta name="app-version" content="155">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4207,6 +4207,7 @@ Rules:
 - Give one set of meals per day type, not a dated calendar: my app's coach decides which day is which, and the food follows when the week changes.
 - "timing" is one of: breakfast, pre, post, lunch, snack, dinner, evening. It's relative to training, not a clock time, because my training time changes: "pre" = the meal or snack before the session (on long-run days, the pre-run breakfast), "post" = straight after. My app works out the clock times. Only add "at": "HH:MM" to a meal that's always at a fixed time.
 - Leave out fuel during runs: my app works out energy gels from each run's length.
+- Interchangeable meals (like two dinners with about the same calories): give one meal with its "timing" and an "options" list of the meals, each with its own name, macros and items, e.g. { "timing": "dinner", "options": [ {meal A}, {meal B} ] }. My app alternates them day by day and adds up the right one for the shopping list.
 - Ingredients: one entry per ingredient, with the quantity for that meal in g, ml, or a count (unit ""). Use exactly the same ingredient name every time so my shopping list adds them up: always "Chicken breast", never "chicken" in one place and "chicken fillet" in another.
 - I wear Invisalign, so I can't graze: no more than 4 eating occasions a day, snacks included. Gels during runs don't count.
 - Keep to the calorie and macro targets we agreed for each day type.`;
@@ -4217,12 +4218,23 @@ function _parseMealPlan(txt){
   let j;try{j=JSON.parse(t.slice(a,b+1));}catch(e){throw new Error("That isn't quite in the right format. Ask your nutrition chat to give it again, exactly in the format from the prompt.");}
   const src=j.dayTypes||j.days||j,out={};
   Object.keys(MEAL_DAY_TYPES).forEach(k=>{const arr=src[k];if(!Array.isArray(arr))return;
-    const meals=arr.map(m=>{const tm=String(m.timing||m.slot||'').toLowerCase();return{timing:MEAL_TIMINGS.includes(tm)?tm:'snack',at:/^\d{1,2}:\d{2}$/.test(m.at||'')?m.at:null,
-      name:String(m.name||m.meal||'').slice(0,120),kcal:Math.round(+m.kcal||0),protein:Math.round(+m.protein||0),carbs:Math.round(+m.carbs||0),fat:Math.round(+m.fat||0),
-      items:(Array.isArray(m.items)?m.items:[]).map(i=>({item:String(i.item||i.name||'').trim().slice(0,60),qty:+i.qty||0,unit:String(i.unit||'').trim().slice(0,12)})).filter(i=>i.item)};}).filter(m=>m.name);
+    const one=m=>({at:/^\d{1,2}:\d{2}$/.test(m.at||'')?m.at:null,name:String(m.name||m.meal||'').slice(0,120),kcal:Math.round(+m.kcal||0),protein:Math.round(+m.protein||0),carbs:Math.round(+m.carbs||0),fat:Math.round(+m.fat||0),
+      items:(Array.isArray(m.items)?m.items:[]).map(i=>({item:String(i.item||i.name||'').trim().slice(0,60),qty:+i.qty||0,unit:String(i.unit||'').trim().slice(0,12)})).filter(i=>i.item)});
+    const meals=arr.map(m=>{const tm=String(m.timing||m.slot||'').toLowerCase(),timing=MEAL_TIMINGS.includes(tm)?tm:'snack';
+      // Interchangeable meals (two dinners): "options", alternated day by day.
+      const opts=Array.isArray(m.options)?m.options.map(one).filter(o=>o.name):[];
+      if(opts.length>=2){const av=k=>Math.round(opts.reduce((a,o)=>a+o[k],0)/opts.length);
+        return{timing,at:/^\d{1,2}:\d{2}$/.test(m.at||'')?m.at:null,name:String(m.name||opts.map(o=>o.name).join(' / ')).slice(0,120),kcal:av('kcal'),protein:av('protein'),carbs:av('carbs'),fat:av('fat'),items:[],options:opts};}
+      return{timing,...one(opts[0]||m)};}).filter(m=>m.name);
     if(meals.length)out[k]=meals;});
   if(!out.rest&&!out.easy)throw new Error('The plan needs at least a rest day and an easy run day.');
   return{dayTypes:out,title:String(j.title||'').slice(0,60),importedAt:dk(today())};
+}
+// A meal with options takes one per day, alternating by date: never the same two days running.
+function _pickMeal(m,ds){
+  if(!m.options||!m.options.length)return m;
+  const n=Math.round(Date.parse((ds||dk(today()))+'T12:00:00Z')/864e5),o=m.options[((n%m.options.length)+m.options.length)%m.options.length];
+  return{...o,timing:m.timing,at:o.at||m.at,alt:m.options.length};
 }
 // What kind of day it is for food, from the coach's plan and what's been logged.
 function mealDayType(day){
@@ -4315,13 +4327,13 @@ function eatingWindows(L,sess){
 // One day's food: its type from the coach, the meals in their windows around its session.
 function dayMeals(d,isToday){
   const type=d?mealDayType(d):'rest',M=_mealsFor(type);if(!M)return null;
-  const sess=d?_daySession(d,type):null;let meals=M.meals.filter(m=>m.timing!=='during');
+  const sess=d?_daySession(d,type):null;let meals=M.meals.filter(m=>m.timing!=='during').map(m=>_pickMeal(m,d&&d.ds));
   if(sess&&type!=='gym'&&type!=='rest'){const r=type==='race'&&_calRaceOn(d.ds);const F=runFuel(sess.E-sess.S,{race:type==='race',km:r?+r.km:0});
     if(F)meals=[...meals,{timing:'during',name:`${F.gels} ${F.G.name} gel${F.gels>1?'s':''}`,kcal:F.carbs*4,protein:0,carbs:F.carbs,fat:0,items:[],fuel:F}];}
   const L=mealTimes(meals,sess,type),EW=eatingWindows(L,sess);
   const nm=isToday?new Date().getHours()*60+new Date().getMinutes():-1,tot=k=>meals.reduce((a,m)=>a+(m[k]||0),0);
   const row=(t,name,em)=>`<div class="meal-row${t!=null&&t+45<nm?' past':''}"><i>${t==null?'':_hm(t)}</i><span><b>${name}</b>${em?`<em>${em}</em>`:''}</span></div>`;
-  const rows=[...EW.windows.map(w=>({t:w.t,h:row(w.t,w.items.map(x=>esc(x.m.name)).join(' + '),`${w.items.reduce((a,x)=>a+(x.m.kcal||0),0)} kcal${w.items.length>1?' · together':''}`)})),
+  const rows=[...EW.windows.map(w=>({t:w.t,h:row(w.t,w.items.map(x=>esc(x.m.name)).join(' + '),`${w.items.reduce((a,x)=>a+(x.m.kcal||0),0)} kcal${w.items.length>1?' · together':''}${w.items.some(x=>x.m.alt)?' · alternates daily':''}`)})),
     ...EW.during.map(x=>({t:x.t,h:row(x.t,esc(x.m.name),x.m.fuel?`During the run: first about 30 min in${x.m.fuel.gels>1?`, then every ${x.m.fuel.every} min`:''}`:'During the run')}))].sort((a,b)=>(a.t??0)-(b.t??0));
   return{type,label:MEAL_DAY_TYPES[type],kcal:tot('kcal'),protein:tot('protein'),carbs:tot('carbs'),
     note:M.type!==type?`Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.`:'',rows:rows.map(r=>r.h).join('')};
@@ -4362,7 +4374,7 @@ function shoppingList(){
   const counts={},agg={},plan=[];
   const fm=getFitnessModel(),spk=fm?_paceAtPct(fm.tvdot,0.66):360,G=_gel();
   days.forEach(d=>{const type=mealDayType(d),M=_mealsFor(type);if(!M)return;counts[M.type]=(counts[M.type]||0)+1;plan.push(`${_CAL_DAY[d.i]} ${MEAL_DAY_TYPES[M.type].replace(/ day$/,'').toLowerCase()}`);
-    M.meals.filter(m=>m.timing!=='during').forEach(m=>m.items.forEach(i=>{const k=i.item.toLowerCase()+'|'+i.unit.toLowerCase();(agg[k]=agg[k]||{item:i.item,unit:i.unit,qty:0}).qty+=i.qty;}));
+    M.meals.filter(m=>m.timing!=='during').map(m=>_pickMeal(m,d.ds)).forEach(m=>m.items.forEach(i=>{const k=i.item.toLowerCase()+'|'+i.unit.toLowerCase();(agg[k]=agg[k]||{item:i.item,unit:i.unit,qty:0}).qty+=i.qty;}));
     // Gels for the day's run, by its length
     const race=d.planned.find(p=>p.type==='Race'),run=d.planned.filter(p=>p.type!=='Race').sort((a,b)=>b.km-a.km)[0];
     const F=race?runFuel(+race.km*spk/60*0.85,{race:true,km:+race.km}):run?runFuel(run.km*spk/60):null;

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="149">
+<meta name="app-version" content="150">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4339,19 +4339,20 @@ function renderTodayMeals(){
     <div class="rm-acts"><button onclick="openShoppingList(0)">Shopping list</button><button onclick="openMealPlanSettings()">Meal plan</button></div>
   </div>`;
 }
-// The shopping list: the meals for each day of the rest of this week (which=0, from today)
-// or next week (which=1), as the coach has planned them, added up by ingredient.
+// The shopping list: the meals for each day of the rest of this week (which=0, from
+// tomorrow: today's food is already sorted) or next week (which=1), as the coach has
+// planned them, added up by ingredient.
 function shoppingList(which){
   const cw=getCalendarWeek(which);if(!cw||!state.mealPlan)return null;
-  const td=dk(today()),days=cw.days.filter(d=>which>0||d.ds>=td),counts={},agg={};
+  const td=dk(today()),days=cw.days.filter(d=>which>0||d.ds>td),counts={},agg={},plan=[];
   const fm=getFitnessModel(),spk=fm?_paceAtPct(fm.tvdot,0.66):360,G=_gel();
-  days.forEach(d=>{const type=mealDayType(d),M=_mealsFor(type);if(!M)return;counts[M.type]=(counts[M.type]||0)+1;
+  days.forEach(d=>{const type=mealDayType(d),M=_mealsFor(type);if(!M)return;counts[M.type]=(counts[M.type]||0)+1;plan.push(`${_CAL_DAY[d.i]} ${MEAL_DAY_TYPES[M.type].replace(/ day$/,'').toLowerCase()}`);
     M.meals.filter(m=>m.timing!=='during').forEach(m=>m.items.forEach(i=>{const k=i.item.toLowerCase()+'|'+i.unit.toLowerCase();(agg[k]=agg[k]||{item:i.item,unit:i.unit,qty:0}).qty+=i.qty;}));
     // Gels for the day's run, by its length
     const race=d.planned.find(p=>p.type==='Race'),run=d.planned.filter(p=>p.type!=='Race').sort((a,b)=>b.km-a.km)[0];
     const F=race?runFuel(+race.km*spk/60*0.85,{race:true,km:+race.km}):run?runFuel(run.km*spk/60):null;
     if(F){const k='gel|'+G.name.toLowerCase();(agg[k]=agg[k]||{item:`${G.name} gels`,unit:'',qty:0}).qty+=F.gels;}});
-  return{days:days.length,counts,items:Object.values(agg).sort((a,b)=>a.item.localeCompare(b.item))};
+  return{days:days.length,counts,plan,items:Object.values(agg).sort((a,b)=>a.item.localeCompare(b.item))};
 }
 function _fmtQty(q,u){
   const ul=u.toLowerCase();
@@ -4363,10 +4364,10 @@ function _fmtQty(q,u){
 let _shopWhich=0;
 function openShoppingList(which){
   _shopWhich=which;const L=shoppingList(which);if(!L){toastMsg('Import a meal plan first');return;}
-  const parts=Object.entries(L.counts).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${n} ${MEAL_DAY_TYPES[k].toLowerCase()}${n>1?'s':''}`);
+
   document.getElementById('session-detail-content').innerHTML=`<h3>Shopping list</h3>
-    <div class="seg-track" style="margin:10px 0;"><button class="seg-tab${which===0?' active':''}" onclick="openShoppingList(0)">Rest of this week</button><button class="seg-tab${which===1?' active':''}" onclick="openShoppingList(1)">Next week</button></div>
-    <div class="rm-tip" style="margin-top:0;">${L.days} day${L.days===1?'':'s'} from the coach's plan: ${parts.join(', ')||'nothing planned'}. If the plan changes, so does the list.</div>
+    <div class="seg-track" style="margin:10px 0;"><button class="seg-tab${which===0?' active':''}" onclick="openShoppingList(0)">Tomorrow to Sunday</button><button class="seg-tab${which===1?' active':''}" onclick="openShoppingList(1)">Next week</button></div>
+    <div class="rm-tip" style="margin-top:0;">${L.days?`From the coach's plan: ${L.plan.join(' · ')}. If the plan changes, so does the list.`:'Nothing left this week: see next week.'}</div>
     ${L.items.length?`<div class="shop-list">${L.items.map(i=>`<div><span>${esc(i.item)}</span><b>${esc(_fmtQty(i.qty,i.unit))}</b></div>`).join('')}</div>`:'<div class="rm-tip">Your meal plan has no ingredients with quantities. Ask your nutrition chat to add them (the prompt covers it).</div>'}
     ${L.items.length?`<button class="rr-save" style="margin-top:12px;" onclick="copyShoppingList()">Copy list</button>`:''}
     <div class="rr-hint" style="margin-top:8px;">Quantities are what the plan uses. Check the cupboard first.</div>`;
@@ -4374,7 +4375,7 @@ function openShoppingList(which){
 }
 function copyShoppingList(){
   const L=shoppingList(_shopWhich);if(!L)return;
-  const text=`Shopping list (${_shopWhich?'next week':'rest of this week'})\n`+L.items.map(i=>`- ${i.item}: ${_fmtQty(i.qty,i.unit)}`).join('\n');
+  const text=`Shopping list (${_shopWhich?'next week':'tomorrow to Sunday'})\n`+L.items.map(i=>`- ${i.item}: ${_fmtQty(i.qty,i.unit)}`).join('\n');
   const done=()=>{toastMsg('Shopping list copied');haptic('success');};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done).catch(()=>_showSummaryText(text));else _showSummaryText(text);
 }

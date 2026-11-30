@@ -228,7 +228,10 @@ async function agreements(browser){
       const tm=addDays(today(),1),day=km=>({ds:dk(tm),i:(tm.getDay()+6)%7,planned:[{type:'Easy',km,sub:'Easy'}],done:[],gym:null});
       const F=km=>dayFood(day(km)),hasG=km=>F(km).L.some(x=>x.m.name==='Gainz'),bk=km=>F(km).L.find(x=>x.m.timing==='breakfast').m;
       // Distance rules: Gainz from 11 km; 8-10 km +2 slices and 30 g PB; 5-7 km +1 and 15 g; under 5 km nothing
-      out.shortRun={short:!hasG(4)&&bk(4).kcal===500,normal:hasG(12),k9:!hasG(9)&&bk(9).kcal===850&&bk(9).items.some(i=>i.item==='Peanut butter'&&i.qty===30),k6:bk(6).kcal===675};
+      // Gainz from 11 km only; the day is then topped up to its target in 175 kcal toast steps (max 3)
+      const topOK=km=>{const f=F(km),plan=f.food,gap=f.target.total-plan,n=gap>=100?Math.min(3,Math.max(1,Math.round(gap/175))):0;return bk(km).kcal===500+175*n&&f.target.total>f.target.base;};
+      out.shortRun={short:!hasG(4),normal:hasG(12),k9:!hasG(9)&&topOK(9),k6:topOK(6)};
+      {const f=F(10),w=_latestWeight();out.shortRun.target=Math.abs(f.target.run-Math.round(10*w*0.95))<=1;}
       // Tempo: Gainz 2.5 h before the run, at any distance
       const tday={...day(6),planned:[{type:'Tempo',km:6,sub:'Tempo'}]},TF=dayFood(tday),tg=TF.L.find(x=>x.m.name==='Gainz');out.shortRun.tempo=!!tg&&TF.sess&&tg.t===TF.sess.S-150;
       // Gainz on a gym day replaces the post-gym whey
@@ -271,7 +274,7 @@ async function agreements(browser){
   check(r.fuel&&r.fuel.T&&r.fuel.easy&&r.fuel.long,`fuel timing: usual times or eating windows wrong ${JSON.stringify(r.fuel)}`);
   {const o=r.opts||{};check(o.left&&o.n===2&&o.kcal===790&&o.alt&&o.total===o.days&&o.split,`meal options: not alternating or not counted per day ${JSON.stringify(o)}`);}
   {const k=r.skip||{};check(k.drop&&k.none&&k.step&&k.flag&&k.weekly&&k.pack&&k.restLeft,`skipped meals / leftovers / packs wrong ${JSON.stringify(k)}`);}
-  {const q=r.shortRun||{};check(q.short&&q.normal&&q.k9&&q.k6&&q.tempo&&q.whey,`distance rules wrong: ${JSON.stringify(q)}`);}
+  {const q=r.shortRun||{};check(q.short&&q.normal&&q.k9&&q.k6&&q.tempo&&q.whey&&q.target,`distance rules wrong: ${JSON.stringify(q)}`);}
   check(r.week===7,`this week's food should show 7 days, showed ${r.week}`);
   check(r.shop&&r.shop.sat&&r.shop.fri&&r.shop.days===r.shop.want,`shopping list isn't for the next Saturday shop (Sat to Fri): ${JSON.stringify(r.shop)}`);
   check(r.meals&&r.meals.types===3&&r.meals.bad&&r.meals.rows>=2&&r.meals.oats&&r.meals.ck===r.meals.exp,`meal plan: import, today's card or shopping list wrong ${JSON.stringify(r.meals)}`);

@@ -180,6 +180,7 @@ async function agreements(browser){
      const P=_parseMealPlan('Here you go:\n```json\n'+JSON.stringify(plan)+'\n```');state.mealPlan=P;
      let bad='';try{_parseMealPlan('no plan here');}catch(e){bad=e.message;}
      showPage('today');renderTodayMeals();const rows=document.querySelectorAll('#today-meals .meal-row').length;
+     openMealsWeek();out.week=document.querySelectorAll('#session-detail-content .meals-day').length;closeModal('session-detail-modal');
      const L=shoppingList(),ck=L&&L.items.find(i=>i.item==='Chicken breast'),oats=L&&L.items.find(i=>i.item==='Oats');
      // The next Saturday shop: Saturday to the Friday after (from today on a weekend)
      const R=nextShop(),rs=new Date(R.start+'T12:00:00'),re=new Date(R.end+'T12:00:00'),wdT=(today().getDay()+6)%7;
@@ -226,6 +227,7 @@ async function agreements(browser){
   check(r.rr&&r.rr.n===1&&r.rr.effort==='Race'&&r.rr.time==='44:30'&&r.rr.pace==='fast'&&r.rr.deb&&r.rr.next==='Test Half'&&!r.rr.up,`race result sheet didn't save a race or show the debrief: ${JSON.stringify(r.rr)}`);
   if(r.split)check(r.split.on&&r.split.km===5&&r.split.skip,`split day: 6 of 11 km this morning should leave a 5 km second run today, and "Not today" should spread it: ${JSON.stringify(r.split)}`);
   check(r.fuel&&r.fuel.T&&r.fuel.easy&&r.fuel.long,`fuel timing: usual times or eating windows wrong ${JSON.stringify(r.fuel)}`);
+  check(r.week===7,`this week's food should show 7 days, showed ${r.week}`);
   check(r.shop&&r.shop.sat&&r.shop.fri&&r.shop.days===r.shop.want,`shopping list isn't for the next Saturday shop (Sat to Fri): ${JSON.stringify(r.shop)}`);
   check(r.meals&&r.meals.types===3&&r.meals.bad&&r.meals.rows>=2&&r.meals.oats&&r.meals.ck===r.meals.exp,`meal plan: import, today's card or shopping list wrong ${JSON.stringify(r.meals)}`);
   check(r.meals&&r.meals.race===420&&JSON.stringify(r.meals.lunch)==='[785,875]'&&r.meals.gymFirst===885,`meal timing: race breakfast ${r.meals&&r.meals.race} (want 420), lunch after recovery ${JSON.stringify(r.meals&&r.meals.lunch)} (want [785,875]), pre-gym ${r.meals&&r.meals.gymFirst} (want 885)`);

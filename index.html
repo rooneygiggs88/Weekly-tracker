@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="151">
+<meta name="app-version" content="152">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1280,6 +1280,7 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .meal-row b{font-weight:700;}
 .meal-row em{display:block;font-style:normal;font-size:11.5px;color:var(--text3);}
 .meal-row.past{opacity:0.45;}
+.meals-day{margin-top:16px;}
 .shop-list{display:flex;flex-direction:column;margin-top:10px;}
 .shop-list div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:13.5px;}
 .shop-list b{white-space:nowrap;font-variant-numeric:tabular-nums;}
@@ -4311,27 +4312,41 @@ function eatingWindows(L,sess){
   }
   return{windows:W,during};
 }
-function renderTodayMeals(){
-  const el=document.getElementById('today-meals');if(!el)return;
-  if(!state.mealPlan){el.innerHTML='';return;}
-  const cw=getCalendarWeek(0),d=cw&&cw.days.find(x=>x.isToday);
-  const type=d?mealDayType(d):'rest',M=_mealsFor(type);if(!M){el.innerHTML='';return;}
+// One day's food: its type from the coach, the meals in their windows around its session.
+function dayMeals(d,isToday){
+  const type=d?mealDayType(d):'rest',M=_mealsFor(type);if(!M)return null;
   const sess=d?_daySession(d,type):null;let meals=M.meals.filter(m=>m.timing!=='during');
   if(sess&&type!=='gym'&&type!=='rest'){const r=type==='race'&&_calRaceOn(d.ds);const F=runFuel(sess.E-sess.S,{race:type==='race',km:r?+r.km:0});
     if(F)meals=[...meals,{timing:'during',name:`${F.gels} ${F.G.name} gel${F.gels>1?'s':''}`,kcal:F.carbs*4,protein:0,carbs:F.carbs,fat:0,items:[],fuel:F}];}
-  const L=mealTimes(meals,sess,type);
-  const nm=new Date().getHours()*60+new Date().getMinutes(),tot=k=>meals.reduce((a,m)=>a+(m[k]||0),0);
-  const EW=eatingWindows(L,sess);
+  const L=mealTimes(meals,sess,type),EW=eatingWindows(L,sess);
+  const nm=isToday?new Date().getHours()*60+new Date().getMinutes():-1,tot=k=>meals.reduce((a,m)=>a+(m[k]||0),0);
   const row=(t,name,em)=>`<div class="meal-row${t!=null&&t+45<nm?' past':''}"><i>${t==null?'':_hm(t)}</i><span><b>${name}</b>${em?`<em>${em}</em>`:''}</span></div>`;
   const rows=[...EW.windows.map(w=>({t:w.t,h:row(w.t,w.items.map(x=>esc(x.m.name)).join(' + '),`${w.items.reduce((a,x)=>a+(x.m.kcal||0),0)} kcal${w.items.length>1?' · together':''}`)})),
     ...EW.during.map(x=>({t:x.t,h:row(x.t,esc(x.m.name),x.m.fuel?`During the run: first about 30 min in${x.m.fuel.gels>1?`, then every ${x.m.fuel.every} min`:''}`:'During the run')}))].sort((a,b)=>(a.t??0)-(b.t??0));
+  return{type,label:MEAL_DAY_TYPES[type],kcal:tot('kcal'),protein:tot('protein'),carbs:tot('carbs'),
+    note:M.type!==type?`Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.`:'',rows:rows.map(r=>r.h).join('')};
+}
+function renderTodayMeals(){
+  const el=document.getElementById('today-meals');if(!el)return;
+  if(!state.mealPlan){el.innerHTML='';return;}
+  const cw=getCalendarWeek(0),D=dayMeals(cw&&cw.days.find(x=>x.isToday),true);if(!D){el.innerHTML='';return;}
   el.innerHTML=`<div class="chart-card meals-card">
-    <div class="meals-h"><span>Today's food · ${MEAL_DAY_TYPES[type]}</span>${tot('kcal')?`<b>${tot('kcal')} kcal · ${tot('protein')} g protein · ${tot('carbs')} g carbs</b>`:''}</div>
-    ${M.type!==type?`<div class="meals-note">Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.</div>`:''}
-    ${rows.map(r=>r.h).join('')}
-    <div class="rm-acts"><button onclick="openShoppingList()">Shopping list</button><button onclick="openMealPlanSettings()">Meal plan</button></div>
+    <div class="meals-h"><span>Today's food · ${D.label}</span>${D.kcal?`<b>${D.kcal} kcal · ${D.protein} g protein · ${D.carbs} g carbs</b>`:''}</div>
+    ${D.note?`<div class="meals-note">${D.note}</div>`:''}
+    ${D.rows}
+    <div class="rm-acts"><button onclick="openMealsWeek()">This week</button><button onclick="openShoppingList()">Shopping list</button><button onclick="openMealPlanSettings()">Meal plan</button></div>
   </div>`;
-
+}
+// The next 7 days of food, today first, as the coach has the days planned.
+function openMealsWeek(){
+  const td=dk(today()),days=[0,1].map(o=>getCalendarWeek(o)).filter(Boolean).flatMap(w=>w.days).filter(d=>d.ds>=td).slice(0,7);
+  const tm=dk(addDays(today(),1));
+  document.getElementById('session-detail-content').innerHTML=`<h3>This week's food</h3>
+    <div class="rm-tip" style="margin-top:0;">From the coach's plan. If a day changes, so does its food.</div>
+    ${days.map(d=>{const D=dayMeals(d,d.ds===td);if(!D)return'';
+      const nm=d.ds===td?'Today':d.ds===tm?'Tomorrow':new Date(d.ds+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
+      return`<div class="meals-day"><div class="meals-h"><span>${nm} · ${D.label}</span>${D.kcal?`<b>${D.kcal} kcal · ${D.protein} g protein · ${D.carbs} g carbs</b>`:''}</div>${D.rows}</div>`;}).join('')}`;
+  openModal('session-detail-modal');
 }
 // The shopping list for your next shop. You shop on Saturdays (sometimes Sunday), so a
 // shop covers the shop day to the Friday after: from this coming Saturday, or from today

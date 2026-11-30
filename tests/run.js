@@ -163,6 +163,10 @@ async function agreements(browser){
     // Fuel timing from your usual times (the fixture runs at 07:30), and the late-training
     // check judged on finish time with sleep in the picture
     {const T=getSessionTimes(),f=fuelTimingLine({type:'Easy',km:10},{i:1,gym:null}),fl=fuelTimingLine({type:'Long',km:20},{i:6,gym:null});
+     // A different time today re-times the Fuel line for today only; gym-only days get one too
+     state.trainAtToday={ds:dk(today()),m:12*60+30};const fo=fuelTimingLine({type:'Easy',km:10},{i:1,gym:null}),go=gymFuelLine({i:1,ds:'2000-01-01',gym:'Push'});
+     state.trainAtToday={ds:'2000-01-01',m:12*60+30};const fx=fuelTimingLine({type:'Easy',km:10},{i:1,gym:null});state.trainAtToday=null;
+     out.at={today:/Run at 12:30/.test(fo),gym:/Gym at 12:30/.test(go)&&/lunch/.test(go),stale:/Run around 07:30/.test(fx)};
      // Half the runs moved to 19:00 starts: the late-training check fills in, with sleep
      const r0=loadRunData();saveRunData(r0.map((r,i)=>i%2?{...r,startTime:'19:00'}:r));
      const im=getHabitImpacts().find(x=>x.key==='late-training');saveRunData(r0);
@@ -189,6 +193,7 @@ async function agreements(browser){
   check(r.rr&&r.rr.n===1&&r.rr.effort==='Race'&&r.rr.time==='44:30'&&r.rr.pace==='fast'&&r.rr.deb&&r.rr.next==='Test Half'&&!r.rr.up,`race result sheet didn't save a race or show the debrief: ${JSON.stringify(r.rr)}`);
   if(r.split)check(r.split.on&&r.split.km===5&&r.split.skip,`split day: 6 of 11 km this morning should leave a 5 km second run today, and "Not today" should spread it: ${JSON.stringify(r.split)}`);
   check(r.fuel&&r.fuel.T&&r.fuel.easy&&r.fuel.long,`fuel timing: usual times or eating windows wrong ${JSON.stringify(r.fuel)}`);
+  check(r.at&&r.at.today&&r.at.gym&&r.at.stale,`different time today: not applied, or stuck past today ${JSON.stringify(r.at)}`);
   check(r.fuel&&r.fuel.late,'late-training check isn\'t judged on finish time with sleep');
   check(r.rm,'race card has no plan line, or the full plan has no splits');
   check(errors.length===0,`agreements: page errors: ${errors.join(' | ')}`);

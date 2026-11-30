@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="141">
+<meta name="app-version" content="142">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1270,6 +1270,9 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .checkin-row-head>span:first-child em,.checkin-opt{font-style:normal;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text3);margin-left:4px;font-size:11px;}
 .checkin-unit{font-size:12px;color:var(--text3);margin-left:3px;}
 .checkin-val-word{font-family:inherit;font-size:18px;}
+.tp-at{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12.5px;color:var(--text3);}
+.tp-at input{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:4px 6px;font-family:inherit;font-size:13px;color:var(--text);}
+.tp-at button{background:none;border:0;padding:0;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--text2);text-decoration:underline;cursor:pointer;}
 .tp-notnow{width:100%;margin-top:8px;background:none;border:0;padding:8px;font-family:inherit;font-size:13px;font-weight:700;color:var(--text3);cursor:pointer;}
 .checkin-feel-hint{font-size:12.5px;color:var(--text3);line-height:1.4;margin-top:8px;min-height:18px;}
 .checkin-type{display:none;margin:8px 0 0;}
@@ -4072,26 +4075,47 @@ function getSessionTimes(){
   const L=R.filter(x=>x.long).map(x=>x.m);
   return{run:[0,1,2,3,4,5,6].map(w=>pick(R.filter(x=>!x.long),w)),gym:[0,1,2,3,4,5,6].map(w=>pick(G,w)),long:L.length>=2?med(L):null};
 }
+// Training at a different time today: one tap on Today's card re-times the Fuel line for
+// today only (today's run, or the gym on a gym-only day). Tomorrow it's back to usual.
+function _trainAtToday(){const o=state.trainAtToday;return o&&o.ds===dk(today())?o.m:null;}
+function setTrainAt(v){if(!v)return;const[h,m]=v.split(':').map(Number);state.trainAtToday={ds:dk(today()),m:h*60+m};saveState();haptic('light');renderToday();}
+function clearTrainAt(e){if(e)e.stopPropagation();state.trainAtToday=null;saveState();haptic('light');renderToday();}
+function _hmExact(m){return`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(Math.round(m%60)).padStart(2,'0')}`;}
+function trainAtHtml(){
+  const ov=_trainAtToday();
+  return ov!=null?`<div class="tp-at">Today at <b>${_hmExact(ov)}</b> · <button onclick="clearTrainAt(event)">back to my usual time</button></div>`
+    :`<label class="tp-at" onclick="event.stopPropagation()"><span>Different time today?</span><input type="time" aria-label="Training time today" onchange="setTrainAt(this.value)"></label>`;
+}
 // One line for Today's card: when to eat around today's run (and gym), at your usual times.
 function fuelTimingLine(run,day){
-  const T=getSessionTimes();if(!T||!run||run.km<4)return'';
+  const ov=_trainAtToday(),T=getSessionTimes()||(ov!=null?{run:[],gym:[],long:null}:null);if(!T||!run||run.km<4)return'';
   const fm=getFitnessModel(),spk=fm?_paceAtPct(fm.tvdot,0.66):360;
-  const long=run.type==='Long'||run.km>=16,start=long&&T.long!=null?T.long:T.run[day.i];
+  const long=run.type==='Long'||run.km>=16,start=ov!=null?ov:long&&T.long!=null?T.long:T.run[day.i];
   if(start==null)return'';
+  const at=ov!=null?`at ${_hmExact(start)}`:`around ${_hm(start)}`;
   const dur=run.km*spk/60,end=start+dur;let t;
   if(long&&dur>=75){const gels=dur>=90?Math.max(1,Math.round((dur-40)/35)):0;
-    t=`Long run around ${_hm(start)}: breakfast by ${_hm(start-150)} (porridge, toast and honey).${gels?` Take ${gels} gel${gels>1?'s':''} or 30–60 g of carbs an hour, from about 45 minutes in.`:''} Recovery meal with carbs and protein by ${_hm(end+60)}.`;}
-  else if(start>=15*60)t=`Run around ${_hm(start)}: carb snack about ${_hm(start-120)}, recovery dinner by ${_hm(end+45)}.`;
-  else if(start<10*60)t=`Run around ${_hm(start)}: something small before (a banana), proper breakfast after, about ${_hm(end+30)}.`;
-  else t=`Run around ${_hm(start)}: normal breakfast; eat properly straight after, about ${_hm(end+30)}.`;
+    t=`Long run ${at}: breakfast by ${_hm(start-150)} (porridge, toast and honey).${gels?` Take ${gels} gel${gels>1?'s':''} or 30–60 g of carbs an hour, from about 45 minutes in.`:''} Recovery meal with carbs and protein by ${_hm(end+60)}.`;}
+  else if(start>=15*60)t=`Run ${at}: carb snack about ${_hm(start-120)}, recovery dinner by ${_hm(end+45)}.`;
+  else if(start<10*60)t=`Run ${at}: something small before (a banana), proper breakfast after, about ${_hm(end+30)}.`;
+  else t=`Run ${at}: normal breakfast; eat properly straight after, about ${_hm(end+30)}.`;
   const g=day.gym&&T.gym[day.i]!=null?T.gym[day.i]:null;
   // Gym shortly before the run: one snack before the gym covers both.
-  if(g!=null&&g<start&&start-g<240&&start>=12*60&&!long)t=`Gym around ${_hm(g)}, then run around ${_hm(start)}: one carb and protein snack about ${_hm(g-90)} covers both, then recovery dinner by ${_hm(end+45)}.`;
+  if(g!=null&&g<start&&start-g<240&&start>=12*60&&!long)t=`Gym around ${_hm(g)}, then run ${at}: one carb and protein snack about ${_hm(g-90)} covers both, then recovery dinner by ${_hm(end+45)}.`;
   else if(g!=null&&Math.abs(g-start)>=120)t+=g<10*60?` Gym around ${_hm(g)}: protein-heavy breakfast after.`:` Gym around ${_hm(g)}: a carb and protein snack 1–2 hours before.`;
   // A late finish, when your own data says late sessions cost you sleep.
   if(end>=19*60){const im=getHabitImpacts().find(f=>f.key==='late-training');
     if(im&&im.size!=='none'&&!im.better&&im.sleep&&im.sleep.diff<=-3)t+=` Finishing after 7pm: your sleep score averages ${Math.round(-im.sleep.diff)} lower after late sessions, so keep dinner light and early.`;}
   return t;
+}
+// A gym-only day: when to eat around the session, at your usual gym time for that day.
+function gymFuelLine(day){
+  if(loadGymData().some(g=>g.date===day.ds))return'';
+  const ov=_trainAtToday(),T=getSessionTimes(),g=ov!=null?ov:T?T.gym[day.i]:null;if(g==null)return'';
+  const at=ov!=null?`at ${_hmExact(g)}`:`around ${_hm(g)}`,end=g+50;
+  if(g<10*60)return`Gym ${at}: something small before (a banana with your coffee), then a protein-heavy breakfast after, about ${_hm(end+20)}.`;
+  if(g<14*60)return`Gym ${at}: normal breakfast, then a protein-heavy lunch straight after, about ${_hm(end+20)}.`;
+  return`Gym ${at}: a carb and protein snack about ${_hm(g-90)}, then a protein-heavy dinner after, about ${_hm(end+30)}.`;
 }
 function skipSecondRun(){state.splitSkip=dk(today());_cwMemo={};_cdCache={k:'',t:0,v:null};saveState();haptic('light');toastMsg('Spread over the rest of the week');refreshActivePage();}
 function renderTodayPlanFromCalendar(readiness){
@@ -4118,7 +4142,7 @@ function renderTodayPlanFromCalendar(readiness){
       ${run.steps&&run.steps.length?`${_tpSteps(run.steps)}${doneTxt?`<div class="today-plan-meta">${doneTxt}</div>`:''}`
         :`<div class="today-plan-meta">${run.desc||''}${paceTxt?` <b>Pace ${paceTxt}.</b>`:''}${doneTxt?` ${doneTxt}`:''}</div>`}
       ${run.why?`<div class="tp-why"><b>Why today:</b> ${run.why}</div>`:''}
-      ${(()=>{const f=fuelTimingLine(run,d);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>`:'';})()}
+      ${(()=>{const f=fuelTimingLine(run,d);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml()}`:'';})()}
       <div id="tp-wx"></div>
       ${adv(rTxt)}
       ${d.gym?(()=>{const gt=GYM_PLAN_TYPES.has(d.gym)?d.gym:_coachGymType(),pv=renderCoachGymPreview(gt,true);
@@ -4135,6 +4159,7 @@ function renderTodayPlanFromCalendar(readiness){
     if(prev)return`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">${esc(gt)}${d.gym==='Upper body'?' · upper body':''}</div>
       ${prev}
       ${d.gymWhy?`<div class="tp-why"><b>Why today:</b> ${d.gymWhy}</div>`:''}
+      ${(()=>{const f=gymFuelLine(d);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml()}`:'';})()}
       ${adv(rk==='recover'?'Make it mobility instead today.':'')}
       <button class="today-plan-cta" onclick="showPage('train');switchTrainTab('gym');setTimeout(()=>buildGymSession('${gt}'),80)">Start this session</button>
       <div class="tp-acts"><button onclick="skipTodayGym(event)">Skip today</button><button onclick="openN100(event)">Not 100%?</button></div>${n100Html()}`;
@@ -4142,6 +4167,7 @@ function renderTodayPlanFromCalendar(readiness){
     return`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">${d.gym==='Gym'?esc(_coachGymType()):GYM_PLAN_TYPES.has(d.gym)?esc(d.gym):'Gym'}${d.gym==='Upper body'?' · upper body':''}</div>
       <div class="today-plan-meta">${due||'A normal session.'} ${doneTxt}</div>
       ${d.gymWhy?`<div class="tp-why"><b>Why today:</b> ${d.gymWhy}</div>`:''}
+      ${(()=>{const f=gymFuelLine(d);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml()}`:'';})()}
       ${adv(rk==='recover'?'Make it mobility instead today.':'')}
       <button class="today-plan-cta" onclick="showPage('train');switchTrainTab('gym')">Start gym session</button>
       <div class="tp-acts"><button onclick="openN100(event)">Not 100%?</button></div>${n100Html()}`;

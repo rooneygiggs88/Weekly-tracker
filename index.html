@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="139">
+<meta name="app-version" content="140">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1270,6 +1270,7 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .checkin-row-head>span:first-child em,.checkin-opt{font-style:normal;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text3);margin-left:4px;font-size:11px;}
 .checkin-unit{font-size:12px;color:var(--text3);margin-left:3px;}
 .checkin-val-word{font-family:inherit;font-size:18px;}
+.tp-notnow{width:100%;margin-top:8px;background:none;border:0;padding:8px;font-family:inherit;font-size:13px;font-weight:700;color:var(--text3);cursor:pointer;}
 .checkin-feel-hint{font-size:12.5px;color:var(--text3);line-height:1.4;margin-top:8px;min-height:18px;}
 .checkin-type{display:none;margin:8px 0 0;}
 .checkin-hrv-pick{font-family:var(--mono);}
@@ -3572,7 +3573,7 @@ function _calSlotsFor(weekOffset){
   if(weekOffset<=1&&getYearGoalWeek(weekOffset)){
     const w=getYearGoalWeek(weekOffset);
     const pw=w.plan&&w.plan.weeks[0];
-    const slots=(weekOffset===0?(w.active||w.open||[]):w.slots).map(x=>({type:x.type,km:Math.round(x.left!=null?x.left:x.km),id:x.id,day:x.day,sub:x.sub,why:x.why,stretched:x.stretched})).filter(x=>x.km>0);
+    const slots=(weekOffset===0?(w.active||w.open||[]):w.slots).map(x=>({type:x.type,km:Math.round(x.left!=null?x.left:x.km),id:x.id,day:x.day,sub:x.sub,why:x.why,stretched:x.stretched,second:x.second})).filter(x=>x.km>0);
     return{target:w.target,kind:pw?pw.kind:'build',overridden:pw&&pw.overridden,race:w.race,slots,yw:w,coach:w.coach};
   }
   const base=getYearGoalWeek();if(!base||!base.plan)return null;
@@ -4054,6 +4055,8 @@ function fillTodayWx(){
   const el=document.getElementById('tp-wx');if(!el||!state.weatherLoc)return;
   getRunWeather().then(w=>{if(!w)return;const a=weatherAdvice(w);if(a&&a.heat>=1)el.innerHTML=`<div class="tp-wx">${Math.round(w.t)}°C at ${String(w.hour).padStart(2,'0')}:00 and humid: run by effort, about ${Math.round(a.heat)}% slower than the paces above.</div>`;}).catch(()=>{});
 }
+function _beforeEvening(){return new Date().getHours()<16;}
+function skipSecondRun(){state.splitSkip=dk(today());_cwMemo={};_cdCache={k:'',t:0,v:null};saveState();haptic('light');toastMsg('Spread over the rest of the week');refreshActivePage();}
 function renderTodayPlanFromCalendar(readiness){
   const cw=getCalendarWeek(0);if(!cw)return null;
   const td=dk(today()),d=cw.days.find(x=>x.ds===td);if(!d)return null;
@@ -4074,7 +4077,7 @@ function renderTodayPlanFromCalendar(readiness){
       :rk==='pace'?(run.type==='Tempo'?'Run it all easy today and move the tempo later in the week.':'Keep it to the slow end of the range, and cut it short if your legs say so.')
       :rk==='go'?(run.type==='Tempo'?'A good day for the tempo: hit the paces.':'Feeling good; still keep easy runs easy.'):rk==='ready'?'A normal day: run it as written.':'';
     return`<div class="today-plan-lbl">Today's plan</div>
-      <div class="today-plan-type">${run.km} km ${esc(run.title||run.type)}</div>
+      <div class="today-plan-type">${run.second?'Second run: ':''}${run.km} km ${esc(run.title||run.type)}</div>
       ${run.steps&&run.steps.length?`${_tpSteps(run.steps)}${doneTxt?`<div class="today-plan-meta">${doneTxt}</div>`:''}`
         :`<div class="today-plan-meta">${run.desc||''}${paceTxt?` <b>Pace ${paceTxt}.</b>`:''}${doneTxt?` ${doneTxt}`:''}</div>`}
       ${run.why?`<div class="tp-why"><b>Why today:</b> ${run.why}</div>`:''}
@@ -4085,6 +4088,7 @@ function renderTodayPlanFromCalendar(readiness){
           :`<div class="today-plan-meta" style="margin-top:6px;"><b>Plus ${esc(gt.toLowerCase())}</b>: ${d.gym==='Upper body'?'short and light, no legs.':'keep legs light with a key run close.'}</div>`;})():''}
       ${!d.gym&&_addGymOpen?_addGymHtml(d):''}
       <button class="today-plan-cta" onclick="showPage('train');switchTrainTab('run');setTimeout(()=>useTodaysRun(${run.km},'${effort}'),80)">Log this run</button>
+      ${run.second?`<button class="tp-notnow" onclick="skipSecondRun()">Not today: spread the ${run.km} km over the week</button>`:''}
       <div class="tp-acts"><button onclick="moveTodayRun(event)">Move to tomorrow</button>${d.gym||_addGymOpen?'':`<button onclick="toggleAddGym(event)">Add gym</button>`}<button onclick="openN100(event)">Not 100%?</button></div>
       ${n100Html()}${(setTimeout(fillTodayWx,0),'')}`;
   }
@@ -11409,7 +11413,7 @@ function _planSlots(weekOffset,mon,from,to,ctx){
   const monK=dk(mon);
   if(ctx&&(planMode()==='coach'||Array.isArray(state.weekPlan)||(state.weekDays||{})[monK])){
     const cw=coachWeek({weekOffset,mon,from,to,...ctx});
-    const out=cw.sessions.map(x=>({type:x.type,w:x.w,id:x.day,day:x.day,sub:x.sub,why:x.why,fixedKm:x.fixedKm,cap:x.cap,hard:x.hard}));
+    const out=cw.sessions.map(x=>({type:x.type,w:x.w,id:x.second?'s'+x.day:x.day,day:x.day,sub:x.sub,why:x.why,fixedKm:x.fixedKm,cap:x.cap,hard:x.hard,second:x.second}));
     out._cw=cw;return out;
   }
   if(!Array.isArray(state.weekPlan)&&!(state.weekDays||{})[monK])return null;
@@ -11550,7 +11554,16 @@ function _coachWeek(o,mode,monK,td){
   const doneKm=o.doneKm!=null?o.doneKm:runs.reduce((a,r)=>a+goalKm(r),0);
   const racePending=raceI!=null&&!raceDone&&inR(raceI);
   if(racePending)S.push({day:raceI,sub:'Race',fixedKm:o.race.km,why:`${DN(raceI)}: race day.`});
-  let R=Math.max(0,o.target-doneKm-(racePending?o.race.km:0));
+  // A split day: you've run part of today's run (up to 70% of it, with 3 km or more to
+  // go) before 4pm, so the rest stays on today as a second run instead of spreading over
+  // the week. "Not today" on the Today card spreads it instead.
+  let second=null;
+  {const tI=(today().getDay()+6)%7,tp=state.todayPlan;
+   if(wk===0&&inR(tI)&&tp&&tp.ds===td&&state.splitSkip!==td&&_beforeEvening()){
+     const got=byDay(tI).reduce((a,r)=>a+goalKm(r),0),rem=Math.round(tp.km-got);
+     if(got>0&&got<=tp.km*0.7&&rem>=3){second={km:rem,got,plan:tp.km};
+       S.push({day:tI,sub:'Easy',fixedKm:rem,second:true,why:`Second run: ${fmtKm(rem)} km easy this evening, to finish today's ${fmtKm(tp.km)} (${fmtKm(got)} done this morning).`});}}}
+  let R=Math.max(0,o.target-doneKm-(racePending?o.race.km:0)-(second?second.km:0));
   // The days still open to plan.
   const low=i=>lowInfo(ds(i));
   let F=[0,1,2,3,4,5,6].filter(i=>inR(i)&&ds(i)>=td&&!(ds(i)===td&&byDay(i).length)&&canRun(i)&&i!==raceI&&ds(i)!==afterRaceDay);
@@ -11966,7 +11979,7 @@ function getYearGoalWeek(weekOffset=0){
     // planned day you've already missed (the nearest, same type first); otherwise it's a
     // bonus run that counts towards the km but never takes a day still to come.
     const rest=[];
-    weekRuns.forEach(r=>{const sl=slots.find(x=>!x.run&&x.day===rdw(r));if(sl)sl.run=r;else rest.push(r);});
+    weekRuns.forEach(r=>{const sl=slots.find(x=>!x.run&&!x.second&&x.day===rdw(r))||slots.find(x=>!x.run&&x.day===rdw(r));if(sl)sl.run=r;else rest.push(r);});
     rest.forEach(r=>{
       const past=slots.filter(x=>!x.run&&x.day!=null&&dayDs(x.day)<td0&&x.type!=='Race');
       const sl=near(past.filter(x=>x.type===slotType(r.effort,r)),r)||near(past,r);
@@ -12034,6 +12047,11 @@ function getYearGoalWeek(weekOffset=0){
     note=(note?note+' ':'')+`Your ${Math.round(cl.left)} km long run is your call, but with the race a week later, ${guard.longCap} km or less would keep your legs fresher.`;
   if(overflow>=2)note=(note?note+' ':'')+`Even at the top of your long-run range, ${flex.length===1?'one run':`${flex.length} runs`} can't carry all of this week's ${Math.round(target)} km: about ${overflow} km won't fit${planMode()==='coach'?'. Free up another day, or let it':', so it'} roll into the weeks after.`;
   if(overBy>=1)note=(note?note+' ':'')+`Your runs add up to ${overBy} km more than this week's ${Math.round(target)} km. That's fine: anything extra comes off the weeks after.`;
+  // Today's run as planned before you've run, so a split day knows what it's finishing.
+  if(weekOffset===0){const tI=(today().getDay()+6)%7,td0=dk(today());
+    if(!weekRuns.some(r=>r.date===td0)){const t=active.filter(x=>x.day===tI&&x.type!=='Race').reduce((a,x)=>a+x.left,0);
+      const v=t>=3?{ds:td0,km:Math.round(t)}:null,prev=state.todayPlan||null;
+      if((v&&JSON.stringify(v)!==JSON.stringify(prev))||(!v&&prev&&prev.ds===td0)){state.todayPlan=v;saveState();}}}
   return{plan,active,optional,topUp,longKey,longMax,longSlot,edits:E,mon:monStr,coach:fromPlan&&fromPlan._cw||null,target,rawTarget,note,race,base:guard.base,weekKm,leftKm,slots,open,daysThisWeek,extraRuns:Math.max(0,weekRuns.length-slots.length)};
 }
 // Two guard rails on the catch-up maths. (1) A ramp cap: no more than ~15% above your

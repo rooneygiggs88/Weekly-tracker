@@ -240,6 +240,11 @@ async function agreements(browser){
       // Gainz on a gym day replaces the post-gym whey
       state.mealPlan.dayTypes.run_gym=[M('breakfast','B',[]),M('pre','Gainz',[{item:'Gainz',qty:125,unit:'g'}]),{timing:'post',name:'Diet whey shake',kcal:115,items:[]}];
       const gday={...day(12),gym:'Push'};out.shortRun.whey=!dayFood(gday).L.some(x=>/whey/i.test(x.m.name));
+      // The weight trend moves the target: losing 0.4 kg a week on a hold-steady plan raises it
+      {const kh=localStorage.getItem('health_data_v1');const td=today();
+       localStorage.setItem('health_data_v1',JSON.stringify([0,3,6,9,12,15,18].map(i=>({date:dk(addDays(td,-i)),weight:72-0.4*(18-i)/7}))));
+       const WA=weightAdjust();state.mealPlan.title='December: maintenance';const a=weightAdjust();state.mealPlan.title='January cut';const c=weightAdjust();
+       localStorage.setItem('health_data_v1',kh);out.shortRun.weight=a&&Math.abs(a.slope+0.4)<0.02&&a.kcal===300&&c.kcal===0;out.shortRun.wdbg=JSON.stringify([a,c]);}
       state.mealPlan=keepP;_mealMapMemo=null;}
      // Meals in at most 4 windows: five meals fold into four (a snack into lunch); gels during
      // a run aren't a window, and nothing merges across the run
@@ -277,7 +282,7 @@ async function agreements(browser){
   check(r.fuel&&r.fuel.T&&r.fuel.easy&&r.fuel.long,`fuel timing: usual times or eating windows wrong ${JSON.stringify(r.fuel)}`);
   {const o=r.opts||{};check(o.left&&o.n===2&&o.kcal===790&&o.alt&&o.total===o.days&&o.split,`meal options: not alternating or not counted per day ${JSON.stringify(o)}`);}
   {const k=r.skip||{};check(k.drop&&k.none&&k.step&&k.flag&&k.weekly&&k.pack&&k.restLeft&&k.reimport,`skipped meals / leftovers / packs wrong ${JSON.stringify(k)}`);}
-  {const q=r.shortRun||{};check(q.short&&q.normal&&q.k9&&q.k6&&q.tempo&&q.whey&&q.target,`distance rules wrong: ${JSON.stringify(q)}`);}
+  {const q=r.shortRun||{};check(q.short&&q.normal&&q.k9&&q.k6&&q.tempo&&q.whey&&q.target&&q.weight,`distance rules wrong: ${JSON.stringify(q)}`);}
   check(r.week===7,`this week's food should show 7 days, showed ${r.week}`);
   check(r.shop&&r.shop.sat&&r.shop.fri&&r.shop.days===r.shop.want,`shopping list isn't for the next Saturday shop (Sat to Fri): ${JSON.stringify(r.shop)}`);
   check(r.meals&&r.meals.types===3&&r.meals.bad&&r.meals.rows>=2&&r.meals.oats&&r.meals.ck===r.meals.exp,`meal plan: import, today's card or shopping list wrong ${JSON.stringify(r.meals)}`);

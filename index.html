@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="137">
+<meta name="app-version" content="138">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -12130,13 +12130,17 @@ function buildYearPlan(startMon,R,opts){
     // Week block). Race weeks keep their shape; every other week follows the defaults.
     if(rf&&rf.kind!=='race'){w.shaped=rf.kind;w.shapedNote=rf.note;if((state.weekShape||{})[dk(mon)]==='full'){w.overridden=true;rf=null;}}
     if(rf){w.fixed=true;w.kind=rf.kind;w.note=rf.note;w.race=rf.race;w.longCap=rf.longCap;w.target=Math.min(cap,Math.max(base*rf.factor*n/7,rf.minKm));}
+    // Meeting the goal: a recovery week only needs to be easy, not short. Holding it at its
+    // usual size pushes its km into the weeks after and builds a spike, so it takes a share
+    // like the others, at 80% of their rate, and stays easy-only.
+    if(rf&&rf.kind==='recovery'&&g.capMode==='goal'&&!w.overridden){w.fixed=false;w.wt=0.8;w.recMin=w.target;w.target=0;}
     weeks.push(w);
   }
   let left=Math.max(0,R-weeks.filter(w=>w.fixed).reduce((a,w)=>a+w.target,0));
   let open=weeks.filter(w=>!w.fixed);
   for(let guard=0;guard<20&&open.length&&left>0.01;guard++){
-    const dsum=open.reduce((a,w)=>a+w.days,0);const next=[];let spill=0;
-    open.forEach(w=>{const share=left*w.days/dsum;if(w.target+share>=w.cap){spill+=w.target+share-w.cap;w.target=w.cap;w.capped=true;}else{w.target+=share;next.push(w);}});
+    const dsum=open.reduce((a,w)=>a+w.days*(w.wt||1),0);const next=[];let spill=0;
+    open.forEach(w=>{const share=left*w.days*(w.wt||1)/dsum;if(w.target+share>=w.cap){spill+=w.target+share-w.cap;w.target=w.cap;w.capped=true;}else{w.target+=share;next.push(w);}});
     left=spill;open=next;
   }
   const shortfall=Math.max(0,R-weeks.reduce((a,w)=>a+w.target,0));
@@ -12144,7 +12148,8 @@ function buildYearPlan(startMon,R,opts){
   // Rounding each week can leave the total a km or two off; the last open week absorbs it.
   if(shortfall<=1){const drift=Math.round(R)-weeks.reduce((a,w)=>a+w.target,0);const lastOpen=[...weeks].reverse().find(w=>!w.fixed);if(lastOpen&&drift)lastOpen.target=Math.max(0,lastOpen.target+drift);}
   weeks.forEach(w=>{
-    if(!w.fixed&&w.overridden)w.note=`Training through: a full week instead of the ${w.shaped} the plan had.`;
+    if(w.wt)w.note=w.target>w.recMin+1?`${w.note} Carrying ${Math.round(w.target)} km for the year goal: all easy, nothing hard, and short for the first two days.`:w.note;
+    else if(!w.fixed&&w.overridden)w.note=`Training through: a full week instead of the ${w.shaped} the plan had.`;
     else if(!w.fixed)w.note=w.capped?`Capped at ${Math.round(w.cap)} km, about ${Math.round(capPct*100)}% above your recent ${Math.round(base)} km weeks.`
       :g.capMode==='goal'&&base>=8&&w.target>base*1.15*w.days/7?`${Math.round((w.target/(base*w.days/7)-1)*100)}% above your recent ${Math.round(base)} km weeks.`
       :w.target>base*1.03?'Build week, making up what the race weeks don\'t run.':'Steady week.';

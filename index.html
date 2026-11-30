@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="163">
+<meta name="app-version" content="164">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4331,6 +4331,7 @@ function mealTimes(meals,sess,type){
   const S0=G!=null?G:S,postT=meals.some(m=>m.timing==='post'&&!m.at)&&E!=null?E+30:null;
   const t=m=>{
     if(m.at){const[h,mi]=m.at.split(':').map(Number);return h*60+mi;}
+    if(m._t!=null)return m._t;
     switch(m.timing){
       case'breakfast':return early&&type!=='long'&&type!=='race'?E+30:7*60+30;
       // Before a long run or a race: 2.5 hours, however early. Before the gym when it
@@ -4380,6 +4381,47 @@ function eatingWindows(L,sess){
   }
   return{windows:W,during};
 }
+// ── DISTANCE RULES ──
+// The plan is by day type; these adapt a day to the run the coach has planned (both runs
+// added up on a split day, plus anything already logged):
+// - Gainz on easy runs only from 11 km. 8-10 km: no Gainz, 2 slices wholemeal toast and
+//   30 g peanut butter with breakfast. 5-7 km: no Gainz, 1 slice and 15 g. Under 5 km: no
+//   Gainz. Run + gym under 11 km easy: no Gainz, nothing added (breakfast already has toast).
+// - Gainz timing: tempo 2.5 h before the run at any distance; easy and long runs about
+//   30 min after, in dinner's window when the run's in the evening; race day straight after.
+// - When Gainz is taken on a gym day, it replaces the post-gym diet whey.
+const TOAST={full:{label:'2 slices wholemeal toast and 30 g peanut butter',kcal:350,protein:15,carbs:33,fat:17,items:[{item:'Wholemeal bread',qty:2,unit:''},{item:'Peanut butter',qty:30,unit:'g'}]},
+  half:{label:'1 slice wholemeal toast and 15 g peanut butter',kcal:175,protein:8,carbs:17,fat:9,items:[{item:'Wholemeal bread',qty:1,unit:''},{item:'Peanut butter',qty:15,unit:'g'}]}};
+function dayRun(d){
+  if(!d)return{km:0,kind:null};
+  const runs=[...(d.done||[]).filter(r=>_tlEffortKey(r.effort)!=='Race').map(r=>({km:+r.km||0,k:_tlEffortKey(r.effort)||''})),...(d.planned||[]).filter(p=>p.type!=='Race').map(p=>({km:+p.km||0,k:p.sub||p.type||''}))];
+  const race=(d.planned||[]).some(p=>p.type==='Race')||(d.done||[]).some(r=>_tlEffortKey(r.effort)==='Race');
+  const km=Math.round(runs.reduce((a,r)=>a+r.km,0)*10)/10;
+  const kind=race?'race':runs.some(r=>/Tempo|Interval|Sharpener/.test(r.k))?'tempo':runs.some(r=>/Long|B2B/.test(r.k))?'long':runs.length?'easy':null;
+  return{km,kind};
+}
+function applyDistanceRules(meals,d,type,sess){
+  const R=dayRun(d),isG=m=>/gainz/i.test(m.name||'')||(m.items||[]).some(i=>/^gainz$/i.test(i.item));
+  let note='';meals=[...meals];const gi=meals.findIndex(isG);
+  if(gi>=0&&R.kind){
+    if(R.kind==='easy'&&R.km<11){
+      meals.splice(gi,1);
+      const add=type==='run_gym'?null:R.km>=8?TOAST.full:R.km>=5?TOAST.half:null;
+      if(add){const bi=meals.findIndex(m=>m.timing==='breakfast');
+        if(bi>=0){const b=meals[bi];meals[bi]={...b,name:`${b.name} + ${add.label}`,kcal:b.kcal+add.kcal,protein:b.protein+add.protein,carbs:b.carbs+add.carbs,fat:b.fat+add.fat,items:[...b.items,...add.items]};}
+        else meals.push({timing:'breakfast',name:add.label,...add});}
+      note=`${fmtKm(R.km)} km easy run: no Gainz under 11 km${add?`; ${add.label} added to breakfast`:''}.`;
+    }else{
+      const g=meals[gi],S=sess&&sess.S,E=sess&&sess.E;
+      const t=R.kind==='tempo'?(S!=null?S-150:null):R.kind==='race'?(E!=null?E+10:null):(E!=null?E+30:null);
+      meals[gi]={...g,timing:R.kind==='tempo'?'pre':'post',_t:t};
+      note=R.kind==='tempo'?'Tempo: Gainz 2½ hours before the run, nothing after.':R.kind==='race'?'Gainz straight after the race.':`${fmtKm(R.km)} km ${R.kind==='long'?'long':'easy'} run: Gainz about 30 minutes after.`;
+    }
+  }
+  // Gainz replaces the post-gym diet whey on a gym day
+  if(meals.some(isG)&&(type==='gym'||type==='run_gym'||(d&&d.gym)))meals=meals.filter(m=>!(/whey/i.test(m.name||'')&&!isG(m)&&(m.kcal||0)<200));
+  return{meals,note,run:R};
+}
 // One day's food: its type from the coach, the meals (options picked, leftovers resolved,
 // gels added) at their times, each marked if it's skipped.
 function dayFood(d){
@@ -4390,18 +4432,16 @@ function dayFood(d){
   const LT=Object.values(state.mealPlan.dayTypes).flat().find(m=>m.leftover&&m.options),MM=_mealMap(),prev=_prevDs(ds);
   const useLeft=LT&&MM&&MM.cooked[prev];
   let meals=M.meals.filter(m=>m.timing!=='during').map(m=>useLeft&&m.timing==='lunch'&&!m.leftover?LT:m).map(m=>_pickMeal(m,ds));
-  // A short easy run (under 45 minutes, like a recovery jog) doesn't need pre-run fuel.
-  const runMin=sess&&type==='easy'?Math.round(sess.E-sess.S):null,short=runMin!=null&&runMin<45&&meals.some(m=>m.timing==='pre');
-  if(short)meals=meals.filter(m=>m.timing!=='pre');
+  const DR=applyDistanceRules(meals,d,type,sess);meals=DR.meals;
   if(sess&&type!=='gym'&&type!=='rest'){const r=type==='race'&&_calRaceOn(ds);const F=runFuel(sess.E-sess.S,{race:type==='race',km:r?+r.km:0});
     if(F)meals=[...meals,{timing:'during',name:`${F.gels} ${F.G.name} gel${F.gels>1?'s':''}`,kcal:F.carbs*4,protein:0,carbs:F.carbs,fat:0,items:[],fuel:F}];}
   const L=mealTimes(meals,sess,type);
   L.forEach(x=>{x.slot=_mealSlot(x.m,x.t);x.skip=x.m.timing!=='during'&&!x.m.none&&mealSkipped(ds,x.slot);});
-  return{ds,type,M,sess,L,shortRun:short?runMin:null};
+  return{ds,type,M,sess,L,distNote:DR.note,run:DR.run};
 }
 function dayMeals(d,isToday){
   const F=dayFood(d);if(!F)return null;const{ds,type,M,sess,L}=F;
-  const shortNote=F.shortRun!=null?`Short run today (about ${F.shortRun} min), so no pre-run fuel.`:'';
+  const shortNote=F.distNote||'';
   const live=L.filter(x=>!x.skip&&!x.m.none),EW=eatingWindows(live,sess),day=_CAL_DAY[_wdOf(ds)];
   const nm=isToday?new Date().getHours()*60+new Date().getMinutes():-1,tot=k=>live.reduce((a,x)=>a+(x.m[k]||0),0);
   const btn=(fn,txt)=>`<button class="meal-skip" onclick="event.stopPropagation();${fn}">${txt}</button>`;

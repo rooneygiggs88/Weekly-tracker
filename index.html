@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="134">
+<meta name="app-version" content="135">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -3025,12 +3025,15 @@ function _racePacingLine(r,run,pacing){
   if(pacing==='strong')return'Finished strong, so there was a bit more in there. Next time you can afford to start a touch braver; the finish says the engine can take it.';
   return'';
 }
-function raceReportHtml(){
-  const td=dk(today());
-  const r=[state.race,...(state.extraRaces||[]),...(state.pastRaces||[])].filter(x=>x&&x.date&&x.date<=td&&daysUntil(x.date)>=-3).sort((a,b)=>b.date.localeCompare(a.date))[0];
-  if(!r)return'';
+// On Today it shows on race day, or on the day the result went in if that was later;
+// after that it lives with the race's run in Log (pass the race date).
+function raceReportHtml(forDate){
+  const td=dk(today()),all=[state.race,...(state.extraRaces||[]),...(state.pastRaces||[])];
+  const r=forDate?all.find(x=>x&&x.date===forDate):all.filter(x=>x&&x.date&&x.date<=td&&daysUntil(x.date)>=-3).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  if(!r||r.date>td)return'';
   const run=_raceRun(r);
   if(!run||Math.abs(run.km-r.km)>r.km*0.15)return'';
+  if(!forDate&&r.date!==td&&dk(new Date(run.loggedAt||0))!==td)return'';
   const secs=parseTimeToSecs(run.time),goal=r.goalTime?parseTimeToSecs(r.goalTime):0,snap=(state.racePredSnap||{})[r.date];
   const res=(state.raceResults||{})[r.date]||{};
   const ach=getRunAchievement(run);
@@ -3062,7 +3065,7 @@ function raceReportHtml(){
     const before=Math.round(Math.max(0,...loadRunData().filter(x=>x!==run&&+x.hr>0&&_tlEffortKey(x.effort)==='Race'&&+x.km>0&&!(x.date===run.date&&x.loggedAt===run.loggedAt)).map(x=>x.hr/_RACE_HR_FRAC(+x.km))));
     if(hm.src==='from your races'&&mine===hm.v&&mine>before)nums.push(`Your race heart rate puts your max at about ${hm.v} bpm, so heart-rate zones and targets now use that.`);}
   // The next race, predicted from the numbers as they now stand.
-  const nx=getRaces().find(x=>x.date>r.date);
+  const nx=getRaces().find(x=>x.date>r.date&&daysUntil(x.date)>=0);
   const np=nx?getRaceProjection(nx):null;
   const nd=nx?daysUntil(nx.date):0;
   const nxName=nx?esc(nx.name||`the ${fmtKm(nx.km)} km`):'';
@@ -3092,7 +3095,7 @@ function raceReportHtml(){
     ${lines.join('')}
     ${nums.length?`<div class="rm-sub" style="margin-top:14px;">What it changed</div><div class="rm-tip" style="margin-top:0;">${nums.join(' ')}</div>`:''}
     ${nxLine?`<div class="rm-sub" style="margin-top:14px;">What it means for ${nxName}</div><div class="rm-tip" style="margin-top:0;">${nxLine}</div>`:''}
-    ${next||nrTxt?`<div class="rm-sub" style="margin-top:14px;">What next</div><div class="rm-tip" style="margin-top:0;">${next}${nrTxt}</div>`:''}
+    ${(next||nrTxt)&&since<=7?`<div class="rm-sub" style="margin-top:14px;">What next</div><div class="rm-tip" style="margin-top:0;">${next}${nrTxt}</div>`:''}
     <div class="rm-acts">${goalBtn}<button onclick="openRaceResult('${r.date}')">Edit result</button></div>
   </div>`;
 }
@@ -6801,7 +6804,7 @@ function renderRunSection(){
   </div>`:'';
   el.innerHTML=`
   ${_runLogDate===dk(now)?renderRunCoachCard():''}${paceInsightHtml()}
-  ${dayRuns.length?renderRunPBBanner(dayRuns[dayRuns.length-1])+renderRunDebriefCard(dayRuns[dayRuns.length-1]):''}
+  ${dayRuns.length?(raceReportHtml(_runLogDate)||renderRunPBBanner(dayRuns[dayRuns.length-1])+renderRunDebriefCard(dayRuns[dayRuns.length-1])):''}
   <div class="run-input-card">
     ${weekNavHtml}
     <div style="display:flex;gap:4px;margin-bottom:16px;">${dayBtns}</div>

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="143">
+<meta name="app-version" content="144">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1905,6 +1905,10 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
       <button class="seg-tab" data-theme-pref="dark" onclick="setThemePref('dark')">Dark</button>
     </div>
     <div class="chart-card" style="padding:0 0;">
+      <div class="settings-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openGelSettings()">
+        <div><div class="settings-row-label">Energy gels</div><div class="settings-row-meta">Carbs per gel, for long-run and race fuel</div></div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
       <div class="settings-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openMealPlanSettings()">
         <div><div class="settings-row-label">Meal plan</div><div class="settings-row-meta">Import from your nutrition chat</div></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
@@ -2949,8 +2953,9 @@ function raceMorning(r){
 function raceFuel(r){
   const km=+r.km;
   if(km<15)return'No fuel needed for this distance; a few sips at a water station if it\'s warm.';
-  if(km<30)return'One gel around 40 minutes and another at about 75 if you\'re still going, each with water. Practise it on a long run first.';
-  if(km<45)return'About 60 g of carbs an hour from 30 minutes in (a gel every 25–30 minutes), with water at every station.';
+  if(km<45){const P=racePacePlan(r),pr=getRaceProjection(r),secs=r.goalTime?parseTimeToSecs(r.goalTime):P?P.target:pr?pr.projSecs:km*330;
+    const F=runFuel(secs/60,{race:true,km});if(F)return`${fuelTxt(F)} Water at the stations as you need it. Practise exactly this on a long run first.`;
+    return'No fuel needed for this time; a few sips at a water station if it\'s warm.';}
   return'60–90 g of carbs an hour from the start, water to thirst, salt in the heat. Eat early; it\'s much harder to catch up.';
 }
 function fillRaceWx(r){
@@ -4078,6 +4083,39 @@ function fillTodayWx(){
   getRunWeather().then(w=>{if(!w)return;const a=weatherAdvice(w);if(a&&a.heat>=1)el.innerHTML=`<div class="tp-wx">${Math.round(w.t)}°C at ${String(w.hour).padStart(2,'0')}:00 and humid: run by effort, about ${Math.round(a.heat)}% slower than the paces above.</div>`;}).catch(()=>{});
 }
 function _beforeEvening(){return new Date().getHours()<16;}
+// ── RUN FUEL ──
+// How much to take during a run, from carbs per hour (sports-nutrition guidance, tiered by
+// duration): nothing under 90 minutes (75 for a race), about 30 g an hour up to 2 hours,
+// rising smoothly to about 60 g an hour at 3 hours and beyond, from about 30 minutes in.
+// In the 16 weeks before a marathon, long runs of 2 hours or more practise race-day
+// fuelling at 60 g an hour, since the gut learns to take carbs.
+// Then gels, by what your gels actually carry (SiS GO Isotonic, 22 g, unless you set
+// otherwise).
+const GEL_PRESETS=[{name:'SiS GO Isotonic',carbs:22},{name:'SiS Beta Fuel',carbs:40}];
+function _gel(){const g=state.gel||{};return{name:g.name||GEL_PRESETS[0].name,carbs:+g.carbs>0?+g.carbs:GEL_PRESETS[0].carbs};}
+function _marathonPractice(){return getUpcomingRaces().some(r=>r.priority!=='B'&&+r.km>=40&&daysUntil(r.date)<=112);}
+function runFuel(dur,o){
+  o=o||{};if(!(dur>=(o.race?75:90)))return null;
+  const G=_gel(),base=dur<=120?30:dur>=180?60:Math.round((30+30*(dur-120)/60)/5)*5;
+  const practice=!o.race&&dur>=120&&base<60&&_marathonPractice();
+  const gph=practice||(o.race&&o.km>=40)?60:base;
+  const carbs=gph*(dur-30)/60,gels=Math.max(1,Math.round(carbs/G.carbs));
+  const every=gels>1?Math.max(15,Math.min(45,Math.round((dur-45)/(gels-1)/5)*5)):null;
+  return{gph,carbs:gels*G.carbs,gels,every,G,practice};
+}
+function fuelTxt(F){
+  return`Take ${F.gels} ${F.G.name} gel${F.gels>1?'s':''} (about ${F.gph} g of carbs an hour): the first about 30 minutes in${F.gels>1?`, then one every ${F.every} minutes`:''}.${F.practice?' Marathon practice: building towards race-day fuelling. If that\'s more than you\'re used to, start lower and add a gel every couple of weeks.':''}`;
+}
+function openGelSettings(){
+  const G=_gel(),isP=GEL_PRESETS.some(p=>p.name===G.name&&p.carbs===G.carbs);
+  document.getElementById('session-detail-content').innerHTML=`<h3>Your energy gels</h3>
+    <div class="rm-tip" style="margin-top:0;">The app works out fuel for long runs and races in carbs per hour, then turns it into gels using what yours carry.</div>
+    <div class="rr-chips" style="margin-top:12px;">${GEL_PRESETS.map(p=>`<button class="${p.name===G.name&&p.carbs===G.carbs?'on':''}" onclick="setGel('${p.name}',${p.carbs})">${p.name} · ${p.carbs} g</button>`).join('')}</div>
+    <div class="rr-form" style="margin-top:12px;"><div class="rr-two"><label>Other gel<input class="run-field" id="gel-name" placeholder="Name" value="${isP?'':esc(G.name)}"></label><label>Carbs per gel (g)<input class="run-field" id="gel-carbs" type="number" inputmode="numeric" value="${isP?'':G.carbs}"></label></div>
+    <button class="rr-save" onclick="setGel(document.getElementById('gel-name').value||'Gel',+document.getElementById('gel-carbs').value)">Save other gel</button></div>`;
+  openModal('session-detail-modal');
+}
+function setGel(name,carbs){if(!(carbs>=5&&carbs<=100)){toastMsg('Carbs per gel should be between 5 and 100 g');return;}state.gel={name:String(name).slice(0,40),carbs};saveState();closeModal('session-detail-modal');toastMsg(`Gels: ${state.gel.name}, ${carbs} g`);refreshActivePage();}
 // ── FUEL TIMING ──
 // When you usually run and lift, from your own logs over the last ten weeks (that weekday
 // if there's enough of it, else weekdays or weekends as a whole), and so when to eat
@@ -4112,8 +4150,8 @@ function fuelTimingLine(run,day){
   if(start==null)return'';
   const at=ov!=null?`at ${_hmExact(start)}`:`around ${_hm(start)}`;
   const dur=run.km*spk/60,end=start+dur;let t;
-  if(long&&dur>=75){const gels=dur>=90?Math.max(1,Math.round((dur-40)/35)):0;
-    t=`Long run ${at}: breakfast by ${_hm(start-150)} (porridge, toast and honey).${gels?` Take ${gels} gel${gels>1?'s':''} or 30–60 g of carbs an hour, from about 45 minutes in.`:''} Recovery meal with carbs and protein by ${_hm(end+60)}.`;}
+  if(long&&dur>=75){const F=runFuel(dur);
+    t=`Long run ${at}: breakfast by ${_hm(start-150)} (porridge, toast and honey).${F?` ${fuelTxt(F)}`:''} Recovery meal with carbs and protein by ${_hm(end+60)}.`;}
   else if(start>=15*60)t=`Run ${at}: carb snack about ${_hm(start-120)}, recovery dinner by ${_hm(end+45)}.`;
   else if(start<10*60)t=`Run ${at}: something small before (a banana), proper breakfast after, about ${_hm(end+30)}.`;
   else t=`Run ${at}: normal breakfast; eat properly straight after, about ${_hm(end+30)}.`;
@@ -4239,12 +4277,15 @@ function renderTodayMeals(){
   if(!state.mealPlan){el.innerHTML='';return;}
   const cw=getCalendarWeek(0),d=cw&&cw.days.find(x=>x.isToday);
   const type=d?mealDayType(d):'rest',M=_mealsFor(type);if(!M){el.innerHTML='';return;}
-  const L=mealTimes(M.meals,d?_daySession(d,type):null,type);
-  const nm=new Date().getHours()*60+new Date().getMinutes(),tot=k=>M.meals.reduce((a,m)=>a+(m[k]||0),0);
+  const sess=d?_daySession(d,type):null;let meals=M.meals.filter(m=>m.timing!=='during');
+  if(sess&&type!=='gym'&&type!=='rest'){const r=type==='race'&&_calRaceOn(d.ds);const F=runFuel(sess.E-sess.S,{race:type==='race',km:r?+r.km:0});
+    if(F)meals=[...meals,{timing:'during',name:`${F.gels} ${F.G.name} gel${F.gels>1?'s':''}`,kcal:F.carbs*4,protein:0,carbs:F.carbs,fat:0,items:[],fuel:F}];}
+  const L=mealTimes(meals,sess,type);
+  const nm=new Date().getHours()*60+new Date().getMinutes(),tot=k=>meals.reduce((a,m)=>a+(m[k]||0),0);
   el.innerHTML=`<div class="chart-card meals-card">
     <div class="meals-h"><span>Today's food · ${MEAL_DAY_TYPES[type]}</span>${tot('kcal')?`<b>${tot('kcal')} kcal · ${tot('protein')} g protein · ${tot('carbs')} g carbs</b>`:''}</div>
     ${M.type!==type?`<div class="meals-note">Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.</div>`:''}
-    ${L.map(x=>`<div class="meal-row${x.t!=null&&x.t+45<nm?' past':''}"><i>${x.t==null?'during':_hm(x.t)}</i><span><b>${esc(x.m.name)}</b>${x.m.kcal||x.m.timing==='during'?`<em>${x.m.timing==='during'?`During the ${type==='gym'?'session':'run'}${x.m.kcal?' · ':''}`:''}${x.m.kcal?`${x.m.kcal} kcal${x.m.protein?` · ${x.m.protein} g protein`:''}`:''}</em>`:''}</span></div>`).join('')}
+    ${L.map(x=>`<div class="meal-row${x.t!=null&&x.t+45<nm?' past':''}"><i>${x.t==null?'during':_hm(x.t)}</i><span><b>${esc(x.m.name)}</b>${x.m.kcal||x.m.timing==='during'?`<em>${x.m.timing==='during'?`During the ${type==='gym'?'session':'run'}${x.m.fuel?`: first about 30 min in${x.m.fuel.gels>1?`, then every ${x.m.fuel.every} min`:''}, about ${x.m.fuel.gph} g carbs an hour`:''}${x.m.kcal?' · ':''}`:''}${x.m.kcal?`${x.m.kcal} kcal${x.m.protein?` · ${x.m.protein} g protein`:''}`:''}</em>`:''}</span></div>`).join('')}
     <div class="rm-acts"><button onclick="openShoppingList(0)">Shopping list</button><button onclick="openMealPlanSettings()">Meal plan</button></div>
   </div>`;
 }
@@ -4253,8 +4294,13 @@ function renderTodayMeals(){
 function shoppingList(which){
   const cw=getCalendarWeek(which);if(!cw||!state.mealPlan)return null;
   const td=dk(today()),days=cw.days.filter(d=>which>0||d.ds>=td),counts={},agg={};
-  days.forEach(d=>{const M=_mealsFor(mealDayType(d));if(!M)return;counts[M.type]=(counts[M.type]||0)+1;
-    M.meals.forEach(m=>m.items.forEach(i=>{const k=i.item.toLowerCase()+'|'+i.unit.toLowerCase();(agg[k]=agg[k]||{item:i.item,unit:i.unit,qty:0}).qty+=i.qty;}));});
+  const fm=getFitnessModel(),spk=fm?_paceAtPct(fm.tvdot,0.66):360,G=_gel();
+  days.forEach(d=>{const type=mealDayType(d),M=_mealsFor(type);if(!M)return;counts[M.type]=(counts[M.type]||0)+1;
+    M.meals.filter(m=>m.timing!=='during').forEach(m=>m.items.forEach(i=>{const k=i.item.toLowerCase()+'|'+i.unit.toLowerCase();(agg[k]=agg[k]||{item:i.item,unit:i.unit,qty:0}).qty+=i.qty;}));
+    // Gels for the day's run, by its length
+    const race=d.planned.find(p=>p.type==='Race'),run=d.planned.filter(p=>p.type!=='Race').sort((a,b)=>b.km-a.km)[0];
+    const F=race?runFuel(+race.km*spk/60*0.85,{race:true,km:+race.km}):run?runFuel(run.km*spk/60):null;
+    if(F){const k='gel|'+G.name.toLowerCase();(agg[k]=agg[k]||{item:`${G.name} gels`,unit:'',qty:0}).qty+=F.gels;}});
   return{days:days.length,counts,items:Object.values(agg).sort((a,b)=>a.item.localeCompare(b.item))};
 }
 function _fmtQty(q,u){

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="142">
+<meta name="app-version" content="143">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1270,6 +1270,19 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .checkin-row-head>span:first-child em,.checkin-opt{font-style:normal;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text3);margin-left:4px;font-size:11px;}
 .checkin-unit{font-size:12px;color:var(--text3);margin-left:3px;}
 .checkin-val-word{font-family:inherit;font-size:18px;}
+.meals-card{padding:16px 18px;margin-bottom:12px;}
+.meals-h{display:flex;flex-direction:column;gap:2px;margin-bottom:8px;}
+.meals-h span{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);}
+.meals-h b{font-size:13px;color:var(--text2);}
+.meals-note{font-size:12px;color:var(--text3);margin-bottom:6px;}
+.meal-row{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--border);font-size:13px;line-height:1.35;}
+.meal-row i{font-style:normal;font-family:var(--display);font-weight:800;font-size:14px;}
+.meal-row b{font-weight:700;}
+.meal-row em{display:block;font-style:normal;font-size:11.5px;color:var(--text3);}
+.meal-row.past{opacity:0.45;}
+.shop-list{display:flex;flex-direction:column;margin-top:10px;}
+.shop-list div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:13.5px;}
+.shop-list b{white-space:nowrap;font-variant-numeric:tabular-nums;}
 .tp-at{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12.5px;color:var(--text3);}
 .tp-at input{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:4px 6px;font-family:inherit;font-size:13px;color:var(--text);}
 .tp-at button{background:none;border:0;padding:0;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--text2);text-decoration:underline;cursor:pointer;}
@@ -1648,6 +1661,7 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
     <div id="race-mode"></div>
     <div id="readiness-hero"></div>
     <div class="today-plan-cell" id="today-plan-cell"></div>
+    <div id="today-meals"></div>
     <div class="goal-stack" id="goal-stack"></div>
     <div id="today-brief"></div>
     <div id="alerts-slot"></div>
@@ -1891,6 +1905,10 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
       <button class="seg-tab" data-theme-pref="dark" onclick="setThemePref('dark')">Dark</button>
     </div>
     <div class="chart-card" style="padding:0 0;">
+      <div class="settings-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openMealPlanSettings()">
+        <div><div class="settings-row-label">Meal plan</div><div class="settings-row-meta">Import from your nutrition chat</div></div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
       <div class="settings-row" style="padding:16px 20px;" onclick="exportData()">
         <div><div class="settings-row-label">Back up now</div><div class="settings-row-meta" id="backup-meta">Save to Files or iCloud Drive</div></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -4117,6 +4135,178 @@ function gymFuelLine(day){
   if(g<14*60)return`Gym ${at}: normal breakfast, then a protein-heavy lunch straight after, about ${_hm(end+20)}.`;
   return`Gym ${at}: a carb and protein snack about ${_hm(g-90)}, then a protein-heavy dinner after, about ${_hm(end+30)}.`;
 }
+// ── MEAL PLAN ──
+// A meal plan from your nutrition chat, by day type. Today shows the right day's meals at
+// times that fit today's training (meals are timed relative to the session, so they move
+// when the run does); the shopping list adds up the coach's plan for the rest of this week
+// or next week. Planning only: nothing is logged or counted.
+const MEAL_DAY_TYPES={rest:'Rest day',easy:'Easy run day',long:'Long run day',gym:'Gym day',run_gym:'Run and gym day',race:'Race day'};
+const MEAL_FALLBACK={run_gym:['easy','gym'],gym:['rest','easy'],race:['long','easy'],long:['easy'],easy:['rest'],rest:['easy']};
+const MEAL_TIMINGS=['breakfast','pre','during','post','lunch','snack','dinner','evening'];
+const MEAL_PROMPT=`Please turn my meal plan into this exact JSON format so I can import it into my training app. Reply with only the JSON, in one code block.
+
+{
+  "title": "A short name for the plan",
+  "dayTypes": {
+    "rest": [ ...meals ],
+    "easy": [ ...meals ],
+    "long": [ ...meals ],
+    "gym": [ ...meals ],
+    "run_gym": [ ...meals ],
+    "race": [ ...meals ]
+  }
+}
+
+Each meal looks like this:
+{ "timing": "breakfast", "name": "Porridge with banana and honey", "kcal": 550, "protein": 25, "carbs": 90, "fat": 12,
+  "items": [ { "item": "Porridge oats", "qty": 80, "unit": "g" }, { "item": "Banana", "qty": 1, "unit": "" } ] }
+
+Rules:
+- Day types: rest = no training. easy = an easy run of about 10-12 km. long = a long run of 17-22 km. gym = gym only. run_gym = an easy run and the gym on the same day. race = race day. Include at least rest, easy and long.
+- "timing" is one of: breakfast, pre, during, post, lunch, snack, dinner, evening. It's relative to training, not a clock time, because my training time changes: "pre" = the meal or snack before the session (on long-run days, the pre-run breakfast), "during" = fuel during the run, "post" = straight after. My app works out the clock times. Only add "at": "HH:MM" to a meal that's always at a fixed time.
+- Ingredients: one entry per ingredient, with the quantity for that meal in g, ml, or a count (unit ""). Use exactly the same ingredient name every time so my shopping list adds them up: always "Chicken breast", never "chicken" in one place and "chicken fillet" in another.
+- Keep to the calorie and macro targets we agreed for each day type.`;
+function _parseMealPlan(txt){
+  let t=String(txt||'').trim();const fence=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(fence)t=fence[1];
+  const a=t.indexOf('{'),b=t.lastIndexOf('}');
+  if(a<0||b<a)throw new Error("Couldn't find a meal plan in that text. Paste the whole block your nutrition chat gave you.");
+  let j;try{j=JSON.parse(t.slice(a,b+1));}catch(e){throw new Error("That isn't quite in the right format. Ask your nutrition chat to give it again, exactly in the format from the prompt.");}
+  const src=j.dayTypes||j.days||j,out={};
+  Object.keys(MEAL_DAY_TYPES).forEach(k=>{const arr=src[k];if(!Array.isArray(arr))return;
+    const meals=arr.map(m=>{const tm=String(m.timing||m.slot||'').toLowerCase();return{timing:MEAL_TIMINGS.includes(tm)?tm:'snack',at:/^\d{1,2}:\d{2}$/.test(m.at||'')?m.at:null,
+      name:String(m.name||m.meal||'').slice(0,120),kcal:Math.round(+m.kcal||0),protein:Math.round(+m.protein||0),carbs:Math.round(+m.carbs||0),fat:Math.round(+m.fat||0),
+      items:(Array.isArray(m.items)?m.items:[]).map(i=>({item:String(i.item||i.name||'').trim().slice(0,60),qty:+i.qty||0,unit:String(i.unit||'').trim().slice(0,12)})).filter(i=>i.item)};}).filter(m=>m.name);
+    if(meals.length)out[k]=meals;});
+  if(!out.rest&&!out.easy)throw new Error('The plan needs at least a rest day and an easy run day.');
+  return{dayTypes:out,title:String(j.title||'').slice(0,60),importedAt:dk(today())};
+}
+// What kind of day it is for food, from the coach's plan and what's been logged.
+function mealDayType(day){
+  const race=day.planned.some(p=>p.type==='Race')||day.done.some(r=>_tlEffortKey(r.effort)==='Race');if(race)return'race';
+  const runs=[...day.planned.filter(p=>p.type!=='Race'),...day.done];
+  const km=runs.reduce((a,r)=>a+(+r.km||0),0),long=runs.some(r=>r.type==='Long'||_tlEffortKey(r.effort)==='Long Run')||km>=16;
+  const gym=!!day.gym||loadGymData().some(g=>g.date===day.ds);
+  if(long)return'long';
+  if(km>0)return gym?'run_gym':'easy';
+  return gym?'gym':'rest';
+}
+function _mealsFor(type){
+  const P=state.mealPlan;if(!P||!P.dayTypes)return null;
+  let k=type;const seen=[k];
+  while(!P.dayTypes[k]){const nx=(MEAL_FALLBACK[k]||[]).find(x=>!seen.includes(x));if(!nx)return null;k=nx;seen.push(k);}
+  return{type:k,meals:P.dayTypes[k]};
+}
+// The day's main session, start and end in minutes: the time you've set for today, the
+// time of a run already logged, or your usual time for that weekday.
+function _daySession(day,type){
+  const fm=getFitnessModel(),spk=fm?_paceAtPct(fm.tvdot,0.66):360,T=getSessionTimes();
+  const ov=day.ds===dk(today())?_trainAtToday():null;
+  if(type==='race'){const r=_calRaceOn(day.ds);const S=r&&r.start?(+r.start.split(':')[0])*60+(+r.start.split(':')[1]):9*60+30;return{S,E:S+(r?+r.km:21)*spk/60*0.85};}
+  const done=day.done.filter(r=>/^\d\d?:\d\d$/.test(r.startTime||'')).sort((a,b)=>b.km-a.km)[0];
+  const run=day.planned.filter(p=>p.type!=='Race').sort((a,b)=>b.km-a.km)[0];
+  if(type!=='gym'&&type!=='rest'){
+    const km=run?run.km:done?+done.km:10;
+    const S=ov!=null?ov:done&&!run?(+done.startTime.split(':')[0])*60+(+done.startTime.split(':')[1]):T?(type==='long'&&T.long!=null?T.long:T.run[day.i]):null;
+    return S==null?null:{S,E:S+km*spk/60};
+  }
+  if(type==='gym'){const S=ov!=null?ov:T?T.gym[day.i]:null;return S==null?null:{S,E:S+50};}
+  return null;
+}
+// Clock times for a day's meals, around its session.
+function mealTimes(meals,sess,type){
+  const S=sess?sess.S:null,E=sess?sess.E:null,early=S!=null&&S<10*60;let snack=0;
+  const t=m=>{
+    if(m.at){const[h,mi]=m.at.split(':').map(Number);return h*60+mi;}
+    switch(m.timing){
+      case'breakfast':return early?E+30:7*60+30;
+      case'pre':return S==null?15*60+30:early?S-30:type==='long'||type==='race'?S-150:S-120;
+      case'during':return S==null?null:S+45;
+      case'post':return E==null?13*60:E+30;
+      case'lunch':return S!=null&&S<14*60&&E>12*60?Math.max(12*60+30,E+30):12*60+30;
+      case'dinner':return E!=null&&E>=17*60&&E<=21*60?Math.max(19*60,E+30):19*60;
+      case'evening':return 21*60;
+      default:{let x=[10*60+30,15*60+30,21*60][Math.min(2,snack++)];
+        // A snack that would land in the hour before, during or just after the session
+        // moves to mid-afternoon after it instead.
+        if(S!=null&&x>=S-60&&x<=E+60)x=Math.max(E+150,15*60+30);
+        return x;}
+    }
+  };
+  return meals.map(m=>({m,t:t(m)})).sort((a,b)=>(a.t??(S!=null?S+45:11*60))-(b.t??(S!=null?S+45:11*60)));
+}
+function renderTodayMeals(){
+  const el=document.getElementById('today-meals');if(!el)return;
+  if(!state.mealPlan){el.innerHTML='';return;}
+  const cw=getCalendarWeek(0),d=cw&&cw.days.find(x=>x.isToday);
+  const type=d?mealDayType(d):'rest',M=_mealsFor(type);if(!M){el.innerHTML='';return;}
+  const L=mealTimes(M.meals,d?_daySession(d,type):null,type);
+  const nm=new Date().getHours()*60+new Date().getMinutes(),tot=k=>M.meals.reduce((a,m)=>a+(m[k]||0),0);
+  el.innerHTML=`<div class="chart-card meals-card">
+    <div class="meals-h"><span>Today's food · ${MEAL_DAY_TYPES[type]}</span>${tot('kcal')?`<b>${tot('kcal')} kcal · ${tot('protein')} g protein · ${tot('carbs')} g carbs</b>`:''}</div>
+    ${M.type!==type?`<div class="meals-note">Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.</div>`:''}
+    ${L.map(x=>`<div class="meal-row${x.t!=null&&x.t+45<nm?' past':''}"><i>${x.t==null?'during':_hm(x.t)}</i><span><b>${esc(x.m.name)}</b>${x.m.kcal||x.m.timing==='during'?`<em>${x.m.timing==='during'?`During the ${type==='gym'?'session':'run'}${x.m.kcal?' · ':''}`:''}${x.m.kcal?`${x.m.kcal} kcal${x.m.protein?` · ${x.m.protein} g protein`:''}`:''}</em>`:''}</span></div>`).join('')}
+    <div class="rm-acts"><button onclick="openShoppingList(0)">Shopping list</button><button onclick="openMealPlanSettings()">Meal plan</button></div>
+  </div>`;
+}
+// The shopping list: the meals for each day of the rest of this week (which=0, from today)
+// or next week (which=1), as the coach has planned them, added up by ingredient.
+function shoppingList(which){
+  const cw=getCalendarWeek(which);if(!cw||!state.mealPlan)return null;
+  const td=dk(today()),days=cw.days.filter(d=>which>0||d.ds>=td),counts={},agg={};
+  days.forEach(d=>{const M=_mealsFor(mealDayType(d));if(!M)return;counts[M.type]=(counts[M.type]||0)+1;
+    M.meals.forEach(m=>m.items.forEach(i=>{const k=i.item.toLowerCase()+'|'+i.unit.toLowerCase();(agg[k]=agg[k]||{item:i.item,unit:i.unit,qty:0}).qty+=i.qty;}));});
+  return{days:days.length,counts,items:Object.values(agg).sort((a,b)=>a.item.localeCompare(b.item))};
+}
+function _fmtQty(q,u){
+  const ul=u.toLowerCase();
+  if(ul==='g'&&q>=1000)return`${(Math.round(q/100)/10).toLocaleString('en-GB')} kg`;
+  if(ul==='ml'&&q>=1000)return`${(Math.round(q/100)/10).toLocaleString('en-GB')} l`;
+  const r=ul==='g'||ul==='ml'?(q>=100?Math.round(q/10)*10:Math.round(q)):Math.round(q*2)/2;
+  return u?`${r} ${u}`:`× ${r}`;
+}
+let _shopWhich=0;
+function openShoppingList(which){
+  _shopWhich=which;const L=shoppingList(which);if(!L){toastMsg('Import a meal plan first');return;}
+  const parts=Object.entries(L.counts).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${n} ${MEAL_DAY_TYPES[k].toLowerCase()}${n>1?'s':''}`);
+  document.getElementById('session-detail-content').innerHTML=`<h3>Shopping list</h3>
+    <div class="seg-track" style="margin:10px 0;"><button class="seg-tab${which===0?' active':''}" onclick="openShoppingList(0)">Rest of this week</button><button class="seg-tab${which===1?' active':''}" onclick="openShoppingList(1)">Next week</button></div>
+    <div class="rm-tip" style="margin-top:0;">${L.days} day${L.days===1?'':'s'} from the coach's plan: ${parts.join(', ')||'nothing planned'}. If the plan changes, so does the list.</div>
+    ${L.items.length?`<div class="shop-list">${L.items.map(i=>`<div><span>${esc(i.item)}</span><b>${esc(_fmtQty(i.qty,i.unit))}</b></div>`).join('')}</div>`:'<div class="rm-tip">Your meal plan has no ingredients with quantities. Ask your nutrition chat to add them (the prompt covers it).</div>'}
+    ${L.items.length?`<button class="rr-save" style="margin-top:12px;" onclick="copyShoppingList()">Copy list</button>`:''}
+    <div class="rr-hint" style="margin-top:8px;">Quantities are what the plan uses. Check the cupboard first.</div>`;
+  openModal('session-detail-modal');
+}
+function copyShoppingList(){
+  const L=shoppingList(_shopWhich);if(!L)return;
+  const text=`Shopping list (${_shopWhich?'next week':'rest of this week'})\n`+L.items.map(i=>`- ${i.item}: ${_fmtQty(i.qty,i.unit)}`).join('\n');
+  const done=()=>{toastMsg('Shopping list copied');haptic('success');};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done).catch(()=>_showSummaryText(text));else _showSummaryText(text);
+}
+function openMealPlanSettings(){
+  const P=state.mealPlan;
+  const sum=P?Object.entries(P.dayTypes).map(([k,v])=>`${MEAL_DAY_TYPES[k]}: ${v.length} meal${v.length>1?'s':''}, ${v.reduce((a,m)=>a+m.kcal,0)} kcal`).join('<br>'):'';
+  document.getElementById('session-detail-content').innerHTML=`<h3>Meal plan</h3>
+    ${P?`<div class="rm-tip" style="margin-top:0;"><b>${esc(P.title||'Your meal plan')}</b> (imported ${_pbDate(P.importedAt)})<br>${sum}</div>`:`<div class="rm-tip" style="margin-top:0;">Bring in a meal plan from your nutrition chat. Today then shows the right meals at times that fit your training, and the shopping list follows the coach's plan.</div>`}
+    <button class="btn-ghost" style="width:100%;margin-top:10px;" onclick="copyMealPrompt()">1. Copy the prompt for your nutrition chat</button>
+    <label class="modal-label" style="margin-top:14px;display:block;">2. Paste what it gives you</label>
+    <textarea id="meal-import" class="run-field" rows="6" style="font-size:13px;font-weight:500;font-family:var(--mono,monospace);" placeholder="Paste the meal plan here"></textarea>
+    <div class="rr-hint" id="meal-import-err" style="color:var(--red);"></div>
+    <button class="rr-save" style="margin-top:10px;" onclick="importMealPlan()">${P?'Replace meal plan':'Import meal plan'}</button>
+    ${P?`<button class="btn-ghost" style="width:100%;margin-top:6px;color:var(--red);" onclick="removeMealPlan()">Remove meal plan</button>`:''}`;
+  openModal('session-detail-modal');
+}
+function copyMealPrompt(){
+  const done=()=>{toastMsg('Prompt copied. Paste it into your nutrition chat');haptic('success');};
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(MEAL_PROMPT).then(done).catch(()=>_showSummaryText(MEAL_PROMPT));else _showSummaryText(MEAL_PROMPT);
+}
+function importMealPlan(){
+  const err=document.getElementById('meal-import-err');
+  try{const P=_parseMealPlan(document.getElementById('meal-import').value);state.mealPlan=P;saveState();
+    const n=Object.values(P.dayTypes).reduce((a,v)=>a+v.length,0);closeModal('session-detail-modal');haptic('success');
+    toastMsg(`Meal plan in: ${Object.keys(P.dayTypes).length} day types, ${n} meals`,2600);refreshActivePage();}
+  catch(e){err.textContent=e.message;haptic('error');}
+}
+function removeMealPlan(){state.mealPlan=null;saveState();closeModal('session-detail-modal');toastMsg('Meal plan removed');refreshActivePage();}
 function skipSecondRun(){state.splitSkip=dk(today());_cwMemo={};_cdCache={k:'',t:0,v:null};saveState();haptic('light');toastMsg('Spread over the rest of the week');refreshActivePage();}
 function renderTodayPlanFromCalendar(readiness){
   const cw=getCalendarWeek(0);if(!cw)return null;
@@ -4776,8 +4966,8 @@ function renderToday(){
   const habitsEl=document.getElementById('today-habits');
   const readiness=viewingToday?computeReadiness():null;
   renderReadinessHero(readiness,baseMonday);
-  if(viewingToday){renderTodayRings(readiness);renderTrophyBanner();renderRaceMode();renderTodayBrief();renderPlanCalendar();}
-  else{['today-rings','today-brief','trophy-banner','race-mode','plan-cal-wrap'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML='';});}
+  if(viewingToday){renderTodayRings(readiness);renderTrophyBanner();renderRaceMode();renderTodayBrief();renderPlanCalendar();renderTodayMeals();}
+  else{['today-rings','today-brief','trophy-banner','race-mode','plan-cal-wrap','today-meals'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML='';});}
   const alertsEl=document.getElementById('alerts-slot');
   if(alertsEl)alertsEl.innerHTML=viewingToday?renderAnomalyAlerts():'';
   const nudgeEl=document.getElementById('rest-day-nudge');

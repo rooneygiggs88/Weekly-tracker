@@ -195,6 +195,13 @@ async function agreements(browser){
        race:mealTimes([M('pre','B',[])],{S:570,E:680},'race')[0].t,
        lunch:mealTimes([M('post','Shake',[]),M('lunch','L',[])],{S:645,E:755},'long').map(x=>x.t),
        gymFirst:mealTimes([M('pre','Shake',[])],{S:1110,E:1180,G:975},'run_gym')[0].t};
+     // A meal with options alternates by date (never the same two days running), and the
+     // shopping list counts the one scheduled each day
+     {const P2=_parseMealPlan(JSON.stringify({dayTypes:{rest:[{timing:'dinner',options:[{name:'Pork',kcal:800,items:[{item:'Pork mince',qty:250,unit:'g'}]},{name:'Chicken',kcal:780,items:[{item:'Chicken breast',qty:250,unit:'g'}]}]}],
+        easy:[{timing:'dinner',options:[{name:'Pork',kcal:800,items:[{item:'Pork mince',qty:250,unit:'g'}]},{name:'Chicken',kcal:780,items:[{item:'Chicken breast',qty:250,unit:'g'}]}]}]}}));
+      const dn=P2.dayTypes.rest[0],seq=[0,1,2,3].map(i=>_pickMeal(dn,dk(addDays(today(),i))).name);
+      const keep=state.mealPlan;state.mealPlan=P2;const L2=shoppingList(),pk=(L2.items.find(i=>i.item==='Pork mince')||{}).qty||0,ck=(L2.items.find(i=>i.item==='Chicken breast')||{}).qty||0;state.mealPlan=keep;
+      out.opts={n:dn.options.length,kcal:dn.kcal,alt:seq.every((x,i)=>!i||x!==seq[i-1]),days:L2.days,total:(pk+ck)/250,split:Math.abs(pk-ck)<=250};}
      // Meals in at most 4 windows: five meals fold into four (a snack into lunch); gels during
      // a run aren't a window, and nothing merges across the run
      {const day=[M('breakfast','B',[]),M('snack','S',[]),M('lunch','L',[]),M('pre','P',[]),M('post','D',[])];
@@ -229,6 +236,7 @@ async function agreements(browser){
   check(r.rr&&r.rr.n===1&&r.rr.effort==='Race'&&r.rr.time==='44:30'&&r.rr.pace==='fast'&&r.rr.deb&&r.rr.next==='Test Half'&&!r.rr.up,`race result sheet didn't save a race or show the debrief: ${JSON.stringify(r.rr)}`);
   if(r.split)check(r.split.on&&r.split.km===5&&r.split.skip,`split day: 6 of 11 km this morning should leave a 5 km second run today, and "Not today" should spread it: ${JSON.stringify(r.split)}`);
   check(r.fuel&&r.fuel.T&&r.fuel.easy&&r.fuel.long,`fuel timing: usual times or eating windows wrong ${JSON.stringify(r.fuel)}`);
+  {const o=r.opts||{};check(o.n===2&&o.kcal===790&&o.alt&&o.total===o.days&&o.split,`meal options: not alternating or not counted per day ${JSON.stringify(o)}`);}
   check(r.week===7,`this week's food should show 7 days, showed ${r.week}`);
   check(r.shop&&r.shop.sat&&r.shop.fri&&r.shop.days===r.shop.want,`shopping list isn't for the next Saturday shop (Sat to Fri): ${JSON.stringify(r.shop)}`);
   check(r.meals&&r.meals.types===3&&r.meals.bad&&r.meals.rows>=2&&r.meals.oats&&r.meals.ck===r.meals.exp,`meal plan: import, today's card or shopping list wrong ${JSON.stringify(r.meals)}`);

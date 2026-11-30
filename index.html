@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="156">
+<meta name="app-version" content="157">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1280,6 +1280,10 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .meal-row b{font-weight:700;}
 .meal-row em{display:block;font-style:normal;font-size:11.5px;color:var(--text3);}
 .meal-row.past{opacity:0.45;}
+.meal-skip{background:none;border:0;padding:0 0 0 8px;font-family:inherit;font-size:11.5px;font-weight:700;color:var(--text3);text-decoration:underline;cursor:pointer;}
+.meal-row.skipped b{color:var(--text3);text-decoration:line-through;}
+.meal-row.skipped em .meal-skip{padding:0;}
+.shop-list div{cursor:pointer;}
 .meals-day{margin-top:16px;}
 .shop-list{display:flex;flex-direction:column;margin-top:10px;}
 .shop-list div{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--border);font-size:13.5px;}
@@ -4231,13 +4235,53 @@ function _parseMealPlan(txt){
   if(!out.rest&&!out.easy)throw new Error('The plan needs at least a rest day and an easy run day.');
   return{dayTypes:out,title:String(j.title||'').slice(0,60),importedAt:dk(today())};
 }
-// A meal with options takes one per day, alternating by date: never the same two days running.
-// A "leftover" meal (tomorrow's lunch from tonight's batch) takes yesterday's option instead,
-// so with its options in the same order as the dinner's, it matches what you cooked.
+// ── SKIPPED MEALS AND ALTERNATION ──
+// A meal can be skipped (eating out) for a day, or every week on that weekday. Skipped
+// meals drop out of the day's food and the shopping list.
+function _wdOf(ds){return(new Date(ds+'T12:00:00').getDay()+6)%7;}
+function _prevDs(ds){return dk(addDays(new Date(ds+'T12:00:00'),-1));}
+// Which meal it is for skipping: anything timed "dinner", the alternating main meal even when
+// it's the post-run meal, or a post-run meal in the evening.
+function _mealSlot(m,t){if(m.timing==='dinner')return'dinner';if(m.timing==='post'&&((m.options&&!m.leftover)||m.main||(t!=null&&t>=17*60)))return'dinner';return m.timing;}
+function _skipWeekly(ds,slot){const w=((state.mealSkipWeekly||{})[_wdOf(ds)]||{})[slot];return!!w&&ds>=w;}
+function mealSkipped(ds,slot){const e=((state.mealSkips||{})[ds]||{})[slot];return e!==undefined?!!e:_skipWeekly(ds,slot);}
+function toggleMealSkip(ds,slot){
+  const S=state.mealSkips=state.mealSkips||{},v=!mealSkipped(ds,slot);S[ds]={...(S[ds]||{}),[slot]:v};
+  if(v===_skipWeekly(ds,slot)){delete S[ds][slot];if(!Object.keys(S[ds]).length)delete S[ds];}
+  _mealMapMemo=null;saveState();haptic('light');_mealsRefresh();
+}
+function toggleMealSkipWeekly(ds,slot){
+  const W=state.mealSkipWeekly=state.mealSkipWeekly||{},wd=_wdOf(ds);W[wd]=W[wd]||{};
+  if(W[wd][slot])delete W[wd][slot];else W[wd][slot]=ds;
+  const S=state.mealSkips||{};if(S[ds]){delete S[ds][slot];if(!Object.keys(S[ds]).length)delete S[ds];}
+  _mealMapMemo=null;saveState();haptic('light');_mealsRefresh();
+}
+function _mealsRefresh(){renderTodayMeals();const c=document.getElementById('session-detail-content');if(document.getElementById('session-detail-modal').classList.contains('open')&&c&&c.querySelector('.meals-day'))openMealsWeek();}
+// Options alternate by dinners actually cooked (counted from the week the plan was
+// imported), so skipped and pizza nights don't use a turn and the alternation stays in
+// step. A leftover meal takes yesterday's cooked dinner, or there are no leftovers.
+let _mealMapMemo=null;
+function _mealMap(){
+  const P=state.mealPlan;if(!P)return null;
+  const key=JSON.stringify([dk(today()),P.importedAt,state.mealSkips||null,state.mealSkipWeekly||null,loadRunData().length,loadGymData().length]);
+  if(_mealMapMemo&&_mealMapMemo.key===key&&Date.now()-_mealMapMemo.t<3000)return _mealMapMemo.v;
+  const anchor=getMonday(new Date((P.importedAt||dk(today()))+'T12:00:00')),from=Math.min(0,Math.round((anchor-getMonday(today()))/(7*864e5)));
+  const v={k:{},cooked:{}};let n=0;
+  for(let o=from;o<=3;o++){const w=getCalendarWeek(o);if(!w)continue;
+    w.days.forEach(d=>{v.k[d.ds]=n;const type=mealDayType(d),M=_mealsFor(type),dm=M&&M.meals.find(m=>m.options&&!m.leftover);let c=false;
+      if(dm){const se=dm.timing==='post'?_daySession(d,type):null;c=!mealSkipped(d.ds,_mealSlot(dm,se&&se.E!=null?se.E+30:19*60));}
+      v.cooked[d.ds]=c;if(c)n++;});}
+  _mealMapMemo={key,t:Date.now(),v};return v;
+}
 function _pickMeal(m,ds){
   if(!m.options||!m.options.length)return m;
-  const n=Math.round(Date.parse((ds||dk(today()))+'T12:00:00Z')/864e5)-(m.leftover?1:0),o=m.options[((n%m.options.length)+m.options.length)%m.options.length];
-  return{...o,timing:m.timing,at:o.at||m.at,alt:m.options.length};
+  ds=ds||dk(today());const L=m.options.length,mod=i=>((i%L)+L)%L,M=_mealMap();
+  const pick=i=>{const o=m.options[mod(i)];return{...o,timing:m.timing,at:o.at||m.at,alt:L,main:!m.leftover};};
+  if(m.leftover){const p=_prevDs(ds);
+    if(M&&p in M.cooked)return M.cooked[p]?pick(M.k[p]):{timing:m.timing,name:'No leftovers from last night',kcal:0,protein:0,carbs:0,fat:0,items:[],none:true};}
+  else if(M&&ds in M.k)return pick(M.k[ds]);
+  // Beyond the mapped weeks: alternate by date
+  return pick(Math.round(Date.parse(ds+'T12:00:00Z')/864e5)-(m.leftover?1:0));
 }
 // What kind of day it is for food, from the coach's plan and what's been logged.
 function mealDayType(day){
@@ -4327,17 +4371,30 @@ function eatingWindows(L,sess){
   }
   return{windows:W,during};
 }
-// One day's food: its type from the coach, the meals in their windows around its session.
-function dayMeals(d,isToday){
-  const type=d?mealDayType(d):'rest',M=_mealsFor(type);if(!M)return null;
-  const sess=d?_daySession(d,type):null;let meals=M.meals.filter(m=>m.timing!=='during').map(m=>_pickMeal(m,d&&d.ds));
-  if(sess&&type!=='gym'&&type!=='rest'){const r=type==='race'&&_calRaceOn(d.ds);const F=runFuel(sess.E-sess.S,{race:type==='race',km:r?+r.km:0});
+// One day's food: its type from the coach, the meals (options picked, leftovers resolved,
+// gels added) at their times, each marked if it's skipped.
+function dayFood(d){
+  const ds=d?d.ds:dk(today()),type=d?mealDayType(d):'rest',M=_mealsFor(type);if(!M)return null;
+  const sess=d?_daySession(d,type):null;let meals=M.meals.filter(m=>m.timing!=='during').map(m=>_pickMeal(m,ds));
+  if(sess&&type!=='gym'&&type!=='rest'){const r=type==='race'&&_calRaceOn(ds);const F=runFuel(sess.E-sess.S,{race:type==='race',km:r?+r.km:0});
     if(F)meals=[...meals,{timing:'during',name:`${F.gels} ${F.G.name} gel${F.gels>1?'s':''}`,kcal:F.carbs*4,protein:0,carbs:F.carbs,fat:0,items:[],fuel:F}];}
-  const L=mealTimes(meals,sess,type),EW=eatingWindows(L,sess);
-  const nm=isToday?new Date().getHours()*60+new Date().getMinutes():-1,tot=k=>meals.reduce((a,m)=>a+(m[k]||0),0);
-  const row=(t,name,em)=>`<div class="meal-row${t!=null&&t+45<nm?' past':''}"><i>${t==null?'':_hm(t)}</i><span><b>${name}</b>${em?`<em>${em}</em>`:''}</span></div>`;
-  const rows=[...EW.windows.map(w=>({t:w.t,h:row(w.t,w.items.map(x=>esc(x.m.name)).join(' + '),`${w.items.reduce((a,x)=>a+(x.m.kcal||0),0)} kcal${w.items.length>1?' · together':''}${w.items.some(x=>x.m.alt)?' · alternates daily':''}`)})),
-    ...EW.during.map(x=>({t:x.t,h:row(x.t,esc(x.m.name),x.m.fuel?`During the run: first about 30 min in${x.m.fuel.gels>1?`, then every ${x.m.fuel.every} min`:''}`:'During the run')}))].sort((a,b)=>(a.t??0)-(b.t??0));
+  const L=mealTimes(meals,sess,type);
+  L.forEach(x=>{x.slot=_mealSlot(x.m,x.t);x.skip=x.m.timing!=='during'&&!x.m.none&&mealSkipped(ds,x.slot);});
+  return{ds,type,M,sess,L};
+}
+function dayMeals(d,isToday){
+  const F=dayFood(d);if(!F)return null;const{ds,type,M,sess,L}=F;
+  const live=L.filter(x=>!x.skip&&!x.m.none),EW=eatingWindows(live,sess),day=_CAL_DAY[_wdOf(ds)];
+  const nm=isToday?new Date().getHours()*60+new Date().getMinutes():-1,tot=k=>live.reduce((a,x)=>a+(x.m[k]||0),0);
+  const btn=(fn,txt)=>`<button class="meal-skip" onclick="event.stopPropagation();${fn}">${txt}</button>`;
+  const name=x=>`<b>${esc(x.m.name)}</b>${x.m.timing!=='during'?btn(`toggleMealSkip('${ds}','${x.slot}')`,'skip'):''}`;
+  const row=(t,html,em,cls)=>`<div class="meal-row${cls||''}${t!=null&&t+45<nm?' past':''}"><i>${t==null?'':_hm(t)}</i><span>${html}${em?`<em>${em}</em>`:''}</span></div>`;
+  const rows=[...EW.windows.map(w=>({t:w.t,h:row(w.t,w.items.map(name).join('<br>'),`${w.items.reduce((a,x)=>a+(x.m.kcal||0),0)} kcal${w.items.length>1?' · together':''}${w.items.some(x=>x.m.alt)?' · alternates':''}`)})),
+    ...EW.during.map(x=>({t:x.t,h:row(x.t,`<b>${esc(x.m.name)}</b>`,x.m.fuel?`During the run: first about 30 min in${x.m.fuel.gels>1?`, then every ${x.m.fuel.every} min`:''}`:'During the run')})),
+    ...L.filter(x=>x.skip).map(x=>({t:x.t,h:row(x.t,`<b>${esc(x.m.name)}</b>`,_skipWeekly(ds,x.slot)&&((state.mealSkips||{})[ds]||{})[x.slot]===undefined
+        ?`Eating out every ${day} · ${btn(`toggleMealSkip('${ds}','${x.slot}')`,'cook this one')} · ${btn(`toggleMealSkipWeekly('${ds}','${x.slot}')`,`stop every ${day}`)}`
+        :`Skipped / eating out · ${btn(`toggleMealSkip('${ds}','${x.slot}')`,'undo')} · ${btn(`toggleMealSkipWeekly('${ds}','${x.slot}')`,`every ${day}`)}`,' skipped')})),
+    ...L.filter(x=>x.m.none).map(x=>({t:x.t,h:row(x.t,`<b>No leftovers from last night</b>`,'Last night\'s dinner wasn\'t cooked, so lunch is up to you',' skipped')}))].sort((a,b)=>(a.t??0)-(b.t??0));
   return{type,label:MEAL_DAY_TYPES[type],kcal:tot('kcal'),protein:tot('protein'),carbs:tot('carbs'),
     note:M.type!==type?`Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.`:'',rows:rows.map(r=>r.h).join('')};
 }
@@ -4376,12 +4433,12 @@ function shoppingList(){
   const R=nextShop(),days=[0,1,2].map(o=>getCalendarWeek(o)).filter(Boolean).flatMap(w=>w.days).filter(d=>d.ds>=R.start&&d.ds<=R.end);
   const counts={},agg={},plan=[];
   const fm=getFitnessModel(),spk=fm?_paceAtPct(fm.tvdot,0.66):360,G=_gel();
-  days.forEach(d=>{const type=mealDayType(d),M=_mealsFor(type);if(!M)return;counts[M.type]=(counts[M.type]||0)+1;plan.push(`${_CAL_DAY[d.i]} ${MEAL_DAY_TYPES[M.type].replace(/ day$/,'').toLowerCase()}`);
-    M.meals.filter(m=>m.timing!=='during').map(m=>_pickMeal(m,d.ds)).forEach(m=>m.items.forEach(i=>{const k=i.item.toLowerCase()+'|'+i.unit.toLowerCase();(agg[k]=agg[k]||{item:i.item,unit:i.unit,qty:0}).qty+=i.qty;}));
+  days.forEach(d=>{const F=dayFood(d);if(!F)return;const M=F.M,sk=F.L.filter(x=>x.skip).length;counts[M.type]=(counts[M.type]||0)+1;plan.push(`${_CAL_DAY[d.i]} ${MEAL_DAY_TYPES[M.type].replace(/ day$/,'').toLowerCase()}${sk?` (${sk} out)`:''}`);
+    F.L.filter(x=>!x.skip&&!x.m.none&&x.m.timing!=='during').forEach(x=>x.m.items.forEach(i=>{const k=i.item.toLowerCase()+'|'+i.unit.toLowerCase();(agg[k]=agg[k]||{item:i.item,unit:i.unit,qty:0}).qty+=i.qty;}));
     // Gels for the day's run, by its length
     const race=d.planned.find(p=>p.type==='Race'),run=d.planned.filter(p=>p.type!=='Race').sort((a,b)=>b.km-a.km)[0];
-    const F=race?runFuel(+race.km*spk/60*0.85,{race:true,km:+race.km}):run?runFuel(run.km*spk/60):null;
-    if(F){const k='gel|'+G.name.toLowerCase();(agg[k]=agg[k]||{item:`${G.name} gels`,unit:'',qty:0}).qty+=F.gels;}});
+    const RF=race?runFuel(+race.km*spk/60*0.85,{race:true,km:+race.km}):run?runFuel(run.km*spk/60):null;
+    if(RF){const k='gel|'+G.name.toLowerCase();(agg[k]=agg[k]||{item:`${G.name} gels`,unit:'',qty:0}).qty+=RF.gels;}});
   return{days:days.length,counts,plan,range:R,items:Object.values(agg).sort((a,b)=>a.item.localeCompare(b.item))};
 }
 function _fmtQty(q,u){
@@ -4391,19 +4448,32 @@ function _fmtQty(q,u){
   const r=ul==='g'||ul==='ml'?(q>=100?Math.round(q/10)*10:Math.round(q)):Math.round(q*2)/2;
   return u?`${r} ${u}`:`× ${r}`;
 }
+// Buyable units: tap an item to set its pack size once ("400 g tin", "500 g pack", "6 pack");
+// the list then shows how many to buy, with the amount the plan uses.
+function _packFor(i){return(state.packSizes||{})[i.item.toLowerCase()]||null;}
+function _shopQty(i){const p=_packFor(i);if(!p)return _fmtQty(i.qty,i.unit);const n=Math.max(1,Math.ceil(i.qty/p.qty-1e-9));return`${n} ${p.label}${n>1&&!/s$/.test(p.label)?'s':''} (${_fmtQty(i.qty,i.unit)})`;}
+function setPackSize(item,unit){
+  const k=item.toLowerCase(),cur=(state.packSizes||{})[k];
+  const v=window.prompt(`Pack size for ${item}, e.g. "400 g tin", "500 g pack", "6 pack". Leave empty to clear.`,cur?`${cur.qty}${unit?' '+unit:''} ${cur.label}`:'');if(v===null)return;
+  state.packSizes=state.packSizes||{};
+  const m=String(v).trim().match(/^(\d+(?:\.\d+)?)\s*(kg|g|ml|l)?\s*(.*)$/i);
+  if(!v.trim()||!m)delete state.packSizes[k];
+  else{let q=+m[1];const u=(m[2]||'').toLowerCase();if(u==='kg'||u==='l')q*=1000;state.packSizes[k]={qty:q,label:(m[3]||'pack').trim().toLowerCase()||'pack'};}
+  saveState();openShoppingList();
+}
 function _shopRange(R){const f=ds=>new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});return`${f(R.start)} to ${f(R.end)}`;}
 function openShoppingList(){
   const L=shoppingList();if(!L){toastMsg('Import a meal plan first');return;}
   document.getElementById('session-detail-content').innerHTML=`<h3>Shopping list</h3>
     <div class="rm-tip" style="margin-top:0;"><b>For your ${new Date(L.range.start+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long'})} shop: ${_shopRange(L.range)}.</b> From the coach's plan: ${L.plan.join(' · ')}. If the plan changes, so does the list.</div>
-    ${L.items.length?`<div class="shop-list">${L.items.map(i=>`<div><span>${esc(i.item)}</span><b>${esc(_fmtQty(i.qty,i.unit))}</b></div>`).join('')}</div>`:'<div class="rm-tip">Your meal plan has no ingredients with quantities. Ask your nutrition chat to add them (the prompt covers it).</div>'}
+    ${L.items.length?`<div class="shop-list">${L.items.map(i=>`<div onclick="setPackSize('${esc(i.item).replace(/'/g,"\\'")}','${esc(i.unit)}')"><span>${esc(i.item)}</span><b>${esc(_shopQty(i))}</b></div>`).join('')}</div><div class="rr-hint" style="margin-top:6px;">Tap an item to set its pack size.</div>`:'<div class="rm-tip">Your meal plan has no ingredients with quantities. Ask your nutrition chat to add them (the prompt covers it).</div>'}
     ${L.items.length?`<button class="rr-save" style="margin-top:12px;" onclick="copyShoppingList()">Copy list</button>`:''}
     <div class="rr-hint" style="margin-top:8px;">Quantities are what the plan uses. Check the cupboard first.</div>`;
   openModal('session-detail-modal');
 }
 function copyShoppingList(){
   const L=shoppingList();if(!L)return;
-  const text=`Shopping list (${_shopRange(L.range)})\n`+L.items.map(i=>`- ${i.item}: ${_fmtQty(i.qty,i.unit)}`).join('\n');
+  const text=`Shopping list (${_shopRange(L.range)})\n`+L.items.map(i=>`- ${i.item}: ${_shopQty(i)}`).join('\n');
   const done=()=>{toastMsg('Shopping list copied');haptic('success');};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done).catch(()=>_showSummaryText(text));else _showSummaryText(text);
 }

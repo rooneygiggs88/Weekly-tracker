@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="146">
+<meta name="app-version" content="147">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4249,28 +4249,36 @@ function _daySession(day,type){
   if(type!=='gym'&&type!=='rest'){
     const km=run?run.km:done?+done.km:10;
     const S=ov!=null?ov:done&&!run?(+done.startTime.split(':')[0])*60+(+done.startTime.split(':')[1]):T?(type==='long'&&T.long!=null?T.long:T.run[day.i]):null;
-    return S==null?null:{S,E:S+km*spk/60};
+    const g=type==='run_gym'&&T?T.gym[day.i]:null,G=g!=null&&S!=null&&g<S&&S-g<240?g:null;
+    return S==null?null:{S,E:S+km*spk/60,G};
   }
   if(type==='gym'){const S=ov!=null?ov:T?T.gym[day.i]:null;return S==null?null:{S,E:S+50};}
   return null;
 }
 // Clock times for a day's meals, around its session.
 function mealTimes(meals,sess,type){
-  const S=sess?sess.S:null,E=sess?sess.E:null,early=S!=null&&S<10*60;let snack=0;
+  const S=sess?sess.S:null,E=sess?sess.E:null,G=sess&&sess.G!=null?sess.G:null,early=S!=null&&S<10*60;let snack=0;
+  // Where the day's training starts: the gym, when it comes before the run.
+  const S0=G!=null?G:S,postT=meals.some(m=>m.timing==='post'&&!m.at)&&E!=null?E+30:null;
   const t=m=>{
     if(m.at){const[h,mi]=m.at.split(':').map(Number);return h*60+mi;}
     switch(m.timing){
-      case'breakfast':return early?E+30:7*60+30;
-      case'pre':return S==null?15*60+30:early?S-30:type==='long'||type==='race'?S-150:S-120;
+      case'breakfast':return early&&type!=='long'&&type!=='race'?E+30:7*60+30;
+      // Before a long run or a race: 2.5 hours, however early. Before the gym when it
+      // comes first. Before an early run, just a little something.
+      case'pre':return S==null?15*60+30:type==='long'||type==='race'?S-150:G!=null?G-90:early?S-30:S-120;
       case'during':return S==null?null:S+45;
       case'post':return E==null?13*60:E+30;
-      case'lunch':return S!=null&&S<14*60&&E>12*60?Math.max(12*60+30,E+30):12*60+30;
+      case'lunch':{let x=S!=null&&S<14*60&&E>12*60?Math.max(12*60+30,E+30):12*60+30;
+        // A recovery meal around lunchtime: lunch comes about 90 minutes after it.
+        if(postT!=null&&Math.abs(x-postT)<75)x=postT+90;
+        return x;}
       case'dinner':return E!=null&&E>=17*60&&E<=21*60?Math.max(19*60,E+30):19*60;
       case'evening':return 21*60;
       default:{let x=[10*60+30,15*60+30,21*60][Math.min(2,snack++)];
         // A snack that would land in the hour before, during or just after the session
         // moves to mid-afternoon after it instead.
-        if(S!=null&&x>=S-60&&x<=E+60)x=Math.max(E+150,15*60+30);
+        if(S!=null&&x>=S0-60&&x<=E+60)x=Math.max(E+150,15*60+30);
         return x;}
     }
   };

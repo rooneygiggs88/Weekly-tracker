@@ -183,7 +183,12 @@ async function agreements(browser){
      const L=shoppingList(1),ck=L&&L.items.find(i=>i.item==='Chicken breast'),oats=L&&L.items.find(i=>i.item==='Oats');
      const cw=getCalendarWeek(1),exp=cw.days.reduce((a,d)=>{const t=_mealsFor(mealDayType(d)).type;return a+(t==='rest'?150:t==='easy'?200:0);},0);
      out.meals={types:Object.keys(P.dayTypes).length,bad:/Couldn't find/.test(bad),rows,ck:ck&&ck.qty,exp,oats:!!oats,
-       times:mealTimes(P.dayTypes.long,{S:600,E:720},'long').map(x=>x.t)};
+       times:mealTimes(P.dayTypes.long,{S:600,E:720},'long').map(x=>x.t),
+       // An early race still gets breakfast 2.5 h before; lunch moves after a recovery meal;
+       // on a run + gym day the pre-session food comes before the gym
+       race:mealTimes([M('pre','B',[])],{S:570,E:680},'race')[0].t,
+       lunch:mealTimes([M('post','Shake',[]),M('lunch','L',[])],{S:645,E:755},'long').map(x=>x.t),
+       gymFirst:mealTimes([M('pre','Shake',[])],{S:1110,E:1180,G:975},'run_gym')[0].t};
      state.mealPlan=null;}
     // Run fuel: carbs per hour rising smoothly with duration, turned into gels by their carbs
     {const keepG=state.gel;state.gel=null;const g=m=>{const F=runFuel(m);return F?F.gels:0;};
@@ -212,6 +217,7 @@ async function agreements(browser){
   if(r.split)check(r.split.on&&r.split.km===5&&r.split.skip,`split day: 6 of 11 km this morning should leave a 5 km second run today, and "Not today" should spread it: ${JSON.stringify(r.split)}`);
   check(r.fuel&&r.fuel.T&&r.fuel.easy&&r.fuel.long,`fuel timing: usual times or eating windows wrong ${JSON.stringify(r.fuel)}`);
   check(r.meals&&r.meals.types===3&&r.meals.bad&&r.meals.rows>=2&&r.meals.oats&&r.meals.ck===r.meals.exp,`meal plan: import, today's card or shopping list wrong ${JSON.stringify(r.meals)}`);
+  check(r.meals&&r.meals.race===420&&JSON.stringify(r.meals.lunch)==='[785,875]'&&r.meals.gymFirst===885,`meal timing: race breakfast ${r.meals&&r.meals.race} (want 420), lunch after recovery ${JSON.stringify(r.meals&&r.meals.lunch)} (want [785,875]), pre-gym ${r.meals&&r.meals.gymFirst} (want 885)`);
   check(r.meals&&JSON.stringify(r.meals.times)===JSON.stringify([450,645,750]),`meal plan: long-run day times should be pre 07:30, during 10:45, post 12:30, got ${JSON.stringify(r.meals&&r.meals.times)}`);
   {const G=r.gels||{};check(G.short===0&&G.r100===2&&G.r135===3&&G.r184===5&&G.race184===7&&G.race75&&G.train80&&G.mar===60&&G.beta===3,`run fuel: gels by duration off ${JSON.stringify(G)}`);}
   check(r.at&&r.at.today&&r.at.gym&&r.at.stale,`different time today: not applied, or stuck past today ${JSON.stringify(r.at)}`);

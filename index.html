@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="167">
+<meta name="app-version" content="168">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4434,11 +4434,24 @@ function applyDistanceRules(meals,d,type,sess){
 // from the plan.
 const TOPUP={kcal:175,protein:8,carbs:17,fat:9,items:[{item:'Wholemeal bread',qty:1,unit:''},{item:'Peanut butter',qty:15,unit:'g'}]};
 function _latestWeight(){const h=loadHealthData().filter(x=>+x.weight>0).sort((a,b)=>a.date.localeCompare(b.date));return h.length?+h[h.length-1].weight:72;}
+// The weight trend checks the estimates: a best-fit line through the last 3 weeks of
+// weigh-ins (6+), against what the plan aims for (a "cut / deficit / loss" plan about
+// -0.35 kg a week, otherwise hold steady). The gap, at about 7,700 kcal per kg, moves every
+// day's target, capped at 300 kcal a day; under 0.15 kg a week off is treated as noise.
+function weightAdjust(){
+  const from=_dsAgo(21),pts=loadHealthData().filter(x=>+x.weight>0&&x.date>=from).map(x=>({t:(new Date(x.date+'T12:00:00')-today())/864e5,w:+x.weight}));
+  if(pts.length<6)return null;
+  const n=pts.length,mt=pts.reduce((a,p)=>a+p.t,0)/n,mw=pts.reduce((a,p)=>a+p.w,0)/n,den=pts.reduce((a,p)=>a+(p.t-mt)**2,0);if(den<50)return null;
+  const slope=pts.reduce((a,p)=>a+(p.t-mt)*(p.w-mw),0)/den*7,title=(state.mealPlan&&state.mealPlan.title)||'',aim=/cut|deficit|loss|lean/i.test(title)?-0.35:0;
+  const off=slope-aim;if(Math.abs(off)<0.15)return{slope,aim,kcal:0};
+  return{slope,aim,kcal:Math.max(-300,Math.min(300,Math.round(-off*7700/7/10)*10))};
+}
 function dayTarget(d,type,R){
   const p=state.profile||{},w=_latestWeight(),h=+p.heightCm||180,age=p.birthYear?today().getFullYear()-p.birthYear:32;
   const bmr=10*w+6.25*h-5*age+(p.sex==='f'?-161:5),base=bmr*1.3,run=(R&&R.km||0)*w*0.95;
   const gym=(type==='gym'||type==='run_gym'||(d&&d.gym))?150:0;
-  return{total:Math.round(base+run+gym),base:Math.round(base),run:Math.round(run),gym};
+  const WA=weightAdjust(),adj=WA?WA.kcal:0;
+  return{total:Math.round(base+run+gym+adj),base:Math.round(base),run:Math.round(run),gym,adj,wa:WA};
 }
 // One day's food: its type from the coach, the meals (options picked, leftovers resolved,
 // gels added) at their times, each marked if it's skipped.
@@ -4464,7 +4477,8 @@ function dayFood(d){
         items:[...b.items,...TOPUP.items.map(i=>({...i,qty:i.qty*n}))]};
       topNote=`Today needs about ${T.total.toLocaleString('en-GB')} kcal${DR.run.km?` (${fmtKm(DR.run.km)} km${T.gym?' + gym':''})`:T.gym?' (gym)':''}; the plan gives ${food.toLocaleString('en-GB')}, so +${lbl} with breakfast.`;}
   }
-  return{ds,type,M,sess,L,distNote:[DR.note,topNote].filter(Boolean).join(' '),run:DR.run,target:T,food};
+  const wa=T.wa,waNote=wa&&wa.kcal?`Your weight is trending ${wa.slope<0?'down':'up'} ${Math.abs(wa.slope).toFixed(1)} kg a week against ${wa.aim?`the plan's ${Math.abs(wa.aim)} kg a week loss`:'a hold-steady plan'}, so targets are ${Math.abs(wa.kcal)} kcal a day ${wa.kcal>0?'higher':'lower'}${wa.kcal<0&&food>T.total+100?`. The plan gives ${(food-T.total).toLocaleString('en-GB')} more than today needs: a smaller portion somewhere would do it`:''}.`:'';
+  return{ds,type,M,sess,L,distNote:[DR.note,topNote,waNote].filter(Boolean).join(' '),run:DR.run,target:T,food};
 }
 function dayMeals(d,isToday){
   const F=dayFood(d);if(!F)return null;const{ds,type,M,sess,L}=F;

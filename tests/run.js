@@ -171,6 +171,20 @@ async function agreements(browser){
      const r0=loadRunData();saveRunData(r0.map((r,i)=>i%2?{...r,startTime:'19:00'}:r));
      const im=getHabitImpacts().find(x=>x.key==='late-training');saveRunData(r0);
      out.fuel={T:!!T,easy:/Run around 07:30/.test(f)&&/breakfast after/.test(f),long:/breakfast by 05:00/.test(fl)&&/gel/.test(fl),late:!!im&&/finishes after 7pm/.test(im.label)&&!im.pending&&im.nYes>=5&&'sleep' in im};}
+    // Meal plan: imported from a chat reply (code fence and all), today's meals by day type,
+    // and the shopping list adding up ingredients over the coach's week
+    {const M=(t,n,i)=>({timing:t,name:n,kcal:500,protein:30,items:i});
+     const plan={title:'Test',dayTypes:{rest:[M('breakfast','Oats',[{item:'Oats',qty:80,unit:'g'}]),M('dinner','Chicken and rice',[{item:'Chicken breast',qty:150,unit:'g'}])],
+       easy:[M('breakfast','Oats',[{item:'Oats',qty:80,unit:'g'}]),M('pre','Toast',[{item:'Bread',qty:2,unit:'slices'}]),M('dinner','Chicken and rice',[{item:'Chicken breast',qty:200,unit:'g'}])],
+       long:[M('pre','Big oats',[{item:'Oats',qty:100,unit:'g'}]),M('during','Gels',[{item:'Energy gels',qty:2,unit:''}]),M('post','Bagels',[{item:'Bagels',qty:2,unit:''}])]}};
+     const P=_parseMealPlan('Here you go:\n```json\n'+JSON.stringify(plan)+'\n```');state.mealPlan=P;
+     let bad='';try{_parseMealPlan('no plan here');}catch(e){bad=e.message;}
+     showPage('today');renderTodayMeals();const rows=document.querySelectorAll('#today-meals .meal-row').length;
+     const L=shoppingList(1),ck=L&&L.items.find(i=>i.item==='Chicken breast'),oats=L&&L.items.find(i=>i.item==='Oats');
+     const cw=getCalendarWeek(1),exp=cw.days.reduce((a,d)=>{const t=_mealsFor(mealDayType(d)).type;return a+(t==='rest'?150:t==='easy'?200:0);},0);
+     out.meals={types:Object.keys(P.dayTypes).length,bad:/Couldn't find/.test(bad),rows,ck:ck&&ck.qty,exp,oats:!!oats,
+       times:mealTimes(P.dayTypes.long,{S:600,E:720},'long').map(x=>x.t)};
+     state.mealPlan=null;}
     _rmOpen=true;renderRaceMode();out.rm=!!document.querySelector('#race-mode .rm-plan')&&(openRacePlan(),document.querySelectorAll('#session-detail-content .rm-split').length>0);closeModal('session-detail-modal');
     return out;
   });
@@ -193,6 +207,8 @@ async function agreements(browser){
   check(r.rr&&r.rr.n===1&&r.rr.effort==='Race'&&r.rr.time==='44:30'&&r.rr.pace==='fast'&&r.rr.deb&&r.rr.next==='Test Half'&&!r.rr.up,`race result sheet didn't save a race or show the debrief: ${JSON.stringify(r.rr)}`);
   if(r.split)check(r.split.on&&r.split.km===5&&r.split.skip,`split day: 6 of 11 km this morning should leave a 5 km second run today, and "Not today" should spread it: ${JSON.stringify(r.split)}`);
   check(r.fuel&&r.fuel.T&&r.fuel.easy&&r.fuel.long,`fuel timing: usual times or eating windows wrong ${JSON.stringify(r.fuel)}`);
+  check(r.meals&&r.meals.types===3&&r.meals.bad&&r.meals.rows>=2&&r.meals.oats&&r.meals.ck===r.meals.exp,`meal plan: import, today's card or shopping list wrong ${JSON.stringify(r.meals)}`);
+  check(r.meals&&JSON.stringify(r.meals.times)===JSON.stringify([450,645,750]),`meal plan: long-run day times should be pre 07:30, during 10:45, post 12:30, got ${JSON.stringify(r.meals&&r.meals.times)}`);
   check(r.at&&r.at.today&&r.at.gym&&r.at.stale,`different time today: not applied, or stuck past today ${JSON.stringify(r.at)}`);
   check(r.fuel&&r.fuel.late,'late-training check isn\'t judged on finish time with sleep');
   check(r.rm,'race card has no plan line, or the full plan has no splits');

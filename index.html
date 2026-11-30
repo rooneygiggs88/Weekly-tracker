@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="145">
+<meta name="app-version" content="146">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4203,7 +4203,9 @@ Each meal looks like this:
 
 Rules:
 - Day types: rest = no training. easy = an easy run of about 10-12 km. long = a long run of 17-22 km. gym = gym only. run_gym = an easy run and the gym on the same day. race = race day. Include at least rest, easy and long.
-- "timing" is one of: breakfast, pre, during, post, lunch, snack, dinner, evening. It's relative to training, not a clock time, because my training time changes: "pre" = the meal or snack before the session (on long-run days, the pre-run breakfast), "during" = fuel during the run, "post" = straight after. My app works out the clock times. Only add "at": "HH:MM" to a meal that's always at a fixed time.
+- Give one set of meals per day type, not a dated calendar: my app's coach decides which day is which, and the food follows when the week changes.
+- "timing" is one of: breakfast, pre, post, lunch, snack, dinner, evening. It's relative to training, not a clock time, because my training time changes: "pre" = the meal or snack before the session (on long-run days, the pre-run breakfast), "post" = straight after. My app works out the clock times. Only add "at": "HH:MM" to a meal that's always at a fixed time.
+- Leave out fuel during runs: my app works out energy gels from each run's length.
 - Ingredients: one entry per ingredient, with the quantity for that meal in g, ml, or a count (unit ""). Use exactly the same ingredient name every time so my shopping list adds them up: always "Chicken breast", never "chicken" in one place and "chicken fillet" in another.
 - Keep to the calorie and macro targets we agreed for each day type.`;
 function _parseMealPlan(txt){

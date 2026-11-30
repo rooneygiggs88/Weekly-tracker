@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="140">
+<meta name="app-version" content="141">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -3488,6 +3488,7 @@ function _impactTxt(f){
   if(f.score&&Math.abs(f.score.diff)>=2&&(f.score.diff>0)===good)parts.push(`readiness ${f.score.diff>0?'+':''}${Math.round(f.score.diff)}`);
   if(f.hrv&&f.hrv.base&&Math.abs(f.hrv.diff/f.hrv.base)>=0.03&&(f.hrv.diff>0)===good)parts.push(`HRV ${f.hrv.diff>0?'+':''}${Math.round(f.hrv.diff/f.hrv.base*100)}%`);
   if(f.rhr&&Math.abs(f.rhr.diff)>=1&&(f.rhr.diff<0)===good)parts.push(`resting HR ${f.rhr.diff>0?'+':''}${Math.round(f.rhr.diff)} bpm`);
+  if(f.sleep&&Math.abs(f.sleep.diff)>=3&&(f.sleep.diff>0)===good)parts.push(`sleep score ${f.sleep.diff>0?'+':''}${Math.round(f.sleep.diff)}`);
   return parts.join(', ');
 }
 function getWellnessPageCoach(){
@@ -4056,6 +4057,42 @@ function fillTodayWx(){
   getRunWeather().then(w=>{if(!w)return;const a=weatherAdvice(w);if(a&&a.heat>=1)el.innerHTML=`<div class="tp-wx">${Math.round(w.t)}°C at ${String(w.hour).padStart(2,'0')}:00 and humid: run by effort, about ${Math.round(a.heat)}% slower than the paces above.</div>`;}).catch(()=>{});
 }
 function _beforeEvening(){return new Date().getHours()<16;}
+// ── FUEL TIMING ──
+// When you usually run and lift, from your own logs over the last ten weeks (that weekday
+// if there's enough of it, else weekdays or weekends as a whole), and so when to eat
+// around today's session. Gym sessions mostly record when they were saved, so their start
+// is taken as about 50 minutes earlier.
+function _hm(m){m=((Math.round(m/15)*15)%1440+1440)%1440;return`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;}
+function getSessionTimes(){
+  const from=_dsAgo(70),wd=ds=>(new Date(ds+'T12:00:00').getDay()+6)%7,med=a=>{const v=[...a].sort((x,y)=>x-y);return v.length?v[Math.floor(v.length/2)]:null;};
+  const R=loadRunData().filter(r=>r.date>=from&&_tlEffortKey(r.effort)!=='Race'&&/^\d\d?:\d\d$/.test(r.startTime||'')).map(r=>{const[h,m]=r.startTime.split(':').map(Number);return{date:r.date,m:h*60+m,long:_tlEffortKey(r.effort)==='Long Run'};});
+  if(R.length<5)return null;
+  const G=loadGymData().filter(g=>g.date>=from&&g.ts).map(g=>{const t=new Date(g.ts);return dk(t)===g.date?{date:g.date,m:t.getHours()*60+t.getMinutes()-(g.endTs?0:50)}:null;}).filter(Boolean);
+  const pick=(arr,w)=>{const day=arr.filter(x=>wd(x.date)===w).map(x=>x.m);if(day.length>=2)return med(day);const grp=arr.filter(x=>(wd(x.date)>=5)===(w>=5)).map(x=>x.m);return grp.length>=3?med(grp):null;};
+  const L=R.filter(x=>x.long).map(x=>x.m);
+  return{run:[0,1,2,3,4,5,6].map(w=>pick(R.filter(x=>!x.long),w)),gym:[0,1,2,3,4,5,6].map(w=>pick(G,w)),long:L.length>=2?med(L):null};
+}
+// One line for Today's card: when to eat around today's run (and gym), at your usual times.
+function fuelTimingLine(run,day){
+  const T=getSessionTimes();if(!T||!run||run.km<4)return'';
+  const fm=getFitnessModel(),spk=fm?_paceAtPct(fm.tvdot,0.66):360;
+  const long=run.type==='Long'||run.km>=16,start=long&&T.long!=null?T.long:T.run[day.i];
+  if(start==null)return'';
+  const dur=run.km*spk/60,end=start+dur;let t;
+  if(long&&dur>=75){const gels=dur>=90?Math.max(1,Math.round((dur-40)/35)):0;
+    t=`Long run around ${_hm(start)}: breakfast by ${_hm(start-150)} (porridge, toast and honey).${gels?` Take ${gels} gel${gels>1?'s':''} or 30–60 g of carbs an hour, from about 45 minutes in.`:''} Recovery meal with carbs and protein by ${_hm(end+60)}.`;}
+  else if(start>=15*60)t=`Run around ${_hm(start)}: carb snack about ${_hm(start-120)}, recovery dinner by ${_hm(end+45)}.`;
+  else if(start<10*60)t=`Run around ${_hm(start)}: something small before (a banana), proper breakfast after, about ${_hm(end+30)}.`;
+  else t=`Run around ${_hm(start)}: normal breakfast; eat properly straight after, about ${_hm(end+30)}.`;
+  const g=day.gym&&T.gym[day.i]!=null?T.gym[day.i]:null;
+  // Gym shortly before the run: one snack before the gym covers both.
+  if(g!=null&&g<start&&start-g<240&&start>=12*60&&!long)t=`Gym around ${_hm(g)}, then run around ${_hm(start)}: one carb and protein snack about ${_hm(g-90)} covers both, then recovery dinner by ${_hm(end+45)}.`;
+  else if(g!=null&&Math.abs(g-start)>=120)t+=g<10*60?` Gym around ${_hm(g)}: protein-heavy breakfast after.`:` Gym around ${_hm(g)}: a carb and protein snack 1–2 hours before.`;
+  // A late finish, when your own data says late sessions cost you sleep.
+  if(end>=19*60){const im=getHabitImpacts().find(f=>f.key==='late-training');
+    if(im&&im.size!=='none'&&!im.better&&im.sleep&&im.sleep.diff<=-3)t+=` Finishing after 7pm: your sleep score averages ${Math.round(-im.sleep.diff)} lower after late sessions, so keep dinner light and early.`;}
+  return t;
+}
 function skipSecondRun(){state.splitSkip=dk(today());_cwMemo={};_cdCache={k:'',t:0,v:null};saveState();haptic('light');toastMsg('Spread over the rest of the week');refreshActivePage();}
 function renderTodayPlanFromCalendar(readiness){
   const cw=getCalendarWeek(0);if(!cw)return null;
@@ -4081,6 +4118,7 @@ function renderTodayPlanFromCalendar(readiness){
       ${run.steps&&run.steps.length?`${_tpSteps(run.steps)}${doneTxt?`<div class="today-plan-meta">${doneTxt}</div>`:''}`
         :`<div class="today-plan-meta">${run.desc||''}${paceTxt?` <b>Pace ${paceTxt}.</b>`:''}${doneTxt?` ${doneTxt}`:''}</div>`}
       ${run.why?`<div class="tp-why"><b>Why today:</b> ${run.why}</div>`:''}
+      ${(()=>{const f=fuelTimingLine(run,d);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>`:'';})()}
       <div id="tp-wx"></div>
       ${adv(rTxt)}
       ${d.gym?(()=>{const gt=GYM_PLAN_TYPES.has(d.gym)?d.gym:_coachGymType(),pv=renderCoachGymPreview(gt,true);
@@ -4179,7 +4217,7 @@ function getEveningWrapLine(){
   const vape=loadVapingData();if(vape.length&&!vape.some(x=>x.date===td))todo.push('log today\'s nicotine');
   const nx=getNextRunAfterToday();
   let tmr='';
-  if(nx){tmr=` Tomorrow: ${nx.km} km ${nx.label}.`;if(nx.type==='Long'&&nx.km>=18)tmr+=' Lay out kit and fuel tonight, and eat a proper dinner.';}
+  if(nx){tmr=` Tomorrow: ${nx.km} km ${nx.label}.`;if(nx.type==='Long'&&nx.km>=16){const T=getSessionTimes();tmr+=` Lay out kit and fuel tonight, and eat a proper dinner.${T&&T.long!=null?` Breakfast by ${_hm(T.long-150)} for your usual ${_hm(T.long)} start.`:''}`;}}
   else{const r=getRaces().find(x=>daysUntil(x.date)===1);if(r)tmr=` Tomorrow: ${esc(r.name||'race day')}. Kit out, alarm set, early night.`;}
   return`<b>Today:</b> ${did.length?did.join(', '):'a rest day'}.${todo.length?` Before bed: ${todo.join('; ')}.`:' All done.'}${tmr}`;
 }
@@ -9130,8 +9168,8 @@ function getHabitImpacts(){
     // Ill or run-down mornings (3+ signals off) are left out: they drag habits and numbers
     // down together, which makes habits look as if they mattered when they didn't.
     const offDay=r.flags.length>=3||(Array.isArray(m.tags)&&m.tags.includes('ill'));
-    return{ds,prev:dk(addDays(new Date(ds+'T12:00:00'),-1)),m,offDay,hrv:_rdNum(m.hrv)>0?+m.hrv:null,rhr:_rdNum(m.rhr)>0?+m.rhr:null,score:r.score};
-  }).filter(r=>!r.offDay&&(r.hrv!=null||r.rhr!=null||r.score!=null));
+    return{ds,prev:dk(addDays(new Date(ds+'T12:00:00'),-1)),m,offDay,hrv:_rdNum(m.hrv)>0?+m.hrv:null,rhr:_rdNum(m.rhr)>0?+m.rhr:null,score:r.score,sleep:_rdNum(m.sleep)>0?+m.sleep:null};
+  }).filter(r=>!r.offDay&&(r.hrv!=null||r.rhr!=null||r.score!=null||r.sleep!=null));
   const factors=[];
   // Tags logged in the check-in describe the night before that morning.
   CHECKIN_TAGS.filter(t=>t.key!=='ill').forEach(t=>factors.push({key:'tag-'+t.key,label:t.label,kind:'Tag',
@@ -9139,11 +9177,13 @@ function getHabitImpacts(){
   // Daily habits done the day before.
   allDailyGoals().forEach(g=>factors.push({key:'goal-'+g.id,label:g.name,kind:'Habit',
     test:r=>(r.prev>=todayStr||(g.effectiveFrom&&g.effectiveFrom>r.prev))?undefined:goalDone(r.prev,g)}));
-  // Training after 7pm vs earlier training (rest days excluded, so it's about timing).
+  // Training that finishes after 7pm vs earlier training (rest days excluded, so it's
+  // about timing). A run finishes at its start plus its time; a gym session is saved when
+  // it's done, so its timestamp is roughly its finish.
   const lateDay={},trainDay={};
-  runs.forEach(x=>{trainDay[x.date]=true;if(x.startTime&&x.startTime>='19:00')lateDay[x.date]=true;});
-  gym.forEach(x=>{trainDay[x.date]=true;if(x.ts&&new Date(x.ts).getHours()>=19)lateDay[x.date]=true;});
-  factors.push({key:'late-training',label:'Training after 7pm',kind:'Training',test:r=>trainDay[r.prev]?!!lateDay[r.prev]:undefined});
+  runs.forEach(x=>{trainDay[x.date]=true;if(x.startTime&&/^\d\d?:\d\d$/.test(x.startTime)){const[h,mi]=x.startTime.split(':').map(Number);if(h*60+mi+parseTimeToSecs(x.time)/60>=19*60)lateDay[x.date]=true;}});
+  gym.forEach(x=>{trainDay[x.date]=true;if(x.ts&&new Date(x.endTs||x.ts).getHours()>=19)lateDay[x.date]=true;});
+  factors.push({key:'late-training',label:'Training that finishes after 7pm',kind:'Training',test:r=>trainDay[r.prev]?!!lateDay[r.prev]:undefined});
   return factors.map(f=>{
     const yes=[],no=[];
     rows.forEach(r=>{const v=f.test(r);if(v===true)yes.push(r);else if(v===false)no.push(r);});
@@ -9156,12 +9196,12 @@ function getHabitImpacts(){
       const d=(a.m-b.m)/pooled;
       return{diff:a.m-b.m,base:b.m,d,z:Math.abs(d)/Math.sqrt(1/a.n+1/b.n)};
     };
-    out.hrv=metric('hrv');out.rhr=metric('rhr');out.score=metric('score');
-    // The verdict comes from whichever of HRV or readiness shows the stronger evidence
-    // (higher is better for both). An effect has to be large relative to its own
+    out.hrv=metric('hrv');out.rhr=metric('rhr');out.score=metric('score');out.sleep=metric('sleep');
+    // The verdict comes from whichever of HRV, readiness or sleep shows the stronger evidence
+    // (higher is better for all three). An effect has to be large relative to its own
     // sampling noise as well as in absolute terms, with the bar raised a little for
     // checking two measures - so random habits don't get credited with effects by chance.
-    const lead=[out.hrv,out.score].filter(Boolean).sort((a,b)=>b.z-a.z)[0];
+    const lead=[out.hrv,out.score,out.sleep].filter(Boolean).sort((a,b)=>b.z-a.z)[0];
     const d=lead?lead.d:0,z=lead?lead.z:0;
     out.size=Math.abs(d)>=0.5&&z>=2.8?'clear':Math.abs(d)>=0.3&&z>=2.2?'possible':'none';
     out.better=d>0;

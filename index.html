@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="166">
+<meta name="app-version" content="167">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4273,12 +4273,17 @@ function _mealMap(){
   const P=state.mealPlan;if(!P)return null;
   const key=JSON.stringify([dk(today()),P.importedAt,state.mealSkips||null,state.mealSkipWeekly||null,loadRunData().length,loadGymData().length]);
   if(_mealMapMemo&&_mealMapMemo.key===key&&Date.now()-_mealMapMemo.t<3000)return _mealMapMemo.v;
-  const anchor=getMonday(new Date((P.importedAt||dk(today()))+'T12:00:00')),from=Math.min(0,Math.round((anchor-getMonday(today()))/(7*864e5)));
-  const v={k:{},cooked:{}};let n=0;
+  // The count starts from a fixed Monday that survives re-importing the plan (so a new plan
+  // doesn't flip tonight's dinner) and rolls forward to about 4 weeks back to stay quick.
+  const A=state.mealAnchor||{ds:dk(getMonday(new Date((P.importedAt||dk(today()))+'T12:00:00'))),k0:0};
+  const anchor=new Date(A.ds+'T12:00:00'),from=Math.min(0,Math.round((getMonday(anchor)-getMonday(today()))/(7*864e5)));
+  const v={k:{},cooked:{}};let n=A.k0||0;
   for(let o=from;o<=3;o++){const w=getCalendarWeek(o);if(!w)continue;
     w.days.forEach(d=>{v.k[d.ds]=n;const type=mealDayType(d),M=_mealsFor(type),dm=M&&M.meals.find(m=>m.options&&!m.leftover);let c=false;
       if(dm){const se=dm.timing==='post'?_daySession(d,type):null;c=!mealSkipped(d.ds,_mealSlot(dm,se&&se.E!=null?se.E+30:19*60));}
       v.cooked[d.ds]=c;if(c)n++;});}
+  const roll=dk(getMonday(addDays(today(),-28)));
+  if(!state.mealAnchor||(roll>state.mealAnchor.ds&&v.k[roll]!=null)){state.mealAnchor=roll>A.ds&&v.k[roll]!=null?{ds:roll,k0:v.k[roll]}:A;saveState();}
   _mealMapMemo={key,t:Date.now(),v};return v;
 }
 function _pickMeal(m,ds){
@@ -4484,6 +4489,9 @@ function dayMeals(d,isToday){
   return{type,label:MEAL_DAY_TYPES[type],kcal:tot('kcal'),protein:tot('protein'),carbs:tot('carbs'),
     note:[M.type!==type?`Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.`:'',shortNote].filter(Boolean).join(' '),rows:rows.map(r=>r.h).join('')};
 }
+// With a meal plan in, Today's food is the one source for what and when to eat: the Fuel line
+// on the plan card steps aside so the two can't disagree.
+function _mealsCoverToday(){if(!state.mealPlan)return false;const cw=getCalendarWeek(0),d=cw&&cw.days.find(x=>x.isToday);return!!_mealsFor(d?mealDayType(d):'rest');}
 function renderTodayMeals(){
   const el=document.getElementById('today-meals');if(!el)return;
   if(!state.mealPlan){el.innerHTML='';return;}
@@ -4492,6 +4500,7 @@ function renderTodayMeals(){
     <div class="meals-h"><span>Today's food · ${D.label}</span>${D.kcal?`<b>${D.kcal} kcal · ${D.protein} g protein · ${D.carbs} g carbs</b>`:''}</div>
     ${D.note?`<div class="meals-note">${D.note}</div>`:''}
     ${D.rows}
+    ${(()=>{const cw2=getCalendarWeek(0),dd=cw2&&cw2.days.find(x=>x.isToday);return dd&&mealDayType(dd)!=='rest'?trainAtHtml():'';})()}
     <div class="rm-acts"><button onclick="openMealsWeek()">This week</button><button onclick="openShoppingList()">Shopping list</button><button onclick="openMealPlanSettings()">Meal plan</button></div>
   </div>`;
 }
@@ -4613,7 +4622,7 @@ function renderTodayPlanFromCalendar(readiness){
       ${run.steps&&run.steps.length?`${_tpSteps(run.steps)}${doneTxt?`<div class="today-plan-meta">${doneTxt}</div>`:''}`
         :`<div class="today-plan-meta">${run.desc||''}${paceTxt?` <b>Pace ${paceTxt}.</b>`:''}${doneTxt?` ${doneTxt}`:''}</div>`}
       ${run.why?`<div class="tp-why"><b>Why today:</b> ${run.why}</div>`:''}
-      ${(()=>{const f=fuelTimingLine(run,d);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml()}`:'';})()}
+      ${(()=>{const f=_mealsCoverToday()?'':fuelTimingLine(run,d);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml()}`:'';})()}
       <div id="tp-wx"></div>
       ${adv(rTxt)}
       ${d.gym?(()=>{const gt=GYM_PLAN_TYPES.has(d.gym)?d.gym:_coachGymType(),pv=renderCoachGymPreview(gt,true);
@@ -4630,7 +4639,7 @@ function renderTodayPlanFromCalendar(readiness){
     if(prev)return`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">${esc(gt)}${d.gym==='Upper body'?' · upper body':''}</div>
       ${prev}
       ${d.gymWhy?`<div class="tp-why"><b>Why today:</b> ${d.gymWhy}</div>`:''}
-      ${(()=>{const f=gymFuelLine(d);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml()}`:'';})()}
+      ${(()=>{const f=_mealsCoverToday()?'':gymFuelLine(d);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml()}`:'';})()}
       ${adv(rk==='recover'?'Make it mobility instead today.':'')}
       <button class="today-plan-cta" onclick="showPage('train');switchTrainTab('gym');setTimeout(()=>buildGymSession('${gt}'),80)">Start this session</button>
       <div class="tp-acts"><button onclick="skipTodayGym(event)">Skip today</button><button onclick="openN100(event)">Not 100%?</button></div>${n100Html()}`;
@@ -4638,7 +4647,7 @@ function renderTodayPlanFromCalendar(readiness){
     return`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">${d.gym==='Gym'?esc(_coachGymType()):GYM_PLAN_TYPES.has(d.gym)?esc(d.gym):'Gym'}${d.gym==='Upper body'?' · upper body':''}</div>
       <div class="today-plan-meta">${due||'A normal session.'} ${doneTxt}</div>
       ${d.gymWhy?`<div class="tp-why"><b>Why today:</b> ${d.gymWhy}</div>`:''}
-      ${(()=>{const f=gymFuelLine(d);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml()}`:'';})()}
+      ${(()=>{const f=_mealsCoverToday()?'':gymFuelLine(d);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml()}`:'';})()}
       ${adv(rk==='recover'?'Make it mobility instead today.':'')}
       <button class="today-plan-cta" onclick="showPage('train');switchTrainTab('gym')">Start gym session</button>
       <div class="tp-acts"><button onclick="openN100(event)">Not 100%?</button></div>${n100Html()}`;

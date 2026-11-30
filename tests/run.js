@@ -215,6 +215,11 @@ async function agreements(browser){
       const skip={drop:inShop?tot1===tot0-250:tot1===tot0,none:!!_pickMeal(lf,d2).none,step:_pickMeal(dn,d2).name!==before0,flag:mealSkipped(d1,'dinner')};
       toggleMealSkip(d1,'dinner');toggleMealSkipWeekly(d3,'dinner');skip.weekly=mealSkipped(dk(addDays(today(),10)),'dinner')&&!mealSkipped(dk(addDays(today(),9)),'dinner');
       state.packSizes={'pork mince':{qty:500,label:'pack'}};skip.pack=_shopQty({item:'Pork mince',unit:'g',qty:750})==='2 packs (750 g)';
+      // After a cooked dinner, a rest day's own lunch becomes the leftovers too
+      {const P3=JSON.parse(JSON.stringify(P2));P3.dayTypes.rest=[{timing:'lunch',name:'Chicken pack',kcal:500,items:[{item:'Chicken pack',qty:1,unit:''}]},P3.dayTypes.rest[0]];
+       P3.dayTypes.easy=[{timing:'lunch',leftover:true,options:[{name:'LO pork',kcal:800,items:[]},{name:'LO chicken',kcal:780,items:[]}]},P3.dayTypes.easy[0]];
+       state.mealPlan=P3;state.mealSkips={};state.mealSkipWeekly={};_mealMapMemo=null;const tm=addDays(today(),1),day={ds:dk(tm),i:(tm.getDay()+6)%7,planned:[],done:[],gym:null};
+       skip.restLeft=/^LO /.test(dayFood(day).L.find(x=>x.m.timing==='lunch').m.name);}
       [state.mealSkips,state.mealSkipWeekly,state.packSizes]=keepS;state.mealPlan=keep;_mealMapMemo=null;
       out.skip=skip;
       out.opts={left:matches,n:dn.options.length,kcal:dn.kcal,alt:seq.every((x,i)=>!i||x!==seq[i-1]),days:L2.days,total:(pk+ck)/250,split:Math.abs(pk-ck)<=250};}
@@ -257,7 +262,7 @@ async function agreements(browser){
   if(r.split)check(r.split.on&&r.split.km===5&&r.split.skip,`split day: 6 of 11 km this morning should leave a 5 km second run today, and "Not today" should spread it: ${JSON.stringify(r.split)}`);
   check(r.fuel&&r.fuel.T&&r.fuel.easy&&r.fuel.long,`fuel timing: usual times or eating windows wrong ${JSON.stringify(r.fuel)}`);
   {const o=r.opts||{};check(o.left&&o.n===2&&o.kcal===790&&o.alt&&o.total===o.days&&o.split,`meal options: not alternating or not counted per day ${JSON.stringify(o)}`);}
-  {const k=r.skip||{};check(k.drop&&k.none&&k.step&&k.flag&&k.weekly&&k.pack,`skipped meals / leftovers / packs wrong ${JSON.stringify(k)}`);}
+  {const k=r.skip||{};check(k.drop&&k.none&&k.step&&k.flag&&k.weekly&&k.pack&&k.restLeft,`skipped meals / leftovers / packs wrong ${JSON.stringify(k)}`);}
   check(r.shortRun&&r.shortRun.short&&r.shortRun.normal,`short easy run should drop pre-run fuel, normal run keep it: ${JSON.stringify(r.shortRun)}`);
   check(r.week===7,`this week's food should show 7 days, showed ${r.week}`);
   check(r.shop&&r.shop.sat&&r.shop.fri&&r.shop.days===r.shop.want,`shopping list isn't for the next Saturday shop (Sat to Fri): ${JSON.stringify(r.shop)}`);

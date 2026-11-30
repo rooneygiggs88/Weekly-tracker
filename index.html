@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="162">
+<meta name="app-version" content="163">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4384,7 +4384,12 @@ function eatingWindows(L,sess){
 // gels added) at their times, each marked if it's skipped.
 function dayFood(d){
   const ds=d?d.ds:dk(today()),type=d?mealDayType(d):'rest',M=_mealsFor(type);if(!M)return null;
-  const sess=d?_daySession(d,type):null;let meals=M.meals.filter(m=>m.timing!=='during').map(m=>_pickMeal(m,ds));
+  const sess=d?_daySession(d,type):null;
+  // Leftovers belong to the dinner, not the day type: after a cooked dinner, the next day's
+  // lunch is its other half whatever kind of day it is (a rest day's chicken pack included).
+  const LT=Object.values(state.mealPlan.dayTypes).flat().find(m=>m.leftover&&m.options),MM=_mealMap(),prev=_prevDs(ds);
+  const useLeft=LT&&MM&&MM.cooked[prev];
+  let meals=M.meals.filter(m=>m.timing!=='during').map(m=>useLeft&&m.timing==='lunch'&&!m.leftover?LT:m).map(m=>_pickMeal(m,ds));
   // A short easy run (under 45 minutes, like a recovery jog) doesn't need pre-run fuel.
   const runMin=sess&&type==='easy'?Math.round(sess.E-sess.S):null,short=runMin!=null&&runMin<45&&meals.some(m=>m.timing==='pre');
   if(short)meals=meals.filter(m=>m.timing!=='pre');

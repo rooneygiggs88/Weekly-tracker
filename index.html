@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="158">
+<meta name="app-version" content="159">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4241,8 +4241,9 @@ function _parseMealPlan(txt){
 function _wdOf(ds){return(new Date(ds+'T12:00:00').getDay()+6)%7;}
 function _prevDs(ds){return dk(addDays(new Date(ds+'T12:00:00'),-1));}
 // Which meal it is for skipping: anything timed "dinner", the alternating main meal even when
-// it's the post-run meal, or a post-run meal in the evening.
-function _mealSlot(m,t){if(m.timing==='dinner')return'dinner';if(m.timing==='post'&&((m.options&&!m.leftover)||m.main||(t!=null&&t>=17*60)))return'dinner';return m.timing;}
+// it's the post-run meal, or a proper post-session meal (400 kcal+) in the evening. A shake
+// after an evening gym session isn't dinner.
+function _mealSlot(m,t){if(m.timing==='dinner')return'dinner';if(m.timing==='post'&&((m.options&&!m.leftover)||m.main||(t!=null&&t>=17*60&&(m.kcal||0)>=400)))return'dinner';return m.timing;}
 function _skipWeekly(ds,slot){const w=((state.mealSkipWeekly||{})[_wdOf(ds)]||{})[slot];return!!w&&ds>=w;}
 function mealSkipped(ds,slot){const e=((state.mealSkips||{})[ds]||{})[slot];return e!==undefined?!!e:_skipWeekly(ds,slot);}
 function toggleMealSkip(ds,slot){

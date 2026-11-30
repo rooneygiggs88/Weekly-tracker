@@ -226,7 +226,15 @@ async function agreements(browser){
      // A short easy run (under 45 min) drops the pre-run fuel; a normal one keeps it
      {const keepP=state.mealPlan;state.mealPlan={dayTypes:{rest:[M('breakfast','B',[])],easy:[M('breakfast','B',[]),M('pre','Gainz',[{item:'Gainz',qty:125,unit:'g'}]),M('dinner','D',[])]},importedAt:dk(today())};_mealMapMemo=null;
       const tm=addDays(today(),1),day=km=>({ds:dk(tm),i:(tm.getDay()+6)%7,planned:[{type:'Easy',km,sub:'Easy'}],done:[],gym:null});
-      const pre=km=>dayFood(day(km)).L.some(x=>x.m.name==='Gainz');out.shortRun={short:!pre(4),normal:pre(12)};state.mealPlan=keepP;_mealMapMemo=null;}
+      const F=km=>dayFood(day(km)),hasG=km=>F(km).L.some(x=>x.m.name==='Gainz'),bk=km=>F(km).L.find(x=>x.m.timing==='breakfast').m;
+      // Distance rules: Gainz from 11 km; 8-10 km +2 slices and 30 g PB; 5-7 km +1 and 15 g; under 5 km nothing
+      out.shortRun={short:!hasG(4)&&bk(4).kcal===500,normal:hasG(12),k9:!hasG(9)&&bk(9).kcal===850&&bk(9).items.some(i=>i.item==='Peanut butter'&&i.qty===30),k6:bk(6).kcal===675};
+      // Tempo: Gainz 2.5 h before the run, at any distance
+      const tday={...day(6),planned:[{type:'Tempo',km:6,sub:'Tempo'}]},TF=dayFood(tday),tg=TF.L.find(x=>x.m.name==='Gainz');out.shortRun.tempo=!!tg&&TF.sess&&tg.t===TF.sess.S-150;
+      // Gainz on a gym day replaces the post-gym whey
+      state.mealPlan.dayTypes.run_gym=[M('breakfast','B',[]),M('pre','Gainz',[{item:'Gainz',qty:125,unit:'g'}]),{timing:'post',name:'Diet whey shake',kcal:115,items:[]}];
+      const gday={...day(12),gym:'Push'};out.shortRun.whey=!dayFood(gday).L.some(x=>/whey/i.test(x.m.name));
+      state.mealPlan=keepP;_mealMapMemo=null;}
      // Meals in at most 4 windows: five meals fold into four (a snack into lunch); gels during
      // a run aren't a window, and nothing merges across the run
      {const day=[M('breakfast','B',[]),M('snack','S',[]),M('lunch','L',[]),M('pre','P',[]),M('post','D',[])];
@@ -263,7 +271,7 @@ async function agreements(browser){
   check(r.fuel&&r.fuel.T&&r.fuel.easy&&r.fuel.long,`fuel timing: usual times or eating windows wrong ${JSON.stringify(r.fuel)}`);
   {const o=r.opts||{};check(o.left&&o.n===2&&o.kcal===790&&o.alt&&o.total===o.days&&o.split,`meal options: not alternating or not counted per day ${JSON.stringify(o)}`);}
   {const k=r.skip||{};check(k.drop&&k.none&&k.step&&k.flag&&k.weekly&&k.pack&&k.restLeft,`skipped meals / leftovers / packs wrong ${JSON.stringify(k)}`);}
-  check(r.shortRun&&r.shortRun.short&&r.shortRun.normal,`short easy run should drop pre-run fuel, normal run keep it: ${JSON.stringify(r.shortRun)}`);
+  {const q=r.shortRun||{};check(q.short&&q.normal&&q.k9&&q.k6&&q.tempo&&q.whey,`distance rules wrong: ${JSON.stringify(q)}`);}
   check(r.week===7,`this week's food should show 7 days, showed ${r.week}`);
   check(r.shop&&r.shop.sat&&r.shop.fri&&r.shop.days===r.shop.want,`shopping list isn't for the next Saturday shop (Sat to Fri): ${JSON.stringify(r.shop)}`);
   check(r.meals&&r.meals.types===3&&r.meals.bad&&r.meals.rows>=2&&r.meals.oats&&r.meals.ck===r.meals.exp,`meal plan: import, today's card or shopping list wrong ${JSON.stringify(r.meals)}`);

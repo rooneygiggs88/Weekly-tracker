@@ -232,7 +232,10 @@ async function agreements(browser){
       const F=km=>dayFood(day(km)),hasG=km=>F(km).L.some(x=>x.m.name==='Gainz'),bk=km=>F(km).L.find(x=>x.m.timing==='breakfast').m;
       // Distance rules: Gainz from 11 km; 8-10 km +2 slices and 30 g PB; 5-7 km +1 and 15 g; under 5 km nothing
       // Gainz from 11 km only; the day is then topped up to its target in 175 kcal toast steps (max 3)
-      const topOK=km=>{const f=F(km),plan=f.food,gap=f.target.total-plan,n=gap>=100?Math.min(3,Math.max(1,Math.round(gap/175))):0;return bk(km).kcal===500+175*n&&f.target.total>f.target.base;};
+      // ...spread one step per meal (breakfast, lunch, dinner) with the foods rotating
+      const topOK=km=>{const f=F(km),gap=f.target.total-f.food,n=gap>=100?Math.min(3,Math.max(1,Math.round(gap/175))):0;
+        const plus=f.L.filter(x=>/ \+ /.test(x.m.name)),added=f.L.reduce((a,x)=>a+(x.m.kcal||0),0)-f.food,steps=f.L.reduce((a,x)=>a+(x.m.name.match(/ \+ /g)||[]).length,0);
+        return steps===n&&added>=170*n&&added<=175*n&&(n<2||plus.length>=2)&&f.target.total>f.target.base;};
       out.shortRun={short:!hasG(4),normal:hasG(12),k9:!hasG(9)&&topOK(9),k6:topOK(6)};
       {const f=F(10),w=_latestWeight();out.shortRun.target=Math.abs(f.target.run-Math.round(10*w*0.95))<=1;}
       // Tempo: Gainz 2.5 h before the run, at any distance

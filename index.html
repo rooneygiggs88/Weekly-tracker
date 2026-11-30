@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="171">
+<meta name="app-version" content="172">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -12743,7 +12743,13 @@ function buildYearPlan(startMon,R,opts){
     // day's running each), so changing the plan on a Friday doesn't ask for a 30 km
     // "easy" run on Sunday; the rest moves to later weeks.
     let rf=base>=8?weekRaceInfo(mon,base):null;
-    const w={mon:dk(mon),days:n,cap,kind:'build',note:'',race:null,longCap:null,fixed:false,target:0};
+    // Days you can run that week (days marked off for that week don't count), so a week with
+    // days off takes a smaller share and the other weeks, earlier ones included, pick it up.
+    const wa=weekAvail(dk(mon)),runDays=[0,1,2,3,4,5,6].filter(i=>{const dd=addDays(mon,i);return dd>=ws&&dd<=we&&wa[i].run;}).length;
+    const w={mon:dk(mon),days:n,runDays,cap,kind:'build',note:'',race:null,longCap:null,fixed:false,target:0};
+    // Off days beyond the usual rest day shrink the week's share
+    const usualOff=[0,1,2,3,4,5,6].filter(i=>!getAvail()[i].run).length,offThis=[0,1,2,3,4,5,6].filter(i=>{const dd=addDays(mon,i);return dd>=ws&&dd<=we&&!wa[i].run;}).length;
+    w.share=Math.max(1,n-Math.max(0,offThis-usualOff*n/7));
     // A one-off "full week" override for a taper or recovery week (set from the This
     // Week block). Race weeks keep their shape; every other week follows the defaults.
     if(rf&&rf.kind!=='race'){w.shaped=rf.kind;w.shapedNote=rf.note;if((state.weekShape||{})[dk(mon)]==='full'){w.overridden=true;rf=null;}}
@@ -12757,8 +12763,8 @@ function buildYearPlan(startMon,R,opts){
   let left=Math.max(0,R-weeks.filter(w=>w.fixed).reduce((a,w)=>a+w.target,0));
   let open=weeks.filter(w=>!w.fixed);
   for(let guard=0;guard<20&&open.length&&left>0.01;guard++){
-    const dsum=open.reduce((a,w)=>a+w.days*(w.wt||1),0);const next=[];let spill=0;
-    open.forEach(w=>{const share=left*w.days*(w.wt||1)/dsum;if(w.target+share>=w.cap){spill+=w.target+share-w.cap;w.target=w.cap;w.capped=true;}else{w.target+=share;next.push(w);}});
+    const dsum=open.reduce((a,w)=>a+(w.share??w.days)*(w.wt||1),0);const next=[];let spill=0;
+    open.forEach(w=>{const share=left*(w.share??w.days)*(w.wt||1)/dsum;if(w.target+share>=w.cap){spill+=w.target+share-w.cap;w.target=w.cap;w.capped=true;}else{w.target+=share;next.push(w);}});
     left=spill;open=next;
   }
   const shortfall=Math.max(0,R-weeks.reduce((a,w)=>a+w.target,0));

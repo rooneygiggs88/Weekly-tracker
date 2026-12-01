@@ -650,6 +650,32 @@ async function mealTopUps(browser){
   await ctx.close();
 }
 
+// An unplanned run after lunch: the extras can't go on meals already eaten, so they go on a
+// recovery snack after the run and on dinner.
+async function spontaneousRunFood(browser){
+  const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
+  const d=makeFixture(),now=new Date(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,td=iso(now);
+  const meal=(timing,name,items)=>({timing,at:null,name,kcal:350,protein:25,carbs:40,fat:8,items});
+  const day=[meal('breakfast','Shake',[{item:'Oats',qty:50,unit:'g'}]),meal('lunch','Chicken wrap',[{item:'Chicken',qty:150,unit:'g'}]),meal('dinner','Pasta',[{item:'Pasta',qty:100,unit:'g'}])];
+  d.state.mealPlan={title:'T',dayTypes:Object.fromEntries(['rest','easy','long','gym','run_gym','race'].map(k=>[k,JSON.parse(JSON.stringify(day))]))};
+  d.run=d.run.filter(r=>r.date!==td);d.run.push({date:td,km:10,time:'1:00:00',effort:'Easy',hr:145,startTime:'14:00',loggedAt:Date.now()});
+  await ctx.addInitScript(d=>{if(sessionStorage.getItem('seeded'))return;sessionStorage.setItem('seeded','1');localStorage.clear();
+    localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
+    localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));},d);
+  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(new Date(`${td}T15:30:00`));await page.goto(FILE);await page.waitForTimeout(700);
+  const r=await page.evaluate(()=>{try{const cw=getCalendarWeek(0),dd=cw.days.find(x=>x.isToday),F=dayFood(dd),nowM=15*60+30;
+    return{gap:F.target.total-F.food,rows:F.L.map(x=>({t:x.t,timing:x.m.timing,rec:!!x.m.recovery,adds:(x.m.adds||[]).length}))};}catch(e){return{err:e.message};}});
+  check(!r.err,`spontaneous run: ${r.err}`);
+  if(!r.err&&r.gap>=100){
+    const past=r.rows.filter(x=>x.t!=null&&x.t+45<15*60+30&&x.adds);
+    check(past.length===0,`spontaneous run: extras put on meals already eaten: ${JSON.stringify(past)}`);
+    check(r.rows.some(x=>x.adds),`spontaneous run: the day is short but nothing was added: ${JSON.stringify(r.rows)}`);
+  }
+  check(errors.length===0,`spontaneous run: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -671,6 +697,7 @@ async function mealTopUps(browser){
     await trainingTimeToday(browser);
     await raceCardEdit(browser);
     await mealTopUps(browser);
+    await spontaneousRunFood(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

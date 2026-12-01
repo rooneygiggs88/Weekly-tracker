@@ -821,6 +821,32 @@ async function raceWeekBusyEve(browser){
   await ctx.close();
 }
 
+// The week's boxes always add up to its target: whatever's left lands on a run, never
+// "on top of any run". Race weeks with a few km beside the race, with and without the
+// day before marked busy, across a range of targets.
+async function boxesAddUp(browser){
+  const dayIdx=(new Date().getDay()+6)%7;if(dayIdx>2)return;
+  const iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+  const {ctx,page,errors}=await boot(browser,d=>{const now=new Date(),sun=new Date(now),mon=new Date(now);sun.setDate(now.getDate()+6-dayIdx);mon.setDate(now.getDate()-dayIdx);
+    d.state.race.date=iso(sun);d.state.race.km=21.1;d.state.race.priority='B';d.run=d.run.filter(r=>r.date<iso(mon));
+    d.run.push({date:iso(now),km:10.2,time:'1:02:00',effort:'Easy',hr:145,startTime:'07:30',loggedAt:Date.now()});});
+  const r=await page.evaluate(()=>{try{const out=[],_b=buildYearPlan;
+    // As planned; Saturday busy (shakeout moves to Friday); Friday too (no shakeout at all)
+    for(const busy of [0,1,2]){if(busy===1)toggleWeekDay(0,5);if(busy===2)toggleWeekDay(0,4);
+      for(const T of [31.5,32,33,34,35,36,38,41]){
+        buildYearPlan=function(...a){const p=_b.apply(this,a);if(p.weeks[0]&&a[0].getTime()===getMonday(today()).getTime())p.weeks[0].target=T;return p;};
+        _cwMemo={};const w=getYearGoalWeek();renderToday();
+        const sum=w.weekKm+w.open.reduce((a,x)=>a+x.left,0),txt=document.body.innerText;
+        out.push({busy,T,sum:+sum.toFixed(2),topUp:w.topUp,onTop:/on top of any run|km on top/.test(txt)});}}
+    buildYearPlan=_b;return out;}catch(e){return{err:e.message};}});
+  check(!r.err,`boxes add up: ${r.err}`);
+  // Never short; a sliver left over becomes a 1 km run, so up to 1 km over is fine.
+  if(!r.err){const bad=r.filter(x=>x.topUp||x.onTop||x.sum<x.T-0.5||x.sum>x.T+1);
+    check(bad.length===0,`boxes don't add up to the week: ${JSON.stringify(bad.slice(0,3))}`);}
+  check(errors.length===0,`boxes add up: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -848,6 +874,7 @@ async function raceWeekBusyEve(browser){
     await morningRunHold(browser);
     await lateRunBreakfast(browser);
     await raceWeekBusyEve(browser);
+    await boxesAddUp(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

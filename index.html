@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="176">
+<meta name="app-version" content="177">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -3916,15 +3916,19 @@ function renderUsualWeek(){
     // What the coach has planned for this week, day by day: no input needed.
     const cw=getCalendarWeek(0);
     const lbl={Long:'Long',B2B:'B2B',Tempo:'Tempo',Intervals:'Ints',Sharpener:'Pace',Easy:'Easy',Strides:'Easy',Recovery:'Recov',Shakeout:'Shake',Race:'Race'};
+    // The chips are ~34px wide on a phone: five letters at most, like the run labels.
+    // Under a run, "+ upper" doesn't fit, so upper body shows as "+ gym" (the plan below says which).
+    const gymS=t=>({Strength:'Str','Upper body':'Upper'}[t]||t);
+    const gymT=t=>t==='Upper body'||t==='Gym'?'gym':gymS(String(t||'gym')).toLowerCase();
     const chips=cw?cw.days.map((d,i)=>{
       const p=d.planned.filter(x=>x.type!=='Race').sort((a,b)=>b.km-a.km)[0],r=d.planned.find(x=>x.type==='Race');
       const doneKm=d.done.reduce((a,x)=>a+(+x.km||0),0);
       let main,sub='',cls;
       const gDone=loadGymData().find(g=>g.date===d.ds);
-      if(d.done.length){main='✓ '+Math.round(doneKm);sub=gDone?`</em><em class="uw-gym">✓ ${gDone.type.toLowerCase()}`:d.gym?`</em><em class="uw-gym">+ ${d.gym.toLowerCase()}`:'';cls='done';}
+      if(d.done.length){main='✓ '+Math.round(doneKm);sub=gDone?`</em><em class="uw-gym">✓ ${gymT(gDone.type)}`:d.gym?`</em><em class="uw-gym">+ ${gymT(d.gym)}`:'';cls='done';}
       else if(r){main='Race';sub=fmtKm(r.km)+' km';cls='race';}
-      else if(p){main=lbl[p.sub]||p.type;sub=`${p.km} km${d.gym?`</em><em class="uw-gym">+ ${d.gym==='Upper body'?'upper':d.gym.toLowerCase()}`:''}`;cls=p.type==='Long'?'long':p.type==='Tempo'?'tempo':'easy';}
-      else if(d.gym){main=d.gym==='Upper body'?'Upper':d.gym;sub='gym';cls='gym';}
+      else if(p){main=lbl[p.sub]||p.type;sub=`${p.km} km${d.gym?`</em><em class="uw-gym">+ ${gymT(d.gym)}`:''}`;cls=p.type==='Long'?'long':p.type==='Tempo'?'tempo':'easy';}
+      else if(d.gym){main=gymS(d.gym);sub='gym';cls='gym';}
       else{main=d.past?'–':'Rest';cls='rest';}
       return`<div class="uw-chip ${cls}${d.isToday?' today':''}" style="cursor:default;"><span>${nm[i]}</span><b>${main}</b><em>${sub}</em></div>`;}).join(''):'';
     const lim=availCustom()?getAvail().map((a,i)=>!a.run?nm[i]:null).filter(Boolean):[];

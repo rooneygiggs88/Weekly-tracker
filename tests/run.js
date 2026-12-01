@@ -769,6 +769,34 @@ async function morningRunHold(browser){
   await ctx.close();
 }
 
+// A run later than usual, not logged yet: the breakfast that comes after it waits for it
+// instead of going past on the clock; logged, breakfast moves after the run and takes extras.
+async function lateRunBreakfast(browser){
+  const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
+  const d=makeFixture(),now=new Date(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,td=iso(now);
+  const meal=(timing,name)=>({timing,at:null,name,kcal:350,protein:25,carbs:40,fat:8,items:[{item:name,qty:1,unit:''}]});
+  const day=[meal('breakfast','Shake'),meal('lunch','Wrap'),meal('dinner','Pasta')];
+  d.state.mealPlan={title:'T',dayTypes:Object.fromEntries(['rest','easy','long','gym','run_gym','race'].map(k=>[k,JSON.parse(JSON.stringify(day))]))};
+  d.run=d.run.filter(r=>r.date!==td);
+  await ctx.addInitScript(d=>{if(localStorage.getItem('__seeded'))return;localStorage.clear();localStorage.setItem('__seeded','1');
+    localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
+    localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));},d);
+  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  // Today as an easy-run day: planned and not run yet, or run at 09:30
+  const look=logged=>page.evaluate(logged=>{_cwMemo={};const base=getCalendarWeek(0).days.find(x=>x.isToday);
+    const day={...base,gym:null,planned:logged?[]:[{type:'Easy',km:8,sub:'Easy'}],done:logged?[{date:base.ds,km:8,time:'0:48:00',effort:'Easy',startTime:'09:30'}]:[]};
+    const F=dayFood(day),b=F.L.find(x=>x.m.timing==='breakfast');return{S:F.sess&&F.sess.S,t:b&&b.t,addN:b?b.m.addN||0:-1};},logged);
+  // First look at 10:30: breakfast's usual time has gone by, the run hasn't been logged
+  await page.clock.setFixedTime(new Date(`${td}T10:30:00`));await page.goto(FILE);await page.waitForTimeout(700);
+  const b=await look(false),a=b;
+  await page.clock.setFixedTime(new Date(`${td}T10:45:00`));const c=await look(true);
+  check(a.S!=null&&a.S<10*60&&a.t>a.S,`late run: not an early-run day with breakfast after it: ${JSON.stringify(a)}`);
+  check(b.addN>0,`late run: breakfast lost its extras while the run wasn't logged yet: ${JSON.stringify(b)}`);
+  check(c.t>=9*60+30+48&&c.addN>0,`late run: once logged, breakfast didn't move after the run with extras: ${JSON.stringify(c)}`);
+  check(errors.length===0,`late run: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -794,6 +822,7 @@ async function morningRunHold(browser){
     await eatenMealsHold(browser);
     await mealEatenTick(browser);
     await morningRunHold(browser);
+    await lateRunBreakfast(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="178">
+<meta name="app-version" content="179">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -628,6 +628,18 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .rm-split span{display:block;font-size:9.5px;font-weight:800;color:var(--text3);}
 .rm-split b{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums;}
 .rm-split.fin{background:color-mix(in srgb,var(--c-race) 22%,var(--surface2));}
+.rp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:4px;}
+.rp-stats div{background:var(--surface2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0;}
+.rp-stats span{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;}
+.rp-stats b{font-family:var(--display);font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;line-height:1.1;}
+.rp-stats .on{background:var(--text);color:var(--bg);}
+.rp-stats .on span{color:color-mix(in srgb,var(--bg) 70%,transparent);}
+.rp-pace{font-size:14px;color:var(--text2);margin-top:12px;}
+.rp-pace b{color:var(--text);}
+.rp-why{font-size:13px;color:var(--text2);line-height:1.5;margin:6px 0 0;}
+.rw-start{display:flex;gap:8px;align-items:center;margin-top:4px;flex-basis:100%;}
+.rw-start input{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-family:inherit;font-size:15px;color:var(--text);}
+.rw-start button{background:var(--text);color:var(--bg);border:0;border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;}
 .rm-tip{font-size:12.5px;color:var(--text2);line-height:1.45;margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--surface2);}
 .rm-check{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;border-top:1px solid var(--border);padding:9px 0;font-family:inherit;font-size:13px;color:var(--text);text-align:left;cursor:pointer;}
 .rm-check em{margin-left:auto;font-style:normal;font-size:10.5px;font-weight:800;text-transform:uppercase;color:var(--c-race);white-space:nowrap;}
@@ -2912,15 +2924,25 @@ let _rmOpen=false,_rmAllChecks=false,_rmSheet=null;
 // The full race plan as a sheet: why this target, km splits, race morning and fuel.
 function openRacePlan(){
   const S=_rmSheet;if(!S)return;
+  const R=S.RP,f=fmtDurationFromSecs;
+  // Target, goal and prediction side by side, then the why, then the splits.
+  const stats=R?[['Target',f(R.target),'on'],R.goal&&Math.abs(R.goal-R.target)>=1?['Your goal',f(R.goal)]:null,R.proj?['Predicted',f(R.proj)]:null].filter(Boolean):[];
   document.getElementById('session-detail-content').innerHTML=`<h3>${esc(S.name)}: the plan</h3>
-    ${S.RP?`<div class="rm-sub">Target <b>${fmtDurationFromSecs(S.RP.target)}</b></div><div class="rm-tip">${S.RP.why}</div>
-      <div class="rm-splits">${S.RP.splits.map(x=>`<div class="rm-split${x.fin?' fin':''}"><span>${x.fin?fmtKm(x.k):x.k}</span><b>${fmtDurationFromSecs(x.t)}</b></div>`).join('')}</div>`
-      :S.pace?`<div class="rm-sub">${S.goal?'Goal':'Predicted'} pace <b>${fmtMS(S.pace)}/km</b></div>${S.paceTip?`<div class="rm-tip">${S.paceTip}</div>`:''}<div class="rm-splits">${S.splits}</div>`:''}
-    ${S.morning||`<div class="rm-tip" style="margin-top:12px;">Add the start time on the race card and race morning gets real times.</div>`}
+    ${R?`<div class="rp-stats">${stats.map(([l,v,c])=>`<div class="${c||''}"><span>${l}</span><b>${v}</b></div>`).join('')}</div>
+      ${Math.abs(R.first-R.second)>=1?`<div class="rp-pace"><b>${fmtMS(R.first)}/km</b> to halfway, then <b>${fmtMS(R.second)}/km</b></div>`:`<div class="rp-pace"><b>${fmtMS(R.first)}/km</b> all the way</div>`}
+      <p class="rp-why">${R.why}</p>
+      <div class="rm-sub" style="margin-top:14px;">Splits</div>
+      <div class="rm-splits">${R.splits.map(x=>`<div class="rm-split${x.fin?' fin':''}"><span>${x.fin?fmtKm(x.k):x.k}</span><b>${f(x.t)}</b></div>`).join('')}</div>`
+      :S.pace?`<div class="rm-sub">${S.goal?'Goal':'Predicted'} pace <b>${fmtMS(S.pace)}/km</b></div>${S.paceTip?`<p class="rp-why">${S.paceTip}</p>`:''}<div class="rm-splits" style="margin-top:10px;">${S.splits}</div>`:''}
+    ${S.morning||`<div class="rm-tip" style="margin-top:12px;">Add the start time (Edit race, below) and race morning gets real times.</div>`}
     <div class="rm-tip" style="margin-top:8px;"><b>Fuel:</b> ${S.fuel}</div>
-    <button class="btn-ghost" style="width:100%;margin-top:12px;" onclick="closeModal('session-detail-modal')">Close</button>`;
+    <button class="btn-primary" style="margin-top:14px;" onclick="editRaceFromCard()">Edit race: date, distance, goal, start</button>
+    <button class="btn-ghost" style="width:100%;margin-top:8px;" onclick="closeModal('session-detail-modal')">Close</button>`;
   openModal('session-detail-modal');haptic('light');
 }
+// The race on the race card is always state.race: its edit sheet has date, distance, goal
+// time, start time, priority and "Remove this race".
+function editRaceFromCard(){closeModal('session-detail-modal');setTimeout(()=>openRaceModal('main'),200);}
 function toggleRaceMode(){_rmOpen=!_rmOpen;haptic('light');renderRaceMode();}
 function toggleRaceChecksAll(){_rmAllChecks=!_rmAllChecks;renderRaceMode();}
 function toggleRaceCheck(id){
@@ -2956,7 +2978,9 @@ function racePacePlan(r){
 function _raceWeekToday(r,d){
   const km=+r.km||0,long=km>=21,line=(h,t)=>`<div class="rw-today"><i>${h}</i><span>${t}</span></div>`;
   let out='';
-  if(!r.start&&d<=7)out+=`<div class="rw-today"><i>Start time?</i><span>Add it and race morning below gets real times: breakfast, warm-up, start pen.</span><input type="time" onchange="setRaceStart(this.value)" aria-label="Race start time"></div>`;
+  // Saved with the button, never on change: iOS fills the box with the current time and
+  // fires change the moment the picker opens, which once set a 12:24 start by itself.
+  if(!r.start&&d<=7)out+=`<div class="rw-today"><i>Start time?</i><span>Add it and race morning below gets real times: breakfast, warm-up, start pen.</span><div class="rw-start"><input type="time" id="rw-start" value="09:00" aria-label="Race start time"><button onclick="setRaceStart(document.getElementById('rw-start').value)">Set start time</button></div></div>`;
   return out;
 }
 function setRaceStart(v){if(!v||!state.race)return;state.race.start=v;saveState();haptic('success');toastMsg(`Start time ${v}: race morning is set`);if(typeof renderRaceMode==='function')renderRaceMode();}
@@ -3177,7 +3201,7 @@ function renderRaceMode(){
         <div class="rm-count"><b>${svgIcon('flag',34)}</b><span>finished?</span></div></div>
       <button class="rr-cta" onclick="openRaceResult('${r.date}')">Log your result</button>
       <div class="rr-hint" style="margin-top:8px;">Your chip time, how the pacing went and one thing to remember. The debrief comes straight back${(state.extraRaces||[]).length?', along with what it means for the next race':''}.</div>
-      <div class="rm-acts"><button onclick="openRacePlan()">Race plan</button></div>
+      <div class="rm-acts"><button onclick="openRacePlan()">Race plan</button><button onclick="editRaceFromCard()">Edit race</button></div>
     </div>`;
     _rmSheet={RP:P,splits:'',paceTip:'',morning:'',fuel:raceFuel(r),name:r.name||'Race',pace:null,goal:0,proj};
     return;
@@ -3234,6 +3258,7 @@ function renderRaceMode(){
     <div class="rm-acts">
       <button onclick="openRacePlan()">${close?'Splits':'Full race plan'}</button>
       <button onclick="toggleRaceChecksAll()">${_rmAllChecks?'Just today\'s jobs':'Whole checklist'}</button>
+      <button onclick="editRaceFromCard()">Edit race</button>
       ${d===0?`<button onclick="openRaceResult('${r.date}')">Finished? Log result</button>`:''}
       ${d>7||justRaced?`<button onclick="toggleRaceMode()">Collapse</button>`:''}
     </div>

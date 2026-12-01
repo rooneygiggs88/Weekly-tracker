@@ -491,6 +491,28 @@ async function raceWeekDebrief(browser){
   await ctx.close();
 }
 
+// Race week with a few km left over besides the race: they used to fall off the plan as
+// "plus 2 km on top of any run" beside a 1 km shakeout. They go to the shakeout now, and the
+// card's "runs left" names the race, so what's done plus what's left is the week's total.
+async function raceWeekLeftovers(browser){
+  const dayIdx=(new Date().getDay()+6)%7;if(dayIdx>2)return;   // needs Thu, Sat and Sun still to come
+  const iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+  const {ctx,page,errors}=await boot(browser,d=>{const now=new Date(),sun=new Date(now),mon=new Date(now);sun.setDate(now.getDate()+6-dayIdx);mon.setDate(now.getDate()-dayIdx);
+    d.state.race.date=iso(sun);d.state.race.km=21.1;d.run=d.run.filter(r=>r.date<iso(mon));
+    d.run.push({date:iso(now),km:10.2,time:'1:02:00',effort:'Easy',hr:145,startTime:'07:30',loggedAt:Date.now()});
+    d.state.availCustom=true;d.state.avail=[0,1,2,3,4,5,6].map(i=>({run:[dayIdx,3,5,6].includes(i),long:i>=5,gym:i===2&&dayIdx!==2}));});
+  const r=await page.evaluate(()=>{const _b=buildYearPlan;
+    buildYearPlan=function(...a){const p=_b.apply(this,a);if(p.weeks[0]&&a[0].getTime()===getMonday(today()).getTime())p.weeks[0].target=34;return p;};
+    const w=getYearGoalWeek();renderToday();const m=document.body.innerText.match(/runs? left:[^\n]*/);buildYearPlan=_b;
+    return{topUp:w.topUp,sum:w.weekKm+w.open.reduce((a,x)=>a+x.left,0),target:w.target,shake:(w.open.find(x=>x.sub==='Shakeout')||{}).left,txt:m&&m[0]};});
+  check(r.topUp===0,`race week: ${r.topUp} km left as "on top of any run"`);
+  check(Math.abs(r.sum-r.target)<0.5,`race week: done + left is ${r.sum.toFixed(1)}, not the week's ${r.target} km`);
+  check(r.shake==null||r.shake>=2.5,`race week: shakeout is only ${r.shake} km`);
+  check(r.txt&&/km race/.test(r.txt),`race week: "runs left" leaves out the race: ${r.txt}`);
+  check(errors.length===0,`race-week leftovers: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -506,6 +528,7 @@ async function raceWeekDebrief(browser){
     await programme(browser);
     await nextYear(browser);
     await raceWeekDebrief(browser);
+    await raceWeekLeftovers(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

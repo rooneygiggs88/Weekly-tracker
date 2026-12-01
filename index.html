@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="173">
+<meta name="app-version" content="174">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -12627,7 +12627,13 @@ function getYearGoalWeek(weekOffset=0){
   // leftover is shown as a small top-up for any run instead.
   let topUp=0;
   open.forEach(x=>{
-    if(!x.custom&&x.type!=='Race'&&x.sub!=='Shakeout'&&x.left>0.05&&x.left<3){const to=open.filter(y=>y!==x&&y.left>=3&&!y.custom&&y.type!=='Race').sort((a,b)=>b.left-a.left)[0];if(to){to.left+=x.left;x.left=0;}else{topUp+=x.left;x.left=0;}}
+    if(!x.custom&&x.type!=='Race'&&x.sub!=='Shakeout'&&x.left>0.05&&x.left<3){
+      // Nothing big enough to take it (race week: just the race and a shakeout)? The
+      // shakeout is happening anyway, so it takes the km, up to a normal shakeout's size,
+      // rather than leaving a stray "2 km on top of any run" and a 1 km shakeout.
+      const to=open.filter(y=>y!==x&&y.left>=3&&!y.custom&&y.type!=='Race').sort((a,b)=>b.left-a.left)[0]
+        ||open.find(y=>y!==x&&y.sub==='Shakeout'&&!y.custom&&y.left+x.left<=5);
+      if(to){to.left+=x.left;x.left=0;}else{topUp+=x.left;x.left=0;}}
   });
   if(topUp>=3){const to=open.find(x=>x.left===0&&!x.custom&&x.type!=='Race');if(to){to.left=topUp;topUp=0;}}
   open.forEach(x=>{x.optional=Math.round(x.left)===0;});
@@ -12888,9 +12894,11 @@ function renderYearGoalWeek(){
     const tu=w.topUp?`, plus ${w.topUp} km on top of any run`:'';
     if(w.coach&&planMode()==='coach'){
       const nmT={Long:'long',B2B:'long',Tempo:'tempo',Intervals:'intervals',Sharpener:'race-pace reps',Easy:'easy',Strides:'easy',Recovery:'recovery',Shakeout:'shakeout'};
-      const list=act.filter(x=>x.type!=='Race'&&Math.round(x.left)>0).sort((a,b)=>(a.day??9)-(b.day??9)).map(x=>`${Math.round(x.left)} ${x.stretched?'long':nmT[x.sub]||x.type.toLowerCase()}${x.day!=null?' '+_CAL_DAY[x.day]:''}`);
+      // The race is listed too: it's part of what's left, and without it the km don't add up.
+      const list=act.filter(x=>Math.round(x.left)>0).sort((a,b)=>(a.day??9)-(b.day??9)).map(x=>`${Math.round(x.left)} km ${x.type==='Race'?'race':x.stretched?'long':nmT[x.sub]||x.type.toLowerCase()}${x.day!=null?' '+_CAL_DAY[x.day]:''}`);
       const gd=(w.coach.gym||[]).map(g=>_CAL_DAY[g.day]);
-      left=list.length?`${list.length===1?'One run':`${list.length} runs`} left: <strong>${list.join(', ')}</strong>${tu}.${gd.length?` Gym ${gd.join(' and ')}.`:''}`:`<strong>${f1(w.leftKm)} km</strong> still to go this week.`;
+      const optC=opt?` The other ${opt===1?'run is':`${opt} runs are`} optional.`:'';
+      left=list.length?`${list.length===1?'One run':`${list.length} runs`} left: <strong>${list.join(', ')}</strong>${tu}.${optC}${gd.length?` Gym ${gd.join(' and ')}.`:''}`:`<strong>${f1(w.leftKm)} km</strong> still to go this week.`;
     }else
     {left=act.length?`${act.length===1?'One run left':`${act.length} runs left`}: <strong>${parts.join(', ')}</strong>${tu}.${optTxt}`:`<strong>${f1(w.leftKm)}km</strong> still to go this week. One more run should do it.`;}
   }

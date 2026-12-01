@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="192">
+<meta name="app-version" content="193">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -3365,7 +3365,7 @@ function getCoachBriefing(){
     if(yw.leftKm<=0)out.push({ic:'check',t:`<b>Week's running done:</b> ${fmtKm(yw.weekKm)} of ${Math.round(yw.target)} km.${coachWeekAdvice(yw,true)}`,go:"showPage('train');switchTrainTab('run')"});
     else{
       const act=yw.active||yw.open;
-      const parts=act.length===1?[`your ${Math.round(act[0].left)} km ${act[0].type==='Long'?'long run':act[0].type.toLowerCase()+' run'} ${yw.topUp?`plus ${yw.topUp} km on top`:'covers it'}`]:[...act.map(x=>`${Math.round(x.left)} ${x.type.toLowerCase()}`),...(yw.topUp?[`plus ${yw.topUp} km on top of any run`]:[])];
+      const parts=act.length===1?[`your ${Math.round(act[0].left)} km ${act[0].type==='Long'?'long run':act[0].type.toLowerCase()+' run'} covers it`]:act.map(x=>`${Math.round(x.left)} ${x.type.toLowerCase()}`);
       out.push({ic:'run',t:`<b>${fmtKm(yw.leftKm)} km left this week</b>${parts.length?`: ${parts.join(', ')}`:''}.${coachWeekAdvice(yw,false)}`,go:"showPage('train');switchTrainTab('run')"});
     }
   }
@@ -3733,8 +3733,9 @@ function _getCalendarWeek(weekOffset){
   // Runs too short to bother with fold into the biggest other run; if they're all tiny
   // (a race week where the race is most of the km), they become one easy run.
   const sl0=W.slots.map(x=>({...x})),nr=sl0.filter(x=>x.type!=='Race');
-  nr.forEach(x=>{if(x.km<3&&x.sub!=='Shakeout'){const to=nr.filter(y=>y!==x&&y.km>=3).sort((a,b)=>b.km-a.km)[0];if(to){to.km+=x.km;x.km=0;}}});
-  if(nr.length&&nr.every(x=>x.km<3)&&!nr.some(x=>x.sub==='Shakeout')){const sum=nr.reduce((a,x)=>a+x.km,0);nr.forEach(x=>{x.km=0;});if(sum>=2){nr[0].km=sum;nr[0].type='Easy';}}
+  nr.forEach(x=>{if(x.km>0&&x.km<3&&x.sub!=='Shakeout'){const to=nr.filter(y=>y!==x&&y.km>=3).sort((a,b)=>b.km-a.km)[0]||nr.find(y=>y!==x&&y.sub==='Shakeout');if(to){to.km+=x.km;x.km=0;}}});
+  // All tiny and no shakeout: one easy run with the lot (1 km at least), never dropped.
+  if(nr.length&&nr.every(x=>x.km<3)&&!nr.some(x=>x.sub==='Shakeout')){const sum=nr.reduce((a,x)=>a+x.km,0);nr.forEach(x=>{x.km=0;});if(sum>0.05){nr[0].km=Math.max(1,sum);nr[0].type='Easy';}}
   const slots=sl0.filter(x=>x.km>0).map((s,j)=>({...s,key:s.id!=null?'r'+s.id:s.type+j,oldKey:s.type+j}));
   // No tempo the week after a race or in a recovery week: it's an easy run on its own day.
   if(!W.coach&&(raceBefore||W.kind==='recovery'))slots.forEach(x=>{if(x.type==='Tempo')x.type='Easy';});
@@ -12386,7 +12387,8 @@ function _coachWeek(o,mode,monK,td){
     // run and the quality session, never more than your free days.
     const per=Math.max(6,Math.min(12,stats.avg))*1.05*(lowAny?0.6:1)*(kind==='race'?0.65:kind==='taper'?0.8:1);
     let n=Math.ceil(R/per-0.25);
-    n=Math.max(n,(needLong?1:0)+(needQ?1:0),R>=3?1:0);
+    // Any km left at all get a run (a 1 km one if that's all), so the week's boxes add up.
+    n=Math.max(n,(needLong?1:0)+(needQ?1:0),R>0.05?1:0);
     // A quality session isn't a volume run: it needs at least one easy run beside it.
     if(needQ&&R>=12)n=Math.max(n,(needLong?2:1)+1);
     if(lowAny)n=Math.min(n,3);
@@ -12807,12 +12809,17 @@ function getYearGoalWeek(weekOffset=0){
         ||open.find(y=>y!==x&&y.sub==='Shakeout'&&!y.custom&&y.left+x.left<=5);
       if(to){to.left+=x.left;x.left=0;}else{topUp+=x.left;x.left=0;}}
   });
-  // Leftover km land on a free planned day rather than "on top of any run" (2.9 km once
-  // fell through here and the week quietly came up short).
-  if(topUp>=2){const to=open.find(x=>x.left===0&&!x.custom&&x.type!=='Race');if(to){to.left=topUp;topUp=0;}}
+  // Every km is in a box, so the boxes add up to the week: what's left goes on the biggest
+  // run still to come, or failing that becomes its own run (1 km at least). Only a week
+  // with nothing but the race (or runs you've set yourself) left can't take it; those km
+  // roll into the weeks after like any other shortfall.
+  if(topUp>0.05){const run=y=>y.type!=='Race'&&!y.custom;
+    const to=open.filter(y=>run(y)&&y.left>0.05).sort((a,b)=>b.left-a.left)[0];
+    if(to){to.left+=topUp;topUp=0;}
+    else{const e=open.find(y=>run(y)&&y.left<=0.05);if(e){e.left=Math.max(1,topUp);topUp=0;}}}
   open.forEach(x=>{x.optional=Math.round(x.left)===0;});
   const active=open.filter(x=>!x.optional),optional=open.filter(x=>x.optional);
-  topUp=Math.round(topUp);
+  topUp=0;
   const cl=open.find(x=>x.custom&&x.type==='Long'&&x.left>0);
   if(cl&&guard.longCap!=null&&cl.left>guard.longCap)
     note=(note?note+' ':'')+`Your ${Math.round(cl.left)} km long run is your call, but with the race a week later, ${guard.longCap} km or less would keep your legs fresher.`;
@@ -13065,7 +13072,7 @@ function renderYearGoalWeek(){
     const groups={};act.forEach(x=>{(groups[x.type]=groups[x.type]||[]).push(Math.round(x.left));});
     const parts=['Race','Long','Tempo','Easy'].filter(t=>groups[t]).map(t=>{const a=groups[t];const same=a.every(v=>v===a[0]);return a.length>1&&same?`${a.length} × ${a[0]} ${t.toLowerCase()}`:a.map(v=>`${v} ${t.toLowerCase()}`).join(', ');});
     const optTxt=opt?` ${act.length===1?`That covers the rest of the week, so the other ${opt===1?'run is':`${opt} runs are`} optional.`:`The other ${opt===1?'run is':`${opt} runs are`} optional.`}`:'';
-    const tu=w.topUp?`, plus ${w.topUp} km on top of any run`:'';
+    const tu='';
     if(w.coach&&planMode()==='coach'){
       const nmT={Long:'long',B2B:'long',Tempo:'tempo',Intervals:'intervals',Sharpener:'race-pace reps',Easy:'easy',Strides:'easy',Recovery:'recovery',Shakeout:'shakeout'};
       // The race is listed too: it's part of what's left, and without it the km don't add up.

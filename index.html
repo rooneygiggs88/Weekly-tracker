@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="186">
+<meta name="app-version" content="187">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4516,6 +4516,24 @@ function dayTarget(d,type,R){
   const WA=weightAdjust(),adj=WA?WA.kcal:0;
   return{total:Math.round(base+run+gym+adj),base:Math.round(base),run:Math.round(run),gym,adj,wa:WA};
 }
+// Today's meals stay as you ate them. Each meal still ahead is remembered as it's shown; once
+// it's past (45 minutes after its time) the remembered one stays, even if logging a run you
+// hadn't planned switches the day to another menu. A past meal that was never shown (the
+// pre-run snack for a run already done) is dropped, and a past one the new menu lacks is kept.
+// With nothing remembered (the app not opened before the meal), today's menu stands.
+function _holdEatenMeals(ds,L){
+  const n=new Date(),now=n.getHours()*60+n.getMinutes(),gone=t=>t!=null&&t+45<now;
+  if(!state.mealSnap||state.mealSnap.ds!==ds)state.mealSnap={ds,since:now,slots:{}};
+  const M=state.mealSnap,S=M.slots,before=JSON.stringify(M);
+  for(let i=L.length-1;i>=0;i--){const x=L[i];if(x.m.timing==='during'||x.m.none)continue;const k=x.slot,v=S[k];
+    if(v&&gone(v.t)){x.m=v.m;x.t=v.t;}                       // eaten: as it was shown
+    else if(!v&&gone(x.t)&&M.since<=x.t+45)L.splice(i,1);   // past, but never on the menu while ahead
+    else S[k]={m:x.m,t:x.t};}                                // ahead (or first seen): remember it
+  // Eaten meals the menu no longer has
+  Object.entries(S).forEach(([k,v])=>{if(gone(v.t)&&!L.some(x=>x.slot===k))L.push({m:v.m,t:v.t,slot:k,skip:mealSkipped(ds,k)});});
+  L.sort((a,b)=>(a.t??0)-(b.t??0));
+  if(JSON.stringify(M)!==before)saveState();
+}
 // One day's food: its type from the coach, the meals (options picked, leftovers resolved,
 // gels added) at their times, each marked if it's skipped.
 function dayFood(d){
@@ -4531,6 +4549,7 @@ function dayFood(d){
     if(F)meals=[...meals,{timing:'during',name:`${F.gels} ${F.G.name} gel${F.gels>1?'s':''}`,kcal:F.carbs*4,protein:0,carbs:F.carbs,fat:0,items:[],fuel:F}];}
   const L=mealTimes(meals,sess,type);
   L.forEach(x=>{x.slot=_mealSlot(x.m,x.t);x.skip=x.m.timing!=='during'&&!x.m.none&&mealSkipped(ds,x.slot);});
+  if(ds===dk(today()))_holdEatenMeals(ds,L);
   // Top up to what the day needs
   const T=dayTarget(d,type,DR.run),food=L.reduce((a,x)=>a+(x.m.kcal||0),0),gap=T.total-food;let topNote='';
   if(!L.some(x=>x.skip||x.m.none)&&gap>=100){

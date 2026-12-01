@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="180">
+<meta name="app-version" content="181">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -838,7 +838,10 @@ input,textarea,select{user-select:text;-webkit-user-select:text;}
 /* Native iOS time inputs ignore width:100%/box-sizing without this, and overflow
    past their container instead of staying inside it (same fix already used on
    .run-field[type="time"] elsewhere). */
-.modal-input[type="time"]{-webkit-appearance:none;appearance:none;}
+.modal-input[type="time"],.modal-input[type="date"]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:50px;text-align:left;}
+/* iOS centres the value and sizes it on its own; line it up with the text boxes. */
+.modal-input[type="time"]::-webkit-date-and-time-value,.modal-input[type="date"]::-webkit-date-and-time-value,
+.run-field[type="time"]::-webkit-date-and-time-value,.run-field[type="date"]::-webkit-date-and-time-value{text-align:left;margin:0;}
 .modal-input::placeholder{color:var(--text2);font-weight:500;}
 .type-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
 .type-btn{padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:all 0.15s;}

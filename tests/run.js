@@ -513,8 +513,8 @@ async function raceWeekLeftovers(browser){
   await ctx.close();
 }
 
-// Running ticks a steps habit: 8 km covers "10k Steps", and the target scales with the
-// habit's name. Less than that leaves it for you to tick.
+// Running ticks a steps habit on the run's steps alone: 10 km covers "10k Steps", and the
+// target scales with the habit's name. Less than that leaves it for you to tick.
 async function stepsFromRuns(browser){
   const {ctx,page,errors}=await boot(browser);
   const r=await page.evaluate(()=>{const ds=dk(addDays(today(),-400));
@@ -522,11 +522,13 @@ async function stepsFromRuns(browser){
     const add=km=>{const runs=loadRunData();runs.push({date:ds,km,time:'0:40:00',effort:'Easy',loggedAt:Date.now()});saveRunData(runs);autoTickStepsFromRuns(ds);};
     add(5);const a=[getCheck(ds,'steps'),getCheck(ds,'s15')];
     add(3.2);const b=[getCheck(ds,'steps'),getCheck(ds,'s15')];
-    add(4);const c=[getCheck(ds,'steps'),getCheck(ds,'s15')];
-    return{a,b,c,t:[_stepsTarget('10k Steps'),_stepsTarget('12,000 steps'),_stepsTarget('7.5k steps'),_stepsTarget('Walk')]};});
+    add(2);const c=[getCheck(ds,'steps'),getCheck(ds,'s15')];
+    add(5);const d=[getCheck(ds,'steps'),getCheck(ds,'s15')];
+    return{a,b,c,d,t:[_stepsTarget('10k Steps'),_stepsTarget('12,000 steps'),_stepsTarget('7.5k steps'),_stepsTarget('Walk')]};});
   check(!r.a[0]&&!r.a[1],`5 km ticked a steps habit: ${r.a}`);
-  check(r.b[0]&&!r.b[1],`8.2 km over the day should tick 10k steps only: ${r.b}`);
-  check(r.c[1],`12.2 km should tick 15,000 steps: ${r.c}`);
+  check(!r.b[0]&&!r.b[1],`8.2 km ticked a steps habit (no allowance for walking): ${r.b}`);
+  check(r.c[0]&&!r.c[1],`10.2 km over the day should tick 10k steps only: ${r.c}`);
+  check(r.d[1],`15.2 km should tick 15,000 steps: ${r.d}`);
   check(JSON.stringify(r.t)==='[10000,12000,7500,10000]',`steps targets from habit names: ${r.t}`);
   check(errors.length===0,`steps from runs: page errors: ${errors.join(' | ')}`);
   await ctx.close();

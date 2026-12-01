@@ -591,6 +591,7 @@ async function raceCardEdit(browser){
     out.cardEdit=[...document.querySelectorAll('.rm-card .rm-acts button')].some(b=>/Edit race/.test(b.textContent));
     openRacePlan();await new Promise(r=>setTimeout(r,300));
     const sh=document.getElementById('session-detail-content');out.stats=sh.querySelectorAll('.rp-stats>div').length;
+    out.closes=[...document.querySelectorAll('#session-detail-modal button')].filter(b=>/^(Close|Cancel|Later)$/.test(b.textContent.trim())&&b.offsetParent!==null).length;
     const eb=[...sh.querySelectorAll('button')].find(b=>/Edit race/.test(b.textContent));out.sheetEdit=!!eb;
     if(eb){eb.click();await new Promise(r=>setTimeout(r,500));out.modal=document.getElementById('race-modal').classList.contains('open')||getComputedStyle(document.getElementById('race-modal')).display!=='none';
       out.km=document.getElementById('race-km-input').value;out.start=document.getElementById('race-start-input').value;}
@@ -599,6 +600,7 @@ async function raceCardEdit(browser){
   check(r.box&&r.afterOpen==null,`race start saved without pressing Set: ${JSON.stringify(r)}`);
   check(r.set==='09:30',`"Set start time" didn't save: ${JSON.stringify(r)}`);
   check(r.cardEdit&&r.sheetEdit,`no "Edit race" on the race card / plan sheet: ${JSON.stringify(r)}`);
+  check(r.closes===1,`race plan sheet: ${r.closes} close buttons, not one`);
   check(r.stats>=2,`race plan sheet: target/goal/predicted tiles missing: ${r.stats}`);
   check(r.modal&&r.km==='21.1'&&r.start==='09:30',`"Edit race" didn't open the race with its details: ${JSON.stringify(r)}`);
   check(errors.length===0,`race card edit: page errors: ${errors.join(' | ')}`);

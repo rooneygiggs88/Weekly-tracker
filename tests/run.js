@@ -623,12 +623,18 @@ async function mealTopUps(browser){
         const preRun=F.run.km>0&&F.sess&&F.sess.S!=null&&x.t!=null&&F.sess.S-x.t>=0&&F.sess.S-x.t<=180;
         out.push({ds:d.ds,k,type:F.type,run:F.run.km>0,slot:x.slot,timing:x.m.timing,add:a,dup:TOPUPS[k].kw.test(others),inName:/ \+ /.test(x.m.name),fattyPre:preRun&&TOPUPS[k].fat>=5});}));});
     renderToday();const el=document.querySelector('.meals-card');
-    return{adds:out,lines:el?el.querySelectorAll('.meal-add').length:-1,names:el?[...el.querySelectorAll('.meal-it>b')].map(b=>b.textContent):[]};}catch(e){return{err:e.message};}});
+    const mp=(name,items)=>{const P=mealParts({name,items:items.map(i=>({item:i,qty:1,unit:''}))});return P.name+'|'+P.side.map(i=>i.item).join(',');};
+    const parts=[mp('Pork mince and veg with rice and almonds',['Pork mince','Rice','Almonds']),mp('Cut shake with toast and peanut butter',['Oats','Wholemeal bread','Peanut butter']),
+      mp('Chicken sandwich',['Chicken','Bread']),mp('Dates',['Dates'])];
+    return{adds:out,parts,lines:el?el.querySelectorAll('.meal-add').length:-1,sides:el?el.querySelectorAll('.meal-side').length:-1,names:el?[...el.querySelectorAll('.meal-it>b')].map(b=>b.textContent):[]};}catch(e){return{err:e.message};}});
   check(!r.err,`meal top-ups: ${r.err}`);
   if(!r.err){
     check(r.adds.length>0,'meal top-ups: no top-ups at all with 900 kcal of meals');
     const dup=r.adds.filter(a=>a.dup);check(dup.length===0,`meal top-ups: added a food the day already has: ${JSON.stringify(dup.slice(0,3))}`);
     check(r.adds.every(a=>!a.inName),'meal top-ups: added food is still glued onto the meal name');
+    // Main vs side: "with rice and almonds" reads as if the almonds are in the dish
+    check(JSON.stringify(r.parts)===JSON.stringify(['Pork mince and veg with rice|Almonds','Cut shake|Wholemeal bread,Peanut butter','Chicken sandwich|','Dates|']),`meal sides split wrong: ${JSON.stringify(r.parts)}`);
+    check(r.sides>0&&r.names.every(n=>!/and (almonds|dates)/.test(n)),`meal sides: today's card still has sides in the name: ${JSON.stringify(r.names)}`);
     // The meal-plan author's rules (Dec 2026)
     const pbN={};r.adds.filter(a=>a.k==='toast').forEach(a=>{pbN[a.ds]=(pbN[a.ds]||0)+1;});
     check(Object.values(pbN).every(v=>v<=1),`meal top-ups: peanut butter more than once in a day: ${JSON.stringify(pbN)}`);

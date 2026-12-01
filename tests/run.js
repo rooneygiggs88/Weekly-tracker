@@ -534,6 +534,26 @@ async function stepsFromRuns(browser){
   await ctx.close();
 }
 
+// The coach's week chips are ~34px wide: every label has to fit (it once said "STRENGTH").
+async function weekChipsFit(browser){
+  const {ctx,page,errors}=await boot(browser);
+  await page.evaluate(()=>showPage('today'));await page.waitForTimeout(300);
+  const r=await page.evaluate(()=>{const over=[];if(!document.querySelector('.uw-row'))return null;
+    const tryAll=()=>document.querySelectorAll('.uw-row .uw-chip b,.uw-row .uw-chip em').forEach(e=>{const chip=e.closest('.uw-chip').clientWidth;if(e.scrollWidth>e.clientWidth+1||Math.max(e.scrollWidth,e.getBoundingClientRect().width)>chip+1)over.push(e.textContent);});
+    tryAll();
+    // Every gym type the coach can put on a day, on its own and under a run.
+    const days=getCalendarWeek(0).days;const _g=getCalendarWeek;
+    for(const t of ['Strength','Size','Push','Pull','Legs','Upper body','Gym']){
+      getCalendarWeek=o=>{const w=_g(o);if(o===0&&w){w.days.forEach(d=>{if(!d.done.length)d.gym=t;});}return w;};
+      document.querySelector('.uw').outerHTML=renderUsualWeek();tryAll();
+    }
+    getCalendarWeek=_g;return over;});
+  check(r!==null,'coach\'s week chips not shown on Today');
+  check(!r||r.length===0,`coach's week labels too wide for the chip: ${JSON.stringify(r)}`);
+  check(errors.length===0,`week chips: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -551,6 +571,7 @@ async function stepsFromRuns(browser){
     await raceWeekDebrief(browser);
     await raceWeekLeftovers(browser);
     await stepsFromRuns(browser);
+    await weekChipsFit(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

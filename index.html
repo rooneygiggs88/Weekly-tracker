@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="177">
+<meta name="app-version" content="178">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1298,6 +1298,9 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .shop-list b{white-space:nowrap;font-variant-numeric:tabular-nums;}
 .tp-at{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12.5px;color:var(--text3);}
 .tp-at input{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:4px 6px;font-family:inherit;font-size:13px;color:var(--text);}
+.tp-at{flex-wrap:wrap;row-gap:4px;}
+.tp-at>span,.tp-at>button{white-space:nowrap;}
+.tp-at .tp-at-u{font-size:11.5px;}
 .tp-at button{background:none;border:0;padding:0;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--text2);text-decoration:underline;cursor:pointer;}
 .tp-notnow{width:100%;margin-top:8px;background:none;border:0;padding:8px;font-family:inherit;font-size:13px;font-weight:700;color:var(--text3);cursor:pointer;}
 .checkin-feel-hint{font-size:12.5px;color:var(--text3);line-height:1.4;margin-top:8px;min-height:18px;}
@@ -4153,13 +4156,20 @@ function getSessionTimes(){
 // Training at a different time today: one tap on Today's card re-times the Fuel line for
 // today only (today's run, or the gym on a gym-only day). Tomorrow it's back to usual.
 function _trainAtToday(){const o=state.trainAtToday;return o&&o.ds===dk(today())?o.m:null;}
-function setTrainAt(v){if(!v)return;const[h,m]=v.split(':').map(Number);state.trainAtToday={ds:dk(today()),m:h*60+m};saveState();haptic('light');renderToday();}
+// Saved when the picker closes (blur), never on change: iOS fills an empty time box with the
+// current time the moment the picker opens and fires change, and re-rendering then would
+// leave the open picker attached to a box that's gone. Picking your usual time clears it.
+function setTrainAt(el){const v=el&&el.value;if(!v)return;const[h,m]=v.split(':').map(Number),mm=h*60+m;
+  const usual=el.dataset.usual!==''&&el.dataset.usual!=null?+el.dataset.usual:null,cur=_trainAtToday();
+  if(cur==null&&usual!=null&&mm===usual)return;
+  if(cur!=null&&mm===cur)return;
+  state.trainAtToday=usual!=null&&mm===usual?null:{ds:dk(today()),m:mm};saveState();haptic('light');renderToday();}
 function clearTrainAt(e){if(e)e.stopPropagation();state.trainAtToday=null;saveState();haptic('light');renderToday();}
 function _hmExact(m){return`${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(Math.round(m%60)).padStart(2,'0')}`;}
-function trainAtHtml(){
-  const ov=_trainAtToday();
-  return ov!=null?`<div class="tp-at">Today at <b>${_hmExact(ov)}</b> · <button onclick="clearTrainAt(event)">back to my usual time</button></div>`
-    :`<label class="tp-at" onclick="event.stopPropagation()"><span>Different time today?</span><input type="time" aria-label="Training time today" onchange="setTrainAt(this.value)"></label>`;
+// usual: your usual start for today's session, in minutes (null if there isn't one yet).
+function trainAtHtml(usual){
+  const ov=_trainAtToday(),v=ov!=null?ov:usual;
+  return`<label class="tp-at" onclick="event.stopPropagation()"><span>Training time today</span><input type="time" aria-label="Training time today"${v!=null?` value="${_hmExact(v)}"`:''} data-usual="${usual!=null?usual:''}" onblur="setTrainAt(this)">${ov!=null?`<button onclick="clearTrainAt(event)">back to usual</button>`:usual!=null?`<span class="tp-at-u">usual</span>`:''}</label>`;
 }
 // One line for Today's card: when to eat around today's run (and gym), at your usual times.
 function fuelTimingLine(run,day){
@@ -4319,15 +4329,16 @@ function _mealsFor(type){
 }
 // The day's main session, start and end in minutes: the time you've set for today, the
 // time of a run already logged, or your usual time for that weekday.
-function _daySession(day,type){
+function _daySession(day,type,noOv){
   const fm=getFitnessModel(),spk=fm?_paceAtPct(fm.tvdot,0.66):360,T=getSessionTimes();
-  const ov=day.ds===dk(today())?_trainAtToday():null;
+  const ov=!noOv&&day.ds===dk(today())?_trainAtToday():null;
   if(type==='race'){const r=_calRaceOn(day.ds);const S=r&&r.start?(+r.start.split(':')[0])*60+(+r.start.split(':')[1]):9*60+30;return{S,E:S+(r?+r.km:21)*spk/60*0.85};}
   const done=day.done.filter(r=>/^\d\d?:\d\d$/.test(r.startTime||'')).sort((a,b)=>b.km-a.km)[0];
   const run=day.planned.filter(p=>p.type!=='Race').sort((a,b)=>b.km-a.km)[0];
   if(type!=='gym'&&type!=='rest'){
     const km=run?run.km:done?+done.km:10;
-    const S=ov!=null?ov:done&&!run?(+done.startTime.split(':')[0])*60+(+done.startTime.split(':')[1]):T?(type==='long'&&T.long!=null?T.long:T.run[day.i]):null;
+    // A run you've logged is when you actually ran: it beats a time set for today.
+    const S=done&&!run?(+done.startTime.split(':')[0])*60+(+done.startTime.split(':')[1]):ov!=null?ov:T?(type==='long'&&T.long!=null?T.long:T.run[day.i]):null;
     const g=type==='run_gym'&&T?T.gym[day.i]:null,G=g!=null&&S!=null&&g<S&&S-g<240?g:null;
     return S==null?null:{S,E:S+km*spk/60,G};
   }
@@ -4543,7 +4554,10 @@ function renderTodayMeals(){
     <div class="meals-h"><span>Today's food</span><b class="meals-train">${D.training}</b>${D.kcal?`<b>${D.kcal} kcal · ${D.protein} g protein · ${D.carbs} g carbs</b>`:''}</div>
     ${D.note?`<div class="meals-note">${D.note}</div>`:''}
     ${D.rows}
-    ${(()=>{const cw2=getCalendarWeek(0),dd=cw2&&cw2.days.find(x=>x.isToday);return dd&&mealDayType(dd)!=='rest'?trainAtHtml():'';})()}
+    ${(()=>{const cw2=getCalendarWeek(0),dd=cw2&&cw2.days.find(x=>x.isToday);if(!dd)return'';const ty=mealDayType(dd);if(ty==='rest'||ty==='race')return'';
+      // Today's run already logged: the meals go by when you actually ran, nothing to set.
+      if(ty!=='gym'&&dd.done.length&&!dd.planned.some(p=>p.type!=='Race'))return'';
+      const u=_daySession(dd,ty,true);return trainAtHtml(u?u.S:null);})()}
     <div class="rm-acts"><button onclick="openMealsWeek()">This week</button><button onclick="openShoppingList()">Shopping list</button><button onclick="openMealPlanSettings()">Meal plan</button></div>
   </div>`;
 }
@@ -4665,7 +4679,7 @@ function renderTodayPlanFromCalendar(readiness){
       ${run.steps&&run.steps.length?`${_tpSteps(run.steps)}${doneTxt?`<div class="today-plan-meta">${doneTxt}</div>`:''}`
         :`<div class="today-plan-meta">${run.desc||''}${paceTxt?` <b>Pace ${paceTxt}.</b>`:''}${doneTxt?` ${doneTxt}`:''}</div>`}
       ${run.why?`<div class="tp-why"><b>Why today:</b> ${run.why}</div>`:''}
-      ${(()=>{const f=_mealsCoverToday()?'':fuelTimingLine(run,d);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml()}`:'';})()}
+      ${(()=>{const f=_mealsCoverToday()?'':fuelTimingLine(run,d);if(!f)return'';const T=getSessionTimes(),lg=run.type==='Long'||run.km>=16;return`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml(T?(lg&&T.long!=null?T.long:T.run[d.i]):null)}`;})()}
       <div id="tp-wx"></div>
       ${adv(rTxt)}
       ${d.gym?(()=>{const gt=GYM_PLAN_TYPES.has(d.gym)?d.gym:_coachGymType(),pv=renderCoachGymPreview(gt,true);
@@ -4682,7 +4696,7 @@ function renderTodayPlanFromCalendar(readiness){
     if(prev)return`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">${esc(gt)}${d.gym==='Upper body'?' · upper body':''}</div>
       ${prev}
       ${d.gymWhy?`<div class="tp-why"><b>Why today:</b> ${d.gymWhy}</div>`:''}
-      ${(()=>{const f=_mealsCoverToday()?'':gymFuelLine(d);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml()}`:'';})()}
+      ${(()=>{const f=_mealsCoverToday()?'':gymFuelLine(d);const T=getSessionTimes();return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml(T?T.gym[d.i]:null)}`:'';})()}
       ${adv(rk==='recover'?'Make it mobility instead today.':'')}
       <button class="today-plan-cta" onclick="showPage('train');switchTrainTab('gym');setTimeout(()=>buildGymSession('${gt}'),80)">Start this session</button>
       <div class="tp-acts"><button onclick="skipTodayGym(event)">Skip today</button><button onclick="openN100(event)">Not 100%?</button></div>${n100Html()}`;
@@ -4690,7 +4704,7 @@ function renderTodayPlanFromCalendar(readiness){
     return`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">${d.gym==='Gym'?esc(_coachGymType()):GYM_PLAN_TYPES.has(d.gym)?esc(d.gym):'Gym'}${d.gym==='Upper body'?' · upper body':''}</div>
       <div class="today-plan-meta">${due||'A normal session.'} ${doneTxt}</div>
       ${d.gymWhy?`<div class="tp-why"><b>Why today:</b> ${d.gymWhy}</div>`:''}
-      ${(()=>{const f=_mealsCoverToday()?'':gymFuelLine(d);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml()}`:'';})()}
+      ${(()=>{const f=_mealsCoverToday()?'':gymFuelLine(d);const T=getSessionTimes();return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml(T?T.gym[d.i]:null)}`:'';})()}
       ${adv(rk==='recover'?'Make it mobility instead today.':'')}
       <button class="today-plan-cta" onclick="showPage('train');switchTrainTab('gym')">Start gym session</button>
       <div class="tp-acts"><button onclick="openN100(event)">Not 100%?</button></div>${n100Html()}`;

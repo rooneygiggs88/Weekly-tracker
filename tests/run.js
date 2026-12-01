@@ -579,6 +579,32 @@ async function trainingTimeToday(browser){
   await ctx.close();
 }
 
+// The race card: the start-time box mustn't save when the picker opens (iOS fires change
+// with the current time; it once set a 12:24 start by itself), "Set start time" does; and
+// the race can be edited from the card and from its plan sheet.
+async function raceCardEdit(browser){
+  const {ctx,page,errors}=await boot(browser,d=>{const t=new Date();t.setDate(t.getDate()+4);
+    d.state.race.date=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;d.state.race.km=21.1;delete d.state.race.start;});
+  const r=await page.evaluate(async()=>{try{const out={};const i=document.getElementById('rw-start');out.box=!!i;if(!i)return out;
+    i.value='12:24';i.dispatchEvent(new Event('change',{bubbles:true}));i.dispatchEvent(new Event('blur'));out.afterOpen=state.race.start||null;
+    i.value='09:30';[...document.querySelectorAll('.rw-start button')][0].click();out.set=state.race.start;
+    out.cardEdit=[...document.querySelectorAll('.rm-card .rm-acts button')].some(b=>/Edit race/.test(b.textContent));
+    openRacePlan();await new Promise(r=>setTimeout(r,300));
+    const sh=document.getElementById('session-detail-content');out.stats=sh.querySelectorAll('.rp-stats>div').length;
+    const eb=[...sh.querySelectorAll('button')].find(b=>/Edit race/.test(b.textContent));out.sheetEdit=!!eb;
+    if(eb){eb.click();await new Promise(r=>setTimeout(r,500));out.modal=document.getElementById('race-modal').classList.contains('open')||getComputedStyle(document.getElementById('race-modal')).display!=='none';
+      out.km=document.getElementById('race-km-input').value;out.start=document.getElementById('race-start-input').value;}
+    return out;}catch(e){return{err:e.message};}});
+  check(!r.err,`race card edit: ${r.err}`);
+  check(r.box&&r.afterOpen==null,`race start saved without pressing Set: ${JSON.stringify(r)}`);
+  check(r.set==='09:30',`"Set start time" didn't save: ${JSON.stringify(r)}`);
+  check(r.cardEdit&&r.sheetEdit,`no "Edit race" on the race card / plan sheet: ${JSON.stringify(r)}`);
+  check(r.stats>=2,`race plan sheet: target/goal/predicted tiles missing: ${r.stats}`);
+  check(r.modal&&r.km==='21.1'&&r.start==='09:30',`"Edit race" didn't open the race with its details: ${JSON.stringify(r)}`);
+  check(errors.length===0,`race card edit: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -598,6 +624,7 @@ async function trainingTimeToday(browser){
     await stepsFromRuns(browser);
     await weekChipsFit(browser);
     await trainingTimeToday(browser);
+    await raceCardEdit(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

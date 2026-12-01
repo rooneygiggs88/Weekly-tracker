@@ -802,6 +802,25 @@ async function lateRunBreakfast(browser){
   await ctx.close();
 }
 
+// Race week, the day before the race marked busy: the shakeout moves two days out, and the
+// week's km stay on planned days (2.9 km once dropped to "on top of any run").
+async function raceWeekBusyEve(browser){
+  const dayIdx=(new Date().getDay()+6)%7;if(dayIdx>3)return;   // needs Fri, Sat and Sun still to come
+  const iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+  const {ctx,page,errors}=await boot(browser,d=>{const now=new Date(),sun=new Date(now);sun.setDate(now.getDate()+6-dayIdx);d.state.race.date=iso(sun);d.state.race.km=21.1;d.state.race.priority='B';});
+  const r=await page.evaluate(()=>{try{toggleWeekDay(0,5);_cwMemo={};const w=getYearGoalWeek(),cw=getCalendarWeek(0);
+    return{topUp:w.topUp,sat:cw.days[5].planned.map(x=>x.sub||x.type),fri:cw.days[4].planned.map(x=>x.sub||x.type),
+      sum:w.weekKm+w.open.reduce((a,x)=>a+x.left,0),target:w.target};}catch(e){return{err:e.message};}});
+  check(!r.err,`race week, busy eve: ${r.err}`);
+  if(!r.err){
+    check(r.sat.length===0,`race week, busy eve: something still planned on the busy Saturday: ${r.sat}`);
+    check(r.fri.includes('Shakeout'),`race week, busy eve: no shakeout two days out: Fri ${JSON.stringify(r.fri)}`);
+    check(r.topUp===0&&Math.abs(r.sum-r.target)<0.5,`race week, busy eve: km left off the planned days: topUp ${r.topUp}, ${r.sum.toFixed(1)} of ${r.target}`);
+  }
+  check(errors.length===0,`race week, busy eve: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -828,6 +847,7 @@ async function lateRunBreakfast(browser){
     await mealEatenTick(browser);
     await morningRunHold(browser);
     await lateRunBreakfast(browser);
+    await raceWeekBusyEve(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

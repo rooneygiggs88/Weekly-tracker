@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="191">
+<meta name="app-version" content="192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -12427,6 +12427,8 @@ function _coachWeek(o,mode,monK,td){
     }
     // The day before a race: a shakeout, not a rest day.
     if(raceI!=null&&F.includes(raceI-1)&&!chosen.has(raceI-1)){set(raceI-1,'Shakeout',`${DN(raceI-1)}: the day before the race. 15–20 minutes easy and 4 strides wakes the legs up without tiring them.`);n=Math.min(nMax,n+1);}
+    // Busy the day before: two days out instead, so the legs aren't idle for days before it.
+    else if(raceI!=null&&raceI>=2&&!F.includes(raceI-1)&&F.includes(raceI-2)&&!chosen.has(raceI-2)){set(raceI-2,'Shakeout',`${DN(raceI-2)}: you're busy the day before the race, so the shakeout comes two days out. 15–20 minutes easy and 4 strides keeps the legs ticking over.`);n=Math.min(nMax,n+1);}
     const typeOn0=j=>{const c=chosen.get(j);if(c)return c.sub;const x=S.find(s=>s.day===j&&!s.past);return x?x.sub:null;};
     // Easy runs: spread out so two runs land back to back as little as possible.
     let k=n-chosen.size;
@@ -12805,7 +12807,9 @@ function getYearGoalWeek(weekOffset=0){
         ||open.find(y=>y!==x&&y.sub==='Shakeout'&&!y.custom&&y.left+x.left<=5);
       if(to){to.left+=x.left;x.left=0;}else{topUp+=x.left;x.left=0;}}
   });
-  if(topUp>=3){const to=open.find(x=>x.left===0&&!x.custom&&x.type!=='Race');if(to){to.left=topUp;topUp=0;}}
+  // Leftover km land on a free planned day rather than "on top of any run" (2.9 km once
+  // fell through here and the week quietly came up short).
+  if(topUp>=2){const to=open.find(x=>x.left===0&&!x.custom&&x.type!=='Race');if(to){to.left=topUp;topUp=0;}}
   open.forEach(x=>{x.optional=Math.round(x.left)===0;});
   const active=open.filter(x=>!x.optional),optional=open.filter(x=>x.optional);
   topUp=Math.round(topUp);

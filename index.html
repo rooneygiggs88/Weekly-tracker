@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="183">
+<meta name="app-version" content="184">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4479,14 +4479,21 @@ function applyDistanceRules(meals,d,type,sess){
 // kcal per gym session (50 min of weights is about 210-300 kcal gross; the base already
 // covers what you'd burn sitting, and watch figures for lifting run high). If the plan's food (after the Gainz rules, gels included) comes up
 // 100 kcal or more short, it's topped up in steps of about 175 kcal, up to 3, spread one per
-// meal (breakfast, then lunch, then dinner) so no meal gets heavy. The foods rotate: run days
-// toast with peanut butter and dates (carbs), rest and gym days almonds and toast; the starting
-// point moves day to day. Not on a day with a meal out or no leftovers: that day isn't all
-// from the plan.
+// meal so no meal gets heavy. The foods and their rules are the meal-plan author's (Dec 2026):
+// run days rotate crumpets, malt loaf, toast with peanut butter and dates (carbs); rest and gym
+// days almonds and toast. Lunch, then dinner, then breakfast. A snack can repeat in a day, but
+// not peanut butter (once a day at most, never on a run + gym day, whose breakfast has 30 g);
+// no dates if the day already has dates or other dried fruit; nothing fatty in the 3 hours
+// before a run. The starting point moves day to day. Not on a day with a meal out or no
+// leftovers: that day isn't all from the plan.
+// pb: has peanut butter. Fatty (5 g fat or more): not in the 3 hours before a run.
 const TOPUPS={
-  toast:{kw:/toast|peanut butter|wholemeal bread/i,label:'1 slice wholemeal toast and 15 g peanut butter',label2:'2 slices wholemeal toast and 30 g peanut butter',kcal:175,protein:8,carbs:17,fat:9,items:[{item:'Wholemeal bread',qty:1,unit:''},{item:'Peanut butter',qty:15,unit:'g'}]},
-  dates:{kw:/\bdates?\b/i,label:'60 g dates',label2:'120 g dates',kcal:170,protein:1,carbs:45,fat:0,items:[{item:'Dates',qty:60,unit:'g'}]},
-  almonds:{kw:/almond/i,label:'30 g almonds',label2:'60 g almonds',kcal:175,protein:6,carbs:3,fat:15,items:[{item:'Almonds',qty:30,unit:'g'}]}};
+  crumpets:{kw:/crumpet/i,label:'2 crumpets, toasted (plain, or a teaspoon of jam)',kcal:196,protein:6,carbs:39,fat:1,items:[{item:'Crumpets',qty:2,unit:''}]},
+  // Protein isn't in the plan author's figures; about 4 g is typical for 60 g of malt loaf.
+  maltloaf:{kw:/malt ?loaf|soreen/i,label:'60 g malt loaf (about 2 slices)',kcal:182,protein:4,carbs:38,fat:1,items:[{item:'Malt loaf',qty:60,unit:'g'}]},
+  toast:{kw:/toast|peanut butter|wholemeal bread/i,pb:true,label:'1 slice wholemeal toast and 15 g peanut butter',kcal:175,protein:8,carbs:17,fat:9,items:[{item:'Wholemeal bread',qty:1,unit:''},{item:'Peanut butter',qty:15,unit:'g'}]},
+  dates:{kw:/\b(dates?|sultanas?|raisins?|dried fruit)\b/i,label:'60 g dates',kcal:170,protein:1,carbs:45,fat:0,items:[{item:'Dates',qty:60,unit:'g'}]},
+  almonds:{kw:/almond/i,label:'30 g almonds',kcal:175,protein:6,carbs:3,fat:15,items:[{item:'Almonds',qty:30,unit:'g'}]}};
 function _latestWeight(){const h=loadHealthData().filter(x=>+x.weight>0).sort((a,b)=>a.date.localeCompare(b.date));return h.length?+h[h.length-1].weight:72;}
 // The weight trend checks the estimates: a best-fit line through the last 3 weeks of
 // weigh-ins (6+), against what the plan aims for (a "cut / deficit / loss" plan about
@@ -4526,24 +4533,25 @@ function dayFood(d){
   const T=dayTarget(d,type,DR.run),food=L.reduce((a,x)=>a+(x.m.kcal||0),0),gap=T.total-food;let topNote='';
   if(!L.some(x=>x.skip||x.m.none)&&gap>=100){
     const n=Math.min(3,Math.max(1,Math.round(gap/175)));
-    // Hosts: breakfast (or the pre-run breakfast), lunch, dinner, in that order
+    // Hosts: lunch, then dinner, then breakfast (or the pre-run breakfast)
     const pick=f=>L.find(x=>!x.skip&&x.m.timing!=='during'&&f(x));
-    const hosts=[pick(x=>x.m.timing==='breakfast')||pick(x=>x.m.timing==='pre'&&x.t!=null&&x.t<11*60),pick(x=>x.m.timing==='lunch'),pick(x=>x.slot==='dinner')].filter(Boolean);
-    // A food the day's meals already have (dates in tonight's dinner, almonds in lunch) isn't
-    // added again; the other one is used instead.
-    const runDay=DR.run.km>0,all=runDay?['toast','dates']:['almonds','toast'],off=Math.round(Date.parse(ds+'T12:00:00Z')/864e5);
-    const has=k=>L.some(x=>x.m.timing!=='during'&&(TOPUPS[k].kw.test(x.m.name||'')||(x.m.items||[]).some(j=>TOPUPS[k].kw.test(j.item||''))));
-    const fresh=all.filter(k=>!has(k)),foods=fresh.length?fresh:all;
-    // The same snack is never added to two meals: a food that's already been added once
-    // goes on top of that meal as a double portion (2 slices instead of toast at breakfast
-    // and again at lunch). Kept apart from the meal itself (adds, baseN) so it shows as the
-    // extra it is; items still carry it for the shopping list.
-    const placed={},used=[];let j=0;
-    for(let i=0;i<n&&hosts.length;i++){const k=foods[(off+i)%foods.length],F=TOPUPS[k];
-      const h=placed[k]||hosts[j++%hosts.length],b=h.m,twice=!!placed[k];
-      const adds=twice?(b.adds||[]).map(a=>a===F.label?F.label2:a):[...(b.adds||[]),F.label];
-      h.m={...b,adds,addN:(b.addN||0)+1,baseN:b.baseN!=null?b.baseN:b.items.length,kcal:b.kcal+F.kcal,protein:b.protein+F.protein,carbs:b.carbs+F.carbs,fat:b.fat+F.fat,items:[...b.items,...F.items]};
-      placed[k]=h;if(!used.includes(h))used.push(h);}
+    const hosts=[pick(x=>x.m.timing==='lunch'),pick(x=>x.slot==='dinner'),pick(x=>x.m.timing==='breakfast')||pick(x=>x.m.timing==='pre'&&x.t!=null&&x.t<11*60)].filter(Boolean);
+    const runDay=DR.run.km>0,all=runDay?['crumpets','maltloaf','toast','dates']:['almonds','toast'],off=Math.round(Date.parse(ds+'T12:00:00Z')/864e5);
+    const rot=all.map((_,i)=>all[(off+i)%all.length]),S=sess&&sess.S!=null?sess.S:null;
+    // What the day's own meals already have (dates in tonight's dinner, peanut butter in a
+    // run + gym breakfast): that food isn't added.
+    const inDay={};all.forEach(k=>{inDay[k]=L.some(x=>x.m.timing!=='during'&&(TOPUPS[k].kw.test(x.m.name||'')||(x.m.items||[]).some(j=>TOPUPS[k].kw.test(j.item||''))));});
+    // Kept apart from the meal itself (adds, baseN) so it shows as the extra it is; items
+    // still carry it for the shopping list. A new snack first, else a repeat (not peanut butter).
+    const used=[],seen=new Set();let pb=false;
+    for(let i=0;i<n&&hosts.length;i++){const h=hosts[i%hosts.length],b=h.m;
+      const preRun=runDay&&S!=null&&h.t!=null&&S-h.t>=0&&S-h.t<=180;
+      const ok=k=>!inDay[k]&&!(preRun&&TOPUPS[k].fat>=5)&&!(TOPUPS[k].pb&&(pb||type==='run_gym'));
+      const k=rot.find(k=>ok(k)&&!seen.has(k))||rot.find(ok);if(!k)continue;
+      const F=TOPUPS[k];seen.add(k);if(F.pb)pb=true;
+      h.m={...b,adds:[...(b.adds||[]),F.label],addN:(b.addN||0)+1,baseN:b.baseN!=null?b.baseN:b.items.length,kcal:b.kcal+F.kcal,protein:b.protein+F.protein,carbs:b.carbs+F.carbs,fat:b.fat+F.fat,items:[...b.items,...F.items]};
+      if(!used.includes(h))used.push(h);}
+    used.sort((a,b)=>(a.t??0)-(b.t??0));
     const added=used.flatMap(h=>h.m.adds.map(a=>`${a} with ${h.slot==='dinner'?'dinner':h.m.timing==='lunch'?'lunch':'breakfast'}`));
     if(added.length)topNote=`The day needs about ${T.total.toLocaleString('en-GB')} kcal; the plan gives ${food.toLocaleString('en-GB')}, so: +${added.join(', +')}.`;
   }

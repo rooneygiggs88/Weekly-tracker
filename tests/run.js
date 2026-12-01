@@ -235,7 +235,8 @@ async function agreements(browser){
       // ...spread one step per meal (breakfast, lunch, dinner) with the foods rotating
       const topOK=km=>{const f=F(km),gap=f.target.total-f.food,n=gap>=100?Math.min(3,Math.max(1,Math.round(gap/175))):0;
         // Top-ups sit on the meal as adds (shown as their own line), not in its name.
-        const plus=f.L.filter(x=>(x.m.adds||[]).length),added=f.L.reduce((a,x)=>a+(x.m.kcal||0),0)-f.food,steps=f.L.reduce((a,x)=>a+(x.m.adds||[]).length,0);
+        // (addN counts portions: a double portion at one meal is two steps.)
+        const plus=f.L.filter(x=>(x.m.adds||[]).length),added=f.L.reduce((a,x)=>a+(x.m.kcal||0),0)-f.food,steps=f.L.reduce((a,x)=>a+(x.m.addN||0),0);
         return steps===n&&added>=170*n&&added<=175*n&&(n<2||plus.length>=2)&&f.target.total>f.target.base;};
       out.shortRun={short:!hasG(4),normal:hasG(12),k9:!hasG(9)&&topOK(9),k6:topOK(6)};
       {const f=F(10),w=_latestWeight();out.shortRun.target=Math.abs(f.target.run-Math.round(10*w*0.95))<=1;}
@@ -618,7 +619,7 @@ async function mealTopUps(browser){
   const r=await page.evaluate(()=>{try{const cw=getCalendarWeek(0),out=[];
     cw.days.forEach(d=>{const F=dayFood(d);if(!F)return;
       F.L.forEach(x=>(x.m.adds||[]).forEach(a=>{const others=F.L.filter(y=>y!==x||true).map(y=>(y.m.name||'')+' '+(y.m.items||[]).slice(0,y.m.baseN!=null?y.m.baseN:undefined).map(i=>i.item).join(' ')).join(' ');
-        const k=Object.keys(TOPUPS).find(k=>TOPUPS[k].label===a);out.push({ds:d.ds,add:a,dup:TOPUPS[k].kw.test(others),inName:/ \+ /.test(x.m.name)});}));});
+        const k=Object.keys(TOPUPS).find(k=>TOPUPS[k].label===a||TOPUPS[k].label2===a);out.push({ds:d.ds,k,add:a,dup:TOPUPS[k].kw.test(others),inName:/ \+ /.test(x.m.name)});}));});
     renderToday();const el=document.querySelector('.meals-card');
     return{adds:out,lines:el?el.querySelectorAll('.meal-add').length:-1,names:el?[...el.querySelectorAll('.meal-it>b')].map(b=>b.textContent):[]};}catch(e){return{err:e.message};}});
   check(!r.err,`meal top-ups: ${r.err}`);
@@ -626,6 +627,9 @@ async function mealTopUps(browser){
     check(r.adds.length>0,'meal top-ups: no top-ups at all with 900 kcal of meals');
     const dup=r.adds.filter(a=>a.dup);check(dup.length===0,`meal top-ups: added a food the day already has: ${JSON.stringify(dup.slice(0,3))}`);
     check(r.adds.every(a=>!a.inName),'meal top-ups: added food is still glued onto the meal name');
+    const seen={},twice=r.adds.filter(a=>{const key=a.ds+a.k;const t=seen[key];seen[key]=1;return t;});
+    check(twice.length===0,`meal top-ups: the same snack on two meals in a day: ${JSON.stringify(twice.slice(0,2))}`);
+    check(r.adds.some(a=>/^2 slices/.test(a.add)),`meal top-ups: no double portion where only toast was left: ${JSON.stringify(r.adds.slice(0,4))}`);
     check(r.lines>0&&r.names.every(n=>!/ \+ /.test(n)),`meal top-ups: today's card doesn't show them as their own lines: ${r.lines} ${JSON.stringify(r.names)}`);
   }
   check(errors.length===0,`meal top-ups: page errors: ${errors.join(' | ')}`);

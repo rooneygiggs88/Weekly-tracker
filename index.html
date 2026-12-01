@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="182">
+<meta name="app-version" content="183">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4484,9 +4484,9 @@ function applyDistanceRules(meals,d,type,sess){
 // point moves day to day. Not on a day with a meal out or no leftovers: that day isn't all
 // from the plan.
 const TOPUPS={
-  toast:{kw:/toast|peanut butter|wholemeal bread/i,label:'1 slice wholemeal toast and 15 g peanut butter',kcal:175,protein:8,carbs:17,fat:9,items:[{item:'Wholemeal bread',qty:1,unit:''},{item:'Peanut butter',qty:15,unit:'g'}]},
-  dates:{kw:/\bdates?\b/i,label:'60 g dates',kcal:170,protein:1,carbs:45,fat:0,items:[{item:'Dates',qty:60,unit:'g'}]},
-  almonds:{kw:/almond/i,label:'30 g almonds',kcal:175,protein:6,carbs:3,fat:15,items:[{item:'Almonds',qty:30,unit:'g'}]}};
+  toast:{kw:/toast|peanut butter|wholemeal bread/i,label:'1 slice wholemeal toast and 15 g peanut butter',label2:'2 slices wholemeal toast and 30 g peanut butter',kcal:175,protein:8,carbs:17,fat:9,items:[{item:'Wholemeal bread',qty:1,unit:''},{item:'Peanut butter',qty:15,unit:'g'}]},
+  dates:{kw:/\bdates?\b/i,label:'60 g dates',label2:'120 g dates',kcal:170,protein:1,carbs:45,fat:0,items:[{item:'Dates',qty:60,unit:'g'}]},
+  almonds:{kw:/almond/i,label:'30 g almonds',label2:'60 g almonds',kcal:175,protein:6,carbs:3,fat:15,items:[{item:'Almonds',qty:30,unit:'g'}]}};
 function _latestWeight(){const h=loadHealthData().filter(x=>+x.weight>0).sort((a,b)=>a.date.localeCompare(b.date));return h.length?+h[h.length-1].weight:72;}
 // The weight trend checks the estimates: a best-fit line through the last 3 weeks of
 // weigh-ins (6+), against what the plan aims for (a "cut / deficit / loss" plan about
@@ -4534,12 +4534,17 @@ function dayFood(d){
     const runDay=DR.run.km>0,all=runDay?['toast','dates']:['almonds','toast'],off=Math.round(Date.parse(ds+'T12:00:00Z')/864e5);
     const has=k=>L.some(x=>x.m.timing!=='during'&&(TOPUPS[k].kw.test(x.m.name||'')||(x.m.items||[]).some(j=>TOPUPS[k].kw.test(j.item||''))));
     const fresh=all.filter(k=>!has(k)),foods=fresh.length?fresh:all;
-    const added=[];
-    for(let i=0;i<n&&hosts.length;i++){const h=hosts[i%hosts.length],F=TOPUPS[foods[(off+i)%foods.length]],b=h.m;
-      // Kept apart from the meal itself (adds, baseN) so it shows as the extra it is; items
-      // still carry it for the shopping list.
-      h.m={...b,adds:[...(b.adds||[]),F.label],baseN:b.baseN!=null?b.baseN:b.items.length,kcal:b.kcal+F.kcal,protein:b.protein+F.protein,carbs:b.carbs+F.carbs,fat:b.fat+F.fat,items:[...b.items,...F.items]};
-      added.push(`${F.label} with ${h.slot==='dinner'?'dinner':h.m.timing==='lunch'?'lunch':'breakfast'}`);}
+    // The same snack is never added to two meals: a food that's already been added once
+    // goes on top of that meal as a double portion (2 slices instead of toast at breakfast
+    // and again at lunch). Kept apart from the meal itself (adds, baseN) so it shows as the
+    // extra it is; items still carry it for the shopping list.
+    const placed={},used=[];let j=0;
+    for(let i=0;i<n&&hosts.length;i++){const k=foods[(off+i)%foods.length],F=TOPUPS[k];
+      const h=placed[k]||hosts[j++%hosts.length],b=h.m,twice=!!placed[k];
+      const adds=twice?(b.adds||[]).map(a=>a===F.label?F.label2:a):[...(b.adds||[]),F.label];
+      h.m={...b,adds,addN:(b.addN||0)+1,baseN:b.baseN!=null?b.baseN:b.items.length,kcal:b.kcal+F.kcal,protein:b.protein+F.protein,carbs:b.carbs+F.carbs,fat:b.fat+F.fat,items:[...b.items,...F.items]};
+      placed[k]=h;if(!used.includes(h))used.push(h);}
+    const added=used.flatMap(h=>h.m.adds.map(a=>`${a} with ${h.slot==='dinner'?'dinner':h.m.timing==='lunch'?'lunch':'breakfast'}`));
     if(added.length)topNote=`The day needs about ${T.total.toLocaleString('en-GB')} kcal; the plan gives ${food.toLocaleString('en-GB')}, so: +${added.join(', +')}.`;
   }
   const wa=T.wa,waNote=wa&&wa.kcal?`Your weight is trending ${wa.slope<0?'down':'up'} ${Math.abs(wa.slope).toFixed(1)} kg a week against ${wa.aim?`the plan's ${Math.abs(wa.aim)} kg a week loss`:'a hold-steady plan'}, so targets are ${Math.abs(wa.kcal)} kcal a day ${wa.kcal>0?'higher':'lower'}${wa.kcal<0&&food>T.total+100?`. The plan gives ${(food-T.total).toLocaleString('en-GB')} more than today needs: a smaller portion somewhere would do it`:''}.`:'';

@@ -474,6 +474,23 @@ async function programme(browser){
   await ctx.close();
 }
 
+// A race later this week counts towards "km to go", so the debrief has to name it
+// (it once said "24 km to go: Saturday's 1 km shakeout" and left the race out).
+async function raceWeekDebrief(browser){
+  const dayIdx=(new Date().getDay()+6)%7;if(dayIdx>=5)return;   // needs a race at least two days after today
+  const {ctx,page,errors}=await boot(browser,d=>{const t=new Date();t.setDate(t.getDate()+(6-dayIdx));const ds=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');d.state.race.date=ds;d.state.race.km=21.1;});
+  const r=await page.evaluate(()=>{const cw=getCalendarWeek(0),td=dk(today());
+    const hasRace=!!cw&&cw.days.some(d=>d.ds>td&&d.planned.some(x=>x.type==='Race'));
+    const lines=getRunDebriefPlanLines({date:td});const nx=getNextRunAfterToday();
+    return{hasRace,lines,next:nx&&nx.later};});
+  if(r.hasRace){
+    check(r.lines.some(l=>/to go this week.*km race(?![-\w])/.test(l)),`debrief "km to go" leaves the race out: ${JSON.stringify(r.lines)}`);
+    check(r.next&&r.next.some(l=>/km race(?![-\w])/.test(l)),`"next up" leaves the race out: ${JSON.stringify(r.next)}`);
+  }
+  check(errors.length===0,`race-week debrief: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -488,6 +505,7 @@ async function programme(browser){
     await gymLive(browser);
     await programme(browser);
     await nextYear(browser);
+    await raceWeekDebrief(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="184">
+<meta name="app-version" content="185">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1301,6 +1301,8 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .meal-it+.meal-it{margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);}
 .meal-lab{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent2);margin-bottom:2px;}
 .meal-ing{font-size:12px;color:var(--text2);line-height:1.4;margin-top:3px;}
+.meal-side{font-size:12px;line-height:1.4;margin-top:4px;color:var(--text2);}
+.meal-side .ms-l{font-weight:700;color:var(--text);}
 .meal-add{font-size:12px;line-height:1.4;margin-top:4px;color:var(--accent2);}
 .meal-add .ma-w{font-weight:700;}
 .meal-add .ma-y{color:var(--text3);}
@@ -4572,6 +4574,22 @@ function dayTrainingLabel(d,sess){
   else if(d.gym){const g=d.gym==='Gym'?_coachGymType():d.gym;parts.push(g==='Upper body'?'upper-body gym session':`${esc(g)} gym session`);}
   return parts.length?parts.join(' + '):'Rest day';
 }
+// A meal's main and what's eaten on the side. Plans write "pork mince and veg with rice and
+// almonds" or "cut shake with toast and peanut butter", which reads as if the almonds or
+// toast were in the dish. A side is a snack-type item (nuts, dates and dried fruit, toast,
+// peanut butter, jam, honey) that the name tacks on with "and"/"with"; it comes out of the
+// name and the ingredients and shows as "On the side". Top-up extras (baseN on) are separate.
+const _SIDES=[[/almond|walnut|cashew|\bnuts?\b/i,'almonds|walnuts|cashews|nuts'],[/\bdates?\b/i,'dates'],[/raisin|sultana|dried fruit/i,'raisins|sultanas|dried fruit'],
+  [/wholemeal bread|\btoast\b|\bbread\b/i,'(?:wholemeal )?toast|bread'],[/peanut butter/i,'peanut butter'],[/\bjam\b/i,'jam'],[/honey/i,'honey']];
+function mealParts(m){
+  const base=(m.items||[]).slice(0,m.baseN!=null?m.baseN:undefined);let name=m.name||'';const side=[],main=[];
+  base.forEach(i=>{const S=_SIDES.find(([re])=>re.test(i.item||''));
+    const rx=S&&new RegExp(`\\s+(?:and|with)\\s+(?:${S[1]})\\b`,'i');
+    if(S&&rx.test(name)){side.push(i);name=name.replace(rx,'');}else if(S&&side.some(x=>_SIDES.find(([re])=>re.test(x.item))===S))side.push(i);else main.push(i);});
+  // Never leave a meal with nothing but sides
+  if(!main.length)return{name:m.name||'',main:base,side:[]};
+  return{name:name.replace(/\s{2,}/g,' ').trim(),main,side};
+}
 function dayMeals(d,isToday){
   const F=dayFood(d);if(!F)return null;const{ds,type,M,sess,L}=F;
   const shortNote=F.distNote||'';
@@ -4581,10 +4599,11 @@ function dayMeals(d,isToday){
   // Each meal: what it is, its name, what's in it and its macros.
   const gymDay=type==='gym',lab=x=>x.slot==='dinner'?'Dinner':{breakfast:'Breakfast',lunch:x.m.alt&&!x.m.main?'Lunch · leftovers':'Lunch',snack:'Snack',evening:'Evening',
     pre:type==='long'||type==='race'?'Breakfast · before the run':gymDay||(sess&&sess.G!=null)?'Before the gym':'Before the run',post:gymDay?'After the gym':'After the run',during:'During the run'}[x.m.timing]||'Meal';
-  const ing=m=>(m.items||[]).slice(0,m.baseN!=null?m.baseN:undefined).map(i=>`${i.unit?`${i.qty} ${i.unit}`:i.qty} ${esc(i.item.charAt(0).toLowerCase()+i.item.slice(1))}`).join(', ');
+  const one=i=>`${i.unit?`${i.qty} ${i.unit}`:i.qty} ${esc(i.item.charAt(0).toLowerCase()+i.item.slice(1))}`;
+  const ing=m=>mealParts(m).main.map(one).join(', ');
   const mac=m=>[m.kcal?`${m.kcal} kcal`:'',m.protein?`${m.protein} g protein`:'',m.carbs?`${m.carbs} g carbs`:'',m.fat?`${m.fat} g fat`:''].filter(Boolean).join(' · ');
   const addWhy=F.run&&F.run.km>0?'extra for today\'s run':'extra to reach today\'s target';
-  const name=x=>`<div class="meal-it"><span class="meal-lab">${lab(x)}</span><b>${esc(x.m.name)}</b>${x.m.timing!=='during'?btn(`toggleMealSkip('${ds}','${x.slot}')`,'skip'):''}${ing(x.m)?`<div class="meal-ing">${ing(x.m)}</div>`:''}${(x.m.adds||[]).map(a=>`<div class="meal-add"><span class="ma-w">+ ${esc(a)}</span> <span class="ma-y">· ${addWhy}</span></div>`).join('')}${mac(x.m)?`<div class="meal-mac">${mac(x.m)}${x.m.alt?' · alternates':''}</div>`:''}</div>`;
+  const name=x=>{const P=mealParts(x.m);return`<div class="meal-it"><span class="meal-lab">${lab(x)}</span><b>${esc(P.name)}</b>${x.m.timing!=='during'?btn(`toggleMealSkip('${ds}','${x.slot}')`,'skip'):''}${ing(x.m)?`<div class="meal-ing">${ing(x.m)}</div>`:''}${P.side.length?`<div class="meal-side"><span class="ms-l">On the side</span> ${P.side.map(one).join(', ')}</div>`:''}${(x.m.adds||[]).map(a=>`<div class="meal-add"><span class="ma-w">+ ${esc(a)}</span> <span class="ma-y">· ${addWhy}</span></div>`).join('')}${mac(x.m)?`<div class="meal-mac">${mac(x.m)}${x.m.alt?' · alternates':''}</div>`:''}</div>`;};
   const row=(t,html,em,cls)=>`<div class="meal-row${cls||''}${t!=null&&t+45<nm?' past':''}"><i>${t==null?'':_hm(t)}</i><span>${html}${em?`<em>${em}</em>`:''}</span></div>`;
   const rows=[...EW.windows.map(w=>({t:w.t,h:row(w.t,w.items.map(name).join(''),w.items.length>1?`Eat together, one window · ${w.items.reduce((a,x)=>a+(x.m.kcal||0),0)} kcal`:'')})),
     ...EW.during.map(x=>({t:x.t,h:row(x.t,`<div class="meal-it"><span class="meal-lab">During the run</span><b>${esc(x.m.name)}</b></div>`,x.m.fuel?`During the run: first about 30 min in${x.m.fuel.gels>1?`, then every ${x.m.fuel.every} min`:''}`:'During the run')})),

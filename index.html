@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="190">
+<meta name="app-version" content="191">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1301,6 +1301,7 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .meal-it+.meal-it{margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);}
 .meal-lab{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent2);margin-bottom:2px;}
 .meal-ing{font-size:12px;color:var(--text2);line-height:1.4;margin-top:3px;}
+.meals-h .meals-gap{display:block;font-size:12.5px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text2);margin-top:2px;}
 .meal-side{font-size:12px;line-height:1.4;margin-top:4px;color:var(--text2);}
 .meal-side .ms-l{font-weight:700;color:var(--text);}
 .meal-add{font-size:12px;line-height:1.4;margin-top:4px;color:var(--accent2);}
@@ -4668,7 +4669,13 @@ function dayMeals(d,isToday){
       return{t:x.t,h:row(x.t,`<div class="meal-it"><span class="meal-lab">${lab(x)}</span><b class="meal-out">Eating out${wk?` · every ${day}`:''}</b></div>`,
         `Not in the shopping list · ${btn(`toggleMealSkip('${ds}','${x.slot}')`,wk?'cook this one':'cook it after all')} · ${btn(`toggleMealSkipWeekly('${ds}','${x.slot}')`,wk?`stop every ${day}`:`every ${day}`)}`,' out')};}),
     ...L.filter(x=>x.m.none).map(x=>({t:x.t,h:row(x.t,`<div class="meal-it"><span class="meal-lab">Lunch</span><b class="meal-out">Your choice</b></div>`,'No leftovers, since last night was out. Not in the shopping list.',' out')}))].sort((a,b)=>(a.t??0)-(b.t??0));
-  return{type,label:MEAL_DAY_TYPES[type],training:dayTrainingLabel(d,sess),kcal:tot('kcal'),protein:tot('protein'),carbs:tot('carbs'),
+  // The day's need against what the meals give, so you can see the gap and adjust if you want.
+  const need=F.target.total,eat=tot('kcal'),diff=eat-need,out=L.some(x=>x.skip||x.m.none),fk=v=>Math.round(v).toLocaleString('en-GB');
+  const nd=`Needs about ${fk(need)} kcal${isToday?' today':''}`;
+  const gap=!need?'':out?`${nd} · the plan's meals give ${fk(eat)}, plus what you eat out`
+    :Math.abs(diff)<50?`${nd} · the plan's on target`
+    :diff>0?`${nd} · the plan gives ${fk(diff)} more`:`${nd} · the plan's ${fk(-diff)} short`;
+  return{type,label:MEAL_DAY_TYPES[type],training:dayTrainingLabel(d,sess),kcal:tot('kcal'),protein:tot('protein'),carbs:tot('carbs'),fat:tot('fat'),gap,
     note:[M.type!==type?`Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.`:'',shortNote].filter(Boolean).join(' '),rows:rows.map(r=>r.h).join('')};
 }
 // With a meal plan in, Today's food is the one source for what and when to eat: the Fuel line
@@ -4679,7 +4686,7 @@ function renderTodayMeals(){
   if(!state.mealPlan){el.innerHTML='';return;}
   const cw=getCalendarWeek(0),D=dayMeals(cw&&cw.days.find(x=>x.isToday),true);if(!D){el.innerHTML='';return;}
   el.innerHTML=`<div class="chart-card meals-card">
-    <div class="meals-h"><span>Today's food</span><b class="meals-train">${D.training}</b>${D.kcal?`<b>${D.kcal} kcal · ${D.protein} g protein · ${D.carbs} g carbs</b>`:''}</div>
+    <div class="meals-h"><span>Today's food</span><b class="meals-train">${D.training}</b>${D.kcal?`<b>${D.kcal} kcal · ${D.protein} g protein · ${D.carbs} g carbs · ${D.fat} g fat</b>`:''}${D.gap?`<span class="meals-gap">${D.gap}</span>`:''}</div>
     ${D.note?`<div class="meals-note">${D.note}</div>`:''}
     ${D.rows}
     ${(()=>{const cw2=getCalendarWeek(0),dd=cw2&&cw2.days.find(x=>x.isToday);if(!dd)return'';const ty=mealDayType(dd);if(ty==='rest'||ty==='race')return'';
@@ -4697,7 +4704,7 @@ function openMealsWeek(){
     <div class="rm-tip" style="margin-top:0;">From the coach's plan. If a day changes, so does its food.</div>
     ${days.map(d=>{const D=dayMeals(d,d.ds===td);if(!D)return'';
       const nm=d.ds===td?'Today':d.ds===tm?'Tomorrow':new Date(d.ds+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
-      return`<div class="meals-day"><div class="meals-h"><span>${nm}</span><b class="meals-train">${D.training}</b>${D.kcal?`<b>${D.kcal} kcal · ${D.protein} g protein · ${D.carbs} g carbs</b>`:''}</div>${D.note?`<div class="meals-note">${D.note}</div>`:''}${D.rows}</div>`;}).join('')}`;
+      return`<div class="meals-day"><div class="meals-h"><span>${nm}</span><b class="meals-train">${D.training}</b>${D.kcal?`<b>${D.kcal} kcal · ${D.protein} g protein · ${D.carbs} g carbs · ${D.fat} g fat</b>`:''}${D.gap?`<span class="meals-gap">${D.gap}</span>`:''}</div>${D.note?`<div class="meals-note">${D.note}</div>`:''}${D.rows}</div>`;}).join('')}`;
   openModal('session-detail-modal');
 }
 // The shopping list for your next shop. You shop on Saturdays (sometimes Sunday), so a

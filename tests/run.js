@@ -676,6 +676,38 @@ async function spontaneousRunFood(browser){
   await ctx.close();
 }
 
+// Today's eaten meals stay as they were: seen at 09:00 on a rest day, then a run logged at
+// 14:00 switches the day to the run-day menu, which has a different breakfast. At 15:30 the
+// card still shows the rest-day breakfast you ate; dinner (still ahead) follows the run day.
+async function eatenMealsHold(browser){
+  const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
+  const d=makeFixture(),now=new Date(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,td=iso(now),ti=(now.getDay()+6)%7;
+  const meal=(timing,name)=>({timing,at:null,name,kcal:500,protein:30,carbs:60,fat:10,items:[{item:name,qty:1,unit:''}]});
+  const plan=(b,dn)=>[meal('breakfast',b),meal('lunch','Wrap'),meal('dinner',dn)];
+  d.state.mealPlan={title:'T',dayTypes:{rest:plan('Rest shake','Rest pasta'),easy:plan('Run porridge','Run curry'),gym:plan('Rest shake','Rest pasta'),long:plan('Run porridge','Run curry'),run_gym:plan('Run porridge','Run curry'),race:plan('Run porridge','Run curry')}};
+  d.state.availCustom=true;d.state.avail=[0,1,2,3,4,5,6].map(i=>({run:i!==ti,long:i>=5&&i!==ti,gym:false}));
+  d.run=d.run.filter(r=>r.date!==td);
+  // Seeded once (flag in localStorage).
+  await ctx.addInitScript(d=>{if(localStorage.getItem('__seeded'))return;localStorage.clear();localStorage.setItem('__seeded','1');
+    localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
+    localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));},d);
+  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const names=()=>page.evaluate(()=>{const dd=getCalendarWeek(0).days.find(x=>x.isToday),F=dayFood(dd);return{type:F.type,meals:F.L.map(x=>x.m.name)};});
+  await page.clock.setFixedTime(new Date(`${td}T09:00:00`));await page.goto(FILE);await page.waitForTimeout(700);
+  const a=await names();
+  await page.evaluate(td=>{const r=loadRunData();r.push({date:td,km:10,time:'1:00:00',effort:'Easy',hr:145,startTime:'14:00',loggedAt:Date.now()});saveRunData(r);saveState();},td);
+  // Same page, later in the day (a reload can lose a fresh localStorage write on file:// in
+  // headless Chromium, which made this flaky).
+  await page.clock.setFixedTime(new Date(`${td}T15:30:00`));await page.evaluate(()=>{_cwMemo={};renderToday();});await page.waitForTimeout(300);
+  const b=await names();
+  check(a.type==='rest'&&a.meals.includes('Rest shake'),`eaten meals: the morning wasn't a rest day: ${JSON.stringify(a)}`);
+  check(b.type!=='rest',`eaten meals: logging the run didn't make it a run day: ${JSON.stringify(b)}`);
+  check(b.meals.includes('Rest shake')&&!b.meals.includes('Run porridge'),`eaten meals: breakfast changed after the run was logged: ${JSON.stringify(b)}`);
+  check(b.meals.includes('Run curry'),`eaten meals: dinner (still ahead) didn't follow the run day: ${JSON.stringify(b)}`);
+  check(errors.length===0,`eaten meals: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -698,6 +730,7 @@ async function spontaneousRunFood(browser){
     await raceCardEdit(browser);
     await mealTopUps(browser);
     await spontaneousRunFood(browser);
+    await eatenMealsHold(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

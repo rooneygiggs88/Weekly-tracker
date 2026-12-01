@@ -617,7 +617,9 @@ async function mealTopUps(browser){
     meal('dinner','Chicken and veg with rice and dates',[{item:'Chicken',qty:250,unit:'g'},{item:'Dates',qty:30,unit:'g'}])];
   const {ctx,page,errors}=await boot(browser,d=>{d.state.mealPlan={title:'Test plan',dayTypes:Object.fromEntries(['rest','easy','long','gym','run_gym','race'].map(k=>[k,JSON.parse(JSON.stringify(day))]))};});
   const r=await page.evaluate(()=>{try{const cw=getCalendarWeek(0),out=[];
-    cw.days.forEach(d=>{const F=dayFood(d);if(!F)return;
+    // Not today: today's extras go only on meals still ahead by the real clock (covered by the
+    // frozen-clock tests), so the whole-day rules here would depend on when the suite runs.
+    cw.days.filter(d=>d.ds!==dk(today())).forEach(d=>{const F=dayFood(d);if(!F)return;
       F.L.forEach(x=>(x.m.adds||[]).forEach(a=>{const others=F.L.filter(y=>y!==x||true).map(y=>(y.m.name||'')+' '+(y.m.items||[]).slice(0,y.m.baseN!=null?y.m.baseN:undefined).map(i=>i.item).join(' ')).join(' ');
         const k=Object.keys(TOPUPS).find(k=>TOPUPS[k].label===a);
         const preRun=F.run.km>0&&F.sess&&F.sess.S!=null&&x.t!=null&&F.sess.S-x.t>=0&&F.sess.S-x.t<=180;
@@ -708,6 +710,36 @@ async function eatenMealsHold(browser){
   await ctx.close();
 }
 
+// "Eaten" tick: a ticked meal takes no extra and stays as it was, whatever the clock says;
+// unticked, it's open again. Today only.
+async function mealEatenTick(browser){
+  const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
+  const d=makeFixture(),now=new Date(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,td=iso(now);
+  const meal=(timing,name)=>({timing,at:null,name,kcal:350,protein:25,carbs:40,fat:8,items:[{item:name,qty:1,unit:''}]});
+  const day=[meal('breakfast','Shake'),meal('lunch','Wrap'),meal('dinner','Pasta')];
+  d.state.mealPlan={title:'T',dayTypes:Object.fromEntries(['rest','easy','long','gym','run_gym','race'].map(k=>[k,JSON.parse(JSON.stringify(day))]))};
+  d.run=d.run.filter(r=>r.date!==td);d.run.push({date:td,km:8,time:'0:48:00',effort:'Easy',hr:145,startTime:'07:00',loggedAt:Date.now()});
+  await ctx.addInitScript(d=>{if(localStorage.getItem('__seeded'))return;localStorage.clear();localStorage.setItem('__seeded','1');
+    localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
+    localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));},d);
+  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(new Date(`${td}T10:00:00`));await page.goto(FILE);await page.waitForTimeout(700);
+  const r=await page.evaluate(td=>{try{const lunch=()=>{_cwMemo={};const dd=getCalendarWeek(0).days.find(x=>x.isToday),F=dayFood(dd);const l=F.L.find(x=>x.m.timing==='lunch');return{name:l.m.name,adds:(l.m.adds||[]).length,total:F.L.reduce((a,x)=>a+(x.m.addN||0),0)};};
+    const a=lunch();const btn=[...document.querySelectorAll('.meal-eat')].length;
+    toggleMealEaten(td,'lunch');const b=lunch();const on=!!document.querySelector('.meal-eat.on');
+    toggleMealEaten(td,'lunch');const c=lunch();
+    return{a,b,c,btn,on};}catch(e){return{err:e.message};}},td);
+  check(!r.err,`eaten tick: ${r.err}`);
+  if(!r.err){
+    check(r.btn>0,'eaten tick: no "eaten" button on today\'s meals');
+    check(r.a.adds>0,`eaten tick: lunch (still ahead) took no extra to start with: ${JSON.stringify(r.a)}`);
+    check(r.b.adds===0&&r.on&&r.b.name===r.a.name,`eaten tick: a ticked lunch still takes an extra / changed: ${JSON.stringify(r.b)}`);
+    check(r.c.adds>0,`eaten tick: unticked lunch didn't open again: ${JSON.stringify(r.c)}`);
+  }
+  check(errors.length===0,`eaten tick: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -731,6 +763,7 @@ async function eatenMealsHold(browser){
     await mealTopUps(browser);
     await spontaneousRunFood(browser);
     await eatenMealsHold(browser);
+    await mealEatenTick(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

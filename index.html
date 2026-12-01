@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="187">
+<meta name="app-version" content="188">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1308,6 +1308,8 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .meal-add .ma-y{color:var(--text3);}
 .meal-mac{font-size:11.5px;color:var(--text3);margin-top:2px;}
 .meal-row{padding:11px 0;}
+.meal-eat.on{color:var(--accent2);text-decoration:none;}
+.meal-it.eaten>b,.meal-it.eaten .meal-ing,.meal-it.eaten .meal-side,.meal-it.eaten .meal-mac{opacity:0.6;}
 .meal-skip{background:none;border:0;padding:0 0 0 8px;font-family:inherit;font-size:11.5px;font-weight:700;color:var(--text3);text-decoration:underline;cursor:pointer;}
 .meal-out{color:var(--text2);font-weight:700;}
 .meal-row.out em .meal-skip{padding:0;}
@@ -4521,16 +4523,25 @@ function dayTarget(d,type,R){
 // hadn't planned switches the day to another menu. A past meal that was never shown (the
 // pre-run snack for a run already done) is dropped, and a past one the new menu lacks is kept.
 // With nothing remembered (the app not opened before the meal), today's menu stands.
+// "Eaten" ticks on today's meals: optional. A ticked meal counts as eaten whatever the clock
+// says (lunch at 11:30 before a 12:30 run); an unticked one is still taken as eaten 45
+// minutes after its time. Kept for today only.
+function mealEaten(ds,slot){const E=state.mealEaten;return!!(E&&E.ds===ds&&E.slots[slot]);}
+function toggleMealEaten(ds,slot){
+  if(!state.mealEaten||state.mealEaten.ds!==ds)state.mealEaten={ds,slots:{}};
+  const S=state.mealEaten.slots;if(S[slot])delete S[slot];else S[slot]=true;
+  saveState();haptic('light');refreshActivePage();
+}
 function _holdEatenMeals(ds,L){
-  const n=new Date(),now=n.getHours()*60+n.getMinutes(),gone=t=>t!=null&&t+45<now;
+  const n=new Date(),now=n.getHours()*60+n.getMinutes(),clock=t=>t!=null&&t+45<now,gone=(k,t)=>mealEaten(ds,k)||clock(t);
   if(!state.mealSnap||state.mealSnap.ds!==ds)state.mealSnap={ds,since:now,slots:{}};
   const M=state.mealSnap,S=M.slots,before=JSON.stringify(M);
   for(let i=L.length-1;i>=0;i--){const x=L[i];if(x.m.timing==='during'||x.m.none)continue;const k=x.slot,v=S[k];
-    if(v&&gone(v.t)){x.m=v.m;x.t=v.t;}                       // eaten: as it was shown
-    else if(!v&&gone(x.t)&&M.since<=x.t+45)L.splice(i,1);   // past, but never on the menu while ahead
+    if(v&&gone(k,v.t)){x.m=v.m;x.t=v.t;}                     // eaten: as it was shown
+    else if(!v&&clock(x.t)&&M.since<=x.t+45)L.splice(i,1);  // past, but never on the menu while ahead
     else S[k]={m:x.m,t:x.t};}                                // ahead (or first seen): remember it
   // Eaten meals the menu no longer has
-  Object.entries(S).forEach(([k,v])=>{if(gone(v.t)&&!L.some(x=>x.slot===k))L.push({m:v.m,t:v.t,slot:k,skip:mealSkipped(ds,k)});});
+  Object.entries(S).forEach(([k,v])=>{if(gone(k,v.t)&&!L.some(x=>x.slot===k))L.push({m:v.m,t:v.t,slot:k,skip:mealSkipped(ds,k)});});
   L.sort((a,b)=>(a.t??0)-(b.t??0));
   if(JSON.stringify(M)!==before)saveState();
 }
@@ -4557,7 +4568,7 @@ function dayFood(d){
     // Hosts: lunch, then dinner, then breakfast (or the pre-run breakfast)
     // Today, a meal more than 45 minutes gone (shown as past) can't take an extra: you can't
     // eat breakfast again after a run you hadn't planned.
-    const isT=ds===dk(today()),_n=new Date(),nowM=isT?_n.getHours()*60+_n.getMinutes():-1,ahead=x=>!isT||x.t==null||x.t+45>=nowM;
+    const isT=ds===dk(today()),_n=new Date(),nowM=isT?_n.getHours()*60+_n.getMinutes():-1,ahead=x=>!isT||(!mealEaten(ds,x.slot)&&(x.t==null||x.t+45>=nowM));
     const pick=f=>L.find(x=>!x.skip&&x.m.timing!=='during'&&ahead(x)&&f(x));
     const hosts=[pick(x=>x.m.timing==='lunch'),pick(x=>x.slot==='dinner'),pick(x=>x.m.timing==='breakfast')||pick(x=>x.m.timing==='pre'&&x.t!=null&&x.t<11*60)].filter(Boolean);
     // A run done today with too few meals left to spread the extras over (the spontaneous
@@ -4565,9 +4576,10 @@ function dayFood(d){
     // two hours of finishing anyway.
     if(isT&&hosts.length<n){
       const r=(d&&d.done||[]).filter(x=>/^\d\d?:\d\d$/.test(x.startTime||'')).map(x=>{const[h,m]=x.startTime.split(':').map(Number);return h*60+m+(parseTimeToSecs(x.time)||0)/60;}).sort((a,b)=>b-a)[0];
-      const next=L.filter(x=>!x.skip&&x.m.timing!=='during'&&x.t!=null&&x.t+45>=nowM).sort((a,b)=>a.t-b.t)[0];
+      const next=L.filter(x=>!x.skip&&x.m.timing!=='during'&&x.t!=null&&ahead(x)).sort((a,b)=>a.t-b.t)[0];
       if(r!=null&&r+30<=24*60&&(!next||next.t-r>120)){const t=Math.max(Math.round(r+30),nowM);
-        const sn={m:{timing:'snack',name:'Recovery snack',kcal:0,protein:0,carbs:0,fat:0,items:[],recovery:true},t,slot:'recovery',skip:false};
+        const late=t-r>90;   // well after the run, it's just a snack
+        const sn={m:{timing:'snack',name:late?'Snack':'Recovery snack',kcal:0,protein:0,carbs:0,fat:0,items:[],recovery:true,late},t,slot:'recovery',skip:false};
         L.push(sn);L.sort((a,b)=>(a.t??0)-(b.t??0));hosts.unshift(sn);}
     }
     const runDay=DR.run.km>0,all=runDay?['crumpets','maltloaf','toast','dates']:['almonds','toast'],off=Math.round(Date.parse(ds+'T12:00:00Z')/864e5);
@@ -4586,7 +4598,7 @@ function dayFood(d){
       h.m={...b,adds:[...(b.adds||[]),F.label],addN:(b.addN||0)+1,baseN:b.baseN!=null?b.baseN:b.items.length,kcal:b.kcal+F.kcal,protein:b.protein+F.protein,carbs:b.carbs+F.carbs,fat:b.fat+F.fat,items:[...b.items,...F.items]};
       if(!used.includes(h))used.push(h);}
     used.sort((a,b)=>(a.t??0)-(b.t??0));
-    const added=used.flatMap(h=>h.m.adds.map(a=>`${a} ${h.m.recovery?'as a snack after the run':`with ${h.slot==='dinner'?'dinner':h.m.timing==='lunch'?'lunch':'breakfast'}`}`));
+    const added=used.flatMap(h=>h.m.adds.map(a=>`${a} ${h.m.recovery?(h.m.late?'as a snack':'as a snack after the run'):`with ${h.slot==='dinner'?'dinner':h.m.timing==='lunch'?'lunch':'breakfast'}`}`));
     if(added.length)topNote=`The day needs about ${T.total.toLocaleString('en-GB')} kcal; the plan gives ${food.toLocaleString('en-GB')}, so: +${added.join(', +')}.`;
   }
   const wa=T.wa,waNote=wa&&wa.kcal?`Your weight is trending ${wa.slope<0?'down':'up'} ${Math.abs(wa.slope).toFixed(1)} kg a week against ${wa.aim?`the plan's ${Math.abs(wa.aim)} kg a week loss`:'a hold-steady plan'}, so targets are ${Math.abs(wa.kcal)} kcal a day ${wa.kcal>0?'higher':'lower'}${wa.kcal<0&&food>T.total+100?`. The plan gives ${(food-T.total).toLocaleString('en-GB')} more than today needs: a smaller portion somewhere would do it`:''}.`:'';
@@ -4629,13 +4641,13 @@ function dayMeals(d,isToday){
   const nm=isToday?new Date().getHours()*60+new Date().getMinutes():-1,tot=k=>live.reduce((a,x)=>a+(x.m[k]||0),0);
   const btn=(fn,txt)=>`<button class="meal-skip" onclick="event.stopPropagation();${fn}">${txt}</button>`;
   // Each meal: what it is, its name, what's in it and its macros.
-  const gymDay=type==='gym',lab=x=>x.m.recovery?'After the run':x.slot==='dinner'?'Dinner':{breakfast:'Breakfast',lunch:x.m.alt&&!x.m.main?'Lunch · leftovers':'Lunch',snack:'Snack',evening:'Evening',
+  const gymDay=type==='gym',lab=x=>x.m.recovery?(x.m.late?'Snack':'After the run'):x.slot==='dinner'?'Dinner':{breakfast:'Breakfast',lunch:x.m.alt&&!x.m.main?'Lunch · leftovers':'Lunch',snack:'Snack',evening:'Evening',
     pre:type==='long'||type==='race'?'Breakfast · before the run':gymDay||(sess&&sess.G!=null)?'Before the gym':'Before the run',post:gymDay?'After the gym':'After the run',during:'During the run'}[x.m.timing]||'Meal';
   const one=i=>`${i.unit?`${i.qty} ${i.unit}`:i.qty} ${esc(i.item.charAt(0).toLowerCase()+i.item.slice(1))}`;
   const ing=m=>mealParts(m).main.map(one).join(', ');
   const mac=m=>[m.kcal?`${m.kcal} kcal`:'',m.protein?`${m.protein} g protein`:'',m.carbs?`${m.carbs} g carbs`:'',m.fat?`${m.fat} g fat`:''].filter(Boolean).join(' · ');
   const addWhy=F.run&&F.run.km>0?'extra for today\'s run':'extra to reach today\'s target';
-  const name=x=>{const P=mealParts(x.m);return`<div class="meal-it"><span class="meal-lab">${lab(x)}</span><b>${esc(P.name)}</b>${x.m.timing!=='during'&&!x.m.recovery?btn(`toggleMealSkip('${ds}','${x.slot}')`,'skip'):''}${ing(x.m)?`<div class="meal-ing">${ing(x.m)}</div>`:''}${P.side.length?`<div class="meal-side"><span class="ms-l">On the side</span> ${P.side.map(one).join(', ')}</div>`:''}${(x.m.adds||[]).map(a=>`<div class="meal-add"><span class="ma-w">+ ${esc(a)}</span> <span class="ma-y">· ${addWhy}</span></div>`).join('')}${mac(x.m)?`<div class="meal-mac">${mac(x.m)}${x.m.alt?' · alternates':''}</div>`:''}</div>`;};
+  const name=x=>{const P=mealParts(x.m);return`<div class="meal-it${isToday&&mealEaten(ds,x.slot)?' eaten':''}"><span class="meal-lab">${lab(x)}</span><b>${esc(P.name)}</b>${isToday&&x.m.timing!=='during'&&!x.m.recovery?`<button class="meal-skip meal-eat${mealEaten(ds,x.slot)?' on':''}" onclick="event.stopPropagation();toggleMealEaten('${ds}','${x.slot}')">${mealEaten(ds,x.slot)?'✓ eaten':'eaten'}</button>`:''}${x.m.timing!=='during'&&!x.m.recovery?btn(`toggleMealSkip('${ds}','${x.slot}')`,'skip'):''}${ing(x.m)?`<div class="meal-ing">${ing(x.m)}</div>`:''}${P.side.length?`<div class="meal-side"><span class="ms-l">On the side</span> ${P.side.map(one).join(', ')}</div>`:''}${(x.m.adds||[]).map(a=>`<div class="meal-add"><span class="ma-w">+ ${esc(a)}</span> <span class="ma-y">· ${addWhy}</span></div>`).join('')}${mac(x.m)?`<div class="meal-mac">${mac(x.m)}${x.m.alt?' · alternates':''}</div>`:''}</div>`;};
   const row=(t,html,em,cls)=>`<div class="meal-row${cls||''}${t!=null&&t+45<nm?' past':''}"><i>${t==null?'':_hm(t)}</i><span>${html}${em?`<em>${em}</em>`:''}</span></div>`;
   const rows=[...EW.windows.map(w=>({t:w.t,h:row(w.t,w.items.map(name).join(''),w.items.length>1?`Eat together, one window · ${w.items.reduce((a,x)=>a+(x.m.kcal||0),0)} kcal`:'')})),
     ...EW.during.map(x=>({t:x.t,h:row(x.t,`<div class="meal-it"><span class="meal-lab">During the run</span><b>${esc(x.m.name)}</b></div>`,x.m.fuel?`During the run: first about 30 min in${x.m.fuel.gels>1?`, then every ${x.m.fuel.every} min`:''}`:'During the run')})),

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="188">
+<meta name="app-version" content="189">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4564,7 +4564,8 @@ function dayFood(d){
   // Top up to what the day needs
   const T=dayTarget(d,type,DR.run),food=L.reduce((a,x)=>a+(x.m.kcal||0),0),gap=T.total-food;let topNote='';
   if(!L.some(x=>x.skip||x.m.none)&&gap>=100){
-    const n=Math.min(3,Math.max(1,Math.round(gap/175)));
+    // Up to 3 a day, counting extras already eaten today (held with their meals)
+    const had=L.reduce((a,x)=>a+(x.m.addN||0),0),n=Math.min(3-had,Math.max(1,Math.round(gap/175)));
     // Hosts: lunch, then dinner, then breakfast (or the pre-run breakfast)
     // Today, a meal more than 45 minutes gone (shown as past) can't take an extra: you can't
     // eat breakfast again after a run you hadn't planned.
@@ -4574,10 +4575,13 @@ function dayFood(d){
     // A run done today with too few meals left to spread the extras over (the spontaneous
     // run after lunch): a recovery snack about 30 minutes after it, unless dinner is within
     // two hours of finishing anyway.
-    if(isT&&hosts.length<n){
+    // Only for a run that finished after the last meal already had (the spontaneous run after
+    // lunch); a morning run's extras were on the meals after it, and they're held as eaten.
+    const lastHad=Math.max(-1,...L.filter(x=>x.m.timing!=='during'&&!x.skip&&x.t!=null&&!ahead(x)).map(x=>x.t));
+    if(isT&&hosts.length<n&&!L.some(x=>x.slot==='recovery')){
       const r=(d&&d.done||[]).filter(x=>/^\d\d?:\d\d$/.test(x.startTime||'')).map(x=>{const[h,m]=x.startTime.split(':').map(Number);return h*60+m+(parseTimeToSecs(x.time)||0)/60;}).sort((a,b)=>b-a)[0];
       const next=L.filter(x=>!x.skip&&x.m.timing!=='during'&&x.t!=null&&ahead(x)).sort((a,b)=>a.t-b.t)[0];
-      if(r!=null&&r+30<=24*60&&(!next||next.t-r>120)){const t=Math.max(Math.round(r+30),nowM);
+      if(r!=null&&r>lastHad&&r+30<=24*60&&(!next||next.t-r>120)){const t=Math.max(Math.round(r+30),nowM);
         const late=t-r>90;   // well after the run, it's just a snack
         const sn={m:{timing:'snack',name:late?'Snack':'Recovery snack',kcal:0,protein:0,carbs:0,fat:0,items:[],recovery:true,late},t,slot:'recovery',skip:false};
         L.push(sn);L.sort((a,b)=>(a.t??0)-(b.t??0));hosts.unshift(sn);}
@@ -4598,6 +4602,11 @@ function dayFood(d){
       h.m={...b,adds:[...(b.adds||[]),F.label],addN:(b.addN||0)+1,baseN:b.baseN!=null?b.baseN:b.items.length,kcal:b.kcal+F.kcal,protein:b.protein+F.protein,carbs:b.carbs+F.carbs,fat:b.fat+F.fat,items:[...b.items,...F.items]};
       if(!used.includes(h))used.push(h);}
     used.sort((a,b)=>(a.t??0)-(b.t??0));
+    // Remember today's meals still ahead with their extras, so once eaten the extras count
+    // as eaten too (and aren't handed out again to later meals).
+    if(isT&&state.mealSnap&&state.mealSnap.ds===ds){const S=state.mealSnap.slots,b4=JSON.stringify(S);
+      L.forEach(x=>{if(x.m.timing!=='during'&&!x.m.none&&!x.skip&&ahead(x))S[x.slot]={m:x.m,t:x.t};});
+      if(JSON.stringify(S)!==b4)saveState();}
     const added=used.flatMap(h=>h.m.adds.map(a=>`${a} ${h.m.recovery?(h.m.late?'as a snack':'as a snack after the run'):`with ${h.slot==='dinner'?'dinner':h.m.timing==='lunch'?'lunch':'breakfast'}`}`));
     if(added.length)topNote=`The day needs about ${T.total.toLocaleString('en-GB')} kcal; the plan gives ${food.toLocaleString('en-GB')}, so: +${added.join(', +')}.`;
   }

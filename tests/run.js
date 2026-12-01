@@ -710,7 +710,7 @@ async function eatenMealsHold(browser){
   await ctx.close();
 }
 
-// "Eaten" tick: a ticked meal takes no extra and stays as it was, whatever the clock says;
+// "Eaten" tick: a ticked meal stays as it was shown (extras included), whatever the clock says;
 // unticked, it's open again. Today only.
 async function mealEatenTick(browser){
   const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
@@ -733,10 +733,39 @@ async function mealEatenTick(browser){
   if(!r.err){
     check(r.btn>0,'eaten tick: no "eaten" button on today\'s meals');
     check(r.a.adds>0,`eaten tick: lunch (still ahead) took no extra to start with: ${JSON.stringify(r.a)}`);
-    check(r.b.adds===0&&r.on&&r.b.name===r.a.name,`eaten tick: a ticked lunch still takes an extra / changed: ${JSON.stringify(r.b)}`);
+    // Ticked: held exactly as it was shown (its extra counts as eaten), nothing more added
+    check(r.b.adds===r.a.adds&&r.on&&r.b.name===r.a.name&&r.b.total<=r.a.total,`eaten tick: a ticked lunch changed or took more: ${JSON.stringify([r.a,r.b])}`);
     check(r.c.adds>0,`eaten tick: unticked lunch didn't open again: ${JSON.stringify(r.c)}`);
   }
   check(errors.length===0,`eaten tick: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
+// A morning run: extras shown on breakfast and lunch count as eaten once those meals pass.
+// They aren't handed out again, and no "after the run" snack appears in the afternoon (it
+// once did at 14:15 for a run done at 08:30).
+async function morningRunHold(browser){
+  const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
+  const d=makeFixture(),now=new Date(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,td=iso(now);
+  const meal=(timing,name)=>({timing,at:null,name,kcal:350,protein:25,carbs:40,fat:8,items:[{item:name,qty:1,unit:''}]});
+  const day=[meal('breakfast','Shake'),meal('lunch','Wrap'),meal('dinner','Pasta')];
+  d.state.mealPlan={title:'T',dayTypes:Object.fromEntries(['rest','easy','long','gym','run_gym','race'].map(k=>[k,JSON.parse(JSON.stringify(day))]))};
+  d.run=d.run.filter(r=>r.date!==td);d.run.push({date:td,km:10,time:'1:00:00',effort:'Easy',hr:145,startTime:'07:00',loggedAt:Date.now()});
+  await ctx.addInitScript(d=>{if(localStorage.getItem('__seeded'))return;localStorage.clear();localStorage.setItem('__seeded','1');
+    localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
+    localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));},d);
+  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const look=()=>page.evaluate(()=>{_cwMemo={};const dd=getCalendarWeek(0).days.find(x=>x.isToday),F=dayFood(dd);
+    return{rows:F.L.map(x=>({slot:x.slot,adds:x.m.adds||[]})),portions:F.L.reduce((a,x)=>a+(x.m.addN||0),0)};});
+  await page.clock.setFixedTime(new Date(`${td}T08:30:00`));await page.goto(FILE);await page.waitForTimeout(700);
+  const a=await look();
+  await page.clock.setFixedTime(new Date(`${td}T14:15:00`));const b=await look();
+  const lunchA=JSON.stringify((a.rows.find(x=>x.slot==='lunch')||{}).adds),lunchB=JSON.stringify((b.rows.find(x=>x.slot==='lunch')||{}).adds);
+  check(a.portions>0,`morning run: no extras in the morning: ${JSON.stringify(a)}`);
+  check(!b.rows.some(x=>x.slot==='recovery'),`morning run: an "after the run" snack appeared in the afternoon: ${JSON.stringify(b.rows)}`);
+  check(lunchA===lunchB,`morning run: lunch's extras changed once eaten: ${lunchA} → ${lunchB}`);
+  check(b.portions<=a.portions,`morning run: extras handed out again: ${a.portions} → ${b.portions}`);
+  check(errors.length===0,`morning run: page errors: ${errors.join(' | ')}`);
   await ctx.close();
 }
 
@@ -764,6 +793,7 @@ async function mealEatenTick(browser){
     await spontaneousRunFood(browser);
     await eatenMealsHold(browser);
     await mealEatenTick(browser);
+    await morningRunHold(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

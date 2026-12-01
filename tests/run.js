@@ -554,6 +554,31 @@ async function weekChipsFit(browser){
   await ctx.close();
 }
 
+// "Training time today": iOS fills the time box with the current time and fires change as
+// soon as the picker opens. That mustn't save (it once did, and the re-render orphaned the
+// picker); the time you land on saves when the picker closes, and your usual time clears it.
+async function trainingTimeToday(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(()=>{try{const q=()=>document.querySelector('.tp-at input');const i0=q();if(!i0)return null;
+    const out={label:i0.closest('.tp-at').innerText,usual:i0.value};
+    i0.value='09:55';i0.dispatchEvent(new Event('input',{bubbles:true}));i0.dispatchEvent(new Event('change',{bubbles:true}));
+    out.afterOpen=state.trainAtToday;out.sameBox=q()===i0;
+    i0.value='09:52';i0.dispatchEvent(new Event('change',{bubbles:true}));i0.dispatchEvent(new Event('blur'));
+    out.saved=state.trainAtToday&&state.trainAtToday.m;out.shown=q()&&q().value;out.back=!!document.querySelector('.tp-at button');
+    const i2=q();i2.value=out.usual;i2.dispatchEvent(new Event('blur'));out.cleared=state.trainAtToday;
+    return out;}catch(e){return{err:e.message};}});
+  check(r!==null,'training time today: control not shown');
+  check(!(r&&r.err),`training time today: ${r&&r.err}`);
+  if(r&&!r.err){
+    check(/Training time today/.test(r.label)&&r.usual,`training time today: label/usual time: ${JSON.stringify(r.label)} ${r.usual}`);
+    check(r.afterOpen==null&&r.sameBox,`training time today: saved while the picker was still open: ${JSON.stringify(r.afterOpen)}`);
+    check(r.saved===9*60+52&&r.shown==='09:52'&&r.back,`training time today: picked time not saved/shown: ${JSON.stringify(r)}`);
+    check(r.cleared==null,`training time today: picking your usual time didn't clear it: ${JSON.stringify(r.cleared)}`);
+  }
+  check(errors.length===0,`training time today: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -572,6 +597,7 @@ async function weekChipsFit(browser){
     await raceWeekLeftovers(browser);
     await stepsFromRuns(browser);
     await weekChipsFit(browser);
+    await trainingTimeToday(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

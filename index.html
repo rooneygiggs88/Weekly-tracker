@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="193">
+<meta name="app-version" content="194">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -12372,7 +12372,7 @@ function _coachWeek(o,mode,monK,td){
       else if((sub==='Tempo'||sub==='Intervals')&&(postRace||kind==='recovery')){sub='Easy';why=postRace?'Your quality day, run easy: no hard sessions the week after a race.':'Your quality day, run easy: it\'s a recovery week.';}
       else if((sub==='Tempo'||sub==='Intervals')&&(kind==='taper'||kind==='race')){sub='Sharpener';why='Your quality day becomes race-pace reps: sharp, not tiring, before the race.';}
       // Nothing hard in the two days before a race, even on your usual quality day.
-      if(['Tempo','Intervals','Sharpener'].includes(sub)&&raceI!=null&&raceI>=i&&raceI-i<3){sub='Easy';why=`Your quality day, run easy: it's ${raceI-i===1?'the day before':'two days before'} the race.`;}
+      if(['Tempo','Intervals','Sharpener'].includes(sub)&&raceI!=null&&raceI>=i&&raceI-i<5){sub='Easy';why=`Your quality day, run easy: it's ${raceI-i===1?'the day before':`${['','','two','three','four'][raceI-i]} days before`} the race.`;}
       const l=low(i);if(l&&l.phase==='low'&&sub!=='Easy'){sub='Easy';why=`Easy only while you're ${(_LOW[l.reason]||_LOW.tired).lbl}.`;}
       if(i===tdI&&rk==='recover'&&sub!=='Easy'){sub='Recovery';why='Readiness says recover: run it very easy, or rest.';}
       set(i,sub,why);
@@ -12420,7 +12420,7 @@ function _coachWeek(o,mode,monK,td){
     }
     if(needQ){
       const kd=keyDays();
-      const ok=i=>!chosen.has(i)&&!(i===tdI&&(rk==='recover'))&&!(low(i))&&gapTo(i,kd)>=2&&!(raceI!=null&&raceI>=i&&raceI-i<3);
+      const ok=i=>!chosen.has(i)&&!(i===tdI&&(rk==='recover'))&&!(low(i))&&gapTo(i,kd)>=2&&!(raceI!=null&&raceI>=i&&raceI-i<5);   // mini-taper: nothing hard in the last 4 days
       const c=F.filter(ok).sort((a,b)=>gapTo(b,kd)-gapTo(a,kd)||Math.abs(a-2)-Math.abs(b-2));
       if(c.length){const i=c[0],L=kd.length?kd.reduce((a,j)=>Math.abs(j-i)<Math.abs(a-i)?j:a):null;
         const lbl=qSub==='Sharpener'?'race-pace reps':qSub==='Intervals'?'intervals':'tempo';
@@ -12519,6 +12519,11 @@ function _coachWeek(o,mode,monK,td){
   const longQ=volume||kind==='recovery'?Math.max(14,Math.round(o.target*7/nIn*0.25)):Infinity;
   const capOf={Long:Math.min(longQ,Math.max(24,stats.longest*1.2)),B2B:Math.max(16,stats.longest*0.8),Tempo:16,Intervals:15,Sharpener:kind==='race'?9:12,Easy:ez,Strides:ez,Recovery:Math.max(6,stats.avg*0.8),Shakeout:5};
   const sessions=[...S,...chosen.values()].map(s=>({...s,type:_CW_PIPE[s.sub]||'Easy',w:_CW_W[s.sub]??9,cap:s.done||s.sub==='Race'?null:Math.round(capOf[s.sub]||16),hard:s.done||s.sub==='Race'?null:Math.round(['Easy','Strides','Long','B2B'].includes(s.sub)?Math.max(capOf[s.sub]||16,capOf.Long):(capOf[s.sub]||16))})).sort((a,b)=>a.day-b.day);
+  // The first three days after a race longer than 10K: short and gentle (5 km at most);
+  // the week's other runs carry the rest.
+  {const rr=prevRace||(raceDone&&o.race?o.race:null);
+   if(rr&&+rr.km>10.5)sessions.forEach(s=>{if(s.done||s.sub==='Race')return;const dd=Math.round((new Date(ds(s.day)+'T12:00:00')-new Date(rr.date+'T12:00:00'))/864e5);
+     if(dd>=1&&dd<=3){s.cap=Math.min(s.cap??5,5);s.hard=Math.min(s.hard??5,5);}});}
   const fut=sessions.filter(s=>!s.done&&!s.past);
   const free=mode==='coach'?[0,1,2,3,4,5,6].filter(i=>inR(i)&&ds(i)>=td&&A[i].run).length:null;
   const keyTxt=fut.filter(s=>['Long','B2B','Tempo','Intervals','Sharpener'].includes(s.sub)).map(s=>`${s.sub==='B2B'?'back-to-back':s.sub==='Sharpener'?'race-pace reps':s.sub.toLowerCase()} ${_CAL_DAY[s.day]}`).join(', ');
@@ -12820,6 +12825,10 @@ function getYearGoalWeek(weekOffset=0){
   open.forEach(x=>{x.optional=Math.round(x.left)===0;});
   const active=open.filter(x=>!x.optional),optional=open.filter(x=>x.optional);
   topUp=0;
+  // A run you've set in the three days after a race longer than 10K: still yours, but say so
+  {const pr=getRaces().filter(r=>+r.km>10.5&&r.date<dk(addDays(mon,7))&&r.date>=dk(addDays(mon,-3))).pop();
+   if(pr)open.filter(x=>x.custom&&x.day!=null&&x.type!=='Race').forEach(x=>{const dd=Math.round((addDays(mon,x.day)-new Date(pr.date+'T12:00:00'))/864e5);
+     if(dd>=1&&dd<=3&&x.left>5.5)note=(note?note+' ':'')+`Your ${Math.round(x.left)} km on ${_CW_DAY[x.day]} is your call, but it's ${dd===1?'the day':dd===2?'two days':'three days'} after the race: 5 km or less, very easy, would let the legs recover.`;});}
   const cl=open.find(x=>x.custom&&x.type==='Long'&&x.left>0);
   if(cl&&guard.longCap!=null&&cl.left>guard.longCap)
     note=(note?note+' ':'')+`Your ${Math.round(cl.left)} km long run is your call, but with the race a week later, ${guard.longCap} km or less would keep your legs fresher.`;
@@ -12881,9 +12890,11 @@ function getRaces(){
 // How each race shapes the week starting `mon`: tapers before it (more weeks, and a
 // deeper cut, for longer races - the taper meta-analysis found 40-60% over 1-3 weeks
 // worked best), the race week itself, and an easier week after it.
-// A races get the full taper; B races ("train through") only a lighter race week and,
-// for anything longer than a 10K, a lighter week after.
-const RACE_TAPER=(km,pri)=>pri==='B'?[0.8]:km<=10.5?[0.6,0.9]:km<=25?[0.55,0.75,0.9]:[0.45,0.65,0.8,0.9];
+// A races get the full taper. B races ("train through") keep a normal race week: the
+// taper is just the last few days (no hard session in the 4 days before, a shakeout),
+// as coaches do for tune-up races; the taper research (Bosquet 2007) is about A races.
+// Anything longer than a 10K gets a lighter week after.
+const RACE_TAPER=(km,pri)=>pri==='B'?[1]:km<=10.5?[0.6,0.9]:km<=25?[0.55,0.75,0.9]:[0.45,0.65,0.8,0.9];
 const RACE_RECOVERY=(km,pri)=>pri==='B'?(km<=10.5?[]:[0.9]):km<=10.5?[0.9]:km<=25?[0.8]:km<=43?[0.6,0.8]:[0.5,0.7,0.85];
 function weekRaceInfo(mon,base){
   let best=null;
@@ -12897,7 +12908,7 @@ function weekRaceInfo(mon,base){
       note=w===0?`Race week: ${nm} on ${rd.toLocaleDateString('en-GB',{weekday:'long'})}${pri==='B'?', trained through':''}.`:`Taper for ${nm}, ${w===1?'next week':`in ${w} weeks`}.`;}}
     else{const Rc=RACE_RECOVERY(km,pri),i=-w-1;if(i<Rc.length){f=Rc[i];kind='recovery';note=`Recovery after ${nm}.`;}}
     if(f==null)return;
-    const info={factor:f,kind,note,race:{km,name:r.name,date:r.date,inWeek:w===0,weeksTo:w},longCap:w===1&&pri==='A'?(km<=10.5?16:km<=25?18:28):null,minKm:w===0?km+6:0};
+    const info={factor:f,kind,note,race:{km,name:r.name,date:r.date,inWeek:w===0,weeksTo:w,pri},longCap:w===1&&pri==='A'?(km<=10.5?16:km<=25?18:28):null,minKm:w===0?km+6:0};
     if(!best||f<best.factor||(f===best.factor&&kind==='race')){
       // keep the deepest cut, but remember a race in the same week and any long-run cap
       const prev=best;best=info;
@@ -12946,7 +12957,10 @@ function buildYearPlan(startMon,R,opts){
     // Meeting the goal: a recovery week only needs to be easy, not short. Holding it at its
     // usual size pushes its km into the weeks after and builds a spike, so it takes a share
     // like the others, at 80% of their rate, and stays easy-only.
-    if(rf&&rf.kind==='recovery'&&g.capMode==='goal'&&!w.overridden){w.fixed=false;w.wt=0.8;w.recMin=w.target;w.target=0;}
+    if(rf&&rf.kind==='recovery'&&g.capMode==='goal'&&!w.overridden){w.fixed=false;w.wt=0.8;w.recMin=w.target;w.target=0;
+      // After a B race the legs are still recovering (muscle damage is still up 2-3 days
+      // after a half): no more than 25% above a normal week; the rest goes to later weeks.
+      if(rf.race&&rf.race.pri==='B'){w.cap=Math.min(w.cap,Math.max(w.recMin,base*1.25*n/7));w.afterB=true;}}
     weeks.push(w);
   }
   let left=Math.max(0,R-weeks.filter(w=>w.fixed).reduce((a,w)=>a+w.target,0));
@@ -12961,7 +12975,7 @@ function buildYearPlan(startMon,R,opts){
   // Rounding each week can leave the total a km or two off; the last open week absorbs it.
   if(shortfall<=1){const drift=Math.round(R)-weeks.reduce((a,w)=>a+w.target,0);const lastOpen=[...weeks].reverse().find(w=>!w.fixed);if(lastOpen&&drift)lastOpen.target=Math.max(0,lastOpen.target+drift);}
   weeks.forEach(w=>{
-    if(w.wt)w.note=w.target>w.recMin+1?`${w.note} Carrying ${Math.round(w.target)} km for the year goal: all easy, nothing hard, and short for the first two days.`:w.note;
+    if(w.wt)w.note=w.target>w.recMin+1?`${w.note} Carrying ${Math.round(w.target)} km for the year goal: all easy, nothing hard, and short and gentle for the first ${w.afterB?'three':'two'} days.`:w.note;
     else if(!w.fixed&&w.overridden)w.note=`Training through: a full week instead of the ${w.shaped} the plan had.`;
     else if(!w.fixed)w.note=w.capped?`Capped at ${Math.round(w.cap)} km, about ${Math.round(capPct*100)}% above your recent ${Math.round(base)} km weeks.`
       :g.capMode==='goal'&&base>=8&&w.target>base*1.15*w.days/7?`${Math.round((w.target/(base*w.days/7)-1)*100)}% above your recent ${Math.round(base)} km weeks.`

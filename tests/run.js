@@ -847,6 +847,30 @@ async function boxesAddUp(browser){
   await ctx.close();
 }
 
+// B race ("train through"), goal mode: race week is a normal week with a mini-taper (no
+// hard session in the 4 days before), the week after is capped at 125% of a normal week,
+// and its first three days are 5 km runs at most.
+async function bRaceWeeks(browser){
+  const dayIdx=(new Date().getDay()+6)%7;if(dayIdx>2)return;
+  const iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+  const {ctx,page,errors}=await boot(browser,d=>{const now=new Date(),sun=new Date(now);sun.setDate(now.getDate()+6-dayIdx);
+    d.state.race.date=iso(sun);d.state.race.km=21.1;d.state.race.priority='B';d.state.yearRunGoal.capMode='goal';d.state.yearRunGoal.startRemaining+=200;});
+  const r=await page.evaluate(()=>{try{_cwMemo={};const w=getYearGoalWeek(),P=w.plan,w1=getYearGoalWeek(1),cw=getCalendarWeek(0);
+    const raceI=cw.days.findIndex(d=>d.planned.some(x=>x.type==='Race'));
+    return{base:P.base,t0:P.weeks[0].target,k0:P.weeks[0].kind,t1:P.weeks[1].target,k1:P.weeks[1].kind,
+      hard:cw.days.filter(d=>d.i>=raceI-4&&d.i<raceI).flatMap(d=>d.planned.filter(x=>/Tempo|Intervals|Sharpener/.test(x.sub||'')).map(x=>d.i+':'+x.sub)),
+      early:w1.open.filter(x=>x.day!=null&&x.day<=2&&!x.custom).map(x=>+x.left.toFixed(1))};}catch(e){return{err:e.message};}});
+  check(!r.err,`B race: ${r.err}`);
+  if(!r.err){
+    check(r.k0==='race'&&r.t0>=r.base*0.95,`B race: race week isn't a normal week: ${r.t0} km vs base ${r.base}`);
+    check(r.hard.length===0,`B race: a hard session in the 4 days before the race: ${r.hard}`);
+    check(r.t1<=Math.round(r.base*1.25)+1,`B race: the week after is more than 125% of normal: ${r.t1} vs base ${r.base}`);
+    check(r.early.every(k=>k<=5.5),`B race: a run over 5 km in the first three days after: ${r.early}`);
+  }
+  check(errors.length===0,`B race: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -875,6 +899,7 @@ async function boxesAddUp(browser){
     await lateRunBreakfast(browser);
     await raceWeekBusyEve(browser);
     await boxesAddUp(browser);
+    await bRaceWeeks(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

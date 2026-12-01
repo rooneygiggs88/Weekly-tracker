@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="172">
+<meta name="app-version" content="173">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4711,7 +4711,8 @@ function getNextRunAfterToday(){
   const cw=getCalendarWeek(0);
   if(cw){const td=dk(today());const nx=cw.days.find(d=>d.ds>td&&d.planned.length);
     if(nx){const s=nx.planned.slice().sort((a,b)=>b.km-a.km)[0];const after=cw.days.filter(d=>d.ds>td).reduce((a,d)=>a+d.planned.length,0);
-      return{km:s.km,type:s.type==='Race'?'Easy':s.type,label:(s.title||s.type).toLowerCase(),left:after,daysAfter:nx.i-((today().getDay()+6)%7),day:_CAL_DAY[nx.i]};}}
+      const later=cw.days.filter(d=>d.ds>nx.ds).flatMap(d=>d.planned.filter(x=>x.km).map(x=>x.type==='Race'?`${_CAL_DAY[d.i]}'s ${fmtKm(+x.km)} km race`:`${_CAL_DAY[d.i]}'s ${x.km} km ${(x.title||x.type).toLowerCase()}`));
+      return{km:s.km,type:s.type==='Race'?'Easy':s.type,label:s.type==='Race'?'race':(s.title||s.type).toLowerCase(),left:after,later,daysAfter:nx.i-((today().getDay()+6)%7),day:_CAL_DAY[nx.i]};}}
   const now=today(),dayIdx=(now.getDay()+6)%7,daysAfter=6-dayIdx;
   const act=(yw.active||yw.open||[]).filter(x=>x.type!=='Race');
   if(!act.length||daysAfter<=0)return null;
@@ -4735,7 +4736,8 @@ function getRunDebriefPlanLines(run){
   }else{
     // What's left, as the plan has it: "19 km to go: Sunday's 19 km long run."
     const cw=getCalendarWeek(0),td=dk(today());
-    const rest=cw?cw.days.filter(d=>d.ds>td).flatMap(d=>(d.planned||[]).filter(x=>x.km&&x.type!=='Race').map(x=>`${DAY_NAMES[d.i]}'s ${x.km} km ${(x.title||x.type).toLowerCase().replace(/^easy$/,'easy run').replace(/^long$/,'long run')}`)):[];
+    // Races count towards the week's km, so they have to be listed too or the sum won't add up.
+    const rest=cw?cw.days.filter(d=>d.ds>td).flatMap(d=>(d.planned||[]).filter(x=>x.km).map(x=>x.type==='Race'?`${DAY_NAMES[d.i]}'s ${fmtKm(+x.km)} km race`:`${DAY_NAMES[d.i]}'s ${x.km} km ${(x.title||x.type).toLowerCase().replace(/^easy$/,'easy run').replace(/^long$/,'long run')}`)):[];
     out.push(`${fmtKm(yw.leftKm)} km to go this week${rest.length?`: ${rest.length>1?rest.slice(0,-1).join(', ')+' and '+rest[rest.length-1]:rest[0]}`:''}.`);
   }
   const p=getYearGoalProgress();
@@ -15664,7 +15666,7 @@ function getRunDebrief(run){
     else if(t1.type==='Run'&&KEY_RUNS.has(t1.runType))tomorrow=`Set up for tomorrow's ${_gcRunName(t1.runType)}.`;
     // The plan's own next run, when the template had nothing to say.
     const nx=getNextRunAfterToday();
-    if(nx&&!tomorrow)tomorrow=nx.type==='Long'&&hardToday?`Next up: the ${nx.km} km long run. Keep it conversational after today's effort.`:`Next up: ${nx.km} km ${nx.label}${nx.left>1?`, then ${nx.left-1} more this week`:''}.`;
+    if(nx&&!tomorrow)tomorrow=nx.type==='Long'&&hardToday?`Next up: the ${nx.km} km long run. Keep it conversational after today's effort.`:`Next up: ${nx.km} km ${nx.label}${nx.later&&nx.later.length?`, then ${nx.later.length>1?nx.later.slice(0,-1).join(', ')+' and '+nx.later[nx.later.length-1]:nx.later[0]}`:nx.left>1?`, then ${nx.left-1} more this week`:''}.`;
     else if(nx&&hardToday&&nx.type==='Long')tomorrow+=` The plan still has a ${nx.km} km long run to come; keep it conversational.`;
     if(type==='Long'&&parseTimeToSecs(run.time)>=5400)lines.push({col:'var(--st-ready)',text:'Over 90 minutes: carbs and some protein within the hour help the next few days.'});
   }

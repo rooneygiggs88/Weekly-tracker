@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="199">
+<meta name="app-version" content="200">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -518,7 +518,10 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .uw-mode button.on{background:var(--accent);color:var(--on-accent);}
 .pc-why{display:block;font-style:normal;font-size:11.5px;line-height:1.4;color:var(--text3);margin-top:4px;}
 .pc-sum{font-size:12.5px;line-height:1.45;color:var(--text2);margin:6px 0 4px;}
-.wd.off{opacity:0.4;text-decoration:line-through;}
+/* Busy (or a day you never run): full strength, an orange dashed ring and a slash, so it
+   can't be mistaken for a day that's gone (those just fade). */
+.wd.off{border:1.5px dashed var(--st-pace);color:var(--st-pace);}
+.wd.off::after{content:'';position:absolute;left:3px;right:3px;top:50%;height:2px;margin-top:-1px;background:var(--st-pace);transform:rotate(-45deg);border-radius:1px;}
 .wd.free{border-color:var(--text3);border-style:solid;color:var(--text2);}
 .wd.race{background:var(--c-race);border-color:var(--c-race);color:#0d0d0d;}
 .uw{margin:2px 0 16px;padding:12px;border-radius:12px;background:var(--surface2);}
@@ -3876,7 +3879,8 @@ function renderWeekDays(offset){
       const cls=s?(s.sub==='Race'?'race':s.type==='Long'?'long':s.type==='Tempo'?'tempo':'easy'):A[i].run?'free':'off';
       return`<button class="wd ${cls}" onclick="toggleWeekDay(${offset},${i},event)" aria-label="${DAY_NAMES[i]}: ${A[i].run?'free, tap to mark busy':'busy, tap to mark free'}">${l}</button>`;
     }).join('');
-    return`<div class="wd-row" onclick="event.stopPropagation()"><div class="wd-days">${ch}</div><span class="wd-lbl" style="font-weight:500;color:var(--text3);">tap a day you're busy${changed?` · <button class="yg-link" style="margin:0;" onclick="resetWeekDays(${offset},event)">Usual days</button>`:''}</span></div>`;
+    const busyN=nm.map((l,i)=>dk(addDays(mon,i))>=td&&!A[i].run?_CAL_DAY[i]:null).filter(Boolean);
+    return`<div class="wd-row" onclick="event.stopPropagation()"><div class="wd-days">${ch}</div><span class="wd-lbl" style="font-weight:500;color:var(--text3);">${busyN.length?`<b style="color:var(--st-pace);">Busy: ${busyN.join(', ')}</b> · `:''}tap a day you're busy${changed?` · <button class="yg-link" style="margin:0;" onclick="resetWeekDays(${offset},event)">Usual days</button>`:''}</span></div>`;
   }
   return`<div class="wd-row" onclick="event.stopPropagation()"><div class="wd-days">${chips}</div><span class="wd-lbl">${n} run${n===1?'':'s'} ${offset===0?'left':''}${changed?` · <button class="yg-link" style="margin:0;" onclick="resetWeekDays(${offset},event)">Back to usual</button>`:''}</span></div>`;
 }

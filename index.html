@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="201">
+<meta name="app-version" content="202">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1300,6 +1300,7 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .meals-h{display:flex;flex-direction:column;gap:2px;margin-bottom:8px;}
 .meals-h span{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);}
 .meals-h b{font-size:13px;color:var(--text2);}
+.meals-sub{display:block;font-weight:500;color:var(--text3);margin-top:3px;}
 .meals-st{font-family:var(--display);font-weight:800;font-size:40px;text-transform:uppercase;line-height:0.95;margin-top:3px;letter-spacing:-0.2px;}
 .meals-mac3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 10px;}
 .meals-mac3 div{background:var(--surface2);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:1px;}
@@ -4701,12 +4702,17 @@ function _mealsCoverToday(){if(!state.mealPlan)return false;const cw=getCalendar
 function renderTodayMeals(){
   const el=document.getElementById('today-meals');if(!el)return;
   if(!state.mealPlan){el.innerHTML='';return;}
-  const cw=getCalendarWeek(0),D=dayMeals(cw&&cw.days.find(x=>x.isToday),true);if(!D){el.innerHTML='';return;}
-  // Laid out like the other Today cards: a label, one big status, a line of detail, then
-  // the content and green text links.
+  const cw=getCalendarWeek(0),dd=cw&&cw.days.find(x=>x.isToday),D=dayMeals(dd,true);if(!D){el.innerHTML='';return;}
+  // Laid out like the other Today cards: a label, one big word, a line of detail, then the
+  // content and green text links. The big word is the kind of food day, from the training.
   const fk=v=>Math.round(v).toLocaleString('en-GB'),diff=Math.round(D.eat-D.need);
-  const st=!D.need?null:D.out?{t:'Eating out',c:'var(--text)'}:Math.abs(diff)<100?{t:'On target',c:'var(--st-go)'}:{t:`${fk(Math.abs(diff))} kcal ${diff>0?'over':'short'}`,c:'var(--st-pace)'};
-  const meta=D.need?`${D.out?`The plan's meals give ${fk(D.eat)}, plus what you eat out, of about ${fk(D.need)} kcal`:`${fk(D.eat)} of about ${fk(D.need)} kcal`} · ${D.training}`:D.training;
+  const ft=foodDayKind(dd);
+  // Carbing up with dinner out: say what to pick
+  if(ft.t==='Carb up'&&D.out)ft.why=ft.why.replace('an early, carb-heavy dinner','an early, carb-heavy dinner (if you\'re eating out: pasta, rice or potatoes, and nothing spicy or new)');
+  const kc=!D.need?'':D.out?`the plan's meals give ${fk(D.eat)} kcal, plus what you eat out`
+    :Math.abs(diff)<100?`${fk(D.eat)} kcal, on target`:`${fk(D.eat)} kcal, <b style="color:var(--st-pace);">${fk(Math.abs(diff))} ${diff>0?'over':'short'}</b> of about ${fk(D.need)}`;
+  const st={t:ft.t,c:ft.c};
+  const meta=`${ft.why}<span class="meals-sub">${D.training}${kc?` · ${kc}`:''}</span>`;
   el.innerHTML=`<div class="chart-card meals-card">
     <div class="today-plan-lbl">Today's food</div>
     ${st?`<div class="meals-st" style="color:${st.c};">${st.t}</div>`:''}
@@ -4720,6 +4726,32 @@ function renderTodayMeals(){
       const u=_daySession(dd,ty,true);return trainAtHtml(u?u.S:null);})()}
     <div class="tp-acts"><button onclick="openMealsWeek()">This week</button><button onclick="openShoppingList()">Shopping list</button><button onclick="openMealPlanSettings()">Meal plan</button></div>
   </div>`;
+}
+// What kind of food day today is, from the training planned or done today, tomorrow and
+// yesterday: the headline of Today's food, with a line on what it means for eating.
+function foodDayKind(d){
+  const C={race:'var(--c-race)',long:'var(--c-long)',tempo:'var(--c-tempo)',easy:'var(--c-easy)',plain:'var(--text)'};
+  if(!d)return{t:'Rest day',c:C.plain,why:'Lighter on carbs, protein steady.'};
+  const runs=[...d.planned,...d.done.map(r=>({km:+r.km,type:_tlEffortKey(r.effort),sub:_tlEffortKey(r.effort)}))];
+  const race=d.planned.some(x=>x.type==='Race')||d.done.some(r=>_tlEffortKey(r.effort)==='Race');
+  const isLong=x=>x&&(x.type==='Long'||x.type==='Long Run'||x.sub==='Long'||x.sub==='B2B'||(+x.km||0)>=16);
+  const isQ=x=>/Tempo|Intervals|Sharpener|Fartlek/.test(x.sub||x.type||'');
+  // Tomorrow and yesterday, wherever they fall in the week
+  const ds=k=>dk(addDays(new Date(d.ds+'T12:00:00'),k));
+  const dayAt=k=>{const t=ds(k);for(const o of [-1,0,1]){const w=getCalendarWeek(o);const x=w&&w.days.find(y=>y.ds===t);if(x)return x;}return null;};
+  const tm=dayAt(1),ys=dayAt(-1);
+  const tmRace=tm&&(tm.planned.some(x=>x.type==='Race')||!!_calRaceOn(tm.ds)),tmLong=tm&&tm.planned.some(isLong);
+  const ysHard=ys&&(ys.done.some(r=>_tlEffortKey(r.effort)==='Race'||(+r.km||0)>=16||_tlEffortKey(r.effort)==='Long Run'));
+  const gym=!!d.gym||loadGymData().some(g=>g.date===d.ds),run=runs.some(x=>(+x.km||0)>0&&x.type!=='Race');
+  if(race)return{t:'Race day',c:C.race,why:'Carbs you know at breakfast, 2 to 3 hours before the start; fuel as planned during, and protein and carbs after.'};
+  if(tmRace||tmLong)return{t:'Carb up',c:C.long,why:`${tmRace?'Race':'Long run'} tomorrow: carbs at every meal and an early, carb-heavy dinner. Nothing new or very fibrous tonight.`};
+  if(runs.some(isLong))return{t:'Long run fuel',c:C.long,why:'Carbs before, fuel during if it\'s over 75 minutes, and carbs with protein within the hour after.'};
+  if(runs.some(isQ))return{t:'Session fuel',c:C.tempo,why:'Carbs a couple of hours before the session, and a proper recovery meal after.'};
+  if(run&&gym)return{t:'Run + gym fuel',c:C.easy,why:'Carbs for the run, protein for the lift, spread across the day.'};
+  if(run)return{t:'Run day fuel',c:C.easy,why:'Your usual meals with a bit more carb; the extras cover the run.'};
+  if(ysHard)return{t:'Recovery day',c:C.easy,why:'Protein at every meal and carbs to refill the legs after yesterday.'};
+  if(gym)return{t:'Gym day',c:C.plain,why:'Protein spread through the day, and some carbs before the session.'};
+  return{t:'Rest day',c:C.plain,why:'Lighter on carbs, protein steady.'};
 }
 // The next 7 days of food, today first, as the coach has the days planned.
 function openMealsWeek(){

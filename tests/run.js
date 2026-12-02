@@ -642,7 +642,8 @@ async function mealTopUps(browser){
     check(r.adds.every(a=>!a.inName),'meal top-ups: added food is still glued onto the meal name');
     // The day's header: fat totalled too, and the need vs what the meals give
     check(r.fatOK,`meals header: fat missing or wrong: ${r.hd}`);
-    check(/^(On target|[\d,]+ kcal (over|short)|Eating out)$/i.test(r.st)&&/of about [\d,]+ kcal/.test(r.meta),`meals header: no status / "of about … kcal": ${JSON.stringify([r.st,r.meta])}`);
+    // Headline: the kind of food day, from the training; kcal in the detail line
+    check(/^(Race day|Carb up|Long run fuel|Session fuel|Run \+ gym fuel|Run day fuel|Recovery day|Gym day|Rest day)$/i.test(r.st.trim())&&/[\d,]+ kcal/.test(r.meta),`meals header: no food-day headline / kcal line: ${JSON.stringify([r.st,r.meta])}`);
     check(/^Needs about [\d,]+ kcal today · the plan('s| gives)/.test(r.gp),`meals: the week view's "needs about … kcal" line is missing: ${JSON.stringify(r.gp)}`);
     // Main vs side: "with rice and almonds" reads as if the almonds are in the dish
     check(JSON.stringify(r.parts)===JSON.stringify(['Pork mince and veg with rice|Almonds','Cut shake|Wholemeal bread,Peanut butter','Chicken sandwich|','Dates|']),`meal sides split wrong: ${JSON.stringify(r.parts)}`);
@@ -910,10 +911,13 @@ async function raceFormCard(browser){
     showPage('trends');switchTrendsTab('overview');await new Promise(r=>setTimeout(r,400));
     const el=document.querySelector('.fff-race'),t=getRaceTaperPlan();
     const mk=document.querySelector('.ffg-mark.race'),cardR=(mk&&mk.closest('.chart-card')||document.body).getBoundingClientRect(),lb=mk&&mk.querySelector('b').getBoundingClientRect();
-    return{restZero:rest?days(rest.ds)===0:true,card:el?el.innerText:'',form:t?t.raceMorning.form:null,mark:mk?mk.innerText:'',fits:!lb||(lb.right<=cardR.right+1&&lb.left>=cardR.left-1)};}catch(e){return{err:e.message};}});
+    const rd=cw.days.find(d=>d.ds===state.race.date),eve=cw.days.find(d=>d.ds===dk(addDays(new Date(state.race.date+'T12:00:00'),-1)));
+    const kinds=[rd&&foodDayKind(rd).t,eve&&foodDayKind(eve).t];
+    return{kinds,restZero:rest?days(rest.ds)===0:true,card:el?el.innerText:'',form:t?t.raceMorning.form:null,mark:mk?mk.innerText:'',fits:!lb||(lb.right<=cardR.right+1&&lb.left>=cardR.left-1)};}catch(e){return{err:e.message};}});
   check(!r.err,`race form card: ${r.err}`);
   if(!r.err){
     check(r.restZero,'race form: a planned rest day still carries load in the projection');
+    check(r.kinds[0]==='Race day'&&r.kinds[1]==='Carb up',`food day: race day / the day before read ${JSON.stringify(r.kinds)}`);
     check(r.card&&!/Without the easing/i.test(r.card),`race form: B race still shows "without the easing": ${r.card.slice(0,160)}`);
     check(!(r.form>=20)||/very fresh/.test(r.mark),`race form: the race-day marker doesn't say very fresh: ${r.mark}`);
     check(r.fits,'race form: the race-day marker label runs off the card');

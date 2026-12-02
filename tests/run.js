@@ -1061,6 +1061,26 @@ async function foldingCards(browser){
   await ctx.close();
 }
 
+// The Train ring is about today, like the other two: today's run against today's plan (half
+// each with gym), and a rest day is a closed ring.
+async function trainRingToday(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(()=>{try{const cw=getCalendarWeek(0),d=cw.days.find(x=>x.isToday),R=getTodayRings(null).train;
+    const plan=d.planned.reduce((a,x)=>a+(+x.km||0),0),done=loadRunData().filter(x=>x.date===d.ds).reduce((a,x)=>a+(+x.km||0),0);
+    // A rest day: no run planned, no gym, nothing done
+    const _g=getCalendarWeek;getCalendarWeek=o=>{const w=_g(o);if(o===0&&w){const c={...w,days:w.days.map(x=>x.isToday?{...x,planned:[],gym:null}:x)};return c;}return w;};
+    const rd=loadRunData(),gd=loadGymData(),td=dk(today());saveRunData(rd.filter(x=>x.date!==td));saveGymData(gd.filter(x=>x.date!==td));
+    const rest=getTodayRings(null).train;getCalendarWeek=_g;saveRunData(rd);saveGymData(gd);
+    return{plan,done,pct:R.pct,val:R.val,gym:!!d.gym,rest};}catch(e){return{err:e.message};}});
+  check(!r.err,`train ring: ${r.err}`);
+  if(!r.err){
+    if(r.plan>0&&!r.gym)check(Math.abs(r.pct-Math.min(1,r.done/r.plan))<0.01&&/km/.test(r.val),`train ring: not today's run vs today's plan: ${JSON.stringify(r)}`);
+    check(r.rest.pct===1&&/Rest/.test(r.rest.val),`train ring: a rest day isn't a closed ring: ${JSON.stringify(r.rest)}`);
+  }
+  check(errors.length===0,`train ring: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -1097,6 +1117,7 @@ async function foldingCards(browser){
     await goalFinish(browser);
     await weeksAddUp(browser);
     await foldingCards(browser);
+    await trainRingToday(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

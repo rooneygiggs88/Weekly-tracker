@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="215">
+<meta name="app-version" content="216">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -3453,7 +3453,21 @@ function getTodayRings(readiness){
   const yw=getYearGoalWeek();
   const target=yw&&yw.target>0?yw.target:(state.runTarget||0);
   let train;
-  if(target>0)train={pct:Math.min(1,weekKm/target),val:`${fmtKm(weekKm)||0}<span>/${Math.round(target)} km</span>`,sub:'this week'};
+  // Today, like the other two rings: today's run against today's plan (half each when there's
+  // gym too); a rest day is a closed ring. The week's km live on the goal card.
+  const cw=getCalendarWeek(0),d=cw&&cw.days.find(x=>x.isToday);
+  if(d){
+    const doneKm=loadRunData().filter(r=>r.date===td).reduce((a,r)=>a+(parseFloat(r.km)||0),0),gymDone=loadGymData().some(g=>g.date===td);
+    const left=d.planned.reduce((a,x)=>a+(+x.km||0),0),pAs=doneKm>0?_planAsOf(td):null,planKm=doneKm>0?(pAs!=null&&pAs>0?pAs:left+doneKm):left;
+    const gymPlan=!!d.gym||gymDone,runPlan=planKm>0;
+    const runPct=runPlan?Math.min(1,doneKm/planKm):0,fk=v=>Math.round(v*10)/10;
+    if(runPlan&&gymPlan)train={pct:runPct/2+(gymDone?0.5:0),val:`${fk(doneKm)}<span>/${fk(planKm)} km</span>`,sub:`today${gymDone?' · gym ✓':' + gym'}`};
+    else if(runPlan)train={pct:runPct,val:`${fk(doneKm)}<span>/${fk(planKm)} km</span>`,sub:'today'};
+    else if(gymPlan)train={pct:gymDone?1:0,val:gymDone?'Gym ✓':'Gym',sub:'today'};
+    else if(doneKm>0)train={pct:1,val:`${fk(doneKm)}<span> km</span>`,sub:'a bonus run'};
+    else train={pct:1,val:'Rest ✓',sub:'rest day'};
+  }
+  else if(target>0)train={pct:Math.min(1,weekKm/target),val:`${fmtKm(weekKm)||0}<span>/${Math.round(target)} km</span>`,sub:'this week'};
   else{const g=getGymWeekOverview();train=g?{pct:g.total?Math.min(1,g.doneCount/g.total):0,val:`${g.doneCount}<span>/${g.total}</span>`,sub:'sessions this week'}:{pct:0,val:'–',sub:'set a weekly target'};}
   const checked=!!loadMorningData()[td];
   const recover=readiness&&readiness.score!=null&&checked
@@ -3479,7 +3493,7 @@ function renderTodayRings(readiness){
   el.innerHTML=`<div class="rings-card${all?' closed':''}">
     <div class="rings-svg"><svg viewBox="0 0 124 124" width="124" height="124">${svg}</svg>${all?'<div class="rings-done">✓</div>':''}</div>
     <div class="rings-rows">
-      ${row(rings[0],'Train',"showPage('trends');switchTrendsTab('running')")}
+      ${row({...rings[0],d:{...R.train,val:`${R.train.val}${R.train.sub&&R.train.sub!=='today'?`<em class="ring-sub">${R.train.sub}</em>`:''}`}},'Train',"showPage('trends');switchTrendsTab('running')")}
       ${(()=>{// All signals normal: the readiness card steps aside and this row stands in for it; a tap opens it
         const ok=_rdAllOk(readiness)&&isFolded('rd',true);
         return ok?row({...rings[1],d:{...R.recover,val:`${R.recover.val}<em class="ring-sub">all normal ›</em>`}},'Recover',"toggleFold('rd',true,event);setTimeout(()=>{const e=document.getElementById('readiness-hero');if(e)e.scrollIntoView({behavior:'smooth',block:'center'});},60)")

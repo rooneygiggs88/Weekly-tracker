@@ -1101,6 +1101,11 @@ async function frontWhimsy(browser){
     const want=[R.train.pct>=0.999,!R.recover.cta,R.habits.pct>=0.999].filter(Boolean).length;
     return{lanes:document.querySelectorAll('#today-rings .tk-obj .ring-arc').length,title:(document.querySelector('#today-rings .tk-title')||{}).textContent||'',want};});
   check(tk.lanes===3,`track: ${tk.lanes} lanes, not 3`);
+  // Recover is a lap closed by checking in, in the readiness colour; the score is the number
+  const rc=await page.evaluate(()=>{const rd=computeReadiness(),R=getTodayRings(rd).recover,lane=document.querySelectorAll('#today-rings .tk-obj .ring-arc')[1];
+    return{checked:!R.cta,pct:R.pct,col:rd&&rd.state?rd.state.col:null,stroke:lane&&lane.getAttribute('stroke'),score:rd&&rd.score,txt:document.querySelector('#today-rings .tk-stats').innerText};});
+  if(rc.checked){check(rc.pct===1&&rc.stroke===rc.col,`track: Recover lane isn't a closed lap in the readiness colour ${JSON.stringify(rc)}`);
+    check(rc.txt.includes(String(rc.score)),`track: the readiness score isn't shown: ${JSON.stringify(rc)}`);}
   check(tk.want===3?/All three closed/i.test(tk.title):tk.want===0?/start line/i.test(tk.title):new RegExp(`^${tk.want} of 3 closed`,'i').test(tk.title),`track: headline "${tk.title}" doesn't match ${tk.want} closed`);
   // Long habit names are counted, not listed: the headline stays a headline
   const h4=await page.evaluate(()=>{const g=allDailyGoals(),keep=g.map(x=>x.name);goalsActiveOn(dk(today())).forEach(x=>x.name='Weight and bodyfat logged');

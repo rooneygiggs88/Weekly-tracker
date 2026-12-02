@@ -38,6 +38,7 @@ Read this after `CLAUDE.md` (which has the shipping routine).
 | Today's lanes (the running track that replaced the rings) | `getTodayRings`, `renderTodayRings`, `TRACK_LANES`, `_lapOfHonour` |
 | Run debrief and its "next up" lines | `getRunDebrief`, `getRunDebriefPlanLines`, `getNextRunAfterToday` |
 | The December / goal whimsy | `renderYearGoalCard`, `journeyRibbon`, `LEJOG`, `renderGoalDecember`, `doorFor`, `_planAsOf`, `goalMilestones`, `openPassport` |
+| Today's card order | `_todayOrder`, `_orderToday` (end of `renderToday`) |
 | Folding cards | `isFolded`, `toggleFold` (`state.folds`, per day) |
 | The Plan card (the week: tiles, the tapped day, the run editor) | `renderPlanCalendar`, `_plWeek`, `_plTile`, `_plDay`, `plTap`, `slotEditorHtml`, `setSlotEdit`, `renderYearGoalWeek` (its readout) |
 | Ticking a habit (the animations) | `tickHabit`, `_habitDone`, `_wireHabitInput`, `_habitFx`, `STREAK_FLIPS` |
@@ -79,6 +80,17 @@ Read this after `CLAUDE.md` (which has the shipping routine).
   Anything you tap to do something is a button: the actions under today's plan are one
   segmented strip ("Do it tomorrow · Add gym · Not 100%?"), Edit check-in is a pill. Quiet
   grey text is kept for folding and showing/hiding ("Fold ‹", "Hide signals").
+- **Today's order is what you need next** (owner's layout review, v230; `_todayOrder`,
+  `todayOrder` test). Headline, the track, then the day's job: today's plan, food, habits.
+  Readiness goes above the plan while it needs you (no check-in yet) or says something's
+  off (Pace yourself, Recover); checked in and Ready or Go, the track and the plan's
+  "Ready." line already say it, so the full card follows the habits. Race mode leads on race
+  eve, race day and the days after (result to log); before that its countdown and checklist
+  follow the habits. Then coach, alerts, the week's win, the week (Plan card), the year goal.
+  Cards are only moved when the order changes (moving a focused habit would drop the keyboard).
+- **The plan's fuel line never advises a time that's gone**: an hour past your usual time
+  with nothing set for today, it asks for today's time instead (`_fuelGone`, on the card only;
+  `fuelTimingLine` itself stays clock-free for the tests).
 - **Nothing is hidden when it matters**: off-normal readiness shows the full card.
 - Habits auto-tick from logging where it makes sense (vape, weight, steps from runs at
   about 1,000 steps/km) but never "Food logged" (that's for another app).

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="229">
+<meta name="app-version" content="230">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4833,6 +4833,10 @@ function getSessionTimes(){
 }
 // Training at a different time today: one tap on Today's card re-times the Fuel line for
 // today only (today's run, or the gym on a gym-only day). Tomorrow it's back to usual.
+function _nowMin(){const n=new Date();return n.getHours()*60+n.getMinutes();}
+// Today's card, your usual time over an hour gone and nothing set for today: eating advice
+// for 07:30 is no use at noon, so it asks for today's time instead.
+function _fuelGone(usual,what){return usual!=null&&_trainAtToday()==null&&_nowMin()>usual+60?`Your usual ${_hm(usual)}${what?` ${what}`:''} has come and gone. Set today's time below and this works out when to eat.`:'';}
 function _trainAtToday(){const o=state.trainAtToday;return o&&o.ds===dk(today())?o.m:null;}
 // Saved when the picker closes (blur), never on change: iOS fills an empty time box with the
 // current time the moment the picker opens and fires change, and re-rendering then would
@@ -5507,7 +5511,7 @@ function renderTodayPlanFromCalendar(readiness){
         :`<div class="today-plan-meta">${run.desc||''}${paceTxt?` <b>Pace ${paceTxt}.</b>`:''}${doneTxt?` ${doneTxt}`:''}</div>`}
       ${run.why?`<div class="tp-why"><b>Why today:</b> ${run.why}</div>`:''}
       ${goalPreRunTile(run.km)}
-      ${(()=>{const f=_mealsCoverToday()?'':fuelTimingLine(run,d);if(!f)return'';const T=getSessionTimes(),lg=run.type==='Long'||run.km>=16;return`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml(T?(lg&&T.long!=null?T.long:T.run[d.i]):null)}`;})()}
+      ${(()=>{let f=_mealsCoverToday()?'':fuelTimingLine(run,d);if(!f)return'';const T=getSessionTimes(),lg=run.type==='Long'||run.km>=16,u=T?(lg&&T.long!=null?T.long:T.run[d.i]):null;f=_fuelGone(u)||f;return`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml(u)}`;})()}
       <div id="tp-wx"></div>
       ${adv(rTxt)}
       ${d.gym?(()=>{const gt=GYM_PLAN_TYPES.has(d.gym)?d.gym:_coachGymType(),pv=renderCoachGymPreview(gt,true);
@@ -5525,7 +5529,7 @@ function renderTodayPlanFromCalendar(readiness){
       ${d.done.length?goalRunPanels(d.ds):''}
       ${prev}
       ${d.gymWhy?`<div class="tp-why"><b>Why today:</b> ${d.gymWhy}</div>`:''}
-      ${(()=>{const f=_mealsCoverToday()?'':gymFuelLine(d);const T=getSessionTimes();return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml(T?T.gym[d.i]:null)}`:'';})()}
+      ${(()=>{let f=_mealsCoverToday()?'':gymFuelLine(d);const T=getSessionTimes(),u=T?T.gym[d.i]:null;f=f&&(_fuelGone(u,'gym time')||f);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml(u)}`:'';})()}
       ${adv(rk==='recover'?'Make it mobility instead today.':'')}
       <button class="today-plan-cta" onclick="showPage('train');switchTrainTab('gym');setTimeout(()=>buildGymSession('${gt}'),80)">Start this session</button>
       <div class="tp-acts"><button onclick="skipTodayGym(event)">Skip today</button><button onclick="openN100(event)">Not 100%?</button></div>${n100Html()}`;
@@ -5533,7 +5537,7 @@ function renderTodayPlanFromCalendar(readiness){
     return`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">${d.gym==='Gym'?esc(_coachGymType()):GYM_PLAN_TYPES.has(d.gym)?esc(d.gym):'Gym'}${d.gym==='Upper body'?' · upper body':''}</div>
       <div class="today-plan-meta">${due||'A normal session.'} ${doneTxt}</div>
       ${d.gymWhy?`<div class="tp-why"><b>Why today:</b> ${d.gymWhy}</div>`:''}
-      ${(()=>{const f=_mealsCoverToday()?'':gymFuelLine(d);const T=getSessionTimes();return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml(T?T.gym[d.i]:null)}`:'';})()}
+      ${(()=>{let f=_mealsCoverToday()?'':gymFuelLine(d);const T=getSessionTimes(),u=T?T.gym[d.i]:null;f=f&&(_fuelGone(u,'gym time')||f);return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml(u)}`:'';})()}
       ${adv(rk==='recover'?'Make it mobility instead today.':'')}
       <button class="today-plan-cta" onclick="showPage('train');switchTrainTab('gym')">Start gym session</button>
       <div class="tp-acts"><button onclick="openN100(event)">Not 100%?</button></div>${n100Html()}`;
@@ -6525,7 +6529,31 @@ function renderToday(){
     if(_habitFx.shimmer){grid.classList.add('shimmer');grid.querySelectorAll('.goal-chip.done').forEach((c,i)=>c.style.setProperty('--i',i));}
   }
   _runTicks(stack);
-
+  _orderToday(viewingToday?readiness:null,viewingToday);
+}
+// Today's order is what you need next (owner's layout review, v230). The day's job comes
+// first: today's plan, food, habits. Readiness goes above the plan while it needs you (no
+// check-in yet) or says something's off; once you've checked in and it's Ready or Go, the
+// track and the plan's own line already say so, and the full card sits below the habits.
+// Race mode leads on race eve, race day and the days after (result to log); before that,
+// the countdown and checklist sit below the habits.
+function _todayOrder(r,viewingToday){
+  const rdFirst=!viewingToday||!r||!r.hasMorning||!r.state||!['ready','go'].includes(r.state.key);
+  const R=state.race,d=R&&R.date?daysUntil(R.date):null;
+  const raceFirst=!viewingToday||d==null||d<=1||!!raceReportHtml();
+  return['gym-resume','today-rings','trophy-banner',raceFirst&&'race-mode',rdFirst&&'readiness-hero',
+    'today-plan-cell','today-meals','goal-stack',!raceFirst&&'race-mode',!rdFirst&&'readiness-hero',
+    'today-brief','alerts-slot','week-review-wrap','rest-day-nudge','story-card','week-strip',
+    'plan-cal-wrap','year-goal-wrap','race-card-wrap','workout-suggestion-wrap','gym-week-wrap','session-card-wrap'].filter(Boolean);
+}
+function _orderToday(r,viewingToday){
+  const hero=document.querySelector('#page-today .today-hero');if(!hero)return;
+  const want=_todayOrder(r,viewingToday).map(id=>document.getElementById(id)).filter(Boolean);
+  // Move only when the order actually changed: moving a card that holds focus (a habit
+  // being typed) would close the keyboard.
+  const now=[...hero.children].filter(e=>want.includes(e));
+  if(now.every((e,i)=>e===want[i]))return;
+  want.forEach(e=>hero.appendChild(e));
 }
 
 function renderDayGoals(ds){

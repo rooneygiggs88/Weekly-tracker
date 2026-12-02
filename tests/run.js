@@ -585,6 +585,44 @@ async function todayLook(browser){
   await ctx.close();
 }
 
+// Today's order is what you need next: the plan before a normal readiness card you've
+// already checked in for; readiness first while it needs you or says something's off; race
+// mode leads only from race eve. And the plan's fuel line doesn't advise a time that's gone.
+async function todayOrder(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const td=await page.evaluate(()=>dk(today()));
+  await page.clock.setFixedTime(new Date(`${td}T08:30:00`));
+  await page.evaluate(()=>{_cwMemo={};showPage('today');renderToday();window.scrollTo(0,0);});await page.waitForTimeout(300);
+  const r=await page.evaluate(()=>{const ids=[...document.querySelector('#page-today .today-hero').children].map(e=>e.id),at=id=>ids.indexOf(id);
+    const rd=computeReadiness(),o=(x,race)=>{const keep=state.race;if(race!==undefined){state.race=race==null?null:{...keep,date:dk(addDays(today(),race))};}const L=_todayOrder(x,true);state.race=keep;return L;};
+    const before=(L,a,b)=>L.indexOf(a)<L.indexOf(b);
+    const ok={key:'ready'},fresh={hasMorning:true,state:{key:'ready'}},off={hasMorning:true,state:{key:'pace'}};
+    return{state:rd&&rd.state&&rd.state.key,checked:!!(rd&&rd.hasMorning),
+      dom:{planFirst:at('today-plan-cell')<at('readiness-hero'),habitsBeforeRd:at('goal-stack')<at('readiness-hero'),planTop:Math.round(document.getElementById('today-plan-cell').getBoundingClientRect().top)},
+      normal:before(o(fresh),'today-plan-cell','readiness-hero')&&before(o(fresh),'goal-stack','readiness-hero'),
+      notIn:before(o({hasMorning:false,state:null}),'readiness-hero','today-plan-cell'),
+      offFirst:before(o(off),'readiness-hero','today-plan-cell'),
+      race4:before(o(fresh,4),'goal-stack','race-mode'),race9:before(o(fresh,9),'goal-stack','race-mode'),
+      race1:before(o(fresh,1),'race-mode','today-plan-cell'),race0:before(o(fresh,0),'race-mode','today-plan-cell'),raceAfter:before(o(fresh,-2),'race-mode','today-plan-cell'),
+      week:before(_todayOrder(null,false),'readiness-hero','today-plan-cell'),
+      all:o(fresh).length===o(off).length};});
+  if(r.checked&&(r.state==='ready'||r.state==='go'))check(r.dom.planFirst&&r.dom.habitsBeforeRd&&r.dom.planTop<700,`checked in and ${r.state}: today's plan should lead and readiness follow the habits ${JSON.stringify(r.dom)}`);
+  check(r.normal&&r.notIn&&r.offFirst,`readiness in the wrong place: normal below habits ${r.normal}, not checked in first ${r.notIn}, off-normal first ${r.offFirst}`);
+  check(r.race4&&r.race9&&r.race1&&r.race0&&r.raceAfter,`race mode in the wrong place ${JSON.stringify({d4:r.race4,d9:r.race9,d1:r.race1,d0:r.race0,after:r.raceAfter})}`);
+  check(r.week&&r.all,'browsing a week or an off day loses a card or the week score moves');
+  // Fuel: at 12:30 with a usual 07:30 run still to do, ask for today's time; at 07:00, the advice
+  const fuel=async hm=>{await page.clock.setFixedTime(new Date(`${td}T${hm}:00`));
+    return page.evaluate(()=>{const T=getSessionTimes();if(!T)return null;state.trainAtToday=null;const w=getCalendarWeek(0),d=w.days.find(x=>x.isToday),run=d.planned.find(x=>x.km>=4&&x.type!=='Race');if(!run||d.done.length)return null;
+      const u=run.type==='Long'||run.km>=16?(T.long!=null?T.long:T.run[d.i]):T.run[d.i];if(u==null)return null;
+      _cwMemo={};renderToday();const el=[...document.querySelectorAll('#today-plan-cell .tp-why')].find(e=>/^Fuel/.test(e.textContent));return{u,t:el?el.textContent:'',box:!!document.querySelector('#today-plan-cell .tp-at input')};});};
+  const early=await fuel('06:30');
+  if(early&&early.u>=7*60&&early.u<=10*60){const late=await fuel(String(Math.floor((early.u+90)/60)).padStart(2,'0')+':'+String((early.u+90)%60).padStart(2,'0'));
+    check(!/come and gone/.test(early.t)&&/Run (around|at)/.test(early.t),`fuel before the usual time should advise: ${early.t}`);
+    check(late&&/come and gone/.test(late.t)&&late.box,`fuel 90 min after the usual time with nothing logged should ask for today's time: ${late&&late.t}`);}
+  check(errors.length===0,`today order: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // "Training time today": iOS fills the time box with the current time and fires change as
 // soon as the picker opens. That mustn't save (it once did, and the re-render orphaned the
 // picker); the time you land on saves when the picker closes, and your usual time clears it.
@@ -1438,6 +1476,7 @@ async function planCard(browser){
     await stepsFromRuns(browser);
     await weekChipsFit(browser);
     await todayLook(browser);
+    await todayOrder(browser);
     await trainingTimeToday(browser);
     await raceCardEdit(browser);
     await mealTopUps(browser);

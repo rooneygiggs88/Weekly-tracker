@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="216">
+<meta name="app-version" content="217">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -197,6 +197,36 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .hm-k span{display:flex;align-items:center;gap:2px;}
 .hm-k i{display:inline-block;width:8px;height:8px;border-radius:1.5px;}
 .ys-note{font-size:11.5px;color:var(--text3);margin:8px 0 0;}
+.year-goal-big.tap{cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.year-goal-big i{font-style:normal;font-size:14px;color:var(--text3);margin-left:8px;opacity:0.7;vertical-align:middle;}
+.jr{position:relative;overflow:hidden;}
+.jr-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;}
+.jr-scene{font-size:16px;letter-spacing:1px;pointer-events:none;white-space:nowrap;}
+.jr-pp{display:inline-block;margin:0;white-space:nowrap;padding:5px 10px;border:0;border-radius:99px;background:var(--surface);font-family:inherit;font-size:12px;font-weight:700;color:var(--text2);cursor:pointer;}
+.jr-s{margin-bottom:4px!important;}
+.jr-line{margin-top:40px!important;}
+.jr-ghost{position:absolute;top:-6px;transform:translateX(-50%);z-index:1;opacity:0.65;}
+.jr-ghost i{display:block;width:14px;height:14px;border-radius:50%;border:2px dashed var(--text2);background:transparent;}
+.jr-ghost span{position:absolute;left:50%;transform:translateX(-50%);top:18px;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);}
+.jr-you.hat i{position:relative;}
+.jr-you.hat i::before{content:'';position:absolute;left:1px;top:-11px;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:13px solid #c4202c;transform:rotate(-14deg);}
+.jr-you.hat i::after{content:'';position:absolute;left:-4px;top:-15px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #c9c4b8;}
+.year-goal-card.snow{position:relative;overflow:hidden;}
+.year-goal-card.snow::after{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,rgba(255,255,255,0.9) 1.4px,transparent 1.8px),radial-gradient(circle,rgba(255,255,255,0.7) 1px,transparent 1.4px),radial-gradient(circle,rgba(255,255,255,0.8) 1.2px,transparent 1.6px);background-size:97px 131px,61px 83px,149px 109px;background-position:0 0,20px 40px,60px 10px;opacity:0.55;animation:snowfall 18s linear infinite;}
+@keyframes snowfall{to{background-position:12px 131px,28px 123px,52px 119px;}}
+@media (prefers-reduced-motion:reduce){.year-goal-card.snow::after{animation:none;}}
+.fl{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 2px;padding:9px 12px;border-radius:10px;background:repeating-linear-gradient(135deg,#b3202c 0 10px,#9a1a25 10px 20px);color:#fff;}
+.fl b{font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;}
+.fl span{font-size:12px;font-weight:700;opacity:0.95;text-align:right;}
+.pp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+.pp{position:relative;border-radius:12px;padding:10px 11px;background:var(--surface2);border:2px dashed var(--border);display:flex;flex-direction:column;gap:2px;opacity:0.75;}
+.pp.got{opacity:1;border:2px solid #b3202c;background:color-mix(in srgb,#b3202c 7%,var(--surface));transform:rotate(-1deg);}
+.pp:nth-child(even).got{transform:rotate(1deg);}
+.pp b{font-family:var(--display);font-weight:800;font-size:17px;text-transform:uppercase;line-height:1.05;color:var(--text);}
+.pp.got b{color:#b3202c;}
+.pp span{font-size:11px;font-weight:700;color:var(--text3);}
+.pp em{font-style:normal;font-size:11.5px;color:var(--text2);line-height:1.3;}
+.pp i{position:absolute;top:6px;right:9px;font-style:normal;font-weight:800;color:#b3202c;}
 .jr{margin-top:12px;padding:12px 16px 44px;border-radius:12px;background:var(--surface2);}
 .jr-h{font-family:var(--display);font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:0.04em;}
 .jr-s{font-size:12px;color:var(--text2);margin:2px 0 30px;}
@@ -12540,6 +12570,60 @@ function openDoor(ds,e){
     </div>`;
   openModal('session-detail-modal');haptic('light');
 }
+// ── MORE WHIMSY: units, scenery, passport stamps, the plan's ghost, milestones, the final lap ──
+const LEJOG_QUIPS={"Land's End":"Nowhere to go but north.",Penzance:'Pirates optional.',Bodmin:'No beast sightings. Probably.',Launceston:'A castle, a hill, a snack.',Okehampton:'Moorland begins. Wear a coat.',Exeter:'Cathedral spotted. Tea acquired.',Taunton:'Cider country. You are running, so: juice.',Bristol:'A bridge, a balloon, a hill. You have done worse.',Gloucester:'Cheese rolling is not on today.',Worcester:'Sauce nearby. You will be fine.',Shrewsbury:'Half-timbered and half-way-ish.',Chester:'Roman walls. You are faster than the Romans.',Warrington:'The north feels close now.',Preston:'Keep going. Brew later.',Lancaster:'Rose of the north. Nice rose.',Kendal:'Mint cake is a food group now.',Penrith:'The Lakes are behind you. Scotland ahead.',Carlisle:'Border town. Passports, ha.',Moffat:'Scotland! Sheep outnumber you.',Glasgow:'Big city, big hills. You will manage.',"Loch Lomond":'Bonnie banks. No pressure.',Glencoe:'Dramatic scenery. Dramatic breathing.',"Fort William":'The big one looms. Wave politely.',"Fort Augustus":'Loch Ness is out there. Eyes on the water.',Inverness:'The monster has been notified.',Dornoch:'Tiny cathedral, enormous golf. You are on foot.',Helmsdale:'Mostly sea. Beautifully.',Wick:'Last big stop. Fuel up.',"John o' Groats":'The top. Take the photo.'};
+// What the ribbon looks like by region: a tint and a few things you would see
+function _scene(i){
+  return i<=1?{e:['🌊','🐚','⛵'],c:'#7fb8d6'}:i<=5?{e:['🐄','🌾','🏡'],c:'#a9c98a'}:i<=11?{e:['🌳','🐑','🏘️'],c:'#9cbf8e'}
+    :i<=14?{e:['🚂','🌧️','🏭'],c:'#b8b8c0'}:i<=17?{e:['⛰️','🌲','🥾'],c:'#8fb59a'}:i<=20?{e:['🐑','🌧️','🧣'],c:'#a7b39c'}
+    :i<=24?{e:['🏔️','🦌','🌲'],c:'#8aa3b8'}:{e:['🌊','🐚','🗼'],c:'#7fb8d6'};
+}
+function _passport(done,target){const f=target/1610;const T=LEJOG.map(([n,k])=>({n,km:k*f}));return{T,n:T.filter(t=>t.km<=done+0.01).length};}
+function openPassport(e){
+  if(e)e.stopPropagation();const p=getYearGoalProgress();if(!p)return;const P=_passport(p.done,p.g.targetKm),fk=v=>Math.round(v).toLocaleString('en-GB');
+  document.getElementById('session-detail-content').innerHTML=`<h3>Passport</h3><div class="rm-sub" style="margin-top:0;">${P.n} of ${P.T.length} stamps · ${(()=>{const m=p.g.targetKm/1.609344;return(m>=500?Math.round(m/10)*10:Math.round(m)).toLocaleString('en-GB');})()} miles, Land's End to John o' Groats</div>
+    <div class="pp-grid">${P.T.map(t=>{const got=t.km<=p.done+0.01;return got?`<div class="pp got"><b>${esc(t.n)}</b><span>${fk(t.km)} km</span><em>${esc(LEJOG_QUIPS[t.n]||'')}</em><i>✓</i></div>`:`<div class="pp"><b>?</b><span>${fk(t.km)} km</span><em>${esc(t.n)}</em></div>`;}).join('')}</div>`;
+  openModal('session-detail-modal');haptic('light');
+}
+// The big number in whatever unit you like (tap to cycle); the last 10 km in metres
+const GOAL_UNITS=[['km','km to go',v=>v],['mi','miles to go',v=>v/1.609344],['parkrun','parkruns to go',v=>v/5],['marathon','marathons to go',v=>v/42.195],['laps','laps to go',v=>v/0.4],['steps','steps to go',v=>v*1000]];
+function cycleGoalUnit(e){if(e)e.stopPropagation();const i=GOAL_UNITS.findIndex(u=>u[0]===(state.goalUnit||'km'));state.goalUnit=GOAL_UNITS[(i+1)%GOAL_UNITS.length][0];saveState();haptic('light');renderYearGoalCard();}
+function goalBigHtml(rem){
+  const u=GOAL_UNITS.find(x=>x[0]===(state.goalUnit||'km'))||GOAL_UNITS[0];
+  if(u[0]==='km'&&rem<10)return`<div class="year-goal-big tap" onclick="cycleGoalUnit(event)">${Math.round(rem*1000).toLocaleString('en-GB')}<span> m to go</span><i>⇄</i></div>`;
+  const v=u[2](rem),dp=u[0]==='km'||u[0]==='mi'||u[0]==='parkrun'||u[0]==='marathon'?1:0;
+  return`<div class="year-goal-big tap" onclick="cycleGoalUnit(event)" title="Tap to change the unit">${(Math.round(v*10**dp)/10**dp).toLocaleString('en-GB',{maximumFractionDigits:dp})}<span> ${u[1]}</span><i>⇄</i></div>`;
+}
+// Where the December plan says you'd be by now (through today once today's run is in)
+function planGhostKm(p){
+  const now=today();if(now.getMonth()!==11||now.getFullYear()!==p.year)return null;
+  const td=dk(now),y=p.year,ranToday=loadRunData().some(r=>r.date===td);let km=_yearKmAt(`${y}-11-30`,p);
+  for(let d=1;d<=now.getDate();d++){const ds=dk(new Date(y,11,d));if(ds===td&&!ranToday)break;const pl=_planAsOf(ds);if(pl==null)return null;km+=pl;}
+  return km;
+}
+// Confetti and a buzz when a town, a round hundred or the finish line is crossed; the first look just takes note
+function goalMilestones(p){
+  const G=state.goalSeen=state.goalSeen||null,n=_passport(p.done,p.g.targetKm).n,hund=Math.floor(p.done/100),fin=p.remaining<=0;
+  if(!G){state.goalSeen={n,hund,fin};saveState();return;}
+  let msg=null,big=false;
+  if(fin&&!G.fin){msg='🏁 John o\' Groats. You did it.';big=true;}
+  else if(hund>G.hund&&hund>=15)msg=`🎉 ${hund*100} km`;
+  else if(n>G.n){const t=_passport(p.done,p.g.targetKm).T[n-1];msg=`📍 ${t.n} stamped`;}
+  if(n!==G.n||hund!==G.hund||fin!==G.fin){state.goalSeen={n,hund,fin};saveState();}
+  if(msg){setTimeout(()=>{celebrate();if(big)setTimeout(celebrate,700);toastMsg(msg,3200);},400);}
+}
+// December 24th on: the last stretch, as a banner
+function finalLapHtml(p){
+  const now=today();if(now.getMonth()!==11||now.getDate()<24||p.remaining<=0)return'';
+  const ahead=_plannedAhead(),n=ahead.length,km=ahead.reduce((a,r)=>a+r.km,0);
+  return`<div class="fl"><b>The final lap</b><span>${p.daysLeft} day${p.daysLeft===1?'':'s'} · ${n} run${n===1?'':'s'} · ${Math.round(km)} km planned</span></div>`;
+}
+// What time the line is crossed, from your usual start time that day and your easy pace
+function finishClock(fr){
+  if(!fr||fr.x.type==='Race')return null;const T=getSessionTimes();if(!T)return null;
+  const st=(fr.x.type==='Long'||fr.km>=16)&&T.long!=null?T.long:T.run[fr.i];if(st==null)return null;
+  const fm=getFitnessModel(),spk=fm?_paceAtPct(fm.tvdot,0.66):360;return _hmExact(st+fr.into*spk/60);
+}
 // ── THE FINISH: the year goal, with some fanfare ──
 // Land's End to John o' Groats, the classic "1,000 miles" End to End by bike, is about
 // 1,610 km: the goal as a journey. When the goal is that 1,000 miles, it says so.
@@ -12559,8 +12643,13 @@ function journeyRibbon(done,target){
   ahead.forEach((t,j)=>{if(keep.has(j))return;if([...keep].every(k=>gap(j,k)))keep.add(j);});
   const dots=ahead.map(([n,k],j)=>{const fin=j===ahead.length-1,lab=keep.has(j);
     return`<div class="jr-t${fin?' fin':''}" style="left:${x(k).toFixed(1)}%;"><i>${fin?'🏁':''}</i>${lab?`<span>${n}<em>${Math.round(k-done)} km</em></span>`:''}</div>`;}).join('');
-  return`<div class="jr"><div class="jr-h">${thou?'1,000 miles · the classic End to End':"Land's End to John o' Groats"}</div><div class="jr-s">Past ${seg[0][0]} · ${Math.round(target-done)} km to the top of Scotland</div>
-    <div class="jr-line"><div class="jr-done" style="width:${x(done).toFixed(1)}%;"></div><div class="jr-t past" style="left:0%;"><i></i></div>${dots}<div class="jr-you" style="left:${x(done).toFixed(1)}%;"><i></i><span>You</span></div></div></div>`;
+  const sc=_scene(i),P=_passport(done,target),gk=planGhostKm({year:today().getFullYear(),done,g:{targetKm:target}}),gd=gk==null?null:done-gk;
+  const gLine=gd==null||Math.abs(gd)>60?'':Math.abs(gd)<0.5?' · dead on December\'s plan':gd>0?` · ${Math.round(gd*10)/10} km ahead of December's plan`:` · ${Math.round(-gd*10)/10} km behind December's plan`;
+  const ghost=gk!=null&&Math.abs(gd)>=0.5&&gk>=a&&gk<=b?`<div class="jr-ghost" style="left:${x(gk).toFixed(1)}%;" title="Where December's plan has you"><i></i></div>`:'';
+  const xm=today().getMonth()===11;
+  return`<div class="jr" style="background-image:linear-gradient(120deg,transparent 40%,${sc.c}33);"><div class="jr-h">${thou?'1,000 miles · the classic End to End':"Land's End to John o' Groats"}</div><div class="jr-s">Past ${seg[0][0]} · ${Math.round(target-done)} km to the top of Scotland${gLine}</div>
+    <div class="jr-row"><button class="jr-pp" onclick="openPassport(event)">🛂 Passport · ${P.n} of ${P.T.length} stamps ›</button><span class="jr-scene">${sc.e.join(' ')}</span></div>
+    <div class="jr-line"><div class="jr-done" style="width:${x(done).toFixed(1)}%;"></div><div class="jr-t past" style="left:0%;"><i></i></div>${dots}${ghost}<div class="jr-you${xm?' hat':''}" style="left:${x(done).toFixed(1)}%;"><i></i><span>You</span></div></div></div>`;
 }
 // Coach's odds as a ring, and the run that does it as a finish-line ticket.
 function oddsRing(p){
@@ -12572,8 +12661,8 @@ function oddsRing(p){
 function finishTicket(fr,target){
   if(!fr)return'';const d=new Date(fr.ds+'T12:00:00');
   const what=fr.x.type==='Race'?esc((_calRaceOn(fr.ds)||{}).name||'The race'):`${Math.round(fr.km*10)/10} km ${(()=>{const t=fr.x.title||fr.x.type||'run';return /^(Christmas|Boxing|New Year)/.test(t)?t:t.toLowerCase();})()}`;
-  const end=Math.abs(fr.into-fr.km)<0.3;
-  return`<div class="gx-tile gx-gold"><span class="gx-l">✦ Golden ticket ✦</span><span class="gx-sub">The run that does it</span><b>${d.toLocaleDateString('en-GB',{weekday:'short'})} ${d.getDate()} ${d.toLocaleDateString('en-GB',{month:'short'})}</b><em>${what}</em><em class="gx-at">${end?`Km ${Math.round(target).toLocaleString('en-GB')} is its last step`:`Km ${Math.round(target).toLocaleString('en-GB')} at ${Math.round(fr.into*10)/10} km in`}</em></div>`;
+  const end=Math.abs(fr.into-fr.km)<0.3,clk=finishClock(fr);
+  return`<div class="gx-tile gx-gold"><span class="gx-l">✦ Golden ticket ✦</span><span class="gx-sub">The run that does it</span><b>${d.toLocaleDateString('en-GB',{weekday:'short'})} ${d.getDate()} ${d.toLocaleDateString('en-GB',{month:'short'})}</b><em>${what}</em><em class="gx-at">${end?`Km ${Math.round(target).toLocaleString('en-GB')} is its last step`:`Km ${Math.round(target).toLocaleString('en-GB')} at ${Math.round(fr.into*10)/10} km in`}</em>${clk?`<em class="gx-at">Over the line at about ${clk}</em>`:''}</div>`;
 }
 function journeyLine(done,target){
   const f=target/1610,pts=LEJOG.map(([n,k])=>[n,k*f]);
@@ -12671,12 +12760,13 @@ function renderYearGoalCard(){
   }else if(!complete){
     projLine=`No runs in the last 8 weeks. The countdown is patient, but it isn't going to run itself.`;
   }
-  wrap.innerHTML=`<div class="year-goal-card" onclick="openYearGoalModal()" style="cursor:pointer;">
+  goalMilestones(p);
+  wrap.innerHTML=`<div class="year-goal-card${today().getMonth()===11?' snow':''}" onclick="openYearGoalModal()" style="cursor:pointer;">
     <div class="year-goal-head"><span>${p.year} running goal</span><span>${fmt(p.g.targetKm)} km</span></div>
+    ${finalLapHtml(p)}
     ${complete
       ?`<div class="year-goal-big" style="color:var(--green);">Done.</div><div class="year-goal-sub">${fmt(p.done)}km run this year${p.done>p.g.targetKm?`, ${fmt(p.done-p.g.targetKm)}km over target`:''}.</div>`
-      :p.remaining<10?`<div class="year-goal-big">${fmt(p.remaining*1000)}<span> m to go</span></div>`
-      :`<div class="year-goal-big">${fmt1(p.remaining)}<span> km to go</span></div>`}
+      :goalBigHtml(p.remaining)}
     <div class="year-goal-trackw">
       <div class="year-goal-track"><div class="year-goal-fill" style="width:${p.pct.toFixed(1)}%;"></div></div>
       ${complete?'':(()=>{const F=goalFlags(p.done,p.g.targetKm),T=p.g.targetKm;

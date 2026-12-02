@@ -981,7 +981,11 @@ async function goalFinish(browser){
     const need=Math.ceil((P.done+0.01)/100)*100-P.done+0.5,run={date:dk(today()),km:Math.round(need*10)/10,time:'1:00:00',effort:'Easy',loggedAt:Date.now(),ts:Date.now()};
     const runs=loadRunData();runs.push(run);saveRunData(runs);_cwMemo={};
     const D=getRunDebrief(loadRunData().find(x=>x.ts===run.ts));
-    return{t,cells:c?c.querySelectorAll('.gd-c').length:0,flags:c?c.querySelectorAll('.yg-flag').length:0,
+    // Christmas names, the year card on Trends, and the last 10 km in metres
+    const xmas=[0,1,2,3,4].map(o=>getCalendarWeek(o)).filter(Boolean).flatMap(w=>w.days).filter(d=>/-12-2[45]$/.test(d.ds)).flatMap(d=>d.planned.filter(x=>x.type!=='Race').map(x=>x.title));
+    showPage('trends');switchTrendsTab('overview');const yc=document.querySelector('.ys-card');
+    const g=state.yearRunGoal,keep=g.startRemaining;g.startRemaining=getGoalRunKm(g)+5.2;renderYearGoalCard();const m=(document.querySelector('.year-goal-big')||{}).innerText||'';g.startRemaining=keep;renderYearGoalCard();showPage('today');
+    return{t,xmas,yc:yc?yc.innerText:'',hm:yc?yc.querySelectorAll('.hm i').length:0,m,cells:c?c.querySelectorAll('.gd-c').length:0,flags:c?c.querySelectorAll('.yg-flag').length:0,
       shout:(D&&D.lines||[]).map(l=>l.text).find(x=>/took you past|last 100 km|Goal done/.test(x))||''};}catch(e){return{err:e.message};}});
   check(!r.err,`goal finish: ${r.err}`);
   if(!r.err){
@@ -990,6 +994,10 @@ async function goalFinish(browser){
     check(!/behind even pace/.test(r.t)||/km short on the plan/.test(r.t)===false&&/On plan/.test(r.t)===false,`goal finish: still "behind even pace" with a plan: ${r.t.slice(0,200)}`);
     check(/On plan|km short on the plan/.test(r.t),'goal finish: no plan status');
     check(r.shout,'goal finish: no round-number shout-out on a run that crossed one');
+    check(/Coach's odds: \d+%/.test(r.t),'goal finish: no coach\'s odds');
+    check(/marathons/.test(r.yc)&&/Biggest week/i.test(r.yc)&&r.hm>=360,`goal finish: year card missing units / records / heatmap: ${r.yc.slice(0,120)} ${r.hm}`);
+    check(/5,200\s*m to go/i.test(r.m.replace(/\n/g,' ')),`goal finish: the last 10 km isn't in metres: ${r.m}`);
+    check(!r.xmas.length||r.xmas.every(t=>/^Christmas (Eve|Day)/.test(t)),`goal finish: Christmas runs not named: ${JSON.stringify(r.xmas)}`);
   }
   check(errors.length===0,`goal finish: page errors: ${errors.join(' | ')}`);
   await ctx.close();

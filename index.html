@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="210">
+<meta name="app-version" content="211">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -7924,7 +7924,9 @@ function saveRun(){
   const d=new Date(_runLogDate||dk(today()));d.setHours(h,m,0,0);ts=d.getTime();
   const runs=loadRunData();
   const logDate=_runLogDate||dk(today());
-  runs.push({date:logDate,km,time,note,effort:selectedEffort,startTime:startTimeVal,ts,hr,loggedAt:Date.now()});
+  // What was planned for the day, kept with the run (the doors and debriefs use it later)
+  const planKm=(()=>{try{if(state.todayPlan&&state.todayPlan.ds===logDate)return state.todayPlan.km;const dp=(state.decPlan||{})[logDate];return dp!=null?dp:null;}catch(e){return null;}})();
+  runs.push({date:logDate,km,time,note,effort:selectedEffort,startTime:startTimeVal,ts,hr,loggedAt:Date.now(),...(planKm!=null?{planKm}:{})});
   saveRunData(runs);
   if(!state.data[`${logDate}:session:run`])state.data[`${logDate}:session:run`]=[];
   state.data[`${logDate}:session:run`].push(`${km}km`);
@@ -12399,14 +12401,18 @@ function renderYearStoryCard(){
 function _notePlannedDays(){
   const td=dk(today());if(today().getMonth()!==11)return;const P=state.decPlan=state.decPlan||{};let ch=false;
   const by={};_plannedAhead().forEach(r=>{if(r.ds.slice(5,7)==='12'&&r.x.type!=='Race')by[r.ds]=(by[r.ds]||0)+r.km;});
+  // Rest days ahead are noted as 0 (only where the plan's calendar reaches), so a run on one is a known bonus
+  const reach=_plannedAhead().reduce((a,r)=>r.ds>a?r.ds:a,td),y=today().getFullYear();
+  for(let d=new Date(td+'T12:00:00');dk(d)<=reach&&d.getMonth()===11;d=addDays(d,1)){const ds=dk(d);if(by[ds]==null&&!_calRaceOn(ds))by[ds]=0;}
   Object.entries(by).forEach(([ds,km])=>{if(ds>=td&&P[ds]!==km&&!loadRunData().some(x=>x.date===ds)){P[ds]=km;ch=true;}});
   if(ch)saveState();
 }
 // A door's picture: earned (hit the planned km, or an unplanned bonus run) or a smaller treat.
 function doorFor(ds,km){
   const d=+ds.slice(8),race=!!_calRaceOn(ds)&&loadRunData().some(r=>r.date===ds&&_tlEffortKey(r.effort)==='Race');
-  const pl=(state.decPlan||{})[ds],earned=!pl||km>=pl*0.95;
-  return{deco:race?'🏅':d===25?'🎄':d===31?'🎆':earned?ADVENT[(d*7)%ADVENT.length]:'🍬',earned,planned:pl||null};
+  const dp=(state.decPlan||{})[ds],st=loadRunData().filter(r=>r.date===ds&&r.planKm!=null).map(r=>+r.planKm)[0];
+  const pl=dp!=null?dp:st!=null?st:null,earned=pl==null||pl===0||km>=pl*0.95;
+  return{deco:race?'🏅':d===25?'🎄':d===31?'🎆':earned?ADVENT[(d*7)%ADVENT.length]:'🍬',earned,planned:pl,known:pl!=null,race};
 }
 // The year's km at the end of a day, and the towns passed between two totals.
 function _yearKmAt(ds,p){return p.done-loadRunData().filter(r=>r.date>ds&&r.date.startsWith(String(p.year))).reduce((a,r)=>a+(parseFloat(r.km)||0),0);}
@@ -12428,13 +12434,13 @@ function goalRunPanels(ds){
   const km=loadRunData().filter(r=>r.date===ds).reduce((a,r)=>a+(parseFloat(r.km)||0),0);if(!(km>0))return'';
   const after=_yearKmAt(ds,p),before=after-km,T=p.g.targetKm,fk=v=>Math.round(v).toLocaleString('en-GB'),out=[];
   if(ds.slice(5,7)==='12'){const D=doorFor(ds,km),n=+ds.slice(8);
-    out.push(`<div class="db-f"><span class="db-door${D.earned?'':' short'}">${D.deco}</span><div><b>Door ${n} opened</b><em>${D.deco==='🏅'?'Race day.':n===25?'Christmas Day.':n===31?'New Year\'s Eve.':D.planned?(D.earned?`You hit the planned ${fk(D.planned)} km, so it's the full treat.`:`Shorter than the planned ${fk(D.planned)} km, so a smaller treat.`):'A bonus run: the full treat.'}</em></div></div>`);}
+    out.push(`<div class="db-f"><span class="db-door${D.earned?'':' short'}">${D.deco}</span><div><b>Door ${n} opened</b><em>${D.deco==='🏅'?'Race day.':n===25?'Christmas Day.':n===31?'New Year\'s Eve.':!D.known?'The full treat.':D.planned===0?'A bonus run on a rest day: the full treat.':D.earned?`You hit the planned ${fk(D.planned)} km${km>D.planned+0.5?`, +${Math.round((km-D.planned)*10)/10} km bonus`:''}, so it's the full treat.`:`Shorter than the planned ${fk(D.planned)} km, so a smaller treat.`}</em></div></div>`);}
   const tw=_townsBetween(before,after,T),nx=_nextTown(after,T);
   if(tw.length)out.push(`<div class="db-f"><span class="db-ic">📍</span><div><b>${tw.map(t=>t[0]).join(' ✓ ')} ✓</b><em>${fk(after)} km.${nx&&after<T?` ${nx[0]} next, in ${fk(nx[1]-after)} km.`:''}</em></div></div>`);
   if(after<T&&ds===dk(today())){const o1=goalOdds(p),o0=oddsFor(p,p.remaining+km,_goalDaysEff(p));
     // Easy days nudge the odds down a little by design (the year needs ~its average every
     // day); only say so when the run was shorter than planned, and always when they rise.
-    const pl=(state.decPlan||{})[ds]||null,shortRun=pl?km<pl*0.95:false;
+    const pl=doorFor(ds,km).planned||null,shortRun=pl?km<pl*0.95:false;
     if(o1>o0||(o1<o0&&shortRun))out.push(`<div class="db-f"><span class="db-ic">${o1>o0?'📈':'📉'}</span><div><b>Coach's odds ${o0}% → ${o1}%</b><em>${o1>o0?'Every run in the plan nudges it up.':'A short one; the next few runs can win it back.'}</em></div></div>`);}
   return out.length?`<div class="db-fun">${out.join('')}</div>`:'';
 }
@@ -12451,7 +12457,7 @@ function openDoor(ds,e){
       <div class="dr-h">${fmtK(km)} ${esc((r.effort||'run').toLowerCase())}</div>
       <div class="today-plan-meta">${r.time?esc(normTime(r.time)):''}${secs&&r.km?` · ${fmtPace(r.km/secs)}`:''}${r.hr?` · ${r.hr} bpm`:''}</div></div></div>
     <div class="dr-rows">
-      <div><span>Planned</span><b>${D.planned?`${fmtK(D.planned)} ${D.earned?'✓':''}<em>${D.earned?(km>D.planned+0.5?`hit it, +${fmtK(km-D.planned)}`:'hit it'):`${fmtK(D.planned-km)} short`}</em>`:'<em>a bonus run</em>'}</b></div>
+      <div><span>Planned</span><b>${D.race?`${esc((_calRaceOn(ds)||{}).name||'The race')} 🏅`:!D.known?'<em>not recorded (from before the doors kept track)</em>':D.planned===0?`Rest day<em>a bonus run, +${fmtK(km)}</em>`:`${fmtK(D.planned)} ${D.earned?'✓':''}<em>${D.earned?(km>D.planned+0.5?`+${fmtK(km-D.planned)} bonus`:'right on plan'):`${fmtK(D.planned-km)} short`}</em>`}</b></div>
       ${db?`<div><span>Debrief</span><b style="color:${db.col};">${esc(db.head)}</b></div>`:''}
       <div><span>The End to End</span><b>${fk(after)} km · ${after>=p.g.targetKm-0.05?'John o\' Groats 🏁':`${after-LEJOG[i][1]*p.g.targetKm/1610<15?'at':'just past'} ${town}`}</b></div>
     </div>`;

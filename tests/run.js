@@ -988,7 +988,7 @@ async function goalFinish(browser){
     const odds=c&&c.querySelector('.gx-odds')?c.querySelector('.gx-odds').textContent:'',ribbon=c?c.querySelectorAll('.jr-t').length:0;
     // Runs as events: the door opens on Today's card, and tapping it opens the day
     renderToday();const panels=(document.querySelector('.db-fun')||{}).innerText||'';openDoor(dk(today()));const door=(document.getElementById('session-detail-content')||{}).innerText||'';closeModal('session-detail-modal');
-    return{t,xmas,odds,ribbon,panels,door,yc:yc?yc.innerText:'',hm:yc?yc.querySelectorAll('.hm i').length:0,m,cells:c?c.querySelectorAll('.gd-c').length:0,flags:c?c.querySelectorAll('.yg-flag').length:0,
+    return{t,xmas,odds,ribbon,panels,door,plan10:(state.decPlan||{})[dk(today())],yc:yc?yc.innerText:'',hm:yc?yc.querySelectorAll('.hm i').length:0,m,cells:c?c.querySelectorAll('.gd-c').length:0,flags:c?c.querySelectorAll('.yg-flag').length:0,
       shout:(D&&D.lines||[]).map(l=>l.text).find(x=>/took you past|last 100 km|Goal done/.test(x))||''};}catch(e){return{err:e.message};}});
   check(!r.err,`goal finish: ${r.err}`);
   if(!r.err){
@@ -1001,6 +1001,7 @@ async function goalFinish(browser){
     check(r.ribbon>=3,`goal finish: the End to End ribbon has ${r.ribbon} towns`);
     check(/Door 10 opened/i.test(r.panels),`goal finish: no "door opened" after the run: ${r.panels.slice(0,120)}`);
     check(/Door 10/i.test(r.door)&&/End to End/i.test(r.door),`goal finish: tapping the door didn't open the day: ${r.door.slice(0,120)}`);
+    check(!(r.plan10>0)||!/a bonus run/i.test(r.door),`goal finish: a planned day's run called a bonus run: ${r.door.slice(0,160)}`);
     check(/marathons/.test(r.yc)&&/Biggest week/i.test(r.yc)&&r.hm>=360,`goal finish: year card missing units / records / heatmap: ${r.yc.slice(0,120)} ${r.hm}`);
     check(/5,200\s*m to go/i.test(r.m.replace(/\n/g,' ')),`goal finish: the last 10 km isn't in metres: ${r.m}`);
     check(!r.xmas.length||r.xmas.every(t=>/^Christmas (Eve|Day)/.test(t)),`goal finish: Christmas runs not named: ${JSON.stringify(r.xmas)}`);

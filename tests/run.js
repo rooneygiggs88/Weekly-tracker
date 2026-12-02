@@ -629,6 +629,8 @@ async function mealTopUps(browser){
         const k=Object.keys(TOPUPS).find(k=>TOPUPS[k].label===a);
         const preRun=F.run.km>0&&F.sess&&F.sess.S!=null&&x.t!=null&&F.sess.S-x.t>=0&&F.sess.S-x.t<=180;
         out.push({ds:d.ds,k,type:F.type,run:F.run.km>0,slot:x.slot,timing:x.m.timing,add:a,dup:TOPUPS[k].kw.test(others),inName:/ \+ /.test(x.m.name),fattyPre:preRun&&TOPUPS[k].fat>=5});}));});
+    // Meals whose time has passed fold to a line (so this depends on the time of day): open them all
+    ['breakfast','lunch','dinner','pre','post','snack','evening'].forEach(k=>_mealOpen.add(k));
     renderToday();const el=document.querySelector('.meals-card');
     const mp=(name,items)=>{const P=mealParts({name,items:items.map(i=>({item:i,qty:1,unit:''}))});return P.name+'|'+P.side.map(i=>i.item).join(',');};
     const parts=[mp('Pork mince and veg with rice and almonds',['Pork mince','Rice','Almonds']),mp('Cut shake with toast and peanut butter',['Oats','Wholemeal bread','Peanut butter']),
@@ -1081,6 +1083,34 @@ async function trainRingToday(browser){
   await ctx.close();
 }
 
+// More whimsy on the goal card: the unit cycles, the passport stamps what you've passed,
+// milestones fire once, the final lap banner appears from 24 December, and the finish clock.
+async function goalWhimsy(browser){
+  const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
+  const d=makeFixture(),y=new Date().getFullYear();
+  await ctx.addInitScript(d=>{if(localStorage.getItem('__seeded'))return;localStorage.clear();localStorage.setItem('__seeded','1');
+    localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
+    localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));},d);
+  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(new Date(`${y}-12-26T09:00:00`));await page.goto(FILE);await page.waitForTimeout(800);
+  const r=await page.evaluate(()=>{try{renderYearGoalCard();const p=getYearGoalProgress(),T=()=>(document.querySelector('.year-goal-big')||{}).innerText||'';
+    const km=T();cycleGoalUnit();const mi=T();cycleGoalUnit();const pr=T();state.goalUnit='km';renderYearGoalCard();
+    const P=_passport(p.done,p.g.targetKm);openPassport();const pp=document.querySelectorAll('.pp.got').length;closeModal('session-detail-modal');
+    // Milestones: first look notes the position silently; passing a town later celebrates once
+    let fired=0;const _c=celebrate;celebrate=()=>{fired++;};state.goalSeen=null;goalMilestones(p);const first=fired;
+    state.goalSeen={n:P.n-1,hund:Math.floor(p.done/100),fin:false};goalMilestones(p);
+    return{km,mi,pr,stamps:P.n,pp,banner:!!document.querySelector('.fl'),first,seen:state.goalSeen.n===P.n,_c:(celebrate=_c,1),scene:!!document.querySelector('.jr-scene'),snow:!!document.querySelector('.year-goal-card.snow')};}catch(e){return{err:e.message};}});
+  check(!r.err,`goal whimsy: ${r.err}`);
+  if(!r.err){
+    check(/km to go/.test(r.km)&&/miles to go/.test(r.mi)&&/parkruns to go/.test(r.pr),`goal whimsy: the unit doesn't cycle: ${JSON.stringify([r.km,r.mi,r.pr])}`);
+    check(r.stamps>=1&&r.pp===r.stamps,`goal whimsy: passport shows ${r.pp} stamps, expected ${r.stamps}`);
+    check(r.banner&&r.scene&&r.snow,`goal whimsy: final lap banner / scenery / snow missing: ${JSON.stringify([r.banner,r.scene,r.snow])}`);
+    check(r.first===0&&r.seen,`goal whimsy: milestones fired on first look, or didn't note a new town: ${JSON.stringify([r.first,r.seen])}`);
+  }
+  check(errors.length===0,`goal whimsy: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -1118,6 +1148,7 @@ async function trainRingToday(browser){
     await weeksAddUp(browser);
     await foldingCards(browser);
     await trainRingToday(browser);
+    await goalWhimsy(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

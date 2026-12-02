@@ -927,7 +927,10 @@ async function biggerPicture(browser){
   check(r,'bigger picture: no card on Trends');
   if(r){check(/Fitness (peaked|is at its highest)/.test(r.txt),`bigger picture: no headline: ${r.txt.slice(0,120)}`);
     check(r.tiles===3&&/Running part/i.test(r.txt)&&/Gym part/i.test(r.txt),'bigger picture: running / gym / overall split missing');
-    check(!/undefined|NaN|Infinity/.test(r.txt),`bigger picture: broken text: ${r.txt.slice(0,200)}`);}
+    check(!/undefined|NaN|Infinity/.test(r.txt),`bigger picture: broken text: ${r.txt.slice(0,200)}`);
+    // Advice matches the plan: no "go back to the gym" when the coach already has gym planned
+    const planned=await page.evaluate(()=>[1,2,3].map(o=>getCalendarWeek(o)).filter(Boolean).some(w=>w.days.some(d=>d.gym)));
+    check(!planned||!/adding sessions back|Back to the gym/i.test(r.txt),'bigger picture: asks for gym the plan already has');}
   check(errors.length===0,`bigger picture: page errors: ${errors.join(' | ')}`);
   await ctx.close();
 }

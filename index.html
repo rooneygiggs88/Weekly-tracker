@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="212">
+<meta name="app-version" content="213">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1439,6 +1439,15 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .meal-lab{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent2);margin-bottom:2px;}
 .meal-ing{font-size:12px;color:var(--text2);line-height:1.4;margin-top:3px;}
 .meals-h .meals-gap{display:block;font-size:12.5px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text2);margin-top:2px;}
+.meal-it.fold{cursor:pointer;min-width:0;}
+.meal-row{grid-template-columns:52px minmax(0,1fr);}
+.meal-row>span{min-width:0;}
+.meal-it.fold .meal-lab{color:var(--text3);}
+.mf-row{display:flex;align-items:baseline;gap:8px;min-width:0;}
+.mf-row b{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2);font-weight:600;}
+.mf-st{flex-shrink:0;font-size:12px;font-weight:700;color:var(--accent2);white-space:nowrap;}
+.mf-go{margin-left:auto;flex-shrink:0;color:var(--text3);font-weight:700;}
+.mf-fold{float:right;background:none;border:0;padding:0 0 0 8px;font-family:inherit;font-size:11.5px;font-weight:700;color:var(--text3);cursor:pointer;}
 .meal-side{font-size:12px;line-height:1.4;margin-top:4px;color:var(--text2);}
 .meal-side .ms-l{font-weight:700;color:var(--text);}
 .meal-add{font-size:12px;line-height:1.4;margin-top:4px;color:var(--accent2);}
@@ -4799,6 +4808,9 @@ function mealParts(m){
   if(!main.length)return{name:m.name||'',main:base,side:[]};
   return{name:name.replace(/\s{2,}/g,' ').trim(),main,side};
 }
+// Folded meals you've opened on Today (until you fold them again or the app reloads)
+const _mealOpen=new Set();
+function toggleMealOpen(slot){if(_mealOpen.has(slot))_mealOpen.delete(slot);else _mealOpen.add(slot);haptic('light');renderTodayMeals();}
 function dayMeals(d,isToday){
   const F=dayFood(d);if(!F)return null;const{ds,type,M,sess,L}=F;
   const shortNote=F.distNote||'';
@@ -4812,7 +4824,11 @@ function dayMeals(d,isToday){
   const ing=m=>mealParts(m).main.map(one).join(', ');
   const mac=m=>[m.kcal?`${m.kcal} kcal`:'',m.protein?`${m.protein} g protein`:'',m.carbs?`${m.carbs} g carbs`:'',m.fat?`${m.fat} g fat`:''].filter(Boolean).join(' · ');
   const addWhy=F.run&&F.run.km>0?'extra for today\'s run':'extra to reach today\'s target';
-  const name=x=>{const P=mealParts(x.m);return`<div class="meal-it${isToday&&mealEaten(ds,x.slot)?' eaten':''}"><span class="meal-lab">${lab(x)}</span><b>${esc(P.name)}</b>${isToday&&x.m.timing!=='during'&&!x.m.recovery?`<button class="meal-skip meal-eat${mealEaten(ds,x.slot)?' on':''}" onclick="event.stopPropagation();toggleMealEaten('${ds}','${x.slot}')">${mealEaten(ds,x.slot)?'✓ eaten':'eaten'}</button>`:''}${x.m.timing!=='during'&&!x.m.recovery?btn(`toggleMealSkip('${ds}','${x.slot}')`,'skip'):''}${ing(x.m)?`<div class="meal-ing">${ing(x.m)}</div>`:''}${P.side.length?`<div class="meal-side"><span class="ms-l">On the side</span> ${P.side.map(one).join(', ')}</div>`:''}${(x.m.adds||[]).map(a=>`<div class="meal-add"><span class="ma-w">+ ${esc(a)}</span> <span class="ma-y">· ${addWhy}</span></div>`).join('')}${mac(x.m)?`<div class="meal-mac">${mac(x.m)}${x.m.alt?' · alternates':''}</div>`:''}</div>`;};
+  // Today, a meal that's eaten (ticked, or its time well past) folds to one line; tap to open
+  const folded=x=>isToday&&x.m.timing!=='during'&&!x.m.recovery&&!_mealOpen.has(x.slot)&&(mealEaten(ds,x.slot)||(x.t!=null&&x.t+45<nm));
+  const name=x=>{const P=mealParts(x.m);
+    if(folded(x))return`<div class="meal-it fold" onclick="event.stopPropagation();toggleMealOpen('${x.slot}')" role="button" aria-label="Show ${lab(x)}"><span class="meal-lab">${lab(x)}</span><div class="mf-row"><b>${esc(P.name)}</b><span class="mf-st">${mealEaten(ds,x.slot)?'✓ eaten':'past'}${x.m.kcal?` · ${x.m.kcal} kcal`:''}</span><span class="mf-go">›</span></div></div>`;
+    return`${isToday&&_mealOpen.has(x.slot)?`<button class="mf-fold" onclick="event.stopPropagation();toggleMealOpen('${x.slot}')">Fold ‹</button>`:''}<div class="meal-it${isToday&&mealEaten(ds,x.slot)?' eaten':''}"><span class="meal-lab">${lab(x)}</span><b>${esc(P.name)}</b>${isToday&&x.m.timing!=='during'&&!x.m.recovery?`<button class="meal-skip meal-eat${mealEaten(ds,x.slot)?' on':''}" onclick="event.stopPropagation();toggleMealEaten('${ds}','${x.slot}')">${mealEaten(ds,x.slot)?'✓ eaten':'eaten'}</button>`:''}${x.m.timing!=='during'&&!x.m.recovery?btn(`toggleMealSkip('${ds}','${x.slot}')`,'skip'):''}${ing(x.m)?`<div class="meal-ing">${ing(x.m)}</div>`:''}${P.side.length?`<div class="meal-side"><span class="ms-l">On the side</span> ${P.side.map(one).join(', ')}</div>`:''}${(x.m.adds||[]).map(a=>`<div class="meal-add"><span class="ma-w">+ ${esc(a)}</span> <span class="ma-y">· ${addWhy}</span></div>`).join('')}${mac(x.m)?`<div class="meal-mac">${mac(x.m)}${x.m.alt?' · alternates':''}</div>`:''}</div>`;};
   const row=(t,html,em,cls)=>`<div class="meal-row${cls||''}${t!=null&&t+45<nm?' past':''}"><i>${t==null?'':_hm(t)}</i><span>${html}${em?`<em>${em}</em>`:''}</span></div>`;
   const rows=[...EW.windows.map(w=>({t:w.t,h:row(w.t,w.items.map(name).join(''),w.items.length>1?`Eat together, one window · ${w.items.reduce((a,x)=>a+(x.m.kcal||0),0)} kcal`:'')})),
     ...EW.during.map(x=>({t:x.t,h:row(x.t,`<div class="meal-it"><span class="meal-lab">During the run</span><b>${esc(x.m.name)}</b></div>`,x.m.fuel?`During the run: first about 30 min in${x.m.fuel.gels>1?`, then every ${x.m.fuel.every} min`:''}`:'During the run')})),

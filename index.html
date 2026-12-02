@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="224">
+<meta name="app-version" content="225">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1922,6 +1922,80 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .ring-v.cta{font-size:22px;color:var(--ring-recover);padding:6px 0 4px;}
 .ring-sub{display:block;font-size:11.5px;font-weight:700;color:var(--text3);margin-top:1px;}
 @media (max-width:370px){.tk-obj,.tk-obj svg{width:128px;height:81px;}.tk-title{font-size:30px;}.ring-v{font-size:28px;}}
+
+/* ── The Plan card: the week as tiles, the tapped day underneath ── */
+.pl-card{padding:18px;}
+.pl-eye{font-family:var(--display);font-size:13px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:var(--text);}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pl-eye{color:var(--accent);}}
+:root[data-theme="dark"] .pl-eye{color:var(--accent);}
+.pl-title{font-family:var(--display);font-weight:800;font-size:34px;line-height:0.95;text-transform:uppercase;margin-top:4px;color:var(--text);}
+.pl-meta{font-size:12.5px;font-weight:600;color:var(--text2);margin-top:6px;}
+.pl-run{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 6px;font-size:12.5px;font-weight:700;color:var(--text2);}
+.pl-run b{font-family:var(--display);font-size:17px;color:var(--text);}
+.pl-card .yg-week-bar{margin-bottom:0;}
+.pl-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px;}
+.pt{position:relative;overflow:hidden;border-radius:10px;background:var(--surface2);padding:6px 1px 8px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:88px;border:1.5px solid transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0;}
+.pt em{font-style:normal;font-family:var(--display);font-weight:800;font-size:11px;letter-spacing:0.06em;color:var(--text3);}
+.pt>span{font-size:10px;font-weight:700;color:var(--text3);margin-top:-2px;}
+.pt b{font-family:var(--display);font-weight:800;font-size:22px;line-height:1;color:var(--text);margin-top:5px;}
+.pt small{font-family:var(--display);font-weight:800;font-size:9px;letter-spacing:0.04em;text-transform:uppercase;color:var(--c-easy);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:clip;}
+.pt small.more{color:var(--text3);font-size:8.5px;}
+.pt .g{font-style:normal;margin-top:auto;font-family:var(--display);font-weight:800;font-size:8.5px;letter-spacing:0.02em;text-transform:uppercase;padding:2px 3px;border-radius:5px;background:color-mix(in srgb,var(--c-indigo) 30%,transparent);color:var(--text);white-space:nowrap;max-width:calc(100% - 4px);overflow:hidden;}
+.pt .g.done{background:color-mix(in srgb,var(--green) 25%,transparent);}
+.pt .rest{margin:auto 0;color:var(--text3);font-size:10px;}
+.pt.done{background:color-mix(in srgb,var(--green) 16%,var(--surface2));}
+.pt.done small{color:var(--green);}
+.pt.done small.more{color:var(--text3);}
+.pt.today{border-color:var(--accent2);}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pt.today{border-color:var(--accent);}}
+:root[data-theme="dark"] .pt.today{border-color:var(--accent);}
+.pt.sel{box-shadow:0 0 0 2.5px var(--text);}
+.pt.race{background:color-mix(in srgb,var(--c-race) 22%,var(--surface2));}
+.pt.race small{color:var(--c-race);}
+.pt.long small{color:var(--c-long);}
+.pt.tempo small{color:var(--c-tempo);}
+.pt.done.long small,.pt.done.tempo small{color:var(--green);}
+.pt.missed .rest{color:var(--orange);}
+.pt.restday{opacity:0.7;}
+.pt.busy{background:transparent;border:1.5px dashed var(--st-pace);}
+.pt.busy .rest{color:var(--st-pace);font-weight:800;}
+.pt.past:not(.done){opacity:0.75;}
+.pt .rd{position:absolute;top:5px;left:5px;width:6px;height:6px;border-radius:50%;}
+.pt .yg-seg-you{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--accent2);margin:0;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pt .yg-seg-you{background:var(--accent);}}
+:root[data-theme="dark"] .pt .yg-seg-you{background:var(--accent);}
+.pt .hb{position:absolute;left:0;bottom:0;height:3px;border-radius:0 2px 2px 0;background:var(--green);opacity:0.4;}
+.pt .hb.full{opacity:1;}
+.pl-day.pc-day{display:block;padding:0;border:0;margin-top:10px;opacity:1;}
+.pl-dh{display:flex;align-items:baseline;gap:8px;margin-bottom:7px;}
+.pl-dh b{font-family:var(--display);font-weight:800;font-size:17px;text-transform:uppercase;color:var(--text);}
+.pl-dh span{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:var(--text2);}
+.pl-x{all:unset;cursor:pointer;color:var(--text3);font-size:13px;font-weight:800;padding:0 2px;}
+.pl-day .pc-item{cursor:default;}
+.pl-day .pc-item.tap{cursor:pointer;}
+.pl-day .pc-item.missed{border-left-color:var(--orange);opacity:0.85;}
+.pl-day .pc-item.opt{border-left-style:dashed;}
+.pl-day .yg-edit{background:var(--surface);margin-top:9px;}
+.pl-day .pl-mv{display:block;margin:9px 0 0;}
+.pl-acts{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:9px;}
+.pl-acts .yg-link,.pl-wbtn .yg-link{margin:0;}
+.pl-wbtn{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-top:9px;font-size:12px;}
+.pl-busy{font-weight:800;color:var(--st-pace);}
+.pl-card .yg-week{margin-top:10px;padding-top:0;border-top:0;}
+.pl-card .pc-sum{margin:8px 0 0;}
+.pl-rows{margin-top:14px;border-top:1px solid var(--border);}
+.pl-row{display:flex;align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--border);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.pl-rows>.pl-row:last-child,.pl-rows>.pl-open:last-child{border-bottom:0;padding-bottom:2px;}
+.pl-row b{font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:0.04em;text-transform:uppercase;color:var(--text);flex-shrink:0;}
+.pl-row span{flex:1;min-width:0;font-size:12.5px;font-weight:600;color:var(--text3);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pl-row i{font-style:normal;color:var(--text3);font-weight:800;}
+.pl-open{padding:2px 0 14px;border-bottom:1px solid var(--border);}
+.pl-open .pl-wk:first-child{margin-top:4px;}
+.pl-open .uw{margin:4px 0 0;}
+.pl-wh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:14px;}
+.pl-wh:first-child{margin-top:4px;}
+.pl-wh span{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3);}
+.pl-wh b{font-family:var(--display);font-weight:800;font-size:15px;text-transform:uppercase;color:var(--text);}
 </style>
 </head>
 <body>
@@ -1954,8 +2028,8 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
     <div id="rest-day-nudge"></div>
     <div id="story-card"></div>
     <div class="week-strip" id="week-strip"></div>
-    <div id="year-goal-wrap"></div>
     <div id="plan-cal-wrap"></div>
+    <div id="year-goal-wrap"></div>
     <div id="race-card-wrap"></div>
     <div id="workout-suggestion-wrap"></div>
     <div id="gym-week-wrap"></div>
@@ -4237,7 +4311,7 @@ function _getCalendarWeek(weekOffset){
   g.slice(0,Math.max(0,wantGym-gymDone)).forEach(d=>{d.gym=W.kind==='race'||W.kind==='taper'?'Upper body':'Gym';});
   return{mon:monK,weekOffset,kind:W.kind,target:W.target,days,raceBefore,coach:W.coach};
 }
-let _calPick=null,_calAll=false;
+let _calPick=null;
 // ── THIS WEEK'S RUN DAYS ──
 // Your usual week is the default; any week can have its own run days. Tap a day to add a
 // run (it takes the usual week's type for that day, or easy) or drop it. The week's km
@@ -4379,30 +4453,10 @@ function renderUsualWeek(){
   const nm=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
   const sw=`<div class="uw-mode"><button class="${mode==='coach'?'on':''}" onclick="setPlanMode('coach',event)">Coach plans it</button><button class="${mode==='manual'?'on':''}" onclick="setPlanMode('manual',event)">I set the days</button></div>`;
   if(mode==='coach'&&!_uwLimits){
-    // What the coach has planned for this week, day by day: no input needed.
-    const cw=getCalendarWeek(0);
-    const lbl={Long:'Long',B2B:'B2B',Tempo:'Tempo',Intervals:'Ints',Sharpener:'Pace',Easy:'Easy',Strides:'Easy',Recovery:'Recov',Shakeout:'Shake',Race:'Race'};
-    // The chips are ~34px wide on a phone: five letters at most, like the run labels.
-    // Under a run, "+ upper" doesn't fit, so upper body shows as "+ gym" (the plan below says which).
-    const gymS=t=>({Strength:'Str','Upper body':'Upper'}[t]||t);
-    const gymT=t=>t==='Upper body'||t==='Gym'?'gym':gymS(String(t||'gym')).toLowerCase();
-    const chips=cw?cw.days.map((d,i)=>{
-      const p=d.planned.filter(x=>x.type!=='Race').sort((a,b)=>b.km-a.km)[0],r=d.planned.find(x=>x.type==='Race');
-      const doneKm=d.done.reduce((a,x)=>a+(+x.km||0),0);
-      let main,sub='',cls;
-      const gDone=loadGymData().find(g=>g.date===d.ds);
-      if(d.done.length){main='✓ '+Math.round(doneKm);sub=gDone?`</em><em class="uw-gym">✓ ${gymT(gDone.type)}`:d.gym?`</em><em class="uw-gym">+ ${gymT(d.gym)}`:'';cls='done';}
-      else if(r){main='Race';sub=fmtKm(r.km)+' km';cls='race';}
-      else if(p){main=lbl[p.sub]||p.type;sub=`${p.km} km${d.gym?`</em><em class="uw-gym">+ ${gymT(d.gym)}`:''}`;cls=p.type==='Long'?'long':p.type==='Tempo'?'tempo':'easy';}
-      else if(d.gym){main=gymS(d.gym);sub='gym';cls='gym';}
-      else{main=d.past?'–':'Rest';cls='rest';}
-      return`<div class="uw-chip ${cls}${d.isToday?' today':''}" style="cursor:default;"><span>${nm[i]}</span><b>${main}</b><em>${sub}</em></div>`;}).join(''):'';
     const lim=availCustom()?getAvail().map((a,i)=>!a.run?nm[i]:null).filter(Boolean):[];
+    // (The coach's week itself is the tiles above: this is just how it's made.)
     return`<div class="uw">${sw}
-      <div class="uw-h"><span>The coach's week</span></div>
-      <div class="uw-row">${chips}</div>
-      ${cw&&cw.coach&&cw.coach.notes.length?`<div class="pc-sum" style="margin-top:9px;">${cw.coach.notes.join(' ')}</div>`:''}
-      <div class="uw-foot">Runs, distances, sessions, gym and rest days, all decided for you from your goal, races, fitness and how this week's going, and re-planned as you log, miss or swap. Each one says why in the plan below.</div>
+      <div class="uw-foot" style="margin-top:0;">Runs, distances, sessions, gym and rest days, all decided for you from your goal, races, fitness and how this week's going, and re-planned as you log, miss or swap. Tap a day above to see why.</div>
       <div class="uw-limits">${lim.length?`Your limits: no running ${lim.join(', ')}. `:''}<button class="yg-link" style="margin:0;" onclick="_uwLimits=true;_uwSel=null;renderPlanCalendar();event.stopPropagation()">${availCustom()?'Change your limits':'Days you can never train?'}</button>${availCustom()?` · <button class="yg-link" style="margin:0;" onclick="resetAvail(event)">Remove them</button>`:''}</div>
     </div>`;
   }
@@ -4425,7 +4479,7 @@ function renderUsualWeek(){
     return`<div class="uw">${sw}
       <div class="uw-h"><span>Days you can train</span><em>${sum}</em></div>
       <div class="uw-row">${chips}</div>${ed}
-      <div class="uw-foot">Only for days that are always off-limits. A one-off busy day? Tap that week's day circles instead.</div>
+      <div class="uw-foot">Only for days that are always off-limits. A one-off busy day? Tap that day on the week above instead.</div>
       <div class="uw-limits"><button class="yg-link" style="margin:0;" onclick="_uwLimits=false;_uwSel=null;renderPlanCalendar();event.stopPropagation()">Done</button>${availCustom()?` · <button class="yg-link" style="margin:0;" onclick="resetAvail(event)">Remove all limits</button>`:''}</div>
     </div>`;
   }
@@ -4463,7 +4517,7 @@ function renderUsualWeek(){
   </div>`;
 }
 function calPick(mon,key){_calPick=_calPick&&_calPick.key===key&&_calPick.mon===mon?null:{mon,key};renderPlanCalendar();}
-function calMove(mon,key,i){state.calMoves=state.calMoves||{};state.calMoves[mon]=state.calMoves[mon]||{};state.calMoves[mon][key]=i;_calPick=null;saveState();haptic('light');refreshPlanViews();}
+function calMove(mon,key,i){state.calMoves=state.calMoves||{};state.calMoves[mon]=state.calMoves[mon]||{};state.calMoves[mon][key]=i;_calPick=null;if(_plSel&&_plSel.mon===mon)_plSel={mon,i};saveState();haptic('light');refreshPlanViews();}
 // Back to the coach's week: clears your moves, run edits and busy days for that week.
 function resetWeekAll(mon){
   if(!confirm('Reset this week to the coach\'s plan? Your moves, edits and busy days for it are cleared.'))return;
@@ -4471,41 +4525,155 @@ function resetWeekAll(mon){
   _cwMemo={};saveState();haptic('light');toastMsg('Week reset to the coach\'s plan');refreshPlanViews();
 }
 function calReset(mon){if(state.calMoves)delete state.calMoves[mon];saveState();refreshPlanViews();}
+// ── THE PLAN CARD ──
+// One card for the week. The days are tiles (runs, gym, rest, done, missed); tap one and its
+// detail opens underneath: how to run it and why, the run editor (type, km, skip, reset: the
+// week's other runs share what's left), moving it, busy days, planned and done gym, and for
+// a past day, "fill in the day". It took over from the date strip, the goal card's run boxes
+// and the old Plan calendar and must keep doing everything they did (NOTES.md has the list;
+// the planCard test checks it). Next week, every week to 31 Dec and how the plan's made are
+// rows that open.
+let _plSel=null;   // {mon,i}: the day whose detail is open
+function plTap(mon,i,e){if(e)e.stopPropagation();_plSel=_plSel&&_plSel.mon===mon&&_plSel.i===i?null:{mon,i};_calPick=null;haptic('light');renderPlanCalendar();}
+const _PL_KIND={race:'Race week',taper:'Taper week',recovery:'Recovery week',build:'Build week',volume:'Volume week'};
+const _PL_SUB={Long:'long',B2B:'long',Tempo:'tempo',Intervals:'ints',Sharpener:'pace',Easy:'easy',Strides:'easy',Recovery:'recov',Shakeout:'shake',Race:'race'};
+const _plGymS=t=>({Strength:'Str','Upper body':'Upper',Gym:'Gym',Custom:'Gym'}[t]||t||'Gym');
+function _plRunLbl(w,s){if(s.type==='Race')return'race';if(s.stretched)return'long';return(w.coach&&_PL_SUB[s.sub])||(s.type||'run').toLowerCase();}
+function _plDoneLbl(r){const e=String(r.effort||'');return/long/i.test(e)?'long':/interval/i.test(e)?'ints':/race/i.test(e)?'race':/tempo|threshold/i.test(e)?'tempo':/recov/i.test(e)?'recov':/easy/i.test(e)?'easy':'run';}
+// The gym on a day, as the plan explains it.
+function _pcGymHtml(w,d){
+  if(!d.gym)return'';
+  const tmpl0=Array.isArray(state.weekPlan)||planMode()==='coach';
+  return`<div class="pc-item gym"${d.gymWhy?` title="${esc(d.gymWhy)}"`:''}><b>${d.gym==='Gym'&&tmpl0&&d.isToday?_coachGymType():d.gym}${d.gym==='Gym'&&tmpl0?' · coach picks':''}</b><span>${d.gymWhy&&planMode()==='coach'?(d.gymUpper?'Upper body, and keep it short.':'A normal session.'):d.gym==='Gym'&&tmpl0?(d.isToday?`Today: ${_coachGymType()}, the coach's pick from your muscle balance and progress.`:'The coach picks the session on the day, from your muscle balance and progress.'):d.gym==='Upper body'?'Short and light, no legs.':GYM_PLAN_TYPES.has(d.gym)?`From your plan.${(W=>W==='race'||W==='taper')(w.kind)?' Keep it short in a '+w.kind+' week.':''}`:'A normal session; legs only if no key run within 48 hours.'}</span>${d.gymWhy?`<em class="pc-why">${d.gymWhy}</em>`:''}</div>`;
+}
+// What a week block needs besides the calendar: that week's boxes (missed runs, optional
+// runs) for this week and next, and the gym log.
+function _plCtx(w){
+  const Y=w.weekOffset<=1?getYearGoalWeek(w.weekOffset):null;
+  const gymLog=loadGymData().filter(g=>g.date>=w.mon&&g.date<=dk(addDays(new Date(w.mon+'T12:00:00'),6)));
+  const missed=new Map();if(Y&&w.weekOffset===0)Y.slots.filter(x=>x.missed&&x.day!=null).forEach(x=>missed.set(x.day,x));
+  const optional=Y?(Y.open||[]).filter(x=>x.optional&&!x.run&&x.type!=='Race'):[];
+  // Days marked busy for that week (coach mode), shown as busy rather than as rest
+  const A=planMode()==='coach'?weekAvail(w.mon):null,busy=w.days.map(d=>!!A&&!d.past&&!A[d.i].run);
+  return{Y,gymLog,missed,optional,busy};
+}
+function _plTile(w,d,c){
+  const runs=d.planned.filter(x=>+x.km>0),race=runs.find(x=>x.type==='Race');
+  const main=race||runs.slice().sort((a,b)=>b.km-a.km)[0];
+  const gDone=c.gymLog.filter(g=>g.date===d.ds),mis=!d.done.length&&d.past&&c.missed.get(d.i);
+  const you=runs.some(x=>x.youSet&&x.id!=null)||c.optional.some(x=>x.day===d.i&&x.custom);
+  const kind=race?'race':main?(main.type==='Long'||main.stretched?'long':main.type==='Tempo'?'tempo':''):'';
+  let body;
+  if(d.done.length){const dk_=d.done.reduce((a,r)=>a+(+r.km||0),0),big=d.done.slice().sort((a,b)=>b.km-a.km)[0];
+    const more=runs.filter(x=>x.type!=='Race').reduce((a,x)=>a+x.km,0);
+    body=`<b>${Math.round(dk_)}</b><small>${_plDoneLbl(big)} ✓</small>${more?`<small class="more">+${Math.round(more)} to go</small>`:''}`;}
+  else if(main)body=`<b>${Math.round(runs.reduce((a,x)=>a+(+x.km||0),0))}</b><small>${runs.length>1?`${runs.length} runs`:_plRunLbl(w,main)}</small>`;
+  else if(mis)body=`<small class="rest">missed</small>`;
+  else if(c.busy[d.i])body=`<small class="rest">busy</small>`;
+  else if(!d.gym&&!gDone.length)body=`<small class="rest">${d.past?'–':'rest'}</small>`;
+  else body='';
+  const gym=gDone.length?`<i class="g done">✓${esc(_plGymS(gDone[0].type))}</i>`:d.gym?`<i class="g">${esc(_plGymS(d.gym))}</i>`:'';
+  // This week's past days: that morning's readiness and how the habits went, as the strip had
+  let rd='',hb='';
+  if(w.weekOffset===0&&(d.past||d.isToday)){
+    const r=computeReadiness(d.ds);if(r&&r.state)rd=`<i class="rd" style="background:${r.state.col};" title="${esc(r.state.label)} ${r.score}"></i>`;
+    if(goalsActiveOn(d.ds).length){const sc=getDayScore(d.ds);hb=`<i class="hb${sc>=80?' full':''}" style="width:${Math.max(8,sc)}%;"></i>`;}
+  }
+  const sel=_plSel&&_plSel.mon===w.mon&&_plSel.i===d.i;
+  const lbl=`${DAY_NAMES[d.i]} ${+d.ds.slice(8)}: ${d.done.length?'done':main?`${Math.round(main.km)} km ${_plRunLbl(w,main)}`:mis?'missed':c.busy[d.i]?'busy':d.gym?'gym':'rest'}`;
+  return`<div class="pt${d.done.length?' done':''}${d.isToday?' today':''}${sel?' sel':''}${d.past?' past':''}${kind?' '+kind:''}${mis?' missed':''}${c.busy[d.i]&&!main&&!d.done.length?' busy':!main&&!d.done.length&&!d.gym&&!gDone.length?' restday':''}" role="button" aria-pressed="${sel}" aria-label="${esc(lbl)}" onclick="plTap('${w.mon}',${d.i},event)">${rd}${you?'<i class="yg-seg-you" title="You set this distance"></i>':''}<em>${_CAL_DAY[d.i].charAt(0)}</em><span>${+d.ds.slice(8)}</span>${body}${gym}${hb}</div>`;
+}
+// The tapped day: everything on it, the editor, and what you can change about it.
+function _plDay(w,d,c){
+  const runs=d.planned.filter(x=>+x.km>0),main=runs.slice().sort((a,b)=>b.km-a.km)[0],mis=!d.done.length&&d.past&&c.missed.get(d.i);
+  const gDone=c.gymLog.filter(g=>g.date===d.ds);
+  const head=`${d.isToday?'Today':_CAL_DAY[d.i]} ${+d.ds.slice(8)}`;
+  const sum=d.done.length?'done':main?(main.type==='Race'?esc(main.title||'race'):`${Math.round(main.km)} km ${_plRunLbl(w,main)}`):mis?'missed':c.busy[d.i]?'busy, no running':d.gym?'gym':d.past?'':'rest';
+  const done=d.done.map(r=>`<div class="pc-item done tap" role="button" onclick="openRunEditFor('${r.date}',${r.loggedAt||0},${+r.km},event)"><b>✓ ${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}</b><span>Tap to edit this run.</span></div>`).join('')
+    +gDone.map(g=>`<div class="pc-item done gymdone"><b>✓ ${esc(g.type||'Gym')}</b><span>${(g.exercises||[]).reduce((a,e)=>a+(e.sets||[]).filter(x=>!x.warmup&&+x.reps>0).length,0)} sets</span></div>`).join('');
+  const missedH=mis?`<div class="pc-item missed"><b>Missed: ${esc((mis.type||'run').toLowerCase())} run</b><span>The plan has moved on: the rest of the week covers it.</span></div>`:'';
+  const plan=d.planned.map(s=>{
+    const mv=_calPick&&_calPick.mon===w.mon&&_calPick.key===s.key;
+    const idA=typeof s.id==='string'?`'${s.id}'`:s.id;
+    return`<div class="pc-item ${s.type.toLowerCase()}"><b>${s.type==='Race'?fmtKm(s.km):s.km} km ${esc(s.title||s.type)}</b>${s.youSet&&s.id!=null?`<div class="pc-you">You set this distance · <button onclick="resetSlotEdit('${w.mon}',${idA},event)">Reset</button></div>`:''}<span>${s.desc||''}</span>${s.why?`<em class="pc-why">${s.why}</em>`:''}${s.id!=null&&s.type!=='Race'?slotEditorHtml(w.mon,s,s.km):''}
+      <button class="yg-link pl-mv" onclick="event.stopPropagation();calPick('${w.mon}','${s.key}')">${mv?'Keep it here':'Move it to another day ›'}</button>${mv?`<div class="pc-move">${_CAL_DAY.map((nm,i)=>w.days[i].past?'':`<button onclick="event.stopPropagation();calMove('${w.mon}','${s.key}',${i})" class="${i===d.i?'on':''}">${nm}</button>`).join('')}</div>`:''}</div>`;}).join('');
+  // A run the week doesn't need: still yours to give km to
+  const opt=c.optional.filter(x=>x.day===d.i&&!d.planned.some(p=>p.id===x.id)).map(x=>`<div class="pc-item opt"><b>Optional ${esc(x.type.toLowerCase())} run</b><span>The week's km are covered without it. Give it some if you fancy it.</span>${slotEditorHtml(w.mon,x,Math.round(x.left))}</div>`).join('');
+  const gym=_pcGymHtml(w,d);
+  const rest=!done&&!missedH&&!plan&&!opt&&!gym?`<div class="pc-rest">${d.past?'Nothing logged.':c.busy[d.i]?'Busy: no running this day. The week\'s other runs share its km.':'Rest.'}</div>`:'';
+  // Busy (coach) or run/no run (your days), for that week only
+  let acts=[];
+  if(!d.past){
+    if(planMode()==='coach'){const free=weekAvail(w.mon)[d.i].run;acts.push(`<button class="yg-link" onclick="toggleWeekDay(${w.weekOffset},${d.i},event)">${free?"Can't run this day":'Can run this day after all'}</button>`);}
+    else{const r=weekDayRun(w.weekOffset,w.mon,d.i);acts.push(`<button class="yg-link" onclick="toggleWeekDay(${w.weekOffset},${d.i},event)">${r?'No run this day':'Add a run this day'}</button>`);}
+  }
+  // A day that's been: open it to fill in what you missed, as tapping the old strip did
+  if(d.past||d.isToday){const gs=goalsActiveOn(d.ds);if(gs.length){const n=gs.filter(g=>goalDone(d.ds,g)).length;
+    acts.push(`<button class="yg-link pl-fill" onclick="event.stopPropagation();renderDayGoals('${d.ds}');openDayModal('${d.ds}')">Habits ${n} of ${gs.length} · ${n<gs.length&&d.past?'fill in the day':'open the day'} ›</button>`);}}
+  return`<div class="pc-day pl-day${d.isToday?' today':''}${d.past?' past':''}" onclick="event.stopPropagation()"><div class="pl-dh"><b>${head}</b>${sum?`<span>${sum}</span>`:''}<button class="pl-x" onclick="plTap('${w.mon}',${d.i},event)" aria-label="Close">✕</button></div>
+    <div class="pc-items">${done}${missedH}${plan}${opt}${gym}${rest}</div>${acts.length?`<div class="pl-acts">${acts.join('')}</div>`:''}</div>`;
+}
+// One week: tiles, the open day, and the week's own buttons.
+function _plWeek(w){
+  const c=_plCtx(w);
+  const sel=_plSel&&_plSel.mon===w.mon?w.days[_plSel.i]:null;
+  const moved=(state.calMoves||{})[w.mon],wd=(state.weekDays||{})[w.mon],ed=(state.weekSlotEdits||{})[w.mon];
+  const reshaped=moved&&Object.keys(moved).length||Object.values(ed||{}).some(e=>e.type);
+  const b=[];
+  if(planMode()==='coach'){
+    const A=weekAvail(w.mon),busy=w.days.filter(d=>!d.past&&!A[d.i].run).map(d=>_CAL_DAY[d.i]);
+    if(busy.length)b.push(`<span class="pl-busy">Busy: ${busy.join(', ')}</span>`);
+    if(wd){b.push(`<button class="yg-link" onclick="resetWeekDays(${w.weekOffset},event)">Usual days</button>`);b.push(`<button class="yg-link" onclick="event.stopPropagation();keepWeekDays(${w.weekOffset})">Keep these days</button>`);}
+  }else{
+    if(wd)b.push(`<button class="yg-link" onclick="resetWeekDays(${w.weekOffset},event)">Back to usual</button>`);
+    if(reshaped)b.push(`<button class="yg-link" onclick="event.stopPropagation();promoteUsualWeek(${w.weekOffset})">Make this my usual week</button>`);
+  }
+  if(moved||ed||wd)b.push(`<button class="yg-link" onclick="event.stopPropagation();resetWeekAll('${w.mon}')">Reset week</button>`);
+  // Optional runs with no day of their own still get a way in
+  const loose=c.optional.filter(x=>x.day==null).map(x=>`<div class="pc-item opt"><b>Optional ${esc(x.type.toLowerCase())} run</b>${slotEditorHtml(w.mon,x,Math.round(x.left))}</div>`).join('');
+  // The coach's word on the week. This week the readout below already lists the runs left
+  // (and any guard note), so only the coach's other notes show here.
+  const Yn=(c.Y&&c.Y.note)||'';
+  const said=w.coach?(w.weekOffset===0?w.coach.notes.filter(n=>!Yn.includes(n)):[w.coach.summary,...w.coach.notes]).filter(Boolean):[];
+  const notes=said.length?`<div class="pc-sum">${said.join(' ')}</div>`:'';
+  return`<div class="pl-wk">${w.days.map(d=>_plTile(w,d,c)).join('')}</div>${sel?_plDay(w,sel,c):''}${loose}${b.length?`<div class="pl-wbtn">${b.join('')}</div>`:''}${notes}`;
+}
 function renderPlanCalendar(){
   const el=document.getElementById('plan-cal-wrap');if(!el)return;
   const g=state.yearRunGoal;if(!g||today().getFullYear()!==g.year){el.innerHTML='';return;}
   const base=getYearGoalWeek();if(!base||!base.plan){el.innerHTML='';return;}
-  const n=_calAll?base.plan.weeks.length+(base.plan.after||[]).length:2;
-  const weeks=[];for(let o=0;o<n;o++){const w=getCalendarWeek(o);if(w)weeks.push(w);}
-  const kindTxt={race:'Race week',taper:'Taper week',recovery:'Recovery week',build:'Build week'};
-  const tmpl0=Array.isArray(state.weekPlan)||planMode()==='coach';
-  const wk=w=>{
-    const moved=(state.calMoves||{})[w.mon];
-    const reshaped=moved&&Object.keys(moved).length||Object.values((state.weekSlotEdits||{})[w.mon]||{}).some(e=>e.type);
-    // The week's shape: km a day, planned and done.
-    const kmDay=w.days.map(d=>d.done.reduce((a,r)=>a+(+r.km||0),0)+d.planned.reduce((a,x)=>a+x.km,0));
-    const mx=Math.max(...kmDay,1);
-    const shape=`<div class="pc-shape">${kmDay.map((k,i)=>`<i class="${w.days[i].done.length?'done':w.days[i].planned.some(x=>x.type==='Race')?'race':''}" style="height:${k?Math.max(12,k/mx*100):4}%"></i>`).join('')}</div>`;
-    // This week, shortened to today and the next two days unless you ask for the lot.
-    const shortWk=w.weekOffset===0&&!_pcAll;
-    const rows=w.days.filter(d=>!shortWk||(d.ds>=dk(today())&&d.ds<=dk(addDays(today(),2)))).map(d=>{
-      const done=d.done.map(r=>`<div class="pc-item done"><b>✓ ${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}</b></div>`).join('')
-        +loadGymData().filter(g=>g.date===d.ds).map(g=>`<div class="pc-item done gymdone"><b>✓ ${esc(g.type||'Gym')}</b><span>${(g.exercises||[]).reduce((a,e)=>a+(e.sets||[]).filter(x=>!x.warmup&&+x.reps>0).length,0)} sets</span></div>`).join('');
-      const plan=d.planned.map(s=>{const sel=_calPick&&_calPick.mon===w.mon&&_calPick.key===s.key;
-        return`<div class="pc-item ${s.type.toLowerCase()}${sel?' sel':''}" onclick="calPick('${w.mon}','${s.key}')"><b>${s.km} km ${esc(s.title||s.type)}</b>${s.youSet&&s.id!=null?`<div class="pc-you">You set this distance · <button onclick="resetSlotEdit('${w.mon}',${typeof s.id==='string'?`'${s.id}'`:s.id},event)">Reset</button></div>`:''}<span>${s.desc||''}</span>${s.why&&!sel?`<em class="pc-why">${s.why}</em>`:''}${sel?`<div class="pc-move">${_CAL_DAY.map((nm,i)=>w.days[i].past?'':`<button onclick="event.stopPropagation();calMove('${w.mon}','${s.key}',${i})" class="${i===d.i?'on':''}">${nm}</button>`).join('')}</div>${s.id!=null&&s.type!=='Race'?slotEditorHtml(w.mon,s,s.km):''}`:''}</div>`;}).join('');
-      const gym=d.gym?`<div class="pc-item gym"${d.gymWhy?` title="${esc(d.gymWhy)}"`:''}><b>${d.gym==='Gym'&&tmpl0&&d.isToday?_coachGymType():d.gym}${d.gym==='Gym'&&tmpl0?' · coach picks':''}</b><span>${d.gymWhy&&planMode()==='coach'?(d.gymUpper?'Upper body, and keep it short.':'A normal session.'):d.gym==='Gym'&&tmpl0?(d.isToday?`Today: ${_coachGymType()}, the coach's pick from your muscle balance and progress.`:'The coach picks the session on the day, from your muscle balance and progress.'):d.gym==='Upper body'?'Short and light, no legs.':GYM_PLAN_TYPES.has(d.gym)?`From your plan.${(W=>W==='race'||W==='taper')(w.kind)?' Keep it short in a '+w.kind+' week.':''}`:'A normal session; legs only if no key run within 48 hours.'}</span>${d.gymWhy?`<em class="pc-why">${d.gymWhy}</em>`:''}</div>`:'';
-      const empty=!done&&!plan&&!gym?`<div class="pc-rest">${d.past?'':'Rest'}</div>`:'';
-      return`<div class="pc-day${d.isToday?' today':''}${d.past?' past':''}"><div class="pc-d"><b>${_CAL_DAY[d.i]}</b><span>${new Date(d.ds+'T12:00:00').getDate()}</span></div><div class="pc-items">${done}${plan}${gym}${empty}</div></div>`;
-    }).join('')+(w.weekOffset===0?`<button class="tl-more" onclick="_pcAll=!_pcAll;refreshActivePage()">${_pcAll?'Just the next few days':'Show the whole week'}</button>`:'');
-    return`<div class="pc-week"><div class="pc-wh"><span>${w.weekOffset===0?'This week':w.weekOffset===1?'Next week':`Week of ${_pbDate(w.mon)}`}</span><b>${kindTxt[w.kind]||'Week'} · ${Math.round(w.target)} km</b>${shape}${planMode()==='coach'?((state.weekDays||{})[w.mon]?`<button onclick="keepWeekDays(${w.weekOffset})">Keep these days</button>`:''):reshaped?`<button onclick="promoteUsualWeek(${w.weekOffset})">Make this my usual week</button>`:''}${moved||(state.weekSlotEdits||{})[w.mon]||(state.weekDays||{})[w.mon]?`<button onclick="resetWeekAll('${w.mon}')">Reset week</button>`:''}</div>${w.weekOffset===0&&planMode()==='coach'?'':renderWeekDays(w.weekOffset)}${w.coach&&(w.coach.summary||w.coach.notes.length)&&!(w.weekOffset===0&&planMode()==='coach')?`<div class="pc-sum">${[w.coach.summary,...w.coach.notes].filter(Boolean).join(' ')}</div>`:''}${rows}</div>`;
-  };
-  // Folded: the week in one line and the next run
-  if(isFolded('plan',true)){const w0=weeks[0],td=dk(today()),nx=w0&&[...w0.days,...((weeks[1]||{}).days||[])].find(d=>d.ds>td&&d.planned.length),r0=nx&&nx.planned[0];
-    el.innerHTML=`<div class="chart-card pc-card fold-card" onclick="toggleFold('plan',true,event)" role="button"><div class="fold-line"><span class="fold-t">Plan</span><span class="fold-v">${w0?`${kindTxt[w0.kind]||'Week'} · ${Math.round(w0.target)} km`:''}${r0?` · next: ${_CAL_DAY[nx.i]} ${r0.type==='Race'?esc((_calRaceOn(nx.ds)||{}).name||'race'):`${r0.km} km ${esc((r0.title||r0.type).toLowerCase())}`}`:''}</span><span class="fold-go">›</span></div></div>`;return;}
-  el.innerHTML=`<div class="chart-card pc-card"><div class="chart-card-header"><span class="chart-card-title">Plan</span><span class="chart-card-val"><button class="fold-btn" onclick="toggleFold('plan',true,event)">Fold ‹</button></span></div>
-    ${renderUsualWeek()}
-    ${weeks.map(wk).join('')}
-    <button class="tl-more" onclick="_calAll=!_calAll;renderPlanCalendar()">${_calAll?'Show two weeks':(base.plan.after||[]).length?'Show every week to your last race':'Show every week to 31 Dec'}</button></div>`;
+  const w0=getCalendarWeek(0);if(!w0){el.innerHTML='';return;}
+  const Y=base,f1=v=>(Math.round(v*10)/10).toLocaleString('en-GB',{maximumFractionDigits:1});
+  // The heading: the week's kind, then runs, gym and the race coming up
+  const runDays=w0.days.filter(d=>d.done.length||d.planned.some(x=>+x.km>0)).length;
+  const gymLog=loadGymData();
+  const gymN=w0.days.filter(d=>d.gym||gymLog.some(x=>x.date===d.ds)).length;
+  const sun=dk(addDays(new Date(w0.mon+'T12:00:00'),6)),sun2=dk(addDays(new Date(w0.mon+'T12:00:00'),13));
+  const rc=getRaces().filter(r=>r.date>=dk(today())&&r.date<=sun2&&!_raceDone(r))[0];
+  const raceTxt=rc?(rc.date<=sun?`${esc(rc.name||'Race')} ${rc.date===dk(today())?'today':_CAL_DAY[(new Date(rc.date+'T12:00:00').getDay()+6)%7]}`:`${esc(rc.name||'Race')} next week`):'';
+  const meta=[`${runDays} run${runDays===1?'':'s'}`,gymN?`${gymN} gym`:'no gym',raceTxt].filter(Boolean).join(' · ');
+  const doneKm=Y.weekKm,tgt=Y.target;
+  // Next week, every week to the end, and how it's planned: rows that open
+  const row=(key,def,t,v,body)=>{const open=!isFolded(key,def);return`<div class="pl-row fold-line${open?' open':''}" role="button" aria-expanded="${open}" onclick="toggleFold('${key}',${def},event)"><b>${t}</b><span>${v}</span><i>${open?'‹':'›'}</i></div>${open?`<div class="pl-open" onclick="event.stopPropagation()">${body()}</div>`:''}`;};
+  const w1=getCalendarWeek(1),Y1=w1?getYearGoalWeek(1):null;
+  const gymDays=w=>w.days.filter(d=>d.gym).map(d=>_CAL_DAY[d.i]);
+  const nextRow=w1?row('plan-next',today().getDay()!==0,'Next week',`${_PL_KIND[w1.kind]||'Week'} · ${Math.round(w1.target)} km${gymDays(w1).length?` · gym ${gymDays(w1).join(', ')}`:''}`,
+    ()=>`${_plWeek(w1)}<div class="yg-week-left">Locks in on Monday. Every km you log before then makes it smaller.</div>${Y1&&Y1.note?`<div class="yg-guard">${Y1.note}</div>`:''}`):'';
+  const nAll=base.plan.weeks.length+(base.plan.after||[]).length;
+  const allRow=nAll>2?row('plan-all',true,'Every week',(base.plan.after||[]).length?'to your last race':`to 31 Dec · ${nAll-2} more`,()=>{let h='';for(let o=2;o<nAll;o++){const w=getCalendarWeek(o);if(!w)continue;
+    h+=`<div class="pl-wh"><span>Week of ${_pbDate(w.mon)}</span><b>${_PL_KIND[w.kind]||'Week'} · ${Math.round(w.target)} km</b></div>${_plWeek(w)}`;}return h;}):'';
+  const lim=availCustom()?getAvail().filter(a=>!a.run).length:0;
+  const howRow=row('plan',true,"How it's planned",planMode()==='coach'?`coach plans it${lim?` · ${lim} day${lim===1?'':'s'} off-limits`:''}`:`you set the days · ${usualRunDays()} runs`,()=>renderUsualWeek());
+  el.innerHTML=`<div class="chart-card pc-card pl-card">
+    <div class="pl-eye">Plan · this week</div><div class="pl-title">${_PL_KIND[w0.kind]||'This week'}</div>
+    <div class="pl-meta">${meta}</div>
+    <div class="pl-run"><span>Running${Y.daysThisWeek<7?` (${Y.daysThisWeek} days)`:''}</span><span><b>${tickNum('pl-km',Math.round(doneKm*10)/10,Number.isInteger(Math.round(doneKm*10)/10)?0:1)}</b> / ${f1(tgt)} km</span></div>
+    <div class="yg-week-bar"><div style="width:${tgt>0?Math.min(100,doneKm/tgt*100).toFixed(1):0}%;"></div></div>
+    ${_plWeek(w0)}
+    ${renderYearGoalWeek()}
+    <div class="pl-rows">${nextRow}${allRow}${howRow}</div>
+  </div>`;
+  _runTicks(el);
 }
 // Today's and tomorrow's runs from the calendar, when it has them.
 function getCalendarRunOn(ds){
@@ -6112,6 +6280,9 @@ function renderToday(){
     if(!isFuture){el.onclick=()=>{renderDayGoals(dds);openDayModal(dds);};}
     stripEl.appendChild(el);
   });
+  // This week, the Plan card's tiles are the strip (tap a day there to fill it in). Browsing
+  // back a week, or with no running goal, the strip is the way in.
+  {const pc=document.getElementById('plan-cal-wrap');stripEl.style.display=viewingToday&&pc&&pc.innerHTML.trim()?'none':'';}
 
   // Today's workout suggestion (only when today's plan is a Run day)
   const wsWrap=document.getElementById('workout-suggestion-wrap');
@@ -13008,6 +13179,7 @@ function renderYearGoalCard(){
     projLine=`No runs in the last 8 weeks. The countdown is patient, but it isn't going to run itself.`;
   }
   goalMilestones(p);
+  if(!complete)_saveWeekRunTarget(yw);   // the week itself is on the Plan card
   wrap.innerHTML=`<div class="year-goal-card${today().getMonth()===11?' snow':''}" onclick="openYearGoalModal()" style="cursor:pointer;">
     <div class="year-goal-head"><span>${p.year} running goal</span><span>${fmt(p.g.targetKm)} km</span></div>
     ${finalLapHtml(p)}
@@ -13025,9 +13197,7 @@ function renderYearGoalCard(){
     ${complete?'':`<div class="gx-row">${oddsRing(p)}${finishTicket(fr,p.g.targetKm)}</div><div class="gx-why">${oddsLine(p).replace(/^<b>Coach's odds:<\/b>\s*<span[^>]*>\d+%<\/span> to finish, because /,'Odds: ')}</div>`}
     ${complete?'':renderGoalDecember(p)}
     ${complete?renderYearStoryCard():''}
-    ${complete?'':renderYearGoalWeek()}
-    ${complete?'':isFolded('goaldetail',true)?`<button class="fold-more" onclick="toggleFold('goaldetail',true,event)">Plan details: next week, what it needs, the coach's call ›</button>`:`<button class="fold-more" onclick="toggleFold('goaldetail',true,event)">Fold the plan details ‹</button>`}
-    ${complete||isFolded('goaldetail',true)?'':renderYearGoalNextWeek()}
+    ${complete?'':isFolded('goaldetail',true)?`<button class="fold-more" onclick="toggleFold('goaldetail',true,event)">What the goal needs${p.perWeekNeeded!=null?`: ${Math.round(p.perWeekNeeded)} km a week`:''}, and the coach's call ›</button>`:`<button class="fold-more" onclick="toggleFold('goaldetail',true,event)">Fold what the goal needs ‹</button>`}
     ${complete||isFolded('goaldetail',true)?'':`<div class="year-goal-stats">
       <div><div class="year-goal-stat-val">${p.daysLeft}</div><div class="year-goal-stat-lbl">days left</div></div>
       <div><div class="year-goal-stat-val">${p.perWeekNeeded!=null?Math.round(p.perWeekNeeded):'–'}</div><div class="year-goal-stat-lbl">km/week needed</div></div>
@@ -13553,7 +13723,6 @@ function _todayDoneHtml(d,nxTxt){
     ${hard?`<div class="tp-why">A big day: eat well tonight and get to bed on time; that's when it turns into fitness.</div>`:''}
     <button class="today-plan-cta done" onclick="openDayModal('${ds}')">See today in full</button>`;
 }
-let _pcAll=false;
 // ── SEASON PHASE ──
 // Where a week sits on the road to your next A race: base (12+ weeks out: easy volume,
 // one light quality session every other week), build (quality every week, alternating),
@@ -13988,33 +14157,10 @@ function buildYearPlan(startMon,R,opts){
   return{weeks,after,base:Math.round(base),cap:isFinite(capW)?Math.round(capW):null,capMode:g.capMode==='stretch'||g.capMode==='goal'?g.capMode:'safe',shortfall:Math.round(shortfall),finish,R};
 }// Next week's projection sits behind a button showing its km, so you can watch it shrink
 // as you log runs this week. Opens by default on Sundays (planning night).
-let _ygNextOpen=null; // null = default for the day
-function toggleYearGoalNext(e){
-  if(e)e.stopPropagation();
-  const isOpen=_ygNextOpen==null?today().getDay()===0:_ygNextOpen;
-  _ygNextOpen=!isOpen;renderYearGoalCard();haptic('light');
-}
-function renderYearGoalNextWeek(){
-  const w=getYearGoalWeek(1);
-  if(!w||w.target<=0)return'';
-  const open=_ygNextOpen==null?today().getDay()===0:_ygNextOpen;
-  const f1=v=>(Math.round(v*10)/10).toLocaleString('en-GB',{maximumFractionDigits:1});
-  const segs=w.slots.map(x=>`<div class="yg-seg next${x.type==='Race'?' race':''}"><div class="yg-seg-type">${x.type}</div><div class="yg-seg-km">${x.run?goalKm(x.run):Math.round(x.left)}</div></div>`).join('');
-  return`<div class="yg-week yg-next">
-    <button class="yg-next-btn" onclick="toggleYearGoalNext(event)" aria-expanded="${open}">
-      <span>Next week${w.daysThisWeek<7?` (${w.daysThisWeek} days)`:''}</span>
-      <span><strong>${f1(w.target)}</strong> km <span class="yg-next-chev${open?' open':''}">▾</span></span>
-    </button>
-    ${open?`<div class="yg-segs" style="grid-template-columns:repeat(${w.slots.length},1fr);margin-top:8px;">${segs}</div>
-    <div class="yg-week-left">Locks in on Monday. Every km you log before then makes it smaller.</div>${w.note?`<div class="yg-guard">${w.note}</div>`:''}`:''}
-  </div>`;
-}
 // ── EDITING A WEEK'S RUNS ──
 // Tap any run on the goal card or the calendar to change its type or distance, or skip
 // it. Stored per week as {slot: {type, km}}; the week's other runs share what's left,
 // and the calendar, Today's plan and the coaches all read the same week.
-let _ygEdit=null;
-function toggleYearGoalSlot(id,e){if(e)e.stopPropagation();_ygEdit=_ygEdit===id?null:id;renderYearGoalCard();haptic('light');}
 function setSlotEdit(mon,id,patch,e){
   if(e)e.stopPropagation();
   state.weekSlotEdits=state.weekSlotEdits||{};const W=state.weekSlotEdits[mon]=state.weekSlotEdits[mon]||{};
@@ -14045,37 +14191,36 @@ function slotEditorHtml(mon,s,km){
     <div class="yg-edit-hint">The week's other runs share what's left.</div>
   </div>`;
 }
-function renderYearGoalWeek(){
-  const w=getYearGoalWeek();
-  if(!w||w.target<=0)return'';
+// This week's running target is kept per week: the advent doors read it later, and it
+// can't be worked out again once the week's gone.
+function _saveWeekRunTarget(w){
+  if(!w||w.target<=0)return;
   const wk=dk(getMonday(today())),t=Math.round(w.target*10)/10;
   if(!state.weekRunTargets)state.weekRunTargets={};
   if(state.weekRunTargets[wk]!==t){state.weekRunTargets[wk]=t;saveState();}
+}
+// The Plan card's readout under the tiles: runs left, optional runs, gym days, the guard
+// notes, the Taper/Full week switch and the heavy-run warning. (The run boxes it came with
+// are the Plan card's tiles now.)
+function renderYearGoalWeek(){
+  const w=getYearGoalWeek();
+  if(!w||w.target<=0)return'';
+  _saveWeekRunTarget(w);
   const f1=v=>(Math.round(v*10)/10).toLocaleString('en-GB',{maximumFractionDigits:1});
   const done=w.leftKm<=0;
-  const lbl={Long:'Long',Tempo:'Tempo',Easy:'Easy',Race:'Race'};
-  const shown=w.slots;
-  const segs=shown.map(x=>x.missed&&!done
-    ?`<div class="yg-seg missed"><div class="yg-seg-type">${lbl[x.type]}</div><div class="yg-seg-km">missed</div></div>`
-    :x.run
-    ?`<div class="yg-seg done tap${x.bonus?' bonus':''}" onclick="openRunEditFor('${x.run.date}',${x.run.loggedAt||0},${+x.run.km},event)" role="button" aria-label="Edit this run"><div class="yg-seg-type">${lbl[x.runType||x.type]} ✓</div><div class="yg-seg-km">${goalKm(x.run)}</div></div>`
-    :!done&&x.type!=='Race'
-      ?`<div class="yg-seg tap${_ygEdit===x.id?' sel':''}${x.optional?' opt':''}" onclick="toggleYearGoalSlot(${x.id},event)" role="button" aria-label="Edit this run"><div class="yg-seg-type">${lbl[x.type]}</div><div class="yg-seg-km">${x.custom&&Math.round(x.left)===0?'skip':x.optional?'–':Math.round(x.left)}</div>${x.custom?'<div class="yg-seg-you">you set</div>':''}</div>`
-      :`<div class="yg-seg"><div class="yg-seg-type">${lbl[x.type]}</div><div class="yg-seg-km">${done?'–':Math.round(x.left)}</div></div>`).join('');
-  const es=_ygEdit!=null&&!done?w.slots.find(x=>x.id===_ygEdit&&!x.run):null;
-  const longEdit=es?slotEditorHtml(w.mon,es,Math.round(es.left)):'';
   let left='';
   if(done)left=`<strong style="color:var(--green);">Week done ✓</strong>${w.weekKm-w.target>=1?` ${f1(w.weekKm-w.target)}km over, which lowers every week's target from here.`:''}`;
   else{
     const act=w.active||w.open,opt=(w.optional||[]).length;
-    const groups={};act.forEach(x=>{(groups[x.type]=groups[x.type]||[]).push(Math.round(x.left));});
+    const rk=_roundKeepSum(act.map(x=>x.left)),kmOf=x=>x.type==='Race'?Math.round(x.left):rk[act.indexOf(x)];
+    const groups={};act.forEach(x=>{(groups[x.type]=groups[x.type]||[]).push(kmOf(x));});
     const parts=['Race','Long','Tempo','Easy'].filter(t=>groups[t]).map(t=>{const a=groups[t];const same=a.every(v=>v===a[0]);return a.length>1&&same?`${a.length} × ${a[0]} ${t.toLowerCase()}`:a.map(v=>`${v} ${t.toLowerCase()}`).join(', ');});
     const optTxt=opt?` ${act.length===1?`That covers the rest of the week, so the other ${opt===1?'run is':`${opt} runs are`} optional.`:`The other ${opt===1?'run is':`${opt} runs are`} optional.`}`:'';
     const tu='';
     if(w.coach&&planMode()==='coach'){
       const nmT={Long:'long',B2B:'long',Tempo:'tempo',Intervals:'intervals',Sharpener:'race-pace reps',Easy:'easy',Strides:'easy',Recovery:'recovery',Shakeout:'shakeout'};
       // The race is listed too: it's part of what's left, and without it the km don't add up.
-      const list=act.filter(x=>Math.round(x.left)>0).sort((a,b)=>(a.day??9)-(b.day??9)).map(x=>`${Math.round(x.left)} km ${x.type==='Race'?'race':x.stretched?'long':nmT[x.sub]||x.type.toLowerCase()}${x.day!=null?' '+_CAL_DAY[x.day]:''}`);
+      const list=act.filter(x=>kmOf(x)>0).sort((a,b)=>(a.day??9)-(b.day??9)).map(x=>`${kmOf(x)} km ${x.type==='Race'?'race':x.stretched?'long':nmT[x.sub]||x.type.toLowerCase()}${x.day!=null?' '+_CAL_DAY[x.day]:''}`);
       const gd=(w.coach.gym||[]).map(g=>_CAL_DAY[g.day]);
       const optC=opt?` The other ${opt===1?'run is':`${opt} runs are`} optional.`:'';
       left=list.length?`${list.length===1?'One run':`${list.length} runs`} left: <strong>${list.join(', ')}</strong>${tu}.${optC}${gd.length?` Gym ${gd.join(' and ')}.`:''}`:`<strong>${f1(w.leftKm)} km</strong> still to go this week.`;
@@ -14083,12 +14228,6 @@ function renderYearGoalWeek(){
     {left=act.length?`${act.length===1?'One run left':`${act.length} runs left`}: <strong>${parts.join(', ')}</strong>${tu}.${optTxt}`:`<strong>${f1(w.leftKm)}km</strong> still to go this week. One more run should do it.`;}
   }
   return`<div class="yg-week">
-    <div class="yg-week-head"><span>This week${w.daysThisWeek<7?` (${w.daysThisWeek} days)`:''}</span><span><strong>${f1(w.weekKm)}</strong> / ${f1(w.target)} km</span></div>
-    <div class="yg-week-bar"><div style="width:${Math.min(100,w.weekKm/w.target*100).toFixed(1)}%;"></div></div>
-    <div class="yg-segs" style="grid-template-columns:repeat(${shown.length},1fr);">${segs}</div>
-    ${planMode()==='coach'||usualRunDays()||(state.weekDays||{})[w.mon]?renderWeekDays(0):''}
-
-    ${longEdit}
     <div class="yg-week-left">${left}</div>
     ${w.note?`<div class="yg-guard">${w.note}</div>`:''}
     ${(()=>{
@@ -16959,7 +17098,7 @@ function renderWeekPlanSection(){
     <p style="font-size:13px;line-height:1.5;color:var(--text2);margin:0 0 10px;">Your week now lives on the Plan card on Today: set your run days, long and tempo days and gym days there, and the coach plans the distances around them.</p>
     <button class="btn-secondary" style="width:100%;" onclick="openUsualWeek()">Edit on Today</button></div>`;
 }
-function openUsualWeek(){showPage('today');_uwSel=null;setTimeout(()=>{const e=document.getElementById('plan-cal-wrap');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},120);}
+function openUsualWeek(){_uwSel=null;if(isFolded('plan',true)){state.folds=state.folds||{};state.folds.plan={ds:dk(today()),open:true};saveState();}showPage('today');setTimeout(()=>{const e=document.getElementById('plan-cal-wrap');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});},120);}
 function _oldRenderWeekPlanSection(){
   const plan=state.weekPlan;
   const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];

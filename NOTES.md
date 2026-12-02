@@ -39,6 +39,7 @@ Read this after `CLAUDE.md` (which has the shipping routine).
 | Run debrief and its "next up" lines | `getRunDebrief`, `getRunDebriefPlanLines`, `getNextRunAfterToday` |
 | The December / goal whimsy | `renderYearGoalCard`, `journeyRibbon`, `LEJOG`, `renderGoalDecember`, `doorFor`, `_planAsOf`, `goalMilestones`, `openPassport` |
 | Folding cards | `isFolded`, `toggleFold` (`state.folds`, per day) |
+| The Plan card (the week: tiles, the tapped day, the run editor) | `renderPlanCalendar`, `_plWeek`, `_plTile`, `_plDay`, `plTap`, `slotEditorHtml`, `setSlotEdit`, `renderYearGoalWeek` (its readout) |
 | Ticking a habit (the animations) | `tickHabit`, `_habitDone`, `_wireHabitInput`, `_habitFx`, `STREAK_FLIPS` |
 | Front-page whimsy | the headline (`todayHeadline`, falling back to `_msgs` in `renderToday`), `raceBib`, `_raceShort`, medal in `raceReportHtml`, `tickNum` / `_runTicks` (rolling numbers), ring bounce in `renderTodayRings` |
 
@@ -60,7 +61,9 @@ Read this after `CLAUDE.md` (which has the shipping routine).
   shown. Food portions are the plan author's call: the app shows the gap to the day's need
   but never trims a meal.
 - **Done and normal cards fold to one line**; anything needing action stays open. A tap
-  toggles and holds for the day.
+  toggles and holds for the day. The exception is the Plan card: it carries the run boxes,
+  which never folded, so the week always shows; its rows (Next week, Every week, How it's
+  planned) fold.
 - **The Today rings are all about today** (Train = today's run vs today's plan). They're
   drawn as a three-lane running track (owner's pick over rings): Train, Readiness, Habits.
   Readiness is a lap closed by checking in, filled in that morning's readiness colour; the
@@ -72,6 +75,43 @@ Read this after `CLAUDE.md` (which has the shipping routine).
 - **Nothing is hidden when it matters**: off-normal readiness shows the full card.
 - Habits auto-tick from logging where it makes sense (vape, weight, steps from runs at
   about 1,000 steps/km) but never "Food logged" (that's for another app).
+
+## The Plan card (one card for the week)
+
+The week used to live in three places: the date strip, the run boxes on the goal card, and
+the Plan calendar at the bottom. They're one card now (`renderPlanCalendar`, `#plan-cal-wrap`,
+above the goal card). The owner's rule: **merging must never lose a feature**. The run boxes
+in particular are a long-standing staple. Everything below must keep working (`planCard`
+test checks each):
+
+- **See the week**: seven day tiles: runs (km and type), gym, rest, done ✓, missed, race,
+  today outlined, "you set" marks. The numbers are the calendar's, the ones the editor
+  balances, so the tiles and the "runs left" line can't disagree.
+- **Edit a run** (tap its day): Easy/Tempo/Long, − km +, Skip, Reset. The week's other runs
+  share what's left (`setSlotEdit`); "every km is in a box" still holds. Optional runs
+  ("–") can be given km too.
+- **Move a run** to another day (`calMove`), and make a reshaped week your usual one.
+- **Busy days**: coach mode marks a day busy/free for that week (`toggleWeekDay`); manual
+  mode adds or drops a run. "Usual days" undoes the week's changes; "Keep these days" saves
+  them as usual; "Reset week" clears moves, edits and busy days.
+- **Done runs** open the run editor; a done gym session shows its sets.
+- **Gym**: planned gym shows on its tile and in the day, with the coach's reason, run or no run.
+- **How to do it and why**: each run's session (paces, strides, fuelling) and the coach's why.
+- **The week's readout**: km done / target, runs left, optional runs, gym days, guard notes,
+  the heavy-run warning, "Week done ✓", the Taper/Full week switch, the coach's notes.
+- **Next week** (opens on Sundays), **every week to 31 Dec**, and **how it's planned**
+  (coach or manual, usual week, days you can never train): each a row that opens.
+- **Fill in a missed day**: a past day's panel has "Fill in the day", which opens that day
+  (`openDayModal`) as tapping the old strip did. The date strip itself still shows when
+  you browse back to an earlier week (the plan only looks forward) and when there's no
+  running goal.
+- The goal card keeps the goal: journey, December, odds, and behind "What the goal needs"
+  the km a week/day, the plan in words and Plan settings (build limit, A/B races).
+- `state.weekRunTargets` is still written each week (the advent doors read it).
+
+No day is open by default: Today's plan card already says today's run, so the detail opens
+on a tap (tap again, or ✕, to close). The coach's week used to show twice (chips in the old
+calendar and the boxes); it's the tiles alone now.
 
 ## The December whimsy (switches itself off on 1 January)
 

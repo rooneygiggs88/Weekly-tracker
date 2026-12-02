@@ -893,6 +893,27 @@ async function youSetMark(browser){
   await ctx.close();
 }
 
+// Race-morning form for a B race: projected from the plan's actual days (a planned rest day
+// carries no run load), no "without the easing" box, and very fresh isn't called detraining.
+async function raceFormCard(browser){
+  const dayIdx=(new Date().getDay()+6)%7;if(dayIdx>3)return;
+  const iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+  const {ctx,page,errors}=await boot(browser,d=>{const sun=new Date();sun.setDate(sun.getDate()+6-dayIdx);d.state.race.date=iso(sun);d.state.race.km=21.1;d.state.race.priority='B';});
+  const r=await page.evaluate(async()=>{try{const days=_plannedDayLoads(state.race.date),cw=getCalendarWeek(0);
+    const rest=cw.days.find(d=>d.ds>dk(today())&&d.ds<state.race.date&&!d.planned.length&&!d.gym);
+    showPage('trends');switchTrendsTab('overview');await new Promise(r=>setTimeout(r,400));
+    const el=document.querySelector('.fff-race'),t=getRaceTaperPlan();
+    return{restZero:rest?days(rest.ds)===0:true,card:el?el.innerText:'',form:t?t.raceMorning.form:null};}catch(e){return{err:e.message};}});
+  check(!r.err,`race form card: ${r.err}`);
+  if(!r.err){
+    check(r.restZero,'race form: a planned rest day still carries load in the projection');
+    check(r.card&&!/Without the easing/i.test(r.card),`race form: B race still shows "without the easing": ${r.card.slice(0,160)}`);
+    check(!(r.form>=20)||(/Very fresh/.test(r.card)&&!/Detraining/.test(r.card)),`race form: very fresh race morning labelled detraining: ${r.card.slice(0,160)}`);
+  }
+  check(errors.length===0,`race form card: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -923,6 +944,7 @@ async function youSetMark(browser){
     await boxesAddUp(browser);
     await bRaceWeeks(browser);
     await youSetMark(browser);
+    await raceFormCard(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

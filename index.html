@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="208">
+<meta name="app-version" content="209">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -224,6 +224,39 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .gx-fin b{font-family:var(--display);font-weight:800;font-size:28px;text-transform:uppercase;line-height:1;margin:6px 0 3px;}
 .gx-fin .gx-at{color:var(--text3);margin-top:3px;}
 .gx-why{font-size:12px;line-height:1.4;color:var(--text3);margin-top:6px;}
+.gd-c.ran{cursor:pointer;}
+.gd-c.ran.earned{box-shadow:inset 0 0 0 1px rgba(212,166,55,0.6),0 0 0 2px #d4a637;}
+.gd-c.ran.short{background:linear-gradient(160deg,#8f4b52,#6e3a40);border-color:#b98b7a;box-shadow:none;}
+.gd-c.ran.short i{font-size:11px;}
+.gd-key{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:10px;font-size:11.5px;color:var(--text2);}
+.gd-key span{display:flex;align-items:center;gap:5px;}
+.gd-key .k{display:inline-block;width:14px;height:14px;border-radius:4px;}
+.gd-key .k.ran.earned{background:linear-gradient(160deg,#b3202c,#8a1620);box-shadow:0 0 0 2px #d4a637;}
+.gd-key .k.ran.short{background:linear-gradient(160deg,#8f4b52,#6e3a40);}
+.dr-top{display:flex;gap:14px;align-items:center;margin-top:2px;}
+.dr-door{width:72px;height:72px;border-radius:14px;background:linear-gradient(160deg,#b3202c,#8a1620);box-shadow:0 0 0 2px #d4a637;position:relative;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.dr-door.short{background:linear-gradient(160deg,#8f4b52,#6e3a40);box-shadow:none;}
+.dr-door b{font-family:var(--display);font-weight:800;font-size:32px;color:#f5dfa0;}
+.dr-door i{position:absolute;top:-10px;right:-10px;font-style:normal;font-size:26px;}
+.dr-h{font-family:var(--display);font-weight:800;font-size:30px;text-transform:uppercase;line-height:1;margin-top:2px;}
+.dr-rows{margin-top:14px;border-top:1px solid var(--border);}
+.dr-rows div{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.dr-rows span{color:var(--text3);font-weight:600;}
+.dr-rows b{text-align:right;}
+.dr-rows em{display:block;font-style:normal;font-weight:500;font-size:11.5px;color:var(--text3);}
+.db-fun{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
+.db-f{display:flex;gap:10px;align-items:center;background:var(--surface2);border-radius:12px;padding:9px 11px;}
+.db-f b{display:block;font-family:var(--display);font-weight:800;font-size:17px;text-transform:uppercase;line-height:1.1;}
+.db-f em{font-style:normal;font-size:12px;color:var(--text2);}
+.db-door{width:38px;height:38px;border-radius:9px;background:linear-gradient(160deg,#b3202c,#8a1620);box-shadow:0 0 0 2px #d4a637;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.db-door.short{background:linear-gradient(160deg,#8f4b52,#6e3a40);box-shadow:none;}
+.db-ic{width:38px;height:38px;border-radius:9px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;}
+.pre-fun{display:flex;gap:12px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--surface2);}
+.pre-fun b{display:block;font-size:13.5px;line-height:1.35;}
+.pre-fun em{display:block;font-style:normal;font-size:12px;color:var(--text2);margin-top:2px;}
+.pre-door{width:46px;height:52px;border-radius:9px;background:var(--surface);border:2px dashed #d4a637;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;}
+.pre-door b{font-family:var(--display);font-weight:800;font-size:22px;color:#b3202c;line-height:1;}
+.pre-door em{font-size:9px;font-weight:700;text-transform:uppercase;color:var(--text3);margin:0;}
 .gd{margin-top:12px;padding:12px;border-radius:12px;background:var(--surface2);}
 .gd-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px;}
 .gd-h span{font-family:var(--display);font-weight:800;font-size:16px;text-transform:uppercase;letter-spacing:0.04em;color:var(--text);}
@@ -4958,6 +4991,7 @@ function renderTodayPlanFromCalendar(readiness){
       ${run.steps&&run.steps.length?`${_tpSteps(run.steps)}${doneTxt?`<div class="today-plan-meta">${doneTxt}</div>`:''}`
         :`<div class="today-plan-meta">${run.desc||''}${paceTxt?` <b>Pace ${paceTxt}.</b>`:''}${doneTxt?` ${doneTxt}`:''}</div>`}
       ${run.why?`<div class="tp-why"><b>Why today:</b> ${run.why}</div>`:''}
+      ${goalPreRunTile(run.km)}
       ${(()=>{const f=_mealsCoverToday()?'':fuelTimingLine(run,d);if(!f)return'';const T=getSessionTimes(),lg=run.type==='Long'||run.km>=16;return`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml(T?(lg&&T.long!=null?T.long:T.run[d.i]):null)}`;})()}
       <div id="tp-wx"></div>
       ${adv(rTxt)}
@@ -4973,6 +5007,7 @@ function renderTodayPlanFromCalendar(readiness){
   if(d.gym){
     const gt=GYM_PLAN_TYPES.has(d.gym)?d.gym:_coachGymType(),prev=renderCoachGymPreview(gt,true);
     if(prev)return`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">${esc(gt)}${d.gym==='Upper body'?' · upper body':''}</div>
+      ${d.done.length?goalRunPanels(d.ds):''}
       ${prev}
       ${d.gymWhy?`<div class="tp-why"><b>Why today:</b> ${d.gymWhy}</div>`:''}
       ${(()=>{const f=_mealsCoverToday()?'':gymFuelLine(d);const T=getSessionTimes();return f?`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml(T?T.gym[d.i]:null)}`:'';})()}
@@ -12274,19 +12309,24 @@ function getYearGoalProgress(){
 function _yearRuns(y){return loadRunData().filter(r=>r.date&&r.date.startsWith(String(y))&&(parseFloat(r.km)||0)>0).sort((a,b)=>a.date.localeCompare(b.date));}
 // The coach's odds of finishing: what the rest of the year needs a week against the best
 // four weeks you've run this year. Nervy on purpose; it moves with every run.
+// Days still to run in: today counts until you've run today.
+function _goalDaysEff(p){return Math.max(0,p.daysLeft-(loadRunData().some(r=>r.date===dk(today()))?1:0));}
+function oddsFor(p,rem,days){
+  if(rem<=0)return 100;if(days<=0)return 0;const{best}=_goalOddsParts(p);if(best<=0)return 5;
+  const r=(rem/(days/7))/best,short=rem<=best*0.6?0.15:0;
+  return Math.round(Math.max(3,Math.min(99,(0.97-(r-0.75)*1.6+short)*100)));
+}
 function _goalOddsParts(p){
   const R=_yearRuns(p.year),km={};R.forEach(r=>{km[r.date]=(km[r.date]||0)+(parseFloat(r.km)||0);});
   // Best 28 days this year, any start day
   let best=0,s=0;const t0=new Date(p.year,0,1),t1=today(),q=[];
   for(let d=new Date(t0);d<=t1;d=addDays(d,1)){const v=km[dk(d)]||0;q.push(v);s+=v;if(q.length>28)s-=q.shift();if(q.length===28)best=Math.max(best,s/4);}
-  return{best,need:p.daysLeft?p.remaining/(p.daysLeft/7):Infinity};
+  const dl=_goalDaysEff(p);return{best,need:dl?p.remaining/(dl/7):Infinity};
 }
 function goalOdds(p){
-  if(!p||p.remaining<=0)return 100;if(!p.daysLeft)return 0;
-  const{best,need}=_goalOddsParts(p);if(best<=0)return 5;
-  // Under three weeks out, what's left matters more than the rate
-  const r=need/best,short=p.remaining<=best*0.6?0.15:0;
-  return Math.round(Math.max(3,Math.min(99,(0.97-(r-0.75)*1.6+short)*100)));
+  if(!p||p.remaining<=0)return 100;
+  // Under three weeks out, what's left matters more than the rate (in oddsFor)
+  return oddsFor(p,p.remaining,_goalDaysEff(p));
 }
 function oddsLine(p){
   const o=goalOdds(p);if(o>=100)return'';
@@ -12334,6 +12374,70 @@ function renderYearStoryCard(){
     ${yearHeatmap(y)}
     ${rec&&rec.from>`${y}-01-07`?`<p class="ys-note">The app's log starts ${fmtD(rec.from)}; the ${fk(done)} km counts what you'd run before too.</p>`:''}
   </div>`;
+}
+// ── RUNS AS EVENTS: before and after each run, and the doors ──
+// What was planned for each December day, noted while it's still ahead, so a door opened
+// later knows whether the run hit it.
+function _notePlannedDays(){
+  const td=dk(today());if(today().getMonth()!==11)return;const P=state.decPlan=state.decPlan||{};let ch=false;
+  const by={};_plannedAhead().forEach(r=>{if(r.ds.slice(5,7)==='12'&&r.x.type!=='Race')by[r.ds]=(by[r.ds]||0)+r.km;});
+  Object.entries(by).forEach(([ds,km])=>{if(ds>=td&&P[ds]!==km&&!loadRunData().some(x=>x.date===ds)){P[ds]=km;ch=true;}});
+  if(ch)saveState();
+}
+// A door's picture: earned (hit the planned km, or an unplanned bonus run) or a smaller treat.
+function doorFor(ds,km){
+  const d=+ds.slice(8),race=!!_calRaceOn(ds)&&loadRunData().some(r=>r.date===ds&&_tlEffortKey(r.effort)==='Race');
+  const pl=(state.decPlan||{})[ds],earned=!pl||km>=pl*0.95;
+  return{deco:race?'🏅':d===25?'🎄':d===31?'🎆':earned?ADVENT[(d*7)%ADVENT.length]:'🍬',earned,planned:pl||null};
+}
+// The year's km at the end of a day, and the towns passed between two totals.
+function _yearKmAt(ds,p){return p.done-loadRunData().filter(r=>r.date>ds&&r.date.startsWith(String(p.year))).reduce((a,r)=>a+(parseFloat(r.km)||0),0);}
+function _townsBetween(a,b,target){const f=target/1610;return LEJOG.filter(([,k])=>k*f>a&&k*f<=b&&k>0).map(([n,k])=>[n,k*f]);}
+function _nextTown(km,target){const f=target/1610;return LEJOG.map(([n,k])=>[n,k*f]).find(([,k])=>k>km+0.01);}
+// Before: what today's run gets you, and today's door
+function goalPreRunTile(km){
+  const p=getYearGoalProgress();if(!p||!p.isCurrentYear||p.remaining<=0||!(km>0))return'';
+  const fk=v=>Math.round(v).toLocaleString('en-GB'),to=p.done+km,tw=_townsBetween(p.done,to,p.g.targetKm),dec=today().getMonth()===11;
+  const o0=goalOdds(p),o1=oddsFor(p,p.remaining-km,Math.max(1,_goalDaysEff(p)-(loadRunData().some(r=>r.date===dk(today()))?0:1)));
+  const fin=to>=p.g.targetKm-0.05;
+  return`<div class="pre-fun">${dec?`<div class="pre-door"><b>${today().getDate()}</b><em>door</em></div>`:''}<div>
+    <b>${fin?`Today's ${fk(km)} km finishes it: ${fk(p.g.targetKm)} km for ${p.year}. 🏁`:`Today's ${Math.round(km*10)/10} km takes you to ${fk(to)} km${tw.length?` and past ${tw.map(t=>t[0]).join(' and ')}`:''}.`}</b>
+    ${!fin&&o1>o0?`<em>Do it and the coach's odds go from ${o0}% to ${o1}%.</em>`:''}</div></div>`;
+}
+// After: the door, any town passed, and how the odds moved, for today's runs
+function goalRunPanels(ds){
+  const p=getYearGoalProgress();if(!p||!p.isCurrentYear||!ds.startsWith(String(p.year)))return'';
+  const km=loadRunData().filter(r=>r.date===ds).reduce((a,r)=>a+(parseFloat(r.km)||0),0);if(!(km>0))return'';
+  const after=_yearKmAt(ds,p),before=after-km,T=p.g.targetKm,fk=v=>Math.round(v).toLocaleString('en-GB'),out=[];
+  if(ds.slice(5,7)==='12'){const D=doorFor(ds,km),n=+ds.slice(8);
+    out.push(`<div class="db-f"><span class="db-door${D.earned?'':' short'}">${D.deco}</span><div><b>Door ${n} opened</b><em>${D.deco==='🏅'?'Race day.':n===25?'Christmas Day.':n===31?'New Year\'s Eve.':D.planned?(D.earned?`You hit the planned ${fk(D.planned)} km, so it's the full treat.`:`Shorter than the planned ${fk(D.planned)} km, so a smaller treat.`):'A bonus run: the full treat.'}</em></div></div>`);}
+  const tw=_townsBetween(before,after,T),nx=_nextTown(after,T);
+  if(tw.length)out.push(`<div class="db-f"><span class="db-ic">📍</span><div><b>${tw.map(t=>t[0]).join(' ✓ ')} ✓</b><em>${fk(after)} km.${nx&&after<T?` ${nx[0]} next, in ${fk(nx[1]-after)} km.`:''}</em></div></div>`);
+  if(after<T&&ds===dk(today())){const o1=goalOdds(p),o0=oddsFor(p,p.remaining+km,_goalDaysEff(p)+1);
+    // Easy days nudge the odds down a little by design (the year needs ~its average every
+    // day); only say so when the run was shorter than planned, and always when they rise.
+    const pl=(state.decPlan||{})[ds]||null,shortRun=pl?km<pl*0.95:false;
+    if(o1>o0||(o1<o0&&shortRun))out.push(`<div class="db-f"><span class="db-ic">${o1>o0?'📈':'📉'}</span><div><b>Coach's odds ${o0}% → ${o1}%</b><em>${o1>o0?'Every run in the plan nudges it up.':'A short one; the next few runs can win it back.'}</em></div></div>`);}
+  return out.length?`<div class="db-fun">${out.join('')}</div>`:'';
+}
+// Tap a door: that day's run, what was planned, where it got you, and the odds.
+function openDoor(ds,e){
+  if(e)e.stopPropagation();const p=getYearGoalProgress();if(!p)return;
+  const runs=loadRunData().filter(r=>r.date===ds);if(!runs.length)return;
+  const km=runs.reduce((a,r)=>a+(parseFloat(r.km)||0),0),r=runs.slice().sort((a,b)=>(+b.km||0)-(+a.km||0))[0],secs=parseTimeToSecs(r.time),db=getRunDebrief(r);
+  const D=doorFor(ds,km),d=new Date(ds+'T12:00:00'),after=_yearKmAt(ds,p),fk=v=>Math.round(v).toLocaleString('en-GB');
+  const i=(()=>{const f=p.g.targetKm/1610;let j=0;while(j<LEJOG.length-1&&LEJOG[j+1][1]*f<=after)j++;return j;})(),town=LEJOG[i][0];
+  const fmtK=v=>`${Math.round(v*10)/10} km`;
+  document.getElementById('session-detail-content').innerHTML=`<div class="dr-top"><div class="dr-door${D.earned?'':' short'}"><b>${d.getDate()}</b><i>${D.deco}</i></div><div>
+      <div class="today-plan-lbl">Door ${d.getDate()} · ${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>
+      <div class="dr-h">${fmtK(km)} ${esc((r.effort||'run').toLowerCase())}</div>
+      <div class="today-plan-meta">${r.time?esc(normTime(r.time)):''}${secs&&r.km?` · ${fmtPace(r.km/secs)}`:''}${r.hr?` · ${r.hr} bpm`:''}</div></div></div>
+    <div class="dr-rows">
+      <div><span>Planned</span><b>${D.planned?`${fmtK(D.planned)} ${D.earned?'✓':''}<em>${D.earned?(km>D.planned+0.5?`hit it, +${fmtK(km-D.planned)}`:'hit it'):`${fmtK(D.planned-km)} short`}</em>`:'<em>a bonus run</em>'}</b></div>
+      ${db?`<div><span>Debrief</span><b style="color:${db.col};">${esc(db.head)}</b></div>`:''}
+      <div><span>The End to End</span><b>${fk(after)} km · ${after>=p.g.targetKm-0.05?'John o\' Groats 🏁':`${after-LEJOG[i][1]*p.g.targetKm/1610<15?'at':'just past'} ${town}`}</b></div>
+    </div>`;
+  openModal('session-detail-modal');haptic('light');
 }
 // ── THE FINISH: the year goal, with some fanfare ──
 // Land's End to John o' Groats, the classic "1,000 miles" End to End by bike, is about
@@ -12398,6 +12502,7 @@ const ADVENT=['⭐','🎁','❄️','🔔','🦌','🍪','🧦','⛄','🕯️',
 // its day's door.
 function renderGoalDecember(p){
   const now=today();if(now.getMonth()!==11||now.getFullYear()!==p.year)return'';
+  _notePlannedDays();
   const y=p.year,first=new Date(y,11,1),lead=(first.getDay()+6)%7,td=dk(now);
   const runs=loadRunData(),plan={};_plannedAhead().forEach(r=>{plan[r.ds]=(plan[r.ds]||0)+r.km;});
   const race=ds=>!!_calRaceOn(ds);
@@ -12407,10 +12512,11 @@ function renderGoalDecember(p){
     if(km>0){ranD++;kmD+=km;}
     const cls=km>0?'ran':ds===td?'today':ds<td?'gone':pl>0?(race(ds)?'race':'plan'):'rest';
     // Advent: a run done opens the day's door, with a little something behind it
-    const deco=km>0?(race(ds)?'🏅':d===25?'🎄':d===31?'🎆':ADVENT[(d*7)%ADVENT.length]):d===25?'🎄':'';
-    cells+=`<div class="gd-c ${cls}${d===25?' xmas':''}"><span>${d}</span><b>${km>0?Math.round(km*10)/10:pl>0?Math.round(pl):''}</b>${deco?`<i>${deco}</i>`:''}</div>`;}
+    const D=km>0?doorFor(ds,km):null,deco=D?D.deco:d===25?'🎄':'';
+    cells+=`<div class="gd-c ${cls}${D?(D.earned?' earned':' short'):''}${d===25?' xmas':''}"${km>0?` onclick="openDoor('${ds}',event)" role="button" aria-label="Open door ${d}"`:''}><span>${d}</span><b>${km>0?Math.round(km*10)/10:pl>0?Math.round(pl):''}</b>${deco?`<i>${deco}</i>`:''}</div>`;}
   return`<div class="gd"><div class="gd-h"><span>The December 31</span><em>${Math.round(kmD)} km in ${ranD} run${ranD===1?'':'s'} so far</em></div>
-    <div class="gd-w">${['M','T','W','T','F','S','S'].map(x=>`<i>${x}</i>`).join('')}</div><div class="gd-g">${cells}</div></div>`;
+    <div class="gd-w">${['M','T','W','T','F','S','S'].map(x=>`<i>${x}</i>`).join('')}</div><div class="gd-g">${cells}</div>
+    <div class="gd-key"><span><i class="k ran earned"></i>hit the plan</span><span><i class="k ran short"></i>ran, but shorter</span><span>tap a door to open it</span></div></div>`;
 }
 function renderYearGoalCard(){
   const wrap=document.getElementById('year-goal-wrap');
@@ -12993,6 +13099,7 @@ function _todayDoneHtml(d,nxTxt){
   const hard=runs.some(r=>/tempo|interval|race|long/i.test(r.effort||''))||gyms.length&&runs.length;
   return`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">Done</div>
     <div class="td-list">${items.join('')}</div>
+    ${goalRunPanels(ds)}
     ${nxTxt?`<div class="today-plan-meta" style="margin-top:10px;">${nxTxt}</div>`:''}
     ${hard?`<div class="tp-why">A big day: eat well tonight and get to bed on time; that's when it turns into fitness.</div>`:''}
     <button class="today-plan-cta done" onclick="openDayModal('${ds}')">See today in full</button>`;

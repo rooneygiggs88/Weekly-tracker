@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="204">
+<meta name="app-version" content="205">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -164,6 +164,33 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .year-goal-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--green));transition:width 0.6s;}
 .year-goal-marker{position:absolute;top:-4px;width:2px;height:18px;border-radius:1px;background:var(--text);opacity:0.55;transform:translateX(-1px);}
 .year-goal-sub{font-size:12px;color:var(--text2);line-height:1.5;}
+.year-goal-trackw{position:relative;margin:12px 0 22px;}
+.year-goal-trackw .year-goal-track{margin:0;}
+.yg-flag{position:absolute;top:-4px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;}
+.yg-flag i{width:2px;height:18px;border-radius:1px;background:var(--text2);opacity:0.6;}
+.yg-flag span{font-family:var(--display);font-weight:700;font-size:11px;color:var(--text3);margin-top:1px;white-space:nowrap;}
+.yg-flag.fin{transform:translateX(-100%);align-items:flex-end;}
+.yg-flag.fin i{background:var(--text);opacity:1;}
+.year-goal-fun{font-size:13px;line-height:1.45;color:var(--text2);margin-top:8px;}
+.year-goal-fun b{color:var(--text);}
+.gd{margin-top:12px;padding:12px;border-radius:12px;background:var(--surface2);}
+.gd-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px;}
+.gd-h span{font-family:var(--display);font-weight:800;font-size:16px;text-transform:uppercase;letter-spacing:0.04em;color:var(--text);}
+.gd-h em{font-style:normal;font-size:12px;font-weight:600;color:var(--text3);}
+.gd-w,.gd-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.gd-w i{font-style:normal;text-align:center;font-family:var(--display);font-weight:700;font-size:10px;color:var(--text3);}
+.gd-c{aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--border);min-width:0;}
+.gd-c span{font-size:9px;font-weight:700;color:var(--text3);line-height:1;}
+.gd-c b{font-family:var(--display);font-weight:800;font-size:15px;line-height:1.05;color:var(--text3);}
+.gd-c.ran{background:var(--green);border-color:var(--green);}
+.gd-c.ran span,.gd-c.ran b{color:#fff;}
+.gd-c.today{border:2px solid var(--text);}
+.gd-c.gone{opacity:0.45;}
+.gd-c.plan b{color:var(--text2);opacity:0.75;}
+.gd-c.race{border-color:var(--c-race);}
+.gd-c.race b{color:var(--c-race);}
+.gd-c.rest{background:transparent;}
+.gd-pad{display:block;}
 .year-goal-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
 .year-goal-stats>div{background:var(--surface2);border-radius:10px;padding:8px 10px;}
 .year-goal-stat-val{font-size:18px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums;}
@@ -12183,6 +12210,53 @@ function getYearGoalProgress(){
   if(remaining>0&&recentWeekly>0){const d=addDays(now,Math.ceil(remaining/recentWeekly*7));if(d.getFullYear()===year)hitDate=d;}
   return{g,year,done,remaining,pct:Math.min(100,done/g.targetKm*100),onPaceKm,vsPace:done-onPaceKm,daysLeft,perWeekNeeded,recentWeekly,projected,hitDate,isCurrentYear:now.getFullYear()===year};
 }
+// ── THE FINISH: the year goal, with some fanfare ──
+// Land's End to John o' Groats, the scenic way, is about 1,610 km: the goal as a journey.
+// Approximate cumulative km along a cycling route, scaled to whatever the goal is.
+const LEJOG=[["Land's End",0],['Penzance',15],['Bodmin',95],['Launceston',130],['Okehampton',160],['Exeter',205],['Taunton',260],['Bristol',340],['Gloucester',400],['Worcester',445],['Shrewsbury',530],['Chester',600],['Warrington',640],['Preston',690],['Lancaster',725],['Kendal',760],['Penrith',800],['Carlisle',830],['Moffat',900],['Glasgow',990],['Loch Lomond',1030],['Glencoe',1140],['Fort William',1180],['Fort Augustus',1230],['Inverness',1290],['Dornoch',1375],['Helmsdale',1430],['Wick',1520],["John o' Groats",1610]];
+function journeyLine(done,target){
+  const f=target/1610,pts=LEJOG.map(([n,k])=>[n,k*f]);
+  if(done>=target-0.05)return`<b>You've reached John o' Groats.</b> Land's End to the top of Scotland, on foot, in a year.`;
+  let i=0;while(i<pts.length-1&&pts[i+1][1]<=done)i++;
+  const [here,hk]=pts[i],[next,nk]=pts[i+1],gone=done-hk;
+  const at=gone<15?`at ${here}`:`just past ${here}`;
+  return`<b>Land's End to John o' Groats:</b> ${i===0&&gone<15?'setting off from Land\'s End':at}. ${next} next, in ${Math.max(1,Math.round(nk-done))} km${next==="John o' Groats"?'. The finish line':''}.`;
+}
+// Milestones on the bar: the round hundreds still to come (not crowding the finish) and
+// the finish itself.
+function goalFlags(done,target){
+  const out=[];for(let k=Math.ceil((done+0.01)/100)*100;k<target-40;k+=100)out.push({km:k,lbl:k>=1000?`${(k/1000).toLocaleString('en-GB',{maximumFractionDigits:1})}k`:String(k)});
+  out.push({km:target,lbl:'🏁',fin:true});
+  return out.slice(-4);
+}
+// What's planned from today, day by day, for as long as the plan's calendar reaches.
+function _plannedAhead(){
+  const td=dk(today()),out=[];
+  for(let o=0;o<=6;o++){const w=getCalendarWeek(o);if(!w)break;
+    w.days.forEach(d=>{if(d.ds<td)return;d.planned.forEach(x=>{if(+x.km>0)out.push({ds:d.ds,i:d.i,km:+x.km,x});});});}
+  return out;
+}
+// The run that does it: where the plan's runs add up past what's left.
+function finishingRun(remaining){
+  if(!(remaining>0))return null;let cum=0;
+  for(const r of _plannedAhead()){if(cum+r.km>=remaining-0.05){return{...r,into:Math.max(0.1,remaining-cum)};}cum+=r.km;}
+  return null;
+}
+// December, day by day: what you ran and what's planned.
+function renderGoalDecember(p){
+  const now=today();if(now.getMonth()!==11||now.getFullYear()!==p.year)return'';
+  const y=p.year,first=new Date(y,11,1),lead=(first.getDay()+6)%7,td=dk(now);
+  const runs=loadRunData(),plan={};_plannedAhead().forEach(r=>{plan[r.ds]=(plan[r.ds]||0)+r.km;});
+  const race=ds=>!!_calRaceOn(ds);
+  let cells='';for(let k=0;k<lead;k++)cells+='<i class="gd-pad"></i>';
+  let ranD=0,kmD=0;
+  for(let d=1;d<=31;d++){const ds=dk(new Date(y,11,d)),km=runs.filter(r=>r.date===ds).reduce((a,r)=>a+(parseFloat(r.km)||0),0),pl=plan[ds]||0;
+    if(km>0){ranD++;kmD+=km;}
+    const cls=km>0?'ran':ds===td?'today':ds<td?'gone':pl>0?(race(ds)?'race':'plan'):'rest';
+    cells+=`<div class="gd-c ${cls}"><span>${d}</span><b>${km>0?Math.round(km*10)/10:pl>0?Math.round(pl):''}</b></div>`;}
+  return`<div class="gd"><div class="gd-h"><span>The December 31</span><em>${Math.round(kmD)} km in ${ranD} run${ranD===1?'':'s'} so far</em></div>
+    <div class="gd-w">${['M','T','W','T','F','S','S'].map(x=>`<i>${x}</i>`).join('')}</div><div class="gd-g">${cells}</div></div>`;
+}
 function renderYearGoalCard(){
   const wrap=document.getElementById('year-goal-wrap');
   if(!wrap)return;
@@ -12215,7 +12289,12 @@ function renderYearGoalCard(){
   const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   const complete=p.remaining<=0;
   const ahead=p.vsPace>=0;
-  const markerPct=Math.min(100,p.onPaceKm/p.g.targetKm*100);
+  // On the plan, not "behind even pace": the plan already gets you there.
+  const yw=getYearGoalWeek(),YP=yw&&yw.plan,fin=YP&&YP.finish;
+  const status=YP&&YP.shortfall<=1&&fin?`<span style="color:var(--green);font-weight:800;">On plan ✓ · finishes ${new Date(fin+'T12:00:00').getDate()} ${MONTHS[new Date(fin+'T12:00:00').getMonth()]}</span>`
+    :YP&&YP.shortfall>1?`<span style="color:var(--orange);font-weight:800;">${fmt(YP.shortfall)} km short on the plan</span>`
+    :`<span style="color:${ahead?'var(--green)':'var(--orange)'};font-weight:800;">${fmt(Math.abs(p.vsPace))}km ${ahead?'ahead of':'behind'} even pace</span>`;
+  const fr=complete?null:finishingRun(p.remaining);
   let projLine='';
   if(!complete&&p.recentWeekly>0){
     projLine=p.hitDate
@@ -12229,11 +12308,16 @@ function renderYearGoalCard(){
     ${complete
       ?`<div class="year-goal-big" style="color:var(--green);">Done.</div><div class="year-goal-sub">${fmt(p.done)}km run this year${p.done>p.g.targetKm?`, ${fmt(p.done-p.g.targetKm)}km over target`:''}.</div>`
       :`<div class="year-goal-big">${fmt1(p.remaining)}<span> km to go</span></div>`}
-    <div class="year-goal-track">
-      <div class="year-goal-fill" style="width:${p.pct.toFixed(1)}%;"></div>
-      ${complete?'':`<div class="year-goal-marker" style="left:${markerPct.toFixed(1)}%;" title="Where you'd be on an even pace"></div>`}
+    <div class="year-goal-trackw">
+      <div class="year-goal-track"><div class="year-goal-fill" style="width:${p.pct.toFixed(1)}%;"></div></div>
+      ${complete?'':(()=>{const F=goalFlags(p.done,p.g.targetKm),T=p.g.targetKm;
+        // A tick for each milestone; labels only for the next one and the finish, so they don't pile up
+        return F.map((f,i)=>{const show=f.fin||(i===0&&(T-f.km)/T>0.09);return`<div class="yg-flag${f.fin?' fin':''}" style="left:${Math.min(100,f.km/T*100).toFixed(1)}%;"><i></i>${show?`<span>${f.fin?'🏁':fmt(f.km)}</span>`:''}</div>`;}).join('');})()}
     </div>
-    <div class="year-goal-sub">${fmt1(p.done)} of ${fmt(p.g.targetKm)} km · ${Math.round(p.pct)}%${complete?'':` · <span style="color:${ahead?'var(--green)':'var(--orange)'};font-weight:800;">${fmt(Math.abs(p.vsPace))}km ${ahead?'ahead of':'behind'} even pace</span>`}</div>
+    <div class="year-goal-sub">${fmt1(p.done)} of ${fmt(p.g.targetKm)} km · ${Math.round(p.pct)}%${complete?'':` · ${status}`}</div>
+    ${complete?'':`<div class="year-goal-fun">${journeyLine(p.done,p.g.targetKm)}</div>`}
+    ${complete?'':renderGoalDecember(p)}
+    ${complete||!fr?'':`<div class="year-goal-fun"><b>The run that does it:</b> ${_CW_DAY[fr.i]} ${new Date(fr.ds+'T12:00:00').getDate()} ${MONTHS[new Date(fr.ds+'T12:00:00').getMonth()]}, ${fr.x.type==='Race'?esc((_calRaceOn(fr.ds)||{}).name||'the race'):`${fmt1(fr.km)} km ${(fr.x.title||fr.x.type||'run').toLowerCase()}`}. Km ${fmt(p.g.targetKm)} comes about ${fmt1(fr.into)} km in.</div>`}
     ${complete?'':renderYearGoalWeek()}
     ${complete?'':renderYearGoalNextWeek()}
     ${complete?'':`<div class="year-goal-stats">
@@ -16032,6 +16116,19 @@ function getRunDebrief(run){
   const eightWk=dk(addDays(new Date(run.date+'T12:00:00'),-56));
   const recentMax=Math.max(0,...before.filter(r=>r.date>=eightWk).map(r=>r.km||0));
   if(run.km>=10&&before.length>=5&&run.km>recentMax)lines.push({col:'var(--st-go)',text:`Longest run in eight weeks (${fmtKm(run.km)}km).`});
+  // The year goal's round numbers: this run's km, from where the year stood before it
+  {const P=getYearGoalProgress();
+   if(P&&P.isCurrentYear&&run.date.startsWith(String(P.year))){
+     const after=P.done-runs.filter(r=>r!==run&&r.date>=`${P.year}-01-01`&&(r.date>run.date||(r.date===run.date&&(r.ts||0)>(run.ts||0)))).reduce((a,r)=>a+(parseFloat(r.km)||0),0),pre=after-(parseFloat(run.km)||0),T=P.g.targetKm;
+     const fk=v=>Math.round(v).toLocaleString('en-GB');
+     if(pre<T&&after>=T-0.05)lines.unshift({col:'var(--st-go)',text:`That's it: ${fk(T)} km for ${P.year}. Goal done. 🏁`});
+     else{
+       if(pre<T-100&&after>=T-100)lines.push({col:'var(--st-go)',text:`The last 100 km starts now.`});
+       else if(Math.floor(after/100)>Math.floor(pre/100))lines.push({col:'var(--st-go)',text:`That run took you past ${fk(Math.floor(after/100)*100)} km for the year.`});
+       // Runs left on the plan, once it's down to ten or fewer
+       if(run.date===dk(today())&&after<T){const left=_plannedAhead().filter(r=>r.ds>run.date);let cum=after,n=0;for(const r of left){n++;cum+=r.km;if(cum>=T-0.05)break;}
+         if(cum>=T-0.05&&n<=10)lines.push({col:'var(--st-go)',text:`${n} run${n===1?'':'s'} to go.`});}
+     }}}
   if(spk&&run.km>=3){
     const similar=before.filter(r=>r.km>=run.km*0.85&&r.km<=run.km*1.15).map(_runSpk).filter(Boolean);
     if(similar.length>=3&&spk<Math.min(...similar))lines.push({col:'var(--st-go)',text:`Your fastest run at around this distance.`});

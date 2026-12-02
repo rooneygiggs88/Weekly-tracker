@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="195">
+<meta name="app-version" content="196">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -10005,12 +10005,31 @@ function _fffTaperRange(km){return km<=10.5?[4,7]:km<=25?[7,10]:[10,21];}
 // 41-60% range the Bosquet et al. (2007) meta-analysis found worked best, with
 // intensity and frequency kept.
 // The same projection, with each day's training scaled by the plan's week for that day.
-function projectFffPlan(hist,endDs,factor){
+// days: the plan's own load for a day (its planned runs and gym), or null where the plan
+// doesn't reach; those days fall back to your typical week scaled to the plan's total.
+function projectFffPlan(hist,endDs,factor,days){
   const week=_fffTypicalWeek(hist.map),end=new Date(endDs+'T12:00:00');
+  const L=ds=>{const v=days?days(ds):null;return v!=null?v:week[(new Date(ds+'T12:00:00').getDay()+6)%7]*factor(ds);};
   let s=hist.state,d=new Date(dk(today())+'T12:00:00');const out=[];
-  s=_fffStep(s,hist.map[dk(d)]||week[(d.getDay()+6)%7]*factor(dk(d)));d=addDays(d,1);
-  for(;d<=end;d=addDays(d,1)){out.push({ds:dk(d),fit:s.fit,fat:s.fat,form:_fffForm(s),proj:true});s=_fffStep(s,week[(d.getDay()+6)%7]*factor(dk(d)));}
+  s=_fffStep(s,(hist.map[dk(d)]||0)+(days&&days(dk(d))!=null?days(dk(d)):hist.map[dk(d)]?0:L(dk(d))));d=addDays(d,1);
+  for(;d<=end;d=addDays(d,1)){out.push({ds:dk(d),fit:s.fit,fat:s.fat,form:_fffForm(s),proj:true});s=_fffStep(s,L(dk(d)));}
   return out;
+}
+// The load of what the coach has planned for a day, on the same scale as logged sessions:
+// minutes at your easy pace x the run type's effort, plus a typical gym session (lighter
+// for an upper-body one). The race itself isn't counted: the projection stops at its morning.
+function _plannedDayLoads(untilDs){
+  const fm=getFitnessModel(),spk=fm?_paceAtPct(fm.tvdot,0.66):360;
+  const RPE={Recovery:2,Shakeout:2.5,Easy:3,Strides:3,Long:4,B2B:4,Tempo:6,Sharpener:6,Intervals:7};
+  const from=_dsAgo(56),gs=loadGymData().filter(g=>g.date>=from),gym=gs.length?gs.reduce((a,g)=>a+gymSessionLoad(g),0)/gs.length:225;
+  const out={};
+  for(let o=0;o<=4;o++){const cw=getCalendarWeek(o);if(!cw)break;
+    cw.days.forEach(d=>{if(d.ds<dk(today())||d.ds>=untilDs)return;
+      let v=d.planned.filter(x=>x.type!=='Race').reduce((a,x)=>a+(+x.km||0)*spk/60*(RPE[x.sub]||(x.type==='Long'?4:x.type==='Tempo'?6:3)),0);
+      if(d.gym&&!loadGymData().some(g=>g.date===d.ds))v+=gym*(d.gym==='Upper body'||d.gymUpper?0.6:1);
+      out[d.ds]=v;});
+    if(cw.days[6].ds>=untilDs)break;}
+  return ds=>out[ds]!=null?out[ds]:null;
 }
 function projectFff(hist,endDs,taperDays){
   const week=_fffTypicalWeek(hist.map);
@@ -10049,7 +10068,7 @@ function getRaceTaperPlan(){
     const startMon=tw?tw.mon:dk(getMonday(new Date(r.date+'T12:00:00')));
     const taperDays=Math.max(1,Math.round((new Date(r.date+'T12:00:00')-new Date(startMon+'T12:00:00'))/864e5));
     const factor=ds=>{const m=dk(getMonday(new Date(ds+'T12:00:00')));const w=weeks.find(x=>x.mon===m);return w?w.target/(base*(w.days||7)/7):1;};
-    const withPlan=projectFffPlan(hist,r.date,factor),noTaper=projectFff(hist,r.date,0);
+    const withPlan=projectFffPlan(hist,r.date,factor,_plannedDayLoads(r.date)),noTaper=projectFff(hist,r.date,0);
     const raceMorning=withPlan[withPlan.length-1]||{fit:hist.state.fit,fat:hist.state.fat,form:_fffForm(hist.state)};
     const isB=r.priority==='B';
     return{race:r,km,daysToRace,taperDays,taperStart:startMon,daysToTaper:Math.max(0,daysToRace-taperDays),
@@ -10183,15 +10202,18 @@ function renderFitnessFormCard(){
     raceHtml=`<div class="fff-race"><div class="fff-race-h">Race recovery · ${esc(rec.race.name||'Race')}</div>
       <p>Day ${rec.day} of ${rec.days}. Keep every run easy until <strong>${fmtShortDate(rec.until)}</strong>: roughly one easy day per mile raced, a long-standing coaching rule of thumb. Readiness will tell you if you're bouncing back faster.</p></div>`;
   }else if(plan){
-    const rz=fffZone(plan.raceMorning.form),nz=fffZone(plan.raceNoTaper.form);
+    // Race morning very fresh is what you want, not a warning: "Detraining" is about weeks of
+    // too little training, so on race morning over +20% reads "Very fresh".
+    const rzone=f=>f>=20?{label:'Very fresh',col:'var(--st-go)'}:fffZone(f);
+    const rz=rzone(plan.raceMorning.form),nz=rzone(plan.raceNoTaper.form),B=plan.fromPlan&&plan.isB;
     const fmtF=v=>`${v>=0?'+':''}${Math.round(v)}%`;
     raceHtml=`<div class="fff-race"><div class="fff-race-h">${esc(plan.race.name||'Race')} · ${plan.daysToRace} days</div>
-      <div class="fff-race-grid">
-        <div><span>${plan.fromPlan&&plan.isB?'Race week':'Start taper'}</span><strong>${plan.daysToTaper>0?fmtShortDate(plan.taperStart):'Now'}</strong><em>${plan.taperDays} days out</em></div>
+      <div class="fff-race-grid"${B?' style="grid-template-columns:1fr 1fr;"':''}>
+        <div><span>${B?'Race week':'Start taper'}</span><strong>${plan.daysToTaper>0?fmtShortDate(plan.taperStart):'Now'}</strong><em>${plan.daysToTaper>0?`${plan.taperDays} days before`:`since ${new Date(plan.taperStart+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}`}</em></div>
         <div><span>Race-morning form</span><strong style="color:${rz.col};">${fmtF(plan.raceMorning.form)}</strong><em>${rz.label}</em></div>
-        <div><span>${plan.fromPlan?'Without the easing':'Without a taper'}</span><strong style="color:${nz.col};">${fmtF(plan.raceNoTaper.form)}</strong><em>${nz.label}</em></div>
+        ${B?'':`<div><span>${plan.fromPlan?'Without the easing':'Without a taper'}</span><strong style="color:${nz.col};">${fmtF(plan.raceNoTaper.form)}</strong><em>${nz.label}</em></div>`}
       </div>
-      ${plan.fromPlan?`<p>${plan.isB?`A B race, so you train through: the plan only eases race week, to ${Math.round((plan.tw[plan.tw.length-1]||{}).target||0)} km.`:`Your plan's taper: ${plan.tw.map(w=>`${Math.round(w.target)} km (${w.kind==='race'?'race week':'taper'})`).join(', then ')}.`} Race-morning form is projected from those actual weeks; switch the race to A on the goal card for a full taper.</p>`:`<p>Over the last ${plan.taperDays} days, cut weekly volume to roughly half while keeping your usual number of runs and a little race-pace work. That's the shape a meta-analysis of taper studies found worked best. Fitness eases from ${Math.round(plan.fitNow)} to about ${Math.round(plan.raceMorning.fit)}, a price worth paying to arrive fresh.</p>`}</div>`;
+      ${plan.fromPlan?`<p>${plan.isB?`A B race, so you train through: race week is a normal ${Math.round((plan.tw[plan.tw.length-1]||{}).target||0)} km, all easy at the end, with a shakeout the day before.`:`Your plan's taper: ${plan.tw.map(w=>`${Math.round(w.target)} km (${w.kind==='race'?'race week':'taper'})`).join(', then ')}.`} Race-morning form is projected from the plan's actual days, gym included; switch the race to A on the goal card for a full taper.</p>`:`<p>Over the last ${plan.taperDays} days, cut weekly volume to roughly half while keeping your usual number of runs and a little race-pace work. That's the shape a meta-analysis of taper studies found worked best. Fitness eases from ${Math.round(plan.fitNow)} to about ${Math.round(plan.raceMorning.fit)}, a price worth paying to arrive fresh.</p>`}</div>`;
   }else if(!state.race||!state.race.date||daysUntil(state.race.date)<0){
     raceHtml=`<button class="fff-setrace" onclick="openRaceModal()">Add your next race to plan the taper</button>`;
   }

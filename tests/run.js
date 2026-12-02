@@ -1044,12 +1044,18 @@ async function foldingCards(browser){
     const pf=!!document.querySelector('#plan-cal-wrap .fold-line'),h0=document.getElementById('plan-cal-wrap').getBoundingClientRect().height;
     toggleFold('plan',true);const h1=document.getElementById('plan-cal-wrap').getBoundingClientRect().height;
     const lines=getCoachBriefing().length,shown=document.querySelectorAll('#today-brief .brief-line').length,more=!!document.querySelector('#today-brief .fold-more');
-    return{pf,h0,h1,held:(state.folds.plan||{}).open===true,lines,shown,more};}catch(e){return{err:e.message};}});
+    // Readiness all normal: the card steps aside for the rings' Recover row, and a tap brings it back
+    const _c=computeReadiness;let rd=null;const lm=loadMorningData();
+    if(lm[dk(today())]){computeReadiness=(ds,o)=>{const x=_c(ds,o);if(x&&x.state){x.summary='5 of 5 signals in your normal range';x.state={...x.state,key:'ready'};}return x;};renderToday();
+      const hid=document.getElementById('readiness-hero').innerHTML==='',sub=/all normal/.test(document.getElementById('today-rings').innerText);
+      toggleFold('rd',true);rd={hid,sub,back:document.getElementById('readiness-hero').innerHTML!==''};computeReadiness=_c;}
+    return{pf,h0,h1,held:(state.folds.plan||{}).open===true,lines,shown,more,rd};}catch(e){return{err:e.message};}});
   check(!r.err,`folding: ${r.err}`);
   if(!r.err){
     check(r.pf&&r.h0<120,`folding: the plan card isn't one line by default (${Math.round(r.h0)}px)`);
     check(r.h1>r.h0*3&&r.held,`folding: tapping the plan didn't open it / hold: ${JSON.stringify(r)}`);
     check(r.lines<=3||(r.shown===2&&r.more),`folding: coach shows ${r.shown} of ${r.lines} lines without "more"`);
+    check(!r.rd||(r.rd.hid&&r.rd.sub&&r.rd.back),`folding: readiness all normal didn't move into the rings / come back: ${JSON.stringify(r.rd)}`);
   }
   check(errors.length===0,`folding: page errors: ${errors.join(' | ')}`);
   await ctx.close();

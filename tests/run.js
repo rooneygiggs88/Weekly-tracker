@@ -952,9 +952,15 @@ async function nicTodayPartial(browser){
   const r=await page.evaluate(()=>{try{const td=dk(today()),y=_dsAgo(1),v=loadVapingData().filter(x=>x.date!==td&&x.date!==y);
     // Yesterday logged in two goes (200 + 100 = one day of 300); today unfinished
     v.push({date:y,puffs:200,mg:6,ts:1},{date:y,puffs:100,mg:6,ts:3},{date:td,puffs:10,mg:6,ts:2});localStorage.setItem('vaping_data_v1',JSON.stringify(v));
-    const a=_nicAvg(y,td),s=getNicotineSummary();return{avg:a&&a.avg,inRecent:s&&s.recent!=null&&s.recent<150};}catch(e){return{err:e.message};}});
+    const a=_nicAvg(y,td),s=getNicotineSummary(),days=_vapDays();
+    // Training load: an untrained morning isn't a zero day yet
+    const L=getDailyLoads(),noneToday=!L[td];
+    return{avg:a&&a.avg,inRecent:s&&s.recent!=null&&s.recent<150,daysOK:!days.some(d=>d.date===td)&&(days.find(d=>d.date===y)||{}).puffs===300,
+      loadNow:noneToday?_loadNow()===y:_loadNow()===td};}catch(e){return{err:e.message};}});
   check(!r.err,`nicotine: ${r.err}`);
   if(!r.err)check(r.avg===300&&!r.inRecent,`nicotine: today's unfinished count went into the average: ${JSON.stringify(r)}`);
+  if(!r.err){check(r.daysOK,`nicotine: chart / trophy days include today or don't add up a day's entries: ${JSON.stringify(r)}`);
+    check(r.loadNow,'training load: an untrained today counted as a zero day');}
   check(errors.length===0,`nicotine: page errors: ${errors.join(' | ')}`);
   await ctx.close();
 }

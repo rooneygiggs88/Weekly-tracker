@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="211">
+<meta name="app-version" content="212">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -12407,11 +12407,27 @@ function _notePlannedDays(){
   Object.entries(by).forEach(([ds,km])=>{if(ds>=td&&P[ds]!==km&&!loadRunData().some(x=>x.date===ds)){P[ds]=km;ch=true;}});
   if(ch)saveState();
 }
+// What the coach had planned for a past day, rebuilt as that morning: the clock set back to
+// the day and the runs from it onwards hidden, then the day's planned km read off. Worked
+// out once and kept with the December notes. Nothing is saved while the clock is back.
+function _planAsOf(ds){
+  const dp=state.decPlan=state.decPlan||{};if(dp[ds]!=null)return dp[ds];
+  if(ds>dk(today()))return null;
+  const _t=today,_l=loadRunData,_s=saveState,keep={todayPlan:state.todayPlan,mealSnap:state.mealSnap};let v=null;
+  try{
+    today=()=>new Date(ds+'T07:00:00');loadRunData=()=>_l().filter(r=>r.date<ds);saveState=()=>{};_cwMemo={};
+    const w=getCalendarWeek(0),d=w&&w.days.find(x=>x.ds===ds);
+    if(d)v=Math.round(d.planned.filter(x=>x.type!=='Race').reduce((a,x)=>a+(+x.km||0),0)*10)/10;
+  }catch(e){v=null;}
+  finally{today=_t;loadRunData=_l;saveState=_s;_cwMemo={};state.todayPlan=keep.todayPlan;state.mealSnap=keep.mealSnap;}
+  if(v!=null){dp[ds]=v;saveState();}
+  return v;
+}
 // A door's picture: earned (hit the planned km, or an unplanned bonus run) or a smaller treat.
 function doorFor(ds,km){
   const d=+ds.slice(8),race=!!_calRaceOn(ds)&&loadRunData().some(r=>r.date===ds&&_tlEffortKey(r.effort)==='Race');
   const dp=(state.decPlan||{})[ds],st=loadRunData().filter(r=>r.date===ds&&r.planKm!=null).map(r=>+r.planKm)[0];
-  const pl=dp!=null?dp:st!=null?st:null,earned=pl==null||pl===0||km>=pl*0.95;
+  const pl=dp!=null?dp:st!=null?st:_planAsOf(ds),earned=pl==null||pl===0||km>=pl*0.95;
   return{deco:race?'🏅':d===25?'🎄':d===31?'🎆':earned?ADVENT[(d*7)%ADVENT.length]:'🍬',earned,planned:pl,known:pl!=null,race};
 }
 // The year's km at the end of a day, and the towns passed between two totals.

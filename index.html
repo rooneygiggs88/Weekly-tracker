@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="194">
+<meta name="app-version" content="195">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -177,6 +177,9 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .yg-week-bar{height:6px;border-radius:4px;background:var(--surface2);overflow:hidden;margin-bottom:8px;}
 .yg-week-bar>div{height:100%;background:var(--green);border-radius:4px;transition:width 0.6s;}
 .yg-segs{display:grid;gap:6px;}
+.yg-seg-you{font-size:8.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent2);margin-top:1px;white-space:nowrap;}
+.pc-you{font-size:12.5px;font-weight:700;color:var(--accent2);margin:2px 0 3px;}
+.pc-you button{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;}
 .yg-seg{border:1px dashed var(--border);border-radius:9px;padding:6px 4px;text-align:center;}
 .yg-seg.done{border:1px solid rgba(5,150,105,0.35);background:rgba(5,150,105,0.1);}
 .yg-seg-type{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--text3);white-space:nowrap;}
@@ -3654,7 +3657,7 @@ function _calSlotsFor(weekOffset){
   if(weekOffset<=1&&getYearGoalWeek(weekOffset)){
     const w=getYearGoalWeek(weekOffset);
     const pw=w.plan&&w.plan.weeks[0];
-    const slots=(weekOffset===0?(w.active||w.open||[]):w.slots).map(x=>({type:x.type,km:Math.round(x.left!=null?x.left:x.km),id:x.id,day:x.day,sub:x.sub,why:x.why,stretched:x.stretched,second:x.second})).filter(x=>x.km>0);
+    const slots=(weekOffset===0?(w.active||w.open||[]):w.slots).map(x=>({type:x.type,km:Math.round(x.left!=null?x.left:x.km),id:x.id,day:x.day,sub:x.sub,why:x.why,stretched:x.stretched,second:x.second,youSet:x.youSet})).filter(x=>x.km>0);
     return{target:w.target,kind:pw?pw.kind:'build',overridden:pw&&pw.overridden,race:w.race,slots,yw:w,coach:w.coach};
   }
   const base=getYearGoalWeek();if(!base||!base.plan)return null;
@@ -3675,7 +3678,7 @@ function _calSlotsFor(weekOffset){
   sl.forEach((x,i)=>{if(x.id==null)x.id=i;});
   const E=_weekSlotEdits(mon,sl);
   sl.forEach(x=>{const e=E[x.id];if(e&&e.type&&!x.fixed){x.type=e.type;x.sub=e.type;x.why=`You changed this to ${e.type==='Long'?'a long':e.type==='Easy'?'an easy':'a '+e.type.toLowerCase()} run.`;}
-    else if(e&&e.km!=null&&x.why&&!x.fixed)x.why=x.why.replace(/\.?$/,'.')+' You set the distance.';});
+    else if(e&&e.km!=null&&!x.fixed)x.youSet=true;});
   const cu=_pinned(sl.filter(x=>!x.fixed),E,Math.max(0,pw.target-fixedKm)),cuKm=cu.reduce((a,x)=>a+(+E[x.id].km),0);
   const rs=sl.filter(x=>!x.fixed&&!cu.includes(x)),rSum=rs.reduce((a,x)=>a+x.w,0);
   sl.forEach(x=>{x.km=x.fixed!=null?x.fixed:cu.includes(x)?+E[x.id].km:rSum?Math.max(0,pw.target-fixedKm-cuKm)*x.w/rSum:0;});
@@ -4068,7 +4071,7 @@ function renderPlanCalendar(){
       const done=d.done.map(r=>`<div class="pc-item done"><b>✓ ${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}</b></div>`).join('')
         +loadGymData().filter(g=>g.date===d.ds).map(g=>`<div class="pc-item done gymdone"><b>✓ ${esc(g.type||'Gym')}</b><span>${(g.exercises||[]).reduce((a,e)=>a+(e.sets||[]).filter(x=>!x.warmup&&+x.reps>0).length,0)} sets</span></div>`).join('');
       const plan=d.planned.map(s=>{const sel=_calPick&&_calPick.mon===w.mon&&_calPick.key===s.key;
-        return`<div class="pc-item ${s.type.toLowerCase()}${sel?' sel':''}" onclick="calPick('${w.mon}','${s.key}')"><b>${s.km} km ${esc(s.title||s.type)}</b><span>${s.desc||''}</span>${s.why&&!sel?`<em class="pc-why">${s.why}</em>`:''}${sel?`<div class="pc-move">${_CAL_DAY.map((nm,i)=>w.days[i].past?'':`<button onclick="event.stopPropagation();calMove('${w.mon}','${s.key}',${i})" class="${i===d.i?'on':''}">${nm}</button>`).join('')}</div>${s.id!=null&&s.type!=='Race'?slotEditorHtml(w.mon,s,s.km):''}`:''}</div>`;}).join('');
+        return`<div class="pc-item ${s.type.toLowerCase()}${sel?' sel':''}" onclick="calPick('${w.mon}','${s.key}')"><b>${s.km} km ${esc(s.title||s.type)}</b>${s.youSet&&s.id!=null?`<div class="pc-you">You set this distance · <button onclick="resetSlotEdit('${w.mon}',${typeof s.id==='string'?`'${s.id}'`:s.id},event)">Reset</button></div>`:''}<span>${s.desc||''}</span>${s.why&&!sel?`<em class="pc-why">${s.why}</em>`:''}${sel?`<div class="pc-move">${_CAL_DAY.map((nm,i)=>w.days[i].past?'':`<button onclick="event.stopPropagation();calMove('${w.mon}','${s.key}',${i})" class="${i===d.i?'on':''}">${nm}</button>`).join('')}</div>${s.id!=null&&s.type!=='Race'?slotEditorHtml(w.mon,s,s.km):''}`:''}</div>`;}).join('');
       const gym=d.gym?`<div class="pc-item gym"${d.gymWhy?` title="${esc(d.gymWhy)}"`:''}><b>${d.gym==='Gym'&&tmpl0&&d.isToday?_coachGymType():d.gym}${d.gym==='Gym'&&tmpl0?' · coach picks':''}</b><span>${d.gymWhy&&planMode()==='coach'?(d.gymUpper?'Upper body, and keep it short.':'A normal session.'):d.gym==='Gym'&&tmpl0?(d.isToday?`Today: ${_coachGymType()}, the coach's pick from your muscle balance and progress.`:'The coach picks the session on the day, from your muscle balance and progress.'):d.gym==='Upper body'?'Short and light, no legs.':GYM_PLAN_TYPES.has(d.gym)?`From your plan.${(W=>W==='race'||W==='taper')(w.kind)?' Keep it short in a '+w.kind+' week.':''}`:'A normal session; legs only if no key run within 48 hours.'}</span>${d.gymWhy?`<em class="pc-why">${d.gymWhy}</em>`:''}</div>`:'';
       const empty=!done&&!plan&&!gym?`<div class="pc-rest">${d.past?'':'Rest'}</div>`:'';
       return`<div class="pc-day${d.isToday?' today':''}${d.past?' past':''}"><div class="pc-d"><b>${_CAL_DAY[d.i]}</b><span>${new Date(d.ds+'T12:00:00').getDate()}</span></div><div class="pc-items">${done}${plan}${gym}${empty}</div></div>`;
@@ -12726,7 +12729,7 @@ function getYearGoalWeek(weekOffset=0){
   slots.forEach((x,i)=>{if(x.id==null)x.id=i;});
   const E=_weekSlotEdits(monStr,slots);
   slots.forEach(x=>{const e=E[x.id];if(e&&e.type&&x.type!=='Race'){x.type=e.type;x.sub=e.type;x.why=`You changed this to ${e.type==='Long'?'a long':e.type==='Easy'?'an easy':'a '+e.type.toLowerCase()} run.`;}
-    else if(e&&e.km!=null&&x.why&&x.type!=='Race')x.why=x.why.replace(/\.?$/,'.')+' You set the distance.';});
+    else if(e&&e.km!=null&&x.type!=='Race')x.youSet=true;});
   const wSum=slots.reduce((a,x)=>a+x.w,0);
   slots.forEach(x=>{x.km=target*x.w/wSum;x.run=null;});
   // Match logged runs to slots by type (Long Run -> long, Tempo/Intervals/etc -> tempo,
@@ -13075,7 +13078,7 @@ function renderYearGoalWeek(){
     :x.run
     ?`<div class="yg-seg done tap${x.bonus?' bonus':''}" onclick="openRunEditFor('${x.run.date}',${x.run.loggedAt||0},${+x.run.km},event)" role="button" aria-label="Edit this run"><div class="yg-seg-type">${lbl[x.runType||x.type]} ✓</div><div class="yg-seg-km">${goalKm(x.run)}</div></div>`
     :!done&&x.type!=='Race'
-      ?`<div class="yg-seg tap${_ygEdit===x.id?' sel':''}${x.optional?' opt':''}" onclick="toggleYearGoalSlot(${x.id},event)" role="button" aria-label="Edit this run"><div class="yg-seg-type">${lbl[x.type]}${x.custom?' •':''}</div><div class="yg-seg-km">${x.custom&&Math.round(x.left)===0?'skip':x.optional?'–':Math.round(x.left)}</div></div>`
+      ?`<div class="yg-seg tap${_ygEdit===x.id?' sel':''}${x.optional?' opt':''}" onclick="toggleYearGoalSlot(${x.id},event)" role="button" aria-label="Edit this run"><div class="yg-seg-type">${lbl[x.type]}</div><div class="yg-seg-km">${x.custom&&Math.round(x.left)===0?'skip':x.optional?'–':Math.round(x.left)}</div>${x.custom?'<div class="yg-seg-you">you set</div>':''}</div>`
       :`<div class="yg-seg"><div class="yg-seg-type">${lbl[x.type]}</div><div class="yg-seg-km">${done?'–':Math.round(x.left)}</div></div>`).join('');
   const es=_ygEdit!=null&&!done?w.slots.find(x=>x.id===_ygEdit&&!x.run):null;
   const longEdit=es?slotEditorHtml(w.mon,es,Math.round(es.left)):'';

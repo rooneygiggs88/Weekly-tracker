@@ -362,11 +362,13 @@ async function gymLive(browser){
     o.addGymBtn=!d.gym&&d.planned.some(x=>x.km&&x.type!=='Race')?[...document.querySelectorAll('.tp-acts button')].some(b=>b.textContent==='Add gym'):true;
     // Skip today's gym (if any) moves it or drops it, and undo restores
     if(d.gym){const before=JSON.stringify(getCalendarWeek(0).days.map(x=>x.gym));skipTodayGym();const after=getCalendarWeek(0).days.find(x=>x.isToday).gym;o.skip=!after;undoSkipGym();o.undo=JSON.stringify(getCalendarWeek(0).days.map(x=>x.gym))===before;}else{o.skip=o.undo=true;}
-    // Log a run today and a gym session: the done card lists both
-    const runs=loadRunData();runs.push({date:dk(today()),km:6,time:'30.00',effort:'Easy',loggedAt:Date.now()});saveRunData(runs);
+    // Log a run today and a gym session: the done card lists both. The run covers the day's
+    // plan (a shorter one leaves "second run: X km" instead, which depends on the date).
+    const dayKm=Math.max(6,Math.ceil(d.planned.filter(x=>x.type!=='Race').reduce((a,x)=>a+(+x.km||0),0)));
+    const runs=loadRunData();runs.push({date:dk(today()),km:dayKm,time:'30.00',effort:'Easy',loggedAt:Date.now()});saveRunData(runs);
     const g=loadGymData();g.push({date:dk(today()),type:'Push',ts:Date.now()-3600e3,endTs:Date.now()-1800e3,effort:'Solid',exercises:[{name:'Bench press',sets:[{weight:'60',reps:'8'}]}]});saveGymData(g);
     _cwMemo={};showPage('today');
-    const txt=(document.querySelector('.td-list')||{}).innerText||'';o.done=/6 km/i.test(txt)&&/push/i.test(txt);
+    const txt=(document.querySelector('.td-list')||{}).innerText||'';o.done=new RegExp(`${dayKm} km`,'i').test(txt)&&/push/i.test(txt);
     o.planGym=[...document.querySelectorAll('.pc-day.today .pc-item')].some(x=>/push/i.test(x.innerText));
     // Nicotine plan reads in puffs when a strength is logged
     if(typeof getNicPlan==='function'&&state.nicPlan){showPage('trends');switchTrendsTab('wellness');o.puffs=/puffs a day/.test((document.querySelector('.np-card')||{}).innerText||'');}else o.puffs=true;
@@ -871,6 +873,26 @@ async function bRaceWeeks(browser){
   await ctx.close();
 }
 
+// A distance you set is marked clearly: "you set" on the goal card's tile and a "You set
+// this distance · Reset" line on the plan card, whose Reset hands it back to the coach.
+async function youSetMark(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(async()=>{try{const w=getYearGoalWeek(),x=(w.active||w.open||[]).find(y=>y.type!=='Race'&&y.day!=null&&y.left>1);if(!x)return{none:true};
+    setSlotEdit(w.mon,x.id,{km:Math.round(x.left)+2});await new Promise(r=>setTimeout(r,300));
+    const tag=[...document.querySelectorAll('.yg-seg-you')].length,line=document.querySelector('.pc-you');
+    const why=[...document.querySelectorAll('.pc-why')].some(e=>/You set the distance/.test(e.textContent));
+    if(line)line.querySelector('button').click();await new Promise(r=>setTimeout(r,300));
+    return{tag,line:!!line,why,after:!!((state.weekSlotEdits||{})[w.mon]||{})[x.id],tagAfter:document.querySelectorAll('.yg-seg-you').length};}catch(e){return{err:e.message};}});
+  check(!r.err,`you set: ${r.err}`);
+  if(!r.err&&!r.none){
+    check(r.tag>0&&r.line,`you set: not marked on the tile / plan card: ${JSON.stringify(r)}`);
+    check(!r.why,'you set: still buried in the explanation text');
+    check(!r.after&&r.tagAfter===0,`you set: Reset on the plan card didn't hand it back: ${JSON.stringify(r)}`);
+  }
+  check(errors.length===0,`you set: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -900,6 +922,7 @@ async function bRaceWeeks(browser){
     await raceWeekBusyEve(browser);
     await boxesAddUp(browser);
     await bRaceWeeks(browser);
+    await youSetMark(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

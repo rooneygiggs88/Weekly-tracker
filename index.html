@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="225">
+<meta name="app-version" content="226">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1940,8 +1940,9 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .pt b{font-family:var(--display);font-weight:800;font-size:22px;line-height:1;color:var(--text);margin-top:5px;}
 .pt small{font-family:var(--display);font-weight:800;font-size:9px;letter-spacing:0.04em;text-transform:uppercase;color:var(--c-easy);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:clip;}
 .pt small.more{color:var(--text3);font-size:8.5px;}
-.pt .g{font-style:normal;margin-top:auto;font-family:var(--display);font-weight:800;font-size:8.5px;letter-spacing:0.02em;text-transform:uppercase;padding:2px 3px;border-radius:5px;background:color-mix(in srgb,var(--c-indigo) 30%,transparent);color:var(--text);white-space:nowrap;max-width:calc(100% - 4px);overflow:hidden;}
-.pt .g.done{background:color-mix(in srgb,var(--green) 25%,transparent);}
+.pt .g{font-style:normal;margin-top:auto;font-family:var(--display);font-weight:800;font-size:8.5px;letter-spacing:0.01em;text-transform:uppercase;padding:2px 3px;border-radius:5px;background:color-mix(in srgb,var(--gc,var(--c-indigo)) 32%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gc,var(--c-indigo)) 55%,transparent);color:var(--text);white-space:nowrap;max-width:calc(100% - 4px);overflow:hidden;}
+.pt b.gy{font-size:17px;letter-spacing:0.04em;text-transform:uppercase;margin-top:8px;}
+.pt small.gdone{color:var(--green);}
 .pt .rest{margin:auto 0;color:var(--text3);font-size:10px;}
 .pt.done{background:color-mix(in srgb,var(--green) 16%,var(--surface2));}
 .pt.done small{color:var(--green);}
@@ -4538,6 +4539,7 @@ function plTap(mon,i,e){if(e)e.stopPropagation();_plSel=_plSel&&_plSel.mon===mon
 const _PL_KIND={race:'Race week',taper:'Taper week',recovery:'Recovery week',build:'Build week',volume:'Volume week'};
 const _PL_SUB={Long:'long',B2B:'long',Tempo:'tempo',Intervals:'ints',Sharpener:'pace',Easy:'easy',Strides:'easy',Recovery:'recov',Shakeout:'shake',Race:'race'};
 const _plGymS=t=>({Strength:'Str','Upper body':'Upper',Gym:'Gym',Custom:'Gym'}[t]||t||'Gym');
+const _PL_GYMC={Strength:'var(--c-indigo)',Size:'var(--c-pink)',Pump:'var(--c-violet)',Push:'var(--c-indigo)',Pull:'var(--c-pink)',Legs:'var(--green)',Core:'var(--c-gold)',Custom:'var(--c-purple)','Upper body':'var(--c-teal)',Gym:'var(--c-indigo)'};
 function _plRunLbl(w,s){if(s.type==='Race')return'race';if(s.stretched)return'long';return(w.coach&&_PL_SUB[s.sub])||(s.type||'run').toLowerCase();}
 function _plDoneLbl(r){const e=String(r.effort||'');return/long/i.test(e)?'long':/interval/i.test(e)?'ints':/race/i.test(e)?'race':/tempo|threshold/i.test(e)?'tempo':/recov/i.test(e)?'recov':/easy/i.test(e)?'easy':'run';}
 // The gym on a day, as the plan explains it.
@@ -4572,7 +4574,14 @@ function _plTile(w,d,c){
   else if(c.busy[d.i])body=`<small class="rest">busy</small>`;
   else if(!d.gym&&!gDone.length)body=`<small class="rest">${d.past?'–':'rest'}</small>`;
   else body='';
-  const gym=gDone.length?`<i class="g done">✓${esc(_plGymS(gDone[0].type))}</i>`:d.gym?`<i class="g">${esc(_plGymS(d.gym))}</i>`:'';
+  // Gym: on a gym day it's the headline ("GYM", where the km would be); under a run it's
+  // "+ Size". Either way the session type sits in a pill in that type's colour.
+  const gT=gDone.length?(gDone[0].type||'Gym'):d.gym,hasRun=!!(d.done.length||main||mis);
+  let gym='';
+  if(gT){const lbl=gT==='Gym'&&d.isToday&&!gDone.length?_coachGymType():gT,col=_PL_GYMC[lbl]||_PL_GYMC[gT]||'var(--c-indigo)';
+    if(!hasRun&&!c.busy[d.i])body=`<b class="gy" style="color:${col};">Gym</b>${gDone.length?'<small class="gdone">done ✓</small>':''}`;
+    const pill=hasRun||c.busy[d.i]?`${gDone.length?'✓':'+'}\u2009${_plGymS(lbl)}`:lbl==='Gym'?'':_plGymS(lbl);
+    if(pill)gym=`<i class="g${gDone.length?' done':''}" style="--gc:${col};">${esc(pill)}</i>`;}
   // This week's past days: that morning's readiness and how the habits went, as the strip had
   let rd='',hb='';
   if(w.weekOffset===0&&(d.past||d.isToday)){
@@ -13212,7 +13221,26 @@ let _ygPlanOpen=false;
 // rings, the coach briefing, the race strip) is redrawn, not just the goal card.
 function refreshPlanViews(){
   const t=document.getElementById('page-today');
-  if(t&&t.classList.contains('active')&&weekOffset===0)renderToday();else renderYearGoalCard();
+  if(t&&t.classList.contains('active')&&weekOffset===0){const a=_planAnchor();renderToday();_planReanchor(a);}else renderYearGoalCard();
+}
+// Changing the plan redraws all of Today, and cards above the Plan card (and the "you set"
+// line above the editor) can change height, which slid the − / + buttons away from your
+// finger. So the thing you were pressing is put back where it was on screen.
+// The last thing touched on the Plan card (a day can hold two runs, each with an editor),
+// else the open day, else the card.
+const _PLAN_ANCHORS=['.yg-step','.yg-edit','.pl-acts','.pc-item','.pl-wbtn','.pl-row','.pt'];
+let _planTouch=null;
+document.addEventListener('pointerdown',e=>{const w=document.getElementById('plan-cal-wrap');if(!w||!w.contains(e.target)){_planTouch=null;return;}
+  for(const k of _PLAN_ANCHORS){const el=e.target.closest(k);if(el&&w.contains(el)){_planTouch={sel:'#plan-cal-wrap '+k,i:[...w.querySelectorAll(k)].indexOf(el)};return;}}_planTouch=null;},true);
+function _planAnchor(){
+  const vis=e=>{if(!e)return false;const r=e.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight;};
+  if(_planTouch){const e=document.querySelectorAll(_planTouch.sel)[_planTouch.i];if(vis(e))return{sel:_planTouch.sel,i:_planTouch.i,top:e.getBoundingClientRect().top};}
+  for(const sel of ['#plan-cal-wrap .pl-day .yg-step','#plan-cal-wrap .pl-day','#plan-cal-wrap .pl-card']){const e=document.querySelector(sel);if(vis(e))return{sel,i:0,top:e.getBoundingClientRect().top};}
+  return null;
+}
+function _planReanchor(a){
+  if(!a)return;const e=document.querySelectorAll(a.sel)[a.i]||document.querySelector('#plan-cal-wrap .pl-day')||document.querySelector('#plan-cal-wrap .pl-card');if(!e)return;
+  const d=e.getBoundingClientRect().top-a.top;if(Math.abs(d)>=1)window.scrollTo({top:scrollY+d,behavior:'instant'});
 }
 function setWeekShape(v,e){
   if(e)e.stopPropagation();

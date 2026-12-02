@@ -903,11 +903,14 @@ async function raceFormCard(browser){
     const rest=cw.days.find(d=>d.ds>dk(today())&&d.ds<state.race.date&&!d.planned.length&&!d.gym);
     showPage('trends');switchTrendsTab('overview');await new Promise(r=>setTimeout(r,400));
     const el=document.querySelector('.fff-race'),t=getRaceTaperPlan();
-    return{restZero:rest?days(rest.ds)===0:true,card:el?el.innerText:'',form:t?t.raceMorning.form:null};}catch(e){return{err:e.message};}});
+    const mk=document.querySelector('.ffg-mark.race'),cardR=(mk&&mk.closest('.chart-card')||document.body).getBoundingClientRect(),lb=mk&&mk.querySelector('b').getBoundingClientRect();
+    return{restZero:rest?days(rest.ds)===0:true,card:el?el.innerText:'',form:t?t.raceMorning.form:null,mark:mk?mk.innerText:'',fits:!lb||(lb.right<=cardR.right+1&&lb.left>=cardR.left-1)};}catch(e){return{err:e.message};}});
   check(!r.err,`race form card: ${r.err}`);
   if(!r.err){
     check(r.restZero,'race form: a planned rest day still carries load in the projection');
     check(r.card&&!/Without the easing/i.test(r.card),`race form: B race still shows "without the easing": ${r.card.slice(0,160)}`);
+    check(!(r.form>=20)||/very fresh/.test(r.mark),`race form: the race-day marker doesn't say very fresh: ${r.mark}`);
+    check(r.fits,'race form: the race-day marker label runs off the card');
     check(!(r.form>=20)||(/Very fresh/.test(r.card)&&!/Detraining/.test(r.card)),`race form: very fresh race morning labelled detraining: ${r.card.slice(0,160)}`);
   }
   check(errors.length===0,`race form card: page errors: ${errors.join(' | ')}`);

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="196">
+<meta name="app-version" content="197">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -398,6 +398,7 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .ffg-mark.today b{top:-3px;left:5px;transform:none;}
 .ffg-mark.race{bottom:4px;height:18px;border-left:2px dashed var(--text2);}
 .ffg-mark.race b{bottom:-3px;left:5px;transform:none;color:var(--text2);}
+.ffg-mark.flip b{left:auto;right:5px;}
 .ff-more{margin-top:12px;border-top:1px solid var(--border);padding-top:10px;}
 .ff-more summary{font-size:12.5px;font-weight:700;color:var(--accent2);cursor:pointer;list-style:none;padding:4px 0;}
 .ff-more summary::-webkit-details-marker{display:none;}
@@ -10256,8 +10257,9 @@ function renderFormGauge(form,raceForm){
   const zs=[...FFF_ZONES].reverse();const cur=fffZone(form);
   const segs=zs.map((z,i)=>{const lo=Math.max(z.min,MIN),hi=i<zs.length-1?zs[i+1].min:MAX;
     return`<div class="ffg-seg${z===cur?' on':''}" style="left:${pos(lo).toFixed(2)}%;width:${(pos(hi)-pos(lo)).toFixed(2)}%;--zc:${z.col};"><span>${z.label}</span></div>`;}).join('');
-  const mark=(v,cls,lbl)=>`<div class="ffg-mark ${cls}" style="left:${pos(v).toFixed(2)}%;"><b>${lbl}</b></div>`;
-  return`<div class="ffg">${mark(form,'today','Today')}<div class="ffg-track">${segs}</div>${raceForm!=null?mark(raceForm,'race','Race day'):''}</div>`;
+  // Past the middle the label sits to the left of its line, so it stays on the card
+  const mark=(v,cls,lbl)=>`<div class="ffg-mark ${cls}${pos(v)>60?' flip':''}" style="left:${pos(v).toFixed(2)}%;"><b>${lbl}</b></div>`;
+  return`<div class="ffg">${mark(form,'today','Today')}<div class="ffg-track">${segs}</div>${raceForm!=null?mark(raceForm,'race',raceForm>=20?'Race day · very fresh':'Race day'):''}</div>`;
 }
 // Fitness alone, as one line - the bit of the fitness/fatigue chart that answers "am I
 // getting fitter?" - with the taper projection dashed on to race day.

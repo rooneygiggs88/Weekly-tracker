@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="205">
+<meta name="app-version" content="206">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -173,6 +173,30 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .yg-flag.fin i{background:var(--text);opacity:1;}
 .year-goal-fun{font-size:13px;line-height:1.45;color:var(--text2);margin-top:8px;}
 .year-goal-fun b{color:var(--text);}
+.ys-big{font-family:var(--display);font-weight:800;font-size:56px;line-height:0.9;text-transform:uppercase;}
+.ys-big span{font-size:18px;color:var(--text2);}
+.ys-card.done .ys-big{color:var(--green);}
+.ys-p{font-size:13px;line-height:1.5;color:var(--text2);margin:8px 0 0;}
+.ys-p b{color:var(--text);}
+.ys-recs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;}
+.ys-recs div{background:var(--surface2);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:1px;}
+.ys-recs span{font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3);}
+.ys-recs b{font-family:var(--display);font-weight:800;font-size:20px;}
+.ys-recs em{font-style:normal;font-size:11.5px;color:var(--text3);}
+.ys-h{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3);margin:14px 0 6px;}
+.hm{display:flex;gap:1px;width:100%;}
+.hm div{display:flex;flex-direction:column;gap:1px;flex:1;}
+.hm i{display:block;aspect-ratio:1;border-radius:1.5px;background:var(--surface2);}
+.hm i.out{visibility:hidden;}
+.hm i.fut{opacity:0.4;}
+.hm1{background:color-mix(in srgb,var(--green) 30%,var(--surface2))!important;}
+.hm2{background:color-mix(in srgb,var(--green) 55%,var(--surface2))!important;}
+.hm3{background:color-mix(in srgb,var(--green) 80%,var(--surface2))!important;}
+.hm4{background:var(--green)!important;}
+.hm-k{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;color:var(--text3);margin-top:5px;}
+.hm-k span{display:flex;align-items:center;gap:2px;}
+.hm-k i{display:inline-block;width:8px;height:8px;border-radius:1.5px;}
+.ys-note{font-size:11.5px;color:var(--text3);margin:8px 0 0;}
 .gd{margin-top:12px;padding:12px;border-radius:12px;background:var(--surface2);}
 .gd-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px;}
 .gd-h span{font-family:var(--display);font-weight:800;font-size:16px;text-transform:uppercase;letter-spacing:0.04em;color:var(--text);}
@@ -182,8 +206,13 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .gd-c{aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--border);min-width:0;}
 .gd-c span{font-size:9px;font-weight:700;color:var(--text3);line-height:1;}
 .gd-c b{font-family:var(--display);font-weight:800;font-size:15px;line-height:1.05;color:var(--text3);}
-.gd-c.ran{background:var(--green);border-color:var(--green);}
-.gd-c.ran span,.gd-c.ran b{color:#fff;}
+.gd-c{position:relative;}
+.gd-c.ran{background:linear-gradient(160deg,#b3202c,#8a1620);border-color:#d4a637;box-shadow:inset 0 0 0 1px rgba(212,166,55,0.6);}
+.gd-c.ran span{color:#f5dfa0;}
+.gd-c.ran b{color:#fff;}
+.gd-c i{position:absolute;top:-6px;right:-5px;font-style:normal;font-size:13px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,0.25));}
+.gd-c.plan,.gd-c.race{box-shadow:inset 0 0 0 3px var(--surface2);}
+.gd-c.xmas:not(.ran){border-color:#2f7d4a;}
 .gd-c.today{border:2px solid var(--text);}
 .gd-c.gone{opacity:0.45;}
 .gd-c.plan b{color:var(--text2);opacity:0.75;}
@@ -3833,6 +3862,9 @@ function _getCalendarWeek(weekOffset){
       s.desc=W.kind==='taper'||W.kind==='race'?`2 km easy, ${Math.min(mid,4)} km at tempo${pace(0.88)?` (${pace(0.88)}/km)`:''}, rest easy. Short and sharp.`:build&&s.km>=9?`Threshold: 2 km easy, 3 × 10 minutes at ${pace(0.88)||'tempo'}/km with 2 minutes jog, then easy to ${s.km} km.`:`2 km easy, ${mid} km at tempo${pace(0.88)?` (${pace(0.88)}/km)`:''}, 2 km easy.`;return;}
     s.title='Easy';s.desc=build&&!strides&&s.km>=6?(strides=true,'Easy, plus 6 × 20-second strides at the end.'):'Conversational.';
   }));
+  // Christmas specials: the runs get festive names (the session itself is unchanged)
+  days.forEach(d=>{const md=d.ds.slice(5),X={'12-24':'Christmas Eve','12-25':'Christmas Day','12-26':'Boxing Day','12-31':'New Year\'s Eve'}[md];if(!X)return;
+    d.planned.forEach(s=>{if(s.type==='Race')return;const t=(s.title||s.type||'run');s.title=`${X} ${/^easy$/i.test(t)?'run':t.charAt(0).toLowerCase()+t.slice(1)}`;});});
   // Gym: build weeks two, taper/race one upper-body, recovery from midweek; never the
   // day before the long run, the tempo or the race.
   if(W.coach&&planMode()==='coach'){
@@ -4934,7 +4966,7 @@ function renderTodayPlanFromCalendar(readiness){
     <div class="today-plan-meta">${(()=>{const C=cw.coach;
       // Why it's a rest day: the day after a race, a day you've marked busy, or just the plan.
       if(C&&C.afterRaceDay===d.ds)return'The day after a race is always a rest day: let the legs recover.';
-      if(C&&planMode()==='coach'&&(C.busy||[]).includes(d.i))return'You\'re busy today, so nothing\'s planned.';
+      if(C&&planMode()==='coach'&&(C.busy||[]).includes(d.i))return/^\d{4}-12-2[4-6]$/.test(d.ds)?'Christmas: you\'re busy, so nothing\'s planned. Rest, you\'ve earned it. 🎄':'You\'re busy today, so nothing\'s planned.';
       return'Recovery is where the training turns into fitness.';})()} ${nxTxt}</div>
     ${n100Html()}
     ${adv(rk==='go'?'Fully recovered: enjoy the day off; tomorrow you\'ll be fresh.':rk==='recover'||rk==='pace'?'Good timing for a rest day.':'')}
@@ -8396,6 +8428,7 @@ function renderTrends(){
       <div class="metric-card"><div class="m-label">Fitness</div><div class="m-val">${fNow?Math.round(fNow.fit):'–'}</div><div class="m-unit">${fChg!=null?`<span style="color:${fChg>=0?'var(--green)':'var(--red)'};">${fChg>=0?'+':''}${fChg}%</span> in 6 weeks`:'building history'}</div></div>
     </div>
     ${sec('Fitness')}
+    ${renderYearStoryCard()}
     ${renderFitnessFormCard()}
     ${renderFitnessStoryCard()}
     ${sec('Consistency')}
@@ -12210,6 +12243,71 @@ function getYearGoalProgress(){
   if(remaining>0&&recentWeekly>0){const d=addDays(now,Math.ceil(remaining/recentWeekly*7));if(d.getFullYear()===year)hitDate=d;}
   return{g,year,done,remaining,pct:Math.min(100,done/g.targetKm*100),onPaceKm,vsPace:done-onPaceKm,daysLeft,perWeekNeeded,recentWeekly,projected,hitDate,isCurrentYear:now.getFullYear()===year};
 }
+// ── YOUR YEAR: units, time on feet, heatmap, records, the coach's odds ──
+function _yearRuns(y){return loadRunData().filter(r=>r.date&&r.date.startsWith(String(y))&&(parseFloat(r.km)||0)>0).sort((a,b)=>a.date.localeCompare(b.date));}
+// The coach's odds of finishing: what the rest of the year needs a week against the best
+// four weeks you've run this year. Nervy on purpose; it moves with every run.
+function _goalOddsParts(p){
+  const R=_yearRuns(p.year),km={};R.forEach(r=>{km[r.date]=(km[r.date]||0)+(parseFloat(r.km)||0);});
+  // Best 28 days this year, any start day
+  let best=0,s=0;const t0=new Date(p.year,0,1),t1=today(),q=[];
+  for(let d=new Date(t0);d<=t1;d=addDays(d,1)){const v=km[dk(d)]||0;q.push(v);s+=v;if(q.length>28)s-=q.shift();if(q.length===28)best=Math.max(best,s/4);}
+  return{best,need:p.daysLeft?p.remaining/(p.daysLeft/7):Infinity};
+}
+function goalOdds(p){
+  if(!p||p.remaining<=0)return 100;if(!p.daysLeft)return 0;
+  const{best,need}=_goalOddsParts(p);if(best<=0)return 5;
+  // Under three weeks out, what's left matters more than the rate
+  const r=need/best,short=p.remaining<=best*0.6?0.15:0;
+  return Math.round(Math.max(3,Math.min(99,(0.97-(r-0.75)*1.6+short)*100)));
+}
+function oddsLine(p){
+  const o=goalOdds(p);if(o>=100)return'';
+  const{best,need}=_goalOddsParts(p),r=need/best,fk=v=>Math.round(v);
+  const why=r>1.05?`it needs about ${fk(need)} km a week, more than your best month this year (${fk(best)} a week)`
+    :r>=0.9?`it needs about ${fk(need)} km a week, about what your best month this year averaged (${fk(best)})`
+    :`it needs about ${fk(need)} km a week, well inside your best month this year (${fk(best)})`;
+  return`<b>Coach's odds:</b> <span style="color:${o>=60?'var(--green)':o>=35?'var(--orange)':'var(--red)'};font-weight:800;">${o}%</span> to finish, because ${why}. Updated after every run.`;
+}
+function _fmtFeet(mins){const d=Math.floor(mins/1440),h=Math.floor(mins%1440/60),m=Math.round(mins%60);return d?`${d} day${d===1?'':'s'}, ${h} hour${h===1?'':'s'}`:`${h} hour${h===1?'':'s'}, ${m} min`;}
+function yearRecords(y){
+  const R=_yearRuns(y);if(!R.length)return null;
+  const byW={},byM={},days=new Set();R.forEach(r=>{const k=parseFloat(r.km)||0,w=dk(getMonday(new Date(r.date+'T12:00:00'))),m=r.date.slice(0,7);byW[w]=(byW[w]||0)+k;byM[m]=(byM[m]||0)+k;days.add(r.date);});
+  const bw=Object.entries(byW).sort((a,b)=>b[1]-a[1])[0],bm=Object.entries(byM).sort((a,b)=>b[1]-a[1])[0],lr=R.reduce((a,r)=>(parseFloat(r.km)||0)>(parseFloat(a.km)||0)?r:a,R[0]);
+  let streak=0,cur=0,prev=null,sEnd=null;[...days].sort().forEach(d=>{cur=prev&&dk(addDays(new Date(prev+'T12:00:00'),1))===d?cur+1:1;if(cur>streak){streak=cur;sEnd=d;}prev=d;});
+  const mins=R.reduce((a,r)=>a+runMinutes(r),0);
+  return{runs:R.length,from:R[0].date,bw,bm,lr,streak,sEnd,mins};
+}
+// Every day of the year as a little square, darker for more km.
+function yearHeatmap(y){
+  const R=_yearRuns(y),km={};R.forEach(r=>{km[r.date]=(km[r.date]||0)+(parseFloat(r.km)||0);});
+  const start=getMonday(new Date(y,0,1)),end=new Date(y,11,31),td=dk(today());
+  const lv=k=>k<=0?0:k<6?1:k<10?2:k<16?3:4;let cols='';
+  for(let w=new Date(start);w<=end;w=addDays(w,7)){let c='';for(let i=0;i<7;i++){const d=addDays(w,i),ds=dk(d);
+      c+=d.getFullYear()!==y?'<i class="hm0 out"></i>':`<i class="hm${lv(km[ds]||0)}${ds>td?' fut':''}"${km[ds]?` title="${ds}: ${Math.round(km[ds]*10)/10} km"`:''}></i>`;}
+    cols+=`<div>${c}</div>`;}
+  return`<div class="hm">${cols}</div><div class="hm-k"><span>Jan</span><span>Less <i class="hm1"></i><i class="hm2"></i><i class="hm3"></i><i class="hm4"></i> More</span><span>Dec</span></div>`;
+}
+function renderYearStoryCard(){
+  const p=getYearGoalProgress();if(!p)return'';
+  const now=today(),y=p.year;if(now.getFullYear()<y||(now.getFullYear()===y&&now.getMonth()<11&&p.remaining>0))return'';   // from December, or once the goal's done
+  const rec=yearRecords(y),done=p.done,fin=p.remaining<=0,fk=v=>Math.round(v).toLocaleString('en-GB');
+  const mar=done/42.195,laps=done/0.4,steps=done*1000;
+  const units=`That's <b>${fk(mar)} marathons</b>, <b>${fk(laps)} laps of a track</b>, or about <b>${(steps/1e6).toLocaleString('en-GB',{maximumFractionDigits:1})} million steps</b>.`;
+  const fmtD=ds=>new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  const recs=rec?[['Biggest week',`${fk(rec.bw[1])} km`,`w/c ${fmtD(rec.bw[0])}`],['Biggest month',`${fk(rec.bm[1])} km`,new Date(rec.bm[0]+'-15').toLocaleDateString('en-GB',{month:'long'})],
+    ['Longest run',`${Math.round((parseFloat(rec.lr.km)||0)*10)/10} km`,fmtD(rec.lr.date)],['Longest streak',`${rec.streak} day${rec.streak===1?'':'s'}`,rec.sEnd?`to ${fmtD(rec.sEnd)}`:''],
+    ['Runs',String(rec.runs),`since ${fmtD(rec.from)}`],['Time on your feet',_fmtFeet(rec.mins),'logged runs']]:[];
+  return`<div class="chart-card ys-card${fin?' done':''}" style="margin-bottom:10px;">
+    <div class="chart-card-header"><span class="chart-card-title">${fin?`${y} in review`:`Your ${y}`}</span><span class="chart-card-val">${fin?'goal done 🏁':`${Math.round(p.pct)}% of ${fk(p.g.targetKm)} km`}</span></div>
+    <div class="ys-big">${fk(done)}<span> km${fin?' · done':' so far'}</span></div>
+    <p class="ys-p">${units}</p>
+    ${rec?`<div class="ys-recs">${recs.map(([l,v,sub])=>`<div><span>${l}</span><b>${v}</b><em>${sub}</em></div>`).join('')}</div>`:''}
+    <div class="ys-h">Every day of ${y}</div>
+    ${yearHeatmap(y)}
+    ${rec&&rec.from>`${y}-01-07`?`<p class="ys-note">The app's log starts ${fmtD(rec.from)}; the ${fk(done)} km counts what you'd run before too.</p>`:''}
+  </div>`;
+}
 // ── THE FINISH: the year goal, with some fanfare ──
 // Land's End to John o' Groats, the scenic way, is about 1,610 km: the goal as a journey.
 // Approximate cumulative km along a cycling route, scaled to whatever the goal is.
@@ -12242,7 +12340,9 @@ function finishingRun(remaining){
   for(const r of _plannedAhead()){if(cum+r.km>=remaining-0.05){return{...r,into:Math.max(0.1,remaining-cum)};}cum+=r.km;}
   return null;
 }
-// December, day by day: what you ran and what's planned.
+const ADVENT=['⭐','🎁','❄️','🔔','🦌','🍪','🧦','⛄','🕯️','🎀'];
+// December, day by day: what you ran and what's planned. An advent calendar: each run opens
+// its day's door.
 function renderGoalDecember(p){
   const now=today();if(now.getMonth()!==11||now.getFullYear()!==p.year)return'';
   const y=p.year,first=new Date(y,11,1),lead=(first.getDay()+6)%7,td=dk(now);
@@ -12253,7 +12353,9 @@ function renderGoalDecember(p){
   for(let d=1;d<=31;d++){const ds=dk(new Date(y,11,d)),km=runs.filter(r=>r.date===ds).reduce((a,r)=>a+(parseFloat(r.km)||0),0),pl=plan[ds]||0;
     if(km>0){ranD++;kmD+=km;}
     const cls=km>0?'ran':ds===td?'today':ds<td?'gone':pl>0?(race(ds)?'race':'plan'):'rest';
-    cells+=`<div class="gd-c ${cls}"><span>${d}</span><b>${km>0?Math.round(km*10)/10:pl>0?Math.round(pl):''}</b></div>`;}
+    // Advent: a run done opens the day's door, with a little something behind it
+    const deco=km>0?(race(ds)?'🏅':d===25?'🎄':d===31?'🎆':ADVENT[(d*7)%ADVENT.length]):d===25?'🎄':'';
+    cells+=`<div class="gd-c ${cls}${d===25?' xmas':''}"><span>${d}</span><b>${km>0?Math.round(km*10)/10:pl>0?Math.round(pl):''}</b>${deco?`<i>${deco}</i>`:''}</div>`;}
   return`<div class="gd"><div class="gd-h"><span>The December 31</span><em>${Math.round(kmD)} km in ${ranD} run${ranD===1?'':'s'} so far</em></div>
     <div class="gd-w">${['M','T','W','T','F','S','S'].map(x=>`<i>${x}</i>`).join('')}</div><div class="gd-g">${cells}</div></div>`;
 }
@@ -12307,6 +12409,7 @@ function renderYearGoalCard(){
     <div class="year-goal-head"><span>${p.year} running goal</span><span>${fmt(p.g.targetKm)} km</span></div>
     ${complete
       ?`<div class="year-goal-big" style="color:var(--green);">Done.</div><div class="year-goal-sub">${fmt(p.done)}km run this year${p.done>p.g.targetKm?`, ${fmt(p.done-p.g.targetKm)}km over target`:''}.</div>`
+      :p.remaining<10?`<div class="year-goal-big">${fmt(p.remaining*1000)}<span> m to go</span></div>`
       :`<div class="year-goal-big">${fmt1(p.remaining)}<span> km to go</span></div>`}
     <div class="year-goal-trackw">
       <div class="year-goal-track"><div class="year-goal-fill" style="width:${p.pct.toFixed(1)}%;"></div></div>
@@ -12316,8 +12419,10 @@ function renderYearGoalCard(){
     </div>
     <div class="year-goal-sub">${fmt1(p.done)} of ${fmt(p.g.targetKm)} km · ${Math.round(p.pct)}%${complete?'':` · ${status}`}</div>
     ${complete?'':`<div class="year-goal-fun">${journeyLine(p.done,p.g.targetKm)}</div>`}
+    ${complete?'':`<div class="year-goal-fun">${oddsLine(p)}</div>`}
     ${complete?'':renderGoalDecember(p)}
     ${complete||!fr?'':`<div class="year-goal-fun"><b>The run that does it:</b> ${_CW_DAY[fr.i]} ${new Date(fr.ds+'T12:00:00').getDate()} ${MONTHS[new Date(fr.ds+'T12:00:00').getMonth()]}, ${fr.x.type==='Race'?esc((_calRaceOn(fr.ds)||{}).name||'the race'):`${fmt1(fr.km)} km ${(fr.x.title||fr.x.type||'run').toLowerCase()}`}. Km ${fmt(p.g.targetKm)} comes about ${fmt1(fr.into)} km in.</div>`}
+    ${complete?renderYearStoryCard():''}
     ${complete?'':renderYearGoalWeek()}
     ${complete?'':renderYearGoalNextWeek()}
     ${complete?'':`<div class="year-goal-stats">

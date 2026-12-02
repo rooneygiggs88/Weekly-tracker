@@ -737,9 +737,12 @@ async function mealEatenTick(browser){
   await page.clock.setFixedTime(new Date(`${td}T10:00:00`));await page.goto(FILE);await page.waitForTimeout(700);
   const r=await page.evaluate(td=>{try{const lunch=()=>{_cwMemo={};const dd=getCalendarWeek(0).days.find(x=>x.isToday),F=dayFood(dd);const l=F.L.find(x=>x.m.timing==='lunch');return{name:l.m.name,adds:(l.m.adds||[]).length,total:F.L.reduce((a,x)=>a+(x.m.addN||0),0)};};
     const a=lunch();const btn=[...document.querySelectorAll('.meal-eat')].length;
-    toggleMealEaten(td,'lunch');const b=lunch();const on=!!document.querySelector('.meal-eat.on');
+    toggleMealEaten(td,'lunch');const b=lunch();renderTodayMeals();
+    // An eaten meal folds to one line; tapping it opens it again
+    const foldLunch=[...document.querySelectorAll('.meal-it.fold')].some(e=>/Lunch/i.test(e.innerText));toggleMealOpen('lunch');const opened=!![...document.querySelectorAll('.meal-eat.on')].length;toggleMealOpen('lunch');
+    const on=opened;
     toggleMealEaten(td,'lunch');const c=lunch();
-    return{a,b,c,btn,on};}catch(e){return{err:e.message};}},td);
+    return{a,b,c,btn,on,foldLunch};}catch(e){return{err:e.message};}},td);
   check(!r.err,`eaten tick: ${r.err}`);
   if(!r.err){
     check(r.btn>0,'eaten tick: no "eaten" button on today\'s meals');
@@ -747,6 +750,7 @@ async function mealEatenTick(browser){
     // Ticked: held exactly as it was shown (its extra counts as eaten), nothing more added
     check(r.b.adds===r.a.adds&&r.on&&r.b.name===r.a.name&&r.b.total<=r.a.total,`eaten tick: a ticked lunch changed or took more: ${JSON.stringify([r.a,r.b])}`);
     check(r.c.adds>0,`eaten tick: unticked lunch didn't open again: ${JSON.stringify(r.c)}`);
+    check(r.foldLunch,'eaten tick: an eaten lunch didn\'t fold to one line');
   }
   check(errors.length===0,`eaten tick: page errors: ${errors.join(' | ')}`);
   await ctx.close();

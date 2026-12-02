@@ -1107,6 +1107,21 @@ async function frontWhimsy(browser){
   if(rc.checked){check(rc.pct===1&&rc.stroke===rc.col,`track: Recover lane isn't a closed lap in the readiness colour ${JSON.stringify(rc)}`);
     check(rc.txt.includes(String(rc.score)),`track: the readiness score isn't shown: ${JSON.stringify(rc)}`);}
   check(tk.want===3?/All three closed/i.test(tk.title):tk.want===0?/start line/i.test(tk.title):new RegExp(`^${tk.want} of 3 closed`,'i').test(tk.title),`track: headline "${tk.title}" doesn't match ${tk.want} closed`);
+  // The lap of honour: all three closed, it waits while Today is off screen, runs once the card
+  // is in view, and only once a day. The middle lane is called Readiness.
+  const lap=await page.evaluate(async()=>{try{const _g=getTodayRings,key='rings-'+dk(today()),wait=ms=>new Promise(z=>setTimeout(z,ms));
+    getTodayRings=r=>{const R=_g(r);return{...R,train:{...R.train,pct:1},recover:{...R.recover,pct:1,cta:false},habits:{...R.habits,pct:1}};};
+    const seen=_celebratedSeen();delete seen[key];localStorage.setItem('celebrated_v1',JSON.stringify(seen));
+    showPage('trends');renderToday();await wait(400);const away=_celebratedOn(key);
+    showPage('today');window.scrollTo(0,0);await wait(400);
+    const ran=_celebratedOn(key),runner=!!document.querySelector('#today-rings .tk-runner'),label=[...document.querySelectorAll('#today-rings .ring-l')].map(x=>x.textContent.trim());
+    renderToday();await wait(400);const again=!!document.querySelector('#today-rings .tk-runner');
+    getTodayRings=_g;renderToday();return{away,ran,runner,again,label};}catch(e){return{err:e.message,label:[]};}});
+  check(!lap.err,`lap of honour: ${lap.err}`);
+  check(!lap.away,`lap of honour: used up while Today wasn't on screen`);
+  check(lap.ran&&lap.runner,`lap of honour: didn't run once the card was in view ${JSON.stringify(lap)}`);
+  check(!lap.again,`lap of honour: ran twice in a day`);
+  check(lap.label.includes('Readiness')&&!lap.label.includes('Recover'),`track: the middle lane isn't called Readiness: ${lap.label}`);
   // Long habit names are counted, not listed: the headline stays a headline
   const h4=await page.evaluate(()=>{const g=allDailyGoals(),keep=g.map(x=>x.name);goalsActiveOn(dk(today())).forEach(x=>x.name='Weight and bodyfat logged');
     _cwMemo={};renderToday();const txt=document.getElementById('today-habits').textContent;g.forEach((x,i)=>x.name=keep[i]);return txt;});

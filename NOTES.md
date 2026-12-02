@@ -109,6 +109,11 @@ test checks each):
   the km a week/day, the plan in words and Plan settings (build limit, A/B races).
 - `state.weekRunTargets` is still written each week (the advent doors read it).
 
+Tiles have four rows that line up across the week: the day (with that morning's readiness
+dot beside it), the big thing (km, GYM, rest), the kind (easy ✓, done ✓), and an extra (the
+gym pill, or "+N to go"). A day with nothing but rest/busy/missed centres it. A done gym day
+gets the done green like a done run.
+
 Gym on a tile: a gym-only day says **GYM** where the km would be, with the session in a pill
 underneath; under a run it's **+ Size**; done is ✓. Pills use the session's colour (the old
 strip's colours: `_PL_GYMC`).
@@ -116,7 +121,9 @@ strip's colours: `_PL_GYMC`).
 Changing the plan redraws all of Today, which used to slide the − / + buttons away from your
 finger (cards above change height, and the "you set" line appears above the editor).
 `refreshPlanViews` now puts whatever you last touched on the card back where it was on screen
-(`_planAnchor`, `_planReanchor`). Anything new that redraws Today from the Plan card should
+(`_planAnchor`, `_planReanchor`), then holds it there for a few frames with the browser's own
+scroll anchoring off, letting go on your next touch or scroll. (Putting it back once wasn't
+enough on the phone: the page still moved a frame later on some taps.) Anything new that redraws Today from the Plan card should
 go through `refreshPlanViews`.
 
 No day is open by default: Today's plan card already says today's run, so the detail opens

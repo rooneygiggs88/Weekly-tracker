@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="223">
+<meta name="app-version" content="224">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -426,6 +426,31 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .goal-streak{font-size:10px;font-weight:800;color:var(--orange);margin-top:2px;}
 .goal-chip-check{width:20px;height:20px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.25s cubic-bezier(0.34,1.56,0.64,1);}
 .goal-chip.done .goal-chip-check{background:var(--green);border-color:var(--green);}
+.goal-chip{position:relative;}
+.goal-chip-check{position:relative;}
+.goal-chip.tick-go{background:color-mix(in srgb,var(--accent) 10%,var(--surface));transition:background .3s;}
+.goal-chip.tick-go .goal-chip-check{background:var(--accent);border-color:var(--accent);animation:chkPop .42s cubic-bezier(.3,1.6,.5,1);}
+.goal-chip.tick-go .goal-chip-check svg{stroke:var(--on-accent);overflow:visible;}
+.goal-chip.tick-go .goal-chip-check polyline{stroke-dasharray:24;stroke-dashoffset:24;animation:chkDraw .28s .1s ease-out forwards;}
+.goal-chip.tick-go .goal-chip-check::after{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--accent);animation:chkRipple .55s ease-out forwards;pointer-events:none;}
+@keyframes chkPop{0%{transform:scale(.55);}100%{transform:scale(1);}}
+@keyframes chkDraw{to{stroke-dashoffset:0;}}
+@keyframes chkRipple{0%{transform:scale(1);opacity:.75;}100%{transform:scale(2.2);opacity:0;}}
+.goal-chip.filing{transition:transform .36s cubic-bezier(.5,0,.75,0),opacity .36s ease-in;transform:translate(var(--fx),var(--fy)) scale(.4);opacity:0;pointer-events:none;}
+.goal-chip.unticking .goal-chip-check{background:transparent!important;border-color:var(--border)!important;transition:all .15s;}
+.goal-chip.unticking .goal-chip-check svg{opacity:0;transition:opacity .15s;}
+.fold-chip.bump{animation:foldBump .5s cubic-bezier(.3,1.6,.5,1);}
+@keyframes foldBump{0%{transform:scale(1);}35%{transform:scale(1.1);}100%{transform:scale(1);}}
+.goal-grid.shimmer .goal-chip.done{overflow:hidden;}
+/* The sheen: lime in dark mode, white in light (the light accent is near-black) */
+.goal-grid.shimmer{--shine:rgba(255,255,255,.9);}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .goal-grid.shimmer{--shine:color-mix(in srgb,var(--accent) 50%,transparent);}}
+:root[data-theme="dark"] .goal-grid.shimmer{--shine:color-mix(in srgb,var(--accent) 50%,transparent);}
+.goal-grid.shimmer .goal-chip.done::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 25%,var(--shine) 50%,transparent 75%);transform:translateX(-110%);animation:chipShimmer .8s calc(var(--i,0) * 90ms) ease-out forwards;}
+@keyframes chipShimmer{to{transform:translateX(110%);}}
+.goal-streak.flip{display:inline-block;animation:streakFlip .5s ease-in-out;}
+@keyframes streakFlip{0%{transform:perspective(200px) rotateX(0);}49%{transform:perspective(200px) rotateX(90deg);}51%{transform:perspective(200px) rotateX(-90deg);}100%{transform:perspective(200px) rotateX(0);}}
+@media (prefers-reduced-motion: reduce){.goal-chip.tick-go .goal-chip-check,.goal-chip.tick-go .goal-chip-check polyline,.goal-chip.tick-go .goal-chip-check::after,.fold-chip.bump,.goal-grid.shimmer .goal-chip.done::after,.goal-streak.flip{animation:none;}.goal-chip.tick-go .goal-chip-check polyline{stroke-dashoffset:0;}}
 .goal-text-input{width:100%;background:none;border:none;outline:none;color:var(--text);font-family:inherit;font-size:12px;font-weight:600;padding:2px 0;margin-top:2px;border-bottom:1px solid var(--border);}
 
 /* MORNING CHECK-IN - drag-to-set sleep slider + HRV quick-picks, with a live
@@ -2632,6 +2657,73 @@ function allGoals(){return[...allDailyGoals(),...allSessionGoals()];}
 
 // ── CHECKS ──
 function getCheck(ds,id){return!!state.data[`${ds}:check:${id}`];}
+// Ticking a habit, with a moment to it: the tick draws itself; then the habit files away into
+// the "done" pill (its number rolls up), or, for the day's last one, every habit shimmers; a
+// streak reaching 7, 30, 100 or 365 days flips over like a scoreboard first. Unticking is quiet.
+// All of it plays before the redraw, which would otherwise cut it short.
+const STREAK_FLIPS=[7,30,100,365];
+let _habitFx=null; // for the next redraw of the habits: {bump} or {shimmer}
+function _calm(){return!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}
+function _habitRedraw(ds){
+  // Not while you're typing in another habit: the redraw would take the keyboard away
+  const ae=document.activeElement;
+  if(ae&&ae.matches&&ae.matches('#goal-stack input,#day-modal input')){ae.addEventListener('blur',()=>setTimeout(()=>_habitRedraw(ds),0),{once:true});return;}
+  if(weekOffset===0)renderToday();else renderDayGoals(ds);
+  _habitFx=null;
+}
+function tickHabit(ds,id,chip){
+  if(chip&&chip.dataset.fx)return;
+  const k=`${ds}:check:${id}`,g=allDailyGoals().find(x=>x.id===id);
+  if(state.data[k]||!g||!chip||_calm()){
+    // Unticking (or no animation): quietly, the circle just empties first
+    if(state.data[k]&&chip&&!_calm()){chip.dataset.fx='1';chip.classList.add('unticking');setTimeout(()=>toggleCheck(ds,id),160);}
+    else toggleCheck(ds,id);
+    return;
+  }
+  const before=getGoalStreakInfo(g).streak;
+  state.data[k]=true;saveState();
+  _habitDone(ds,g,chip,before);
+}
+// A typed habit (Floss): done when you finish typing into an empty one; emptied, it unticks
+function _wireHabitInput(chip,ds,g){
+  const inp=chip.querySelector('input');if(!inp)return;
+  inp.oninput=function(){setTextEntry(ds,g.id,this.value);};
+  inp.onfocus=function(){this.dataset.was=getTextEntry(ds,g.id).trim()?'1':'';this.dataset.sb=getGoalStreakInfo(g).streak;};
+  inp.onchange=function(){const now=!!this.value.trim(),was=this.dataset.was==='1';this.dataset.was=now?'1':'';
+    if(now&&!was)_habitDone(ds,g,chip,+this.dataset.sb||0);else if(!now&&was)_habitRedraw(ds);};
+  inp.onkeydown=function(e){if(e.key==='Enter')this.blur();};
+}
+function _habitDone(ds,g,chip,streakBefore){
+  haptic('light');
+  if(_calm()||!chip||!chip.isConnected){_habitRedraw(ds);return;}
+  if(chip.dataset.fx)return;chip.dataset.fx='1';
+  const chk=chip.querySelector('.goal-chip-check');
+  if(chk)chk.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  chip.classList.add('tick-go');
+  const all=goalsActiveOn(ds).every(x=>goalDone(ds,x)),after=getGoalStreakInfo(g).streak;
+  let hold=480;
+  if(after>streakBefore&&STREAK_FLIPS.includes(after)){
+    // The scoreboard: the old number flips over to the new one
+    let st=chip.querySelector('.goal-streak');
+    if(!st){st=document.createElement('div');st.className='goal-streak';st.textContent=`${streakBefore}-day streak`;(chip.querySelector('.goal-chip-body')||chip).appendChild(st);}
+    st.classList.remove('at-risk');
+    setTimeout(()=>{st.classList.add('flip');setTimeout(()=>{st.textContent=`${after}-day streak`;},250);},300);
+    hold=1500;
+  }
+  const filing=!all&&weekOffset===0&&ds===dk(today())&&!!chip.closest('#goal-stack')&&isFolded('habits',true);
+  setTimeout(()=>{
+    if(!chip.isConnected)return;
+    if(all){_habitFx={shimmer:true};_habitRedraw(ds);return;}
+    if(!filing){_habitRedraw(ds);return;}
+    // Into the "done" pill (or where it's about to appear: the end of the list)
+    const fold=document.querySelector('#goal-stack .fold-chip'),a=chip.getBoundingClientRect();let tx,ty;
+    if(fold){const b=fold.getBoundingClientRect();tx=b.left+b.width/2;ty=b.top+b.height/2;}
+    else{const G=chip.parentElement.getBoundingClientRect();tx=G.right-a.width/2;ty=G.bottom-a.height/2;}
+    chip.style.setProperty('--fx',`${Math.round(tx-(a.left+a.width/2))}px`);chip.style.setProperty('--fy',`${Math.round(ty-(a.top+a.height/2))}px`);
+    chip.classList.add('filing');
+    setTimeout(()=>{_habitFx={bump:true};_habitRedraw(ds);},360);
+  },hold);
+}
 function toggleCheck(ds,id){state.data[`${ds}:check:${id}`]=!state.data[`${ds}:check:${id}`];saveState();haptic('light');if(weekOffset===0)renderToday();else{renderDayGoals(ds);}}
 // Dates with a logged session, cached against the raw stored data - this is called for
 // every day x goal in the Trends charts, and re-parsing all history each time was the
@@ -6188,7 +6280,7 @@ function renderToday(){
   // Goal chips - compact 2-col grid instead of a full-width card per goal
   const stack=document.getElementById('goal-stack');
   stack.innerHTML='';
-  {const gs=goalsActiveOn(ds);if(gs.length){const h=document.createElement('div');h.className='habits-h';const n=gs.filter(g=>goalDone(ds,g)).length;h.innerHTML=`<span>${ds===dk(today())?'Today\'s habits':new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</span><b>${n} of ${gs.length}</b>`;stack.appendChild(h);}}
+  {const gs=goalsActiveOn(ds);if(gs.length){const h=document.createElement('div');h.className='habits-h';const n=gs.filter(g=>goalDone(ds,g)).length;h.innerHTML=`<span>${ds===dk(today())?'Today\'s habits':new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</span><b>${tickNum('habits-n-'+ds,n)} of ${gs.length}</b>`;stack.appendChild(h);}}
   const grid=document.createElement('div');
   grid.className='goal-grid';
   const hF=ds===dk(today())&&isFolded('habits',true),nDone=goalsActiveOn(ds).filter(g=>goalDone(ds,g)).length;
@@ -6201,17 +6293,23 @@ function renderToday(){
     chip.className='goal-chip'+(done?' done':'');
     if(g.inputStyle==='check'){
       chip.innerHTML=`<div class="goal-chip-check">${checkHtml}</div><div class="goal-chip-body"><div class="goal-chip-name">${esc(g.name)}</div>${streakHtml}</div>`;
-      chip.onclick=()=>toggleCheck(ds,g.id);
+      chip.onclick=()=>tickHabit(ds,g.id,chip);
     }else{
       const val=getTextEntry(ds,g.id);
       chip.innerHTML=`<div class="goal-chip-check">${checkHtml}</div><div class="goal-chip-body"><div class="goal-chip-name">${esc(g.name)}</div><input class="goal-text-input" placeholder="Type entry…" value="${esc(val)}" onclick="event.stopPropagation()">${streakHtml}</div>`;
-      chip.querySelector('input').oninput=function(){setTextEntry(ds,g.id,this.value);};
+      _wireHabitInput(chip,ds,g);
     }
     grid.appendChild(chip);
   });
   if(ds===dk(today())&&nDone&&nDone<goalsActiveOn(ds).length){const c=document.createElement('div');c.className='goal-chip done fold-chip';
-    c.innerHTML=`<div class="goal-chip-body"><div class="goal-chip-name">${hF?`${nDone} done ✓ ›`:'Fold the done ones ‹'}</div></div>`;c.onclick=e=>toggleFold('habits',true,e);grid.appendChild(c);}
+    c.innerHTML=`<div class="goal-chip-body"><div class="goal-chip-name">${hF?`${tickNum('habits-done',nDone)} done ✓ ›`:'Fold the done ones ‹'}</div></div>`;c.onclick=e=>toggleFold('habits',true,e);grid.appendChild(c);}
   stack.appendChild(grid);
+  // What the habit just ticked asked for: the "done" pill bumps, or the day's last one shimmers
+  if(_habitFx&&ds===dk(today())){
+    if(_habitFx.bump){const f=grid.querySelector('.fold-chip');if(f)f.classList.add('bump');}
+    if(_habitFx.shimmer){grid.classList.add('shimmer');grid.querySelectorAll('.goal-chip.done').forEach((c,i)=>c.style.setProperty('--i',i));}
+  }
+  _runTicks(stack);
 
 }
 
@@ -6253,11 +6351,11 @@ function renderDayGoals(ds){
     chip.className='goal-chip'+(done?' done':'');
     if(g.inputStyle==='check'){
       chip.innerHTML=`<div class="goal-chip-check">${checkHtml}</div><div class="goal-chip-body"><div class="goal-chip-name">${esc(g.name)}</div>${streakHtml}</div>`;
-      chip.onclick=()=>toggleCheck(ds,g.id);
+      chip.onclick=()=>tickHabit(ds,g.id,chip);
     }else{
       const val=getTextEntry(ds,g.id);
       chip.innerHTML=`<div class="goal-chip-check">${checkHtml}</div><div class="goal-chip-body"><div class="goal-chip-name">${esc(g.name)}</div><input class="goal-text-input" placeholder="Type entry…" value="${esc(val)}" onclick="event.stopPropagation()">${streakHtml}</div>`;
-      chip.querySelector('input').oninput=function(){setTextEntry(ds,g.id,this.value);};
+      _wireHabitInput(chip,ds,g);
     }
     grid.appendChild(chip);
   });

@@ -1130,6 +1130,50 @@ async function frontWhimsy(browser){
   await ctx.close();
 }
 
+// Ticking a habit: done straight away, then filed into the "done" pill; a 7-day streak flips;
+// the day's last one (typed) shimmers; unticking is quiet; reduced motion ticks plainly.
+async function habitTicks(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const setup=await page.evaluate(()=>{try{const ds=dk(today()),gs=goalsActiveOn(ds),ck=gs.find(g=>g.inputStyle==='check'),tx=gs.find(g=>g.inputStyle!=='check');
+    gs.forEach(g=>{delete state.data[`${ds}:check:${g.id}`];setTextEntry(ds,g.id,'');});
+    for(let i=1;i<=6;i++)state.data[`${dk(addDays(today(),-i))}:check:${ck.id}`]=true;
+    for(let i=7;i<=40;i++)delete state.data[`${dk(addDays(today(),-i))}:check:${ck.id}`];
+    state.folds={};saveState();renderToday();document.getElementById('goal-stack').scrollIntoView({block:'center'});
+    return{ck:ck.id,tx:tx&&tx.id,n:gs.length,streak:getGoalStreakInfo(ck).streak};}catch(e){return{err:e.message};}});
+  check(!setup.err,`habit ticks: ${setup.err}`);
+  if(!setup.err)try{
+    await page.click('#goal-stack .goal-chip:not(.fold-chip)');
+    const a=await page.evaluate(id=>({done:getCheck(dk(today()),id),fx:!!document.querySelector('#goal-stack .goal-chip.tick-go')}),setup.ck);
+    await page.waitForTimeout(700);
+    const flip=await page.evaluate(()=>{const e=document.querySelector('#goal-stack .goal-streak.flip');return e?e.textContent:'';});
+    await page.waitForTimeout(1600);
+    const filed=await page.evaluate(()=>{const f=document.querySelector('#goal-stack .fold-chip');return f?f.textContent:'';});
+    check(a.done&&a.fx,`habit ticks: a tap doesn't tick it with the animation ${JSON.stringify(a)}`);
+    check(setup.streak!==6||/7-day streak/.test(flip),`habit ticks: the 7-day streak didn't flip ("${flip}")`);
+    if(setup.n>1)check(/1 done/.test(filed),`habit ticks: not filed into the done pill ("${filed}")`);
+    if(setup.tx&&setup.n===2){
+      await page.fill('#goal-stack .goal-text-input','done');await page.evaluate(()=>document.activeElement.blur());
+      await page.waitForTimeout(700);
+      const last=await page.evaluate(id=>({done:!!getTextEntry(dk(today()),id).trim(),shimmer:!!document.querySelector('#goal-stack .goal-grid.shimmer'),ticked:document.querySelectorAll('#goal-stack .goal-chip.done:not(.fold-chip)').length}),setup.tx);
+      check(last.done&&last.shimmer&&last.ticked===2,`habit ticks: the last (typed) habit didn't finish the day with a shimmer ${JSON.stringify(last)}`);
+      // Unticking: quiet, and it does untick
+      await page.click('#goal-stack .goal-chip.done',{timeout:3000});
+      const un=await page.evaluate(()=>!!document.querySelector('#goal-stack .goal-chip.tick-go'));
+      await page.waitForTimeout(400);
+      const off=await page.evaluate(id=>getCheck(dk(today()),id),setup.ck);
+      check(!un&&!off,`habit ticks: unticking isn't quiet (${un}) or didn't untick (${off})`);
+    }
+    // Reduced motion: a plain tick, no animation
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.evaluate(id=>{delete state.data[`${dk(today())}:check:${id}`];state.folds={};renderToday();},setup.ck);
+    await page.click('#goal-stack .goal-chip:not(.done):not(.fold-chip)',{timeout:3000});
+    const rm=await page.evaluate(id=>({done:getCheck(dk(today()),id),fx:!!document.querySelector('#goal-stack .tick-go')}),setup.ck);
+    check(rm.done&&!rm.fx,`habit ticks: reduced motion still animates or doesn't tick ${JSON.stringify(rm)}`);
+  }catch(e){check(false,`habit ticks: ${e.message.split('\n')[0]}`);}
+  check(errors.length===0,`habit ticks: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // The Train ring is about today, like the other two: today's run against today's plan (half
 // each with gym), and a rest day is a closed ring.
 async function trainRingToday(browser){
@@ -1217,6 +1261,7 @@ async function goalWhimsy(browser){
     await trainRingToday(browser);
     await goalWhimsy(browser);
     await frontWhimsy(browser);
+    await habitTicks(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

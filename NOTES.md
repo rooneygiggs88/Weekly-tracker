@@ -39,6 +39,7 @@ Read this after `CLAUDE.md` (which has the shipping routine).
 | Run debrief and its "next up" lines | `getRunDebrief`, `getRunDebriefPlanLines`, `getNextRunAfterToday` |
 | The December / goal whimsy | `renderYearGoalCard`, `journeyRibbon`, `LEJOG`, `renderGoalDecember`, `doorFor`, `_planAsOf`, `goalMilestones`, `openPassport` |
 | Folding cards | `isFolded`, `toggleFold` (`state.folds`, per day) |
+| Ticking a habit (the animations) | `tickHabit`, `_habitDone`, `_wireHabitInput`, `_habitFx`, `STREAK_FLIPS` |
 | Front-page whimsy | the headline (`todayHeadline`, falling back to `_msgs` in `renderToday`), `raceBib`, `_raceShort`, medal in `raceReportHtml`, `tickNum` / `_runTicks` (rolling numbers), ring bounce in `renderTodayRings` |
 
 ## Decisions that shouldn't be quietly undone
@@ -97,6 +98,15 @@ and hides later runs, then restores): it saves nothing while the clock is back.
 - Turned down: readiness as a weather forecast (weather is used seriously elsewhere in the
   app, e.g. the race-day forecast), and headline lines that mention the End to End towns
   (too far removed from a headline), and quips on the readiness card.
+
+## Ticking a habit
+
+The tick draws itself (pop, stroke, ripple). Then the habit files into the "N done ✓" pill,
+whose number rolls up. The day's last habit makes every habit shimmer instead (lime in dark
+mode, white in light). A streak reaching 7, 30, 100 or 365 days flips like a scoreboard
+first. Unticking is quiet. A typed habit counts as done when you finish typing (on change)
+into an empty one. All of it plays before the redraw, and the redraw waits if you're typing
+in another habit (it would take the keyboard away). With reduced motion it's a plain tick.
 
 ## Traps already hit
 

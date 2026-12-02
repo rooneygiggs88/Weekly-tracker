@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="222">
+<meta name="app-version" content="223">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1878,7 +1878,15 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .tk-title{font-family:var(--display);font-weight:800;font-size:34px;line-height:0.95;text-transform:uppercase;margin-top:4px;color:var(--text);text-wrap:balance;}
 .tk-meta{font-size:12.5px;font-weight:600;color:var(--text2);margin-top:6px;}
 .tk-obj{position:relative;flex-shrink:0;width:150px;height:95px;}
-.tk-obj svg{display:block;width:150px;height:95px;}
+.tk-obj svg{display:block;width:150px;height:95px;overflow:visible;}
+.tk-flag{opacity:0;}
+.rings-card.closed .tk-flag{opacity:1;}
+.rings-card.lap .tk-flag{animation:flagUp .35s 1.5s cubic-bezier(.3,1.6,.5,1) both;transform-box:view-box;transform-origin:48px 2px;}
+.rings-card.lap .tk-cloth{animation:flagWave .3s 1.75s 5 alternate ease-in-out;transform-box:view-box;transform-origin:48px -13px;}
+@keyframes flagUp{0%{opacity:0;transform:scaleY(0);}100%{opacity:1;transform:scaleY(1);}}
+@keyframes flagWave{0%{transform:skewY(0deg) scaleX(1);}100%{transform:skewY(-14deg) scaleX(0.82);}}
+.tk-runner{transition:opacity .6s;}
+.tk-runner.gone{opacity:0;}
 .rings-done{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:22px;font-weight:800;color:var(--text);}
 .tk-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);}
 .ring-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;background:none;border:none;padding:0;font-family:inherit;color:var(--text);cursor:pointer;text-align:left;}
@@ -3556,11 +3564,13 @@ function renderTodayRings(readiness){
     return`<rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="${rx}" fill="none" stroke="${x.col}" stroke-opacity="0.18" stroke-width="9"/>
       <rect class="ring-arc${Math.abs(was-x.d.pct)<0.001?' still':''}" x="${lx}" y="${ly}" width="${w}" height="${h}" rx="${rx}" fill="none" stroke="${x.col}" stroke-width="9" stroke-linecap="round"${x.d.pct<0.005?' stroke-opacity="0"':''} stroke-dasharray="${c.toFixed(1)}" style="--from:${from.toFixed(1)};--os:${os.toFixed(1)};--off:${off.toFixed(1)};stroke-dashoffset:${off.toFixed(1)};"/>`;}).join('');
   const chequer=[0,1,2,3,4,5,6,7].map(j=>`<rect x="${j%2?48:44}" y="${1+j*4}" width="4" height="4" fill="#fff"/><rect x="${j%2?44:48}" y="${1+j*4}" width="4" height="4" fill="#151515"/>`).join('');
-  const svg=`<svg viewBox="0 0 152 96" aria-hidden="true"><rect x="34" y="34" width="84" height="28" rx="14" fill="color-mix(in srgb,var(--green) 22%,transparent)"/>${lanes}${chequer}</svg>`;
+  // A chequered flag on the line: planted once all three are closed, waved on the lap of honour
+  const flag=`<g class="tk-flag"><line x1="48" y1="2" x2="48" y2="-17" stroke="var(--text)" stroke-width="1.5" stroke-linecap="round"/><g class="tk-cloth">${[0,1,2].map(cx=>[0,1].map(cy=>`<rect x="${48.5+cx*4}" y="${-17+cy*4}" width="4" height="4" fill="${(cx+cy)%2?'#151515':'#fff'}"/>`).join('')).join('')}</g></g>`;
+  const svg=`<svg viewBox="0 0 152 96" aria-hidden="true"><rect x="34" y="34" width="84" height="28" rx="14" fill="color-mix(in srgb,var(--green) 22%,transparent)"/>${lanes}${chequer}${flag}</svg>`;
   const isClosed=x=>x.d.pct>=0.999;
   const closed=rings.filter(isClosed),all=closed.length===3;
   const title=all?'All three closed':closed.length?`${closed.length} of 3 closed`:'On the start line';
-  const open=rings.filter(x=>!isClosed(x)).map(x=>({train:'Train',recover:'Recover',habits:'Habits'})[x.k]);
+  const open=rings.filter(x=>!isClosed(x)).map(x=>({train:'Train',recover:'Check-in',habits:'Habits'})[x.k]);
   const openTxt=all?'That\'s a proper day.':open.length===3?'All three lanes open':`${open.length===2?`${open[0]} and ${open[1].toLowerCase()}`:open[0]} still open`;
   // One streak in the line under the headline: the weekly one if it's going, else check-ins
   const streak=getWeeklyStreak(),ci=_checkinStreak();
@@ -3581,12 +3591,39 @@ function renderTodayRings(readiness){
     </div>
     <div class="tk-stats">
       ${stat(rings[0],'Train',"showPage('trends');switchTrendsTab('running')",T.val,trainSub)}
-      ${stat(rings[1],'Recover',rcGo,rcVal,rcSub)}
+      ${stat(rings[1],'Readiness',rcGo,rcVal,rcSub)}
       ${stat(rings[2],'Habits',"document.getElementById('goal-stack').scrollIntoView({behavior:'smooth',block:'center'})",H.val,H.t?(hLeft>0?`${hLeft} to go`:'all done ✓'):'')}
     </div>
   </div>`;
   _runTicks(el);
-  if(all)_celebrateOnce('rings-'+dk(today()));
+  if(all)_lapOfHonour(el);
+}
+// Once a day, when the last lane closes: a dot runs a lap of honour round the outside lane, the
+// flag goes up and waves as it crosses the line, then confetti. It waits until the card is on
+// screen (the last habit is ticked further down the page; a run is logged on another tab), and
+// it's skipped with reduced motion.
+let _lapObs=null;
+const TRACK_LAP='M48 6 H104 A42 42 0 0 1 104 90 H48 A42 42 0 0 1 48 6 Z'; // the outside lane, from the line
+function _lapOfHonour(el){
+  const key='rings-'+dk(today());
+  if(_lapObs){_lapObs.disconnect();_lapObs=null;}
+  if(_celebratedOn(key))return;
+  const card=el.querySelector('.rings-card');if(!card)return;
+  const go=()=>{
+    if(!card.isConnected||!_markCelebrated(key))return;
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    const svg=card.querySelector('.tk-obj svg'),NS='http://www.w3.org/2000/svg';if(!svg)return;
+    const run=document.createElementNS(NS,'g');run.setAttribute('class','tk-runner');
+    run.innerHTML=`<circle r="5.5" fill="var(--text)" stroke="var(--surface)" stroke-width="2"/><animateMotion dur="1.7s" begin="indefinite" fill="freeze" path="${TRACK_LAP}" calcMode="spline" keyTimes="0;1" keyPoints="0;1" keySplines="0.45 0 0.25 1"/>`;
+    svg.appendChild(run);card.classList.add('lap');
+    try{run.querySelector('animateMotion').beginElement();}catch(e){}
+    setTimeout(celebrate,1700);
+    setTimeout(()=>{run.classList.add('gone');},2600);
+    setTimeout(()=>{run.remove();card.classList.remove('lap');},3400);
+  };
+  if(!('IntersectionObserver' in window)){go();return;}
+  _lapObs=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){_lapObs.disconnect();_lapObs=null;go();}},{threshold:0.6});
+  _lapObs.observe(card);
 }
 // Numbers that roll to a new value. Drawn at the final value (so anything reading the page
 // sees the real number), then rolled from where they last showed over the next frames: from
@@ -3611,12 +3648,12 @@ function _runTicks(root){
   });
 }
 // A small burst of confetti, at most once per key (e.g. once a day for closing rings).
-function _celebrateOnce(key){
-  let seen={};try{seen=JSON.parse(localStorage.getItem('celebrated_v1')||'{}');}catch(e){}
-  if(seen[key])return;seen[key]=Date.now();
-  try{localStorage.setItem('celebrated_v1',JSON.stringify(seen));}catch(e){}
-  celebrate();
-}
+function _celebratedSeen(){let seen={};try{seen=JSON.parse(localStorage.getItem('celebrated_v1')||'{}')||{};}catch(e){}return seen;}
+function _celebratedOn(key){return!!_celebratedSeen()[key];}
+// Notes a celebration as had; false if it already was
+function _markCelebrated(key){const seen=_celebratedSeen();if(seen[key])return false;seen[key]=Date.now();
+  try{localStorage.setItem('celebrated_v1',JSON.stringify(seen));}catch(e){}return true;}
+function _celebrateOnce(key){if(_markCelebrated(key))celebrate();}
 function celebrate(){
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const box=document.createElement('div');box.className='confetti';
@@ -14979,7 +15016,7 @@ function renderReadinessHero(r,baseMonday){
   const st=r.state,idx=RD_SCALE.indexOf(st.key);
   const calib=r.calibrating.length?`<div class="rd-calib">Still learning your normal for ${esc(r.calibrating.join(' and '))}. ${r.calibrating.length>1?'They join':'It joins'} the score once there's enough history.</div>`:'';
   const allOk=_rdAllOk(r);
-  // Folded, the rings' Recover row stands in for it ("all normal ›"; a tap brings the card back)
+  // Folded, the track's Readiness figure stands in for it ("all normal ›"; a tap brings the card back)
   if(allOk&&isFolded('rd',true)){el.innerHTML='';return;}
   el.innerHTML=`<div class="rd-card" style="--st:${st.col};">
     <div class="rd-head"><span class="rd-eyebrow">Readiness</span>${allOk?`<button class="fold-btn" onclick="toggleFold('rd',true,event)">Fold ‹</button>`:''}${info}</div>

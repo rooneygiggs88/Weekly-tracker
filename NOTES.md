@@ -35,7 +35,7 @@ Read this after `CLAUDE.md` (which has the shipping routine).
 | Food: meals, extras, times, eaten ticks | `dayFood`, `dayMeals`, `TOPUPS`, `mealParts`, `_holdEatenMeals`, `foodDayKind` |
 | Fitness, fatigue and form | `getFffHistory`, `getRaceTaperPlan`, `projectFffPlan`, `renderFitnessStoryCard` |
 | Readiness | `computeReadiness`, `renderReadinessHero` |
-| Today's lanes (the running track that replaced the rings) | `getTodayRings`, `renderTodayRings`, `TRACK_LANES` |
+| Today's lanes (the running track that replaced the rings) | `getTodayRings`, `renderTodayRings`, `TRACK_LANES`, `_lapOfHonour` |
 | Run debrief and its "next up" lines | `getRunDebrief`, `getRunDebriefPlanLines`, `getNextRunAfterToday` |
 | The December / goal whimsy | `renderYearGoalCard`, `journeyRibbon`, `LEJOG`, `renderGoalDecember`, `doorFor`, `_planAsOf`, `goalMilestones`, `openPassport` |
 | Folding cards | `isFolded`, `toggleFold` (`state.folds`, per day) |
@@ -61,9 +61,10 @@ Read this after `CLAUDE.md` (which has the shipping routine).
 - **Done and normal cards fold to one line**; anything needing action stays open. A tap
   toggles and holds for the day.
 - **The Today rings are all about today** (Train = today's run vs today's plan). They're
-  drawn as a three-lane running track (owner's pick over rings). Recover is a lap closed by
-  checking in, filled in that morning's readiness colour; the score is the number under the
-  track. (It used to fill to the score, which can't move during the day, so it could never
+  drawn as a three-lane running track (owner's pick over rings): Train, Readiness, Habits.
+  Readiness is a lap closed by checking in, filled in that morning's readiness colour; the
+  score is the number under the track. All three closed: a lap of honour (`_lapOfHonour`,
+  once a day, waits until the card is on screen), then confetti; the flag stays planted. (It used to fill to the score, which can't move during the day, so it could never
   close.)
 - **Today's cards share one layout**: a small label, a big headline, the object top right
   (the track, the bib), then the detail. New Today cards should follow it.

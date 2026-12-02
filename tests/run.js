@@ -810,6 +810,9 @@ async function raceWeekBusyEve(browser){
   const dayIdx=(new Date().getDay()+6)%7;if(dayIdx>3)return;   // needs Fri, Sat and Sun still to come
   const iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
   const {ctx,page,errors}=await boot(browser,d=>{const now=new Date(),sun=new Date(now);sun.setDate(now.getDate()+6-dayIdx);d.state.race.date=iso(sun);d.state.race.km=21.1;d.state.race.priority='B';});
+  const ui=await page.evaluate(()=>{toggleWeekDay(0,5);const b=[...document.querySelectorAll('.wd.off')];const lbl=(document.querySelector('.wd-lbl')||{}).innerText||'';
+    const r={busy:b.length,op:b.map(e=>+getComputedStyle(e).opacity),lbl};toggleWeekDay(0,5);return r;});
+  check(ui.busy>0&&ui.op.every(o=>o>0.9)&&/Busy: Sat/.test(ui.lbl),`busy day not clearly marked: ${JSON.stringify(ui)}`);
   const r=await page.evaluate(()=>{try{toggleWeekDay(0,5);_cwMemo={};const w=getYearGoalWeek(),cw=getCalendarWeek(0);
     return{topUp:w.topUp,sat:cw.days[5].planned.map(x=>x.sub||x.type),fri:cw.days[4].planned.map(x=>x.sub||x.type),
       sum:w.weekKm+w.open.reduce((a,x)=>a+x.left,0),target:w.target};}catch(e){return{err:e.message};}});

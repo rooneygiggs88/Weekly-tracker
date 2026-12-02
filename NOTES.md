@@ -39,7 +39,7 @@ Read this after `CLAUDE.md` (which has the shipping routine).
 | Run debrief and its "next up" lines | `getRunDebrief`, `getRunDebriefPlanLines`, `getNextRunAfterToday` |
 | The December / goal whimsy | `renderYearGoalCard`, `journeyRibbon`, `LEJOG`, `renderGoalDecember`, `doorFor`, `_planAsOf`, `goalMilestones`, `openPassport` |
 | Folding cards | `isFolded`, `toggleFold` (`state.folds`, per day) |
-| Front-page whimsy | headline lines in `renderToday` (`_msgs`, by time of day), `legsMemo`, `raceBib`, `_raceShort`, medal in `raceReportHtml`, `tickNum` / `_runTicks` (rolling numbers), ring bounce in `renderTodayRings` |
+| Front-page whimsy | the headline (`todayHeadline`, falling back to `_msgs` in `renderToday`), `raceBib`, `_raceShort`, medal in `raceReportHtml`, `tickNum` / `_runTicks` (rolling numbers), ring bounce in `renderTodayRings` |
 
 ## Decisions that shouldn't be quietly undone
 
@@ -79,14 +79,17 @@ and hides later runs, then restores): it saves nothing while the clock is back.
 - Whimsy never replaces a number; it sits beside it or behind a tap.
 - Confetti only for real milestones, once each (`_celebrateOnce`).
 - No extra height on Today: new touches go inside existing lines.
-- Never on a card that's flagging something serious (the legs' memo is left off when
-  readiness has several signals off at once).
+- Never on a card that's serious. Readiness is serious: no jokes on it (a "memo from your
+  legs" was tried and taken off at the owner's request).
+- The headline is about what's actually in the day, in order: race day (or race tomorrow,
+  evening), the session still to do (by type, readiness and time of day), then once
+  training's done the next meal or the habits left, and rest-day versions of those.
 - Numbers that roll (`tickNum`) are drawn at their final value first, so anything reading
   the page sees the real figure; they only roll when the value changed. Use a `<data>`
   element, not a span: many cards style every span inside a number small.
 - Turned down: readiness as a weather forecast (weather is used seriously elsewhere in the
   app, e.g. the race-day forecast), and headline lines that mention the End to End towns
-  (too far removed from a headline). The headline is dry, about the day and time of day.
+  (too far removed from a headline), and quips on the readiness card.
 
 ## Traps already hit
 

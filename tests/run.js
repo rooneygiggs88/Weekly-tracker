@@ -1064,10 +1064,17 @@ async function foldingCards(browser){
 }
 
 // Front-page whimsy: the race countdown is a bib with the right number on it, the goal's
-// "to go" reads the real number straight away and lands on it after rolling, and the legs'
-// memo stays out of it when several readiness signals are off at once.
+// "to go" reads the real number straight away and lands on it after rolling, and the
+// headline is about the day: the run still to do, then the run done, then the habits left.
 async function frontWhimsy(browser){
   const {ctx,page,errors}=await boot(browser);
+  const td=await page.evaluate(()=>dk(today()));
+  const head=async(hh,fn)=>{await page.clock.setFixedTime(new Date(`${td}T${hh}:00`));return page.evaluate(fn);};
+  const h1=await head('07:00',()=>{const d=getCalendarWeek(0).days.find(x=>x.isToday),km=d.planned.filter(x=>x.type!=='Race').reduce((a,x)=>a+(+x.km||0),0);
+    _cwMemo={};renderToday();return{km:fmtKm(km),gym:d.gym,txt:document.getElementById('today-habits').textContent};});
+  const h2=await head('10:00',()=>{const rd=loadRunData(),ds=dk(today());rd.push({date:ds,km:7.3,time:'45:00',effort:'Easy',startTime:'07:30',loggedAt:Date.now()});saveRunData(rd);
+    state.mealPlan=null;_cwMemo={};renderToday();return document.getElementById('today-habits').textContent;});
+  const h3=await head('21:00',()=>{const ds=dk(today()),left=goalsActiveOn(ds).filter(g=>!goalDone(ds,g)).map(g=>g.name);_cwMemo={};renderToday();return{left,txt:document.getElementById('today-habits').textContent};});
   const r=await page.evaluate(async()=>{try{const out={};
     state.race.date=dk(addDays(today(),4));_rmOpen=false;renderRaceMode();
     out.bib=(document.querySelector('#race-mode .bib strong')||{}).textContent;
@@ -1077,18 +1084,16 @@ async function frontWhimsy(browser){
     localStorage.setItem('goal_seen_km',JSON.stringify(P.remaining+12));renderYearGoalCard();
     const num=()=>parseFloat(((document.querySelector('.year-goal-big .tick')||{}).textContent||'').replace(/,/g,''));
     out.now=num();await new Promise(z=>setTimeout(z,1300));out.after=num();out.want=want;
-    // Not all-normal, so the card stays open rather than folding into the rings
-    const rd={...computeReadiness(),summary:'3 of 5 signals in your normal range'};
-    renderReadinessHero(rd,null);out.legsShown=!!document.querySelector('#readiness-hero .rd-legs');
-    renderReadinessHero({...rd,flagNote:'Two signals are off at once.'},null);out.legsFlag=!!document.querySelector('#readiness-hero .rd-legs');
     return out;}catch(e){return{err:e.message};}});
   check(!r.err,`front whimsy: ${r.err}`);
   if(!r.err){
     check(r.bib==='4',`race bib: race mode shows "${r.bib}", not 4 days`);
     check(r.bib9==='9',`race bib: the strip shows "${r.bib9}", not 9 days`);
     check(r.now===r.want&&r.after===r.want,`goal number: reads ${r.now} then ${r.after}, not ${r.want}`);
-    check(r.legsShown&&!r.legsFlag,`legs memo: shown ${r.legsShown}, with an illness flag ${r.legsFlag}`);
   }
+  if(+h1.km>0&&!h1.gym)check(h1.txt.includes(`${h1.km} km`),`headline: the morning doesn't mention today's ${h1.km} km: "${h1.txt}"`);
+  check(/7\.3 km done/.test(h2),`headline: a logged run isn't in it: "${h2}"`);
+  if(h3.left.length)check(h3.left.length>2?/habits to go/.test(h3.txt):h3.left.every(n=>h3.txt.includes(n)),`headline: the evening doesn't say which habits are left (${h3.left}): "${h3.txt}"`);
   check(errors.length===0,`front whimsy: page errors ${errors.join(' | ')}`);
   await ctx.close();
 }

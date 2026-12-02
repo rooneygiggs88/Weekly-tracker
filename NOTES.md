@@ -39,6 +39,7 @@ Read this after `CLAUDE.md` (which has the shipping routine).
 | Run debrief and its "next up" lines | `getRunDebrief`, `getRunDebriefPlanLines`, `getNextRunAfterToday` |
 | The December / goal whimsy | `renderYearGoalCard`, `journeyRibbon`, `LEJOG`, `renderGoalDecember`, `doorFor`, `_planAsOf`, `goalMilestones`, `openPassport` |
 | Folding cards | `isFolded`, `toggleFold` (`state.folds`, per day) |
+| Front-page whimsy | headline lines in `renderToday` (`_msgs`, by time of day), `legsMemo`, `raceBib`, `_raceShort`, medal in `raceReportHtml`, `tickNum` / `_runTicks` (rolling numbers), ring bounce in `renderTodayRings` |
 
 ## Decisions that shouldn't be quietly undone
 
@@ -72,6 +73,21 @@ End to End ribbon, passport, odds ring, golden ticket and units stay until the g
 done or the owner says. Past days' plans are rebuilt by `_planAsOf` (sets `today()` back
 and hides later runs, then restores): it saves nothing while the clock is back.
 
+## Whimsy house rules (agreed with the owner)
+
+- One idea and one quip per card. Quips are seeded by the date, so they hold all day.
+- Whimsy never replaces a number; it sits beside it or behind a tap.
+- Confetti only for real milestones, once each (`_celebrateOnce`).
+- No extra height on Today: new touches go inside existing lines.
+- Never on a card that's flagging something serious (the legs' memo is left off when
+  readiness has several signals off at once).
+- Numbers that roll (`tickNum`) are drawn at their final value first, so anything reading
+  the page sees the real figure; they only roll when the value changed. Use a `<data>`
+  element, not a span: many cards style every span inside a number small.
+- Turned down: readiness as a weather forecast (weather is used seriously elsewhere in the
+  app, e.g. the race-day forecast), and headline lines that mention the End to End towns
+  (too far removed from a headline). The headline is dry, about the day and time of day.
+
 ## Traps already hit
 
 - **Time of day changes what the app shows**, so tests can pass in the morning and fail
@@ -94,11 +110,10 @@ and hides later runs, then restores): it saves nothing while the clock is back.
 
 ## Ideas the owner liked but nothing's built yet
 
-- Whimsy: readiness as a weather forecast, run nicknames, nicotine money as treats,
-  a habit garden, silly lifting units, a Year Wrapped story at the finish, race bib and
-  finishing medal, date specials (New Year's Eve fireworks, birthday).
-- Design: a tiny mascot, running-track progress bar, count-up numbers and bouncy rings,
-  a background that follows the time of day, shoe garage, coach's handwriting.
+- Whimsy: run nicknames, nicotine money as treats, a habit garden, silly lifting units,
+  a Year Wrapped story at the finish, date specials (New Year's Eve fireworks, birthday),
+  small passport stamps on run days in the week strip, a dry line on the backup nag.
+- Design: a tiny mascot, running-track progress bar, a background that follows the time of day, shoe garage, coach's handwriting.
 - Folding more cards: weekly reviews (Trends), personal bests and the trophy cabinet (Me).
 - Open question for the meal-plan author: a low-fat top-up for rest and gym days (rest
   days with only almonds and peanut butter available fall a little short).

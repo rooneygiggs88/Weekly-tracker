@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="217">
+<meta name="app-version" content="218">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -829,8 +829,28 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .rr-pb b{color:var(--text);}
 .rr-memo b{color:var(--text);}
 .rm-count b svg{display:block;margin:0 auto 2px;}
-.rm-strip{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font-family:inherit;color:var(--text);cursor:pointer;margin-bottom:12px;padding:12px 16px 12px 20px;border-radius:var(--radius);border:none;background:var(--surface);position:relative;overflow:hidden;}
-.rm-strip::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:repeating-linear-gradient(180deg,var(--accent) 0 8px,transparent 8px 13px);}
+/* The countdown printed on a race bib: distance band, number, four safety pins */
+.bib{display:inline-flex;flex-direction:column;align-items:center;min-width:70px;padding-bottom:7px;border-radius:5px;color:#151515;transform:rotate(-3deg);box-shadow:0 2px 8px rgba(0,0,0,.28);overflow:hidden;
+  background:radial-gradient(circle,#8b8b8b 1.5px,transparent 2px) left 2px top 17px/8px 8px no-repeat,radial-gradient(circle,#8b8b8b 1.5px,transparent 2px) right 2px top 17px/8px 8px no-repeat,
+    radial-gradient(circle,#8b8b8b 1.5px,transparent 2px) left 2px bottom 2px/8px 8px no-repeat,radial-gradient(circle,#8b8b8b 1.5px,transparent 2px) right 2px bottom 2px/8px 8px no-repeat,#fbfaf5;}
+.bib small{align-self:stretch;text-align:center;background:var(--c-race);color:#fff;font-family:var(--display);font-weight:800;font-size:9px;letter-spacing:0.1em;line-height:1;padding:3px 8px;text-transform:uppercase;}
+.bib strong{font-family:var(--display);font-weight:800;font-size:36px;line-height:1;letter-spacing:-0.5px;padding:4px 14px 0;font-variant-numeric:tabular-nums;color:#151515;}
+.bib em{font-style:normal;font-family:var(--display);font-weight:700;font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:#5c5c5c;}
+.bib.big{min-width:88px;}
+.bib.big strong{font-size:50px;}
+.rm-strip .bib{flex-shrink:0;margin:2px 0;min-width:56px;}
+.rm-strip .bib strong{font-size:30px;padding:3px 10px 0;}
+.rm-strip .bib em{font-size:8px;}
+/* After the race: a medal, swinging into place */
+.medal{position:relative;width:54px;height:74px;margin:0 auto 4px;transform-origin:50% 0;animation:medalIn 1.1s cubic-bezier(.3,1.7,.5,1) both;}
+.medal::before,.medal::after{content:'';position:absolute;top:0;width:13px;height:36px;}
+.medal::before{left:14px;background:var(--c-race);transform:skewX(16deg);}
+.medal::after{right:14px;background:var(--accent);transform:skewX(-16deg);}
+.medal strong{position:absolute;left:5px;bottom:0;z-index:1;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:15px;color:#5a3a00;
+  background:radial-gradient(circle at 35% 30%,#fff0b8,#e6b23a 55%,#a5741b);box-shadow:inset 0 0 0 3px rgba(255,255,255,.35),0 2px 6px rgba(0,0,0,.3);}
+@keyframes medalIn{0%{transform:rotate(-22deg);}100%{transform:rotate(0);}}
+@media (prefers-reduced-motion: reduce){.medal{animation:none;}}
+.rm-strip{display:flex;align-items:center;gap:14px;width:100%;text-align:left;font-family:inherit;color:var(--text);cursor:pointer;margin-bottom:12px;padding:12px 16px;border-radius:var(--radius);border:none;background:var(--surface);position:relative;overflow:hidden;}
 .rm-strip-days{display:flex;flex-direction:column;align-items:center;line-height:1;}
 .rm-strip-days b{font-family:var(--display);font-weight:800;font-size:34px;}
 .rm-strip-days i{font-style:normal;font-family:var(--display);font-weight:700;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);}
@@ -899,8 +919,11 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .rings-card{display:flex;align-items:center;gap:18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:12px;box-shadow:var(--card-shadow);}
 .rings-card.closed{border-color:color-mix(in srgb,var(--ring-habits) 40%,var(--border));background:linear-gradient(135deg,color-mix(in srgb,var(--ring-train) 8%,var(--surface)),color-mix(in srgb,var(--ring-recover) 8%,var(--surface)));}
 .rings-svg{position:relative;flex-shrink:0;width:124px;height:124px;}
-.ring-arc{animation:ringIn 1.1s cubic-bezier(.2,.8,.2,1) both;}
-@keyframes ringIn{from{stroke-dashoffset:var(--c);}to{stroke-dashoffset:var(--off);}}
+.ring-arc{animation:ringIn 1.2s both;}
+.ring-arc.still{animation:none;}
+/* A little overshoot, then it settles */
+@keyframes ringIn{0%{stroke-dashoffset:var(--from);animation-timing-function:cubic-bezier(.2,.8,.3,1);}62%{stroke-dashoffset:var(--os);animation-timing-function:ease-in-out;}100%{stroke-dashoffset:var(--off);}}
+@media (prefers-reduced-motion: reduce){.ring-arc{animation:none;}}
 .rings-done{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:var(--ring-habits);}
 .rings-rows{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
 .ring-row{display:flex;align-items:baseline;gap:8px;background:none;border:none;padding:5px 0;font-family:inherit;color:var(--text);cursor:pointer;text-align:left;width:100%;}
@@ -1126,6 +1149,8 @@ input,textarea,select{user-select:text;-webkit-user-select:text;}
 .rd-main-text{flex:1;min-width:0;}
 .rd-verb{font-family:var(--rounded);font-size:36px;font-weight:800;letter-spacing:-1.2px;line-height:1.02;color:var(--st);text-wrap:balance;}
 .rd-summary{font-size:12.5px;font-weight:600;color:var(--text2);margin-top:7px;}
+.rd-legs{font-size:12.5px;font-weight:600;color:var(--text3);margin-top:4px;}
+.rd-legs q{font-style:italic;color:var(--text2);}
 .rd-ring{position:relative;width:84px;height:84px;flex-shrink:0;}
 .rd-ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block;}
 .rd-ring-arc{transition:stroke-dashoffset 0.8s cubic-bezier(0.22,1,0.36,1);}
@@ -3296,6 +3321,10 @@ function _racePacingLine(r,run,pacing){
 }
 // On Today it shows on race day, or on the day the result went in if that was later;
 // after that it lives with the race's run in Log (pass the race date).
+// A race's distance the way a bib or medal says it: 5K, 10K, HM, M, or the km
+function _raceShort(km){km=+km||0;return Math.abs(km-21.1)<0.3?'HM':Math.abs(km-42.2)<0.4?'M':`${Math.round(km*10)/10}K`;}
+// The countdown as a race bib: the number is the days to go, and on the day it says GO
+function raceBib(r,d,big){return`<span class="bib${big?' big':''}" role="img" aria-label="${d===0?'Race day':`${d} day${d===1?'':'s'} to go`}"><small>${_raceShort(r.km)}</small><strong>${d===0?'GO':d}</strong><em>${d===0?'pin it on':d===1?'day to go':'days to go'}</em></span>`;}
 function raceReportHtml(forDate){
   const td=dk(today()),all=[state.race,...(state.extraRaces||[]),...(state.pastRaces||[])];
   const r=forDate?all.find(x=>x&&x.date===forDate):all.filter(x=>x&&x.date&&x.date<=td&&daysUntil(x.date)>=-3).sort((a,b)=>b.date.localeCompare(a.date))[0];
@@ -3359,7 +3388,7 @@ function raceReportHtml(forDate){
   return`<div class="rm-card rm-report">
     <div class="rm-eyebrow">Race debrief</div>
     <div class="rm-top"><div><div class="rm-name">${esc(r.name||'Race')}</div><div class="rm-meta">${new Date(r.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · ${fmtKm(run.km)} km · ${fmtPace(run.km/secs)}${run.hr?` · ${run.hr} bpm`:''}</div></div>
-      <div class="rm-count"><b>✓</b><span>${head}</span></div></div>
+      <div class="rm-count"><div class="medal" aria-hidden="true"><strong>${_raceShort(run.km)}</strong></div><span>${head}</span></div></div>
     <div class="rm-plan"><b>${esc(normTime(run.time))}</b>${verdict?`<span>${verdict}</span>`:''}</div>
     ${lines.join('')}
     ${nums.length?`<div class="rm-sub" style="margin-top:14px;">What it changed</div><div class="rm-tip" style="margin-top:0;">${nums.join(' ')}</div>`:''}
@@ -3415,7 +3444,7 @@ function renderRaceMode(){
   const nx=(state.extraRaces||[]).filter(x=>x.date&&x.date>r.date).sort((a,b)=>a.date.localeCompare(b.date))[0];
   const thenTxt=nx?`Then ${esc(nx.name||`${fmtKm(nx.km)} km`)} on ${new Date(nx.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}`:'';
   if((d>7||justRaced)&&!_rmOpen){
-    el.innerHTML=rep+`<button class="rm-strip" onclick="toggleRaceMode()"><span class="rm-strip-days"><b>${d}</b><i>days</i></span><span class="rm-strip-mid"><b>${esc(r.name||'Race')}</b><span>${fmtKm(km)} km${r.goalTime?` · goal ${esc(r.goalTime)}`:''}${proj?` · predicted ${proj.projTime}`:''}</span>${thenTxt?`<span class="rm-then">${thenTxt}</span>`:''}</span><span class="brief-go">›</span></button>`;
+    el.innerHTML=rep+`<button class="rm-strip" onclick="toggleRaceMode()">${raceBib(r,d)}<span class="rm-strip-mid"><b>${esc(r.name||'Race')}</b><span>${fmtKm(km)} km${r.goalTime?` · goal ${esc(r.goalTime)}`:''}${proj?` · predicted ${proj.projTime}`:''}</span>${thenTxt?`<span class="rm-then">${thenTxt}</span>`:''}</span><span class="brief-go">›</span></button>`;
     return;
   }
   const RP=racePacePlan(r),RM=raceMorning(r);
@@ -3447,7 +3476,7 @@ function renderRaceMode(){
   el.innerHTML=`${rep}<div class="rm-card">
     <div class="rm-top">
       <div><div class="rm-eyebrow">Race mode</div><div class="rm-name">${esc(r.name||'Race')}</div><div class="rm-meta">${new Date(r.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · ${fmtKm(km)} km${r.goalTime?` · goal ${esc(r.goalTime)}`:''}</div>${thenTxt?`<div class="rm-then">${thenTxt}</div>`:''}</div>
-      <div class="rm-count"><b>${d===0?'Today':d}</b>${d===0?'':`<span>day${d===1?'':'s'}</span>`}</div>
+      <div class="rm-count">${raceBib(r,d,true)}</div>
     </div>
     ${_raceWeekToday(r,d)}
     ${planLine}
@@ -3491,8 +3520,8 @@ function getTodayRings(readiness){
     const left=d.planned.reduce((a,x)=>a+(+x.km||0),0),pAs=doneKm>0?_planAsOf(td):null,planKm=doneKm>0?(pAs!=null&&pAs>0?pAs:left+doneKm):left;
     const gymPlan=!!d.gym||gymDone,runPlan=planKm>0;
     const runPct=runPlan?Math.min(1,doneKm/planKm):0,fk=v=>Math.round(v*10)/10;
-    if(runPlan&&gymPlan)train={pct:runPct/2+(gymDone?0.5:0),val:`${fk(doneKm)}<span>/${fk(planKm)} km</span>`,sub:`today${gymDone?' · gym ✓':' + gym'}`};
-    else if(runPlan)train={pct:runPct,val:`${fk(doneKm)}<span>/${fk(planKm)} km</span>`,sub:'today'};
+    if(runPlan&&gymPlan)train={pct:runPct/2+(gymDone?0.5:0),val:`${tickNum('train',fk(doneKm),1)}<span>/${fk(planKm)} km</span>`,sub:`today${gymDone?' · gym ✓':' + gym'}`};
+    else if(runPlan)train={pct:runPct,val:`${tickNum('train',fk(doneKm),1)}<span>/${fk(planKm)} km</span>`,sub:'today'};
     else if(gymPlan)train={pct:gymDone?1:0,val:gymDone?'Gym ✓':'Gym',sub:'today'};
     else if(doneKm>0)train={pct:1,val:`${fk(doneKm)}<span> km</span>`,sub:'a bonus run'};
     else train={pct:1,val:'Rest ✓',sub:'rest day'};
@@ -3501,10 +3530,10 @@ function getTodayRings(readiness){
   else{const g=getGymWeekOverview();train=g?{pct:g.total?Math.min(1,g.doneCount/g.total):0,val:`${g.doneCount}<span>/${g.total}</span>`,sub:'sessions this week'}:{pct:0,val:'–',sub:'set a weekly target'};}
   const checked=!!loadMorningData()[td];
   const recover=readiness&&readiness.score!=null&&checked
-    ?{pct:Math.max(0.04,readiness.score/100),val:`${readiness.score}<span> ${esc(readiness.state.label)}</span>`,sub:'readiness',col:readiness.state.col}
+    ?{pct:Math.max(0.04,readiness.score/100),val:`${tickNum('recover',readiness.score)}<span> ${esc(readiness.state.label)}</span>`,sub:'readiness',col:readiness.state.col}
     :{pct:0,val:'Check in',sub:'how did you sleep?',cta:true};
   const gs=goalsActiveOn(td),done=gs.filter(g=>goalDone(td,g)).length;
-  const habits={pct:gs.length?done/gs.length:0,val:`${done}<span>/${gs.length}</span>`,sub:'habits today'};
+  const habits={pct:gs.length?done/gs.length:0,val:`${tickNum('habits',done)}<span>/${gs.length}</span>`,sub:'habits today'};
   return{train,recover,habits};
 }
 // Checked in, ready or better, and every signal in your normal range
@@ -3513,9 +3542,12 @@ function renderTodayRings(readiness){
   const el=document.getElementById('today-rings');if(!el)return;
   const R=getTodayRings(readiness);
   const rings=[{k:'train',r:52,col:'var(--ring-train)',d:R.train},{k:'recover',r:39,col:'var(--ring-recover)',d:R.recover},{k:'habits',r:26,col:'var(--ring-habits)',d:R.habits}];
-  const svg=rings.map(x=>{const c=2*Math.PI*x.r,off=c*(1-x.d.pct);
+  // Each ring fills from where it last showed (empty on opening), overshoots a touch and
+  // settles; one that hasn't moved stays still.
+  const svg=rings.map(x=>{const c=2*Math.PI*x.r,off=c*(1-x.d.pct),k='ring-'+x.k,was=_shownNums[k]!=null?_shownNums[k]:0;_shownNums[k]=x.d.pct;
+    const from=c*(1-was),os=x.d.pct>=was?Math.max(0,off-c*0.05):Math.min(c,off+c*0.05);
     return`<circle cx="62" cy="62" r="${x.r}" fill="none" stroke="${x.col}" stroke-opacity="0.18" stroke-width="11"/>
-      <circle class="ring-arc" cx="62" cy="62" r="${x.r}" fill="none" stroke="${x.col}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" style="--c:${c.toFixed(1)};--off:${off.toFixed(1)};stroke-dashoffset:${off.toFixed(1)};" transform="rotate(-90 62 62)"/>`;}).join('');
+      <circle class="ring-arc${Math.abs(was-x.d.pct)<0.001?' still':''}" cx="62" cy="62" r="${x.r}" fill="none" stroke="${x.col}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" style="--from:${from.toFixed(1)};--os:${os.toFixed(1)};--off:${off.toFixed(1)};stroke-dashoffset:${off.toFixed(1)};" transform="rotate(-90 62 62)"/>`;}).join('');
   const all=rings.every(x=>x.d.pct>=0.999);
   const streak=getWeeklyStreak(),ci=_checkinStreak();
   const chips=[streak>0?`${streak} week${streak===1?'':'s'} of targets hit`:'',ci>=3?`${ci}-day check-in streak`:''].filter(Boolean);
@@ -3532,7 +3564,30 @@ function renderTodayRings(readiness){
       ${all?`<div class="rings-note">All three closed. That's a proper day.</div>`:chips.length?`<div class="rings-chips">${chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}
     </div>
   </div>`;
+  _runTicks(el);
   if(all)_celebrateOnce('rings-'+dk(today()));
+}
+// Numbers that roll to a new value. Drawn at the final value (so anything reading the page
+// sees the real number), then rolled from where they last showed over the next frames: from
+// 0 the first time, or from an explicit starting point. Only when the value has changed, and
+// never with reduced motion.
+const _shownNums={};
+function _fmtTick(v,dp){return(+v).toLocaleString('en-GB',{maximumFractionDigits:dp});}
+// (a <data> element, not a span: plenty of cards style every span inside a number small)
+function tickNum(k,v,dp=0,from){return`<data class="tick" value="${+v}" data-k="${k}" data-v="${+v}" data-dp="${dp}"${from!=null?` data-from="${+from}"`:''}>${_fmtTick(v,dp)}</data>`;}
+function _runTicks(root){
+  if(!root)return;
+  const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.querySelectorAll('.tick:not([data-run])').forEach(el=>{
+    el.dataset.run='1';const k=el.dataset.k,v=+el.dataset.v,dp=+el.dataset.dp;
+    const from=el.dataset.from!=null?+el.dataset.from:_shownNums['n-'+k]!=null?_shownNums['n-'+k]:0;
+    _shownNums['n-'+k]=v;
+    if(still||Math.abs(from-v)<Math.pow(10,-dp)/2)return;
+    const t0=performance.now(),ms=900;
+    const step=t=>{if(!el.isConnected)return;const q=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-q,3);
+      el.textContent=_fmtTick(q<1?Math.round((from+(v-from)*e)*10**dp)/10**dp:v,dp);if(q<1)requestAnimationFrame(step);};
+    requestAnimationFrame(step);
+  });
 }
 // A small burst of confetti, at most once per key (e.g. once a day for closing rings).
 function _celebrateOnce(key){
@@ -5764,81 +5819,45 @@ function renderToday(){
   // Date-seeded pick so message is stable all day but rotates daily
   const _seed=parseInt(dk(now).replace(/-/g,''))%997;
   function pickMsg(arr){return arr[_seed%arr.length];}
+  // Dry rather than drill-sergeant, and aware of the time of day: morning, afternoon, evening.
+  const _tod=new Date().getHours()<12?0:new Date().getHours()<17?1:2;
   const _msgs={
     zero:[
-      `Nothing logged yet${_n}. Let's go.`,
-      `Day's not going to track itself${_n}.`,
-      `Zero so far${_n}. Change that.`,
-      `Fresh slate${_n}. Make it count.`,
-      `Get moving${_n}.`,
-      `It starts with one${_n}.`,
-      `Still waiting on you${_n}.`,
-      `Clock's ticking${_n}. Let's go.`,
-      `No excuses${_n}. Start now.`,
-      `Today's wide open${_n}. Fill it.`,
+      [`Morning${_n}. Nothing done, nothing ruined.`,`Fresh day${_n}. Try not to waste it.`,`Kettle first${_n}. Then everything else.`,`Morning${_n}. The day is all yours.`],
+      [`Afternoon${_n}. Still a blank page.`,`Nothing yet${_n}. Plenty of time. Some.`,`Afternoon${_n}. The list is patient.`],
+      [`Evening${_n}. The list is still waiting.`,`Late start${_n}. Still counts.`,`Evening${_n}. Not too late. Yet.`],
     ],
     started:[
-      `You've started${_n}. Keep going.`,
-      `Momentum building${_n}. Don't stop.`,
-      `Off the mark${_n}. Push on.`,
-      `Good — now keep it up${_n}.`,
-      `One down${_n}. More to do.`,
-      `You're in motion${_n}. Stay there.`,
-      `Progress made${_n}. Finish strong.`,
-      `Started${_n}. Don't let up now.`,
-      `Small steps${_n}. Keep stacking.`,
+      [`Off the mark${_n}. Early, even.`,`Something done${_n}. Before lunch, too.`],
+      [`Off the mark${_n}. Keep it rolling.`,`One down${_n}. The rest are watching.`],
+      [`Something done${_n}. More would be nice.`,`A start${_n}. Now for a middle.`],
     ],
     halfway:[
-      `Halfway there${_n}. Push through.`,
-      `Good start${_n}. Finish what you started.`,
-      `More done than not${_n}. Keep going.`,
-      `Solid effort${_n}. Don't stop here.`,
-      `You're in the middle of a good day${_n}.`,
-      `Past the halfway mark${_n}. Finish it.`,
-      `Past halfway${_n}. Make it count.`,
-      `Good progress${_n}. The rest is in reach.`,
-      `Getting there${_n}. Don't ease off.`,
-      `Building something good${_n}. See it through.`,
+      [`Halfway by lunch${_n}? Show-off.`,`Half done${_n}, and it's still morning.`],
+      [`Halfway${_n}. The downhill half.`,`More done than not${_n}. Carry on.`],
+      [`Halfway${_n}. The evening can finish it.`,`Half done${_n}. The other half is small.`],
     ],
     strong:[
-      `Strong work${_n}. Keep it up.`,
-      `Almost there${_n}. Don't drop it now.`,
-      `Quality day${_n}. Finish it off.`,
-      `You're on it${_n}. Close it out.`,
-      `Nearly perfect${_n}. One last push.`,
-      `Dialled in${_n}. See it through.`,
-      `Firing on most cylinders${_n}.`,
-      `This is a good day${_n}. Lock it in.`,
-      `So close${_n}. Don't leave it here.`,
-      `High scorer${_n}. Finish strong.`,
+      [`Nearly done${_n}, and it's not even noon.`,`Almost there${_n}. Steady now.`],
+      [`Almost there${_n}. Don't get clever.`,`Nearly everything${_n}. One more.`],
+      [`One last thing${_n}. Then the sofa.`,`So close${_n}. The sofa can wait.`],
     ],
     perfect:[
-      `Perfect day${_n}. Outstanding.`,
-      `100%. Nothing left on the table${_n}.`,
-      `Nailed it${_n}. Enjoy the rest of the day.`,
-      `Full marks${_n}. That's how it's done.`,
-      `Everything done${_n}. Brilliant.`,
-      `Flawless${_n}. Come back tomorrow.`,
-      `Complete${_n}. Seriously well done.`,
-      `Perfect score${_n}. Proud of that.`,
-      `Nothing missed${_n}. That's a rare day.`,
-      `All boxes ticked${_n}. Go rest.`,
+      [`All done before lunch${_n}. Smug is allowed.`,`Everything ticked${_n}. Take the day off.`],
+      [`Full house${_n}. Feet up.`,`Everything done${_n}. Annoyingly good.`],
+      [`All done${_n}. Nothing left but tea.`,`Perfect day${_n}. Go and be smug.`],
     ],
   };
   if(!viewingToday){
     habitsEl.innerHTML='';
   }else{
     let msg;
-    // On a Recover / Pace yourself morning, "no excuses, start now" is the wrong message.
+    // On a Recover / Pace yourself morning, "get going" is the wrong message.
     const rk=readiness&&readiness.state?readiness.state.key:null;
     if((rk==='recover'||rk==='pace')&&habitScore<50)msg=pickMsg(rk==='recover'?[
-      `Easy does it today${_n}.`,`Recovery day${_n}. It counts.`,`Go gently today${_n}.`,`Rest is part of the plan${_n}.`]:[
-      `Steady today${_n}.`,`Keep it controlled today${_n}.`,`Nothing heroic today${_n}.`,`Ease into it${_n}.`]);
-    else if(habitScore===100)msg=pickMsg(_msgs.perfect);
-    else if(habitScore>=75)msg=pickMsg(_msgs.strong);
-    else if(habitScore>=50)msg=pickMsg(_msgs.halfway);
-    else if(habitScore>0)msg=pickMsg(_msgs.started);
-    else msg=pickMsg(_msgs.zero);
+      `Easy does it today${_n}.`,`Recovery day${_n}. Doing less is the job.`,`Go gently today${_n}.`,`Rest is part of the plan${_n}.`]:[
+      `Steady today${_n}.`,`Nothing heroic today${_n}.`,`Gentle does it${_n}.`,`Keep it civil today${_n}.`]);
+    else{const t=habitScore===100?'perfect':habitScore>=75?'strong':habitScore>=50?'halfway':habitScore>0?'started':'zero';msg=pickMsg(_msgs[t][_tod]);}
     habitsEl.textContent=msg;
   }
 
@@ -12588,11 +12607,17 @@ function openPassport(e){
 // The big number in whatever unit you like (tap to cycle); the last 10 km in metres
 const GOAL_UNITS=[['km','km to go',v=>v],['mi','miles to go',v=>v/1.609344],['parkrun','parkruns to go',v=>v/5],['marathon','marathons to go',v=>v/42.195],['laps','laps to go',v=>v/0.4],['steps','steps to go',v=>v*1000]];
 function cycleGoalUnit(e){if(e)e.stopPropagation();const i=GOAL_UNITS.findIndex(u=>u[0]===(state.goalUnit||'km'));state.goalUnit=GOAL_UNITS[(i+1)%GOAL_UNITS.length][0];saveState();haptic('light');renderYearGoalCard();}
+// The number counts down from what it said the last time you looked (kept between visits)
+function _goalLastSeen(rem){
+  let was=null;try{was=JSON.parse(localStorage.getItem('goal_seen_km')||'null');}catch(e){}
+  if(was!==rem){try{localStorage.setItem('goal_seen_km',JSON.stringify(rem));}catch(e){}}
+  return typeof was==='number'?was:rem;
+}
 function goalBigHtml(rem){
-  const u=GOAL_UNITS.find(x=>x[0]===(state.goalUnit||'km'))||GOAL_UNITS[0];
-  if(u[0]==='km'&&rem<10)return`<div class="year-goal-big tap" onclick="cycleGoalUnit(event)">${Math.round(rem*1000).toLocaleString('en-GB')}<span> m to go</span><i>⇄</i></div>`;
-  const v=u[2](rem),dp=u[0]==='km'||u[0]==='mi'||u[0]==='parkrun'||u[0]==='marathon'?1:0;
-  return`<div class="year-goal-big tap" onclick="cycleGoalUnit(event)" title="Tap to change the unit">${(Math.round(v*10**dp)/10**dp).toLocaleString('en-GB',{maximumFractionDigits:dp})}<span> ${u[1]}</span><i>⇄</i></div>`;
+  const u=GOAL_UNITS.find(x=>x[0]===(state.goalUnit||'km'))||GOAL_UNITS[0],was=_goalLastSeen(rem);
+  if(u[0]==='km'&&rem<10)return`<div class="year-goal-big tap" onclick="cycleGoalUnit(event)">${tickNum('goal-m',Math.round(rem*1000),0,Math.round(was*1000))}<span> m to go</span><i>⇄</i></div>`;
+  const v=u[2](rem),dp=u[0]==='km'||u[0]==='mi'||u[0]==='parkrun'||u[0]==='marathon'?1:0,r=x=>Math.round(x*10**dp)/10**dp;
+  return`<div class="year-goal-big tap" onclick="cycleGoalUnit(event)" title="Tap to change the unit">${tickNum('goal',r(v),dp,r(u[2](was)))}<span> ${u[1]}</span><i>⇄</i></div>`;
 }
 // Where the December plan says you'd be by now (through today once today's run is in)
 function planGhostKm(p){
@@ -12787,7 +12812,7 @@ function renderYearGoalCard(){
       <div><div class="year-goal-stat-val">${p.daysLeft?(p.remaining/p.daysLeft).toFixed(1):'–'}</div><div class="year-goal-stat-lbl">km/day needed</div></div>
     </div>`}
     ${isFolded('goaldetail',true)&&!complete?'':(()=>{const pb=complete?'':renderYearPlanBlock();return pb||(projLine?`<div class="year-goal-proj">${projLine}</div>`:'');})()}
-  </div>`;
+  </div>`;  _runTicks(wrap);
 }
 // The plan in words, with the week-by-week breakdown behind a button.
 let _ygPlanOpen=false;
@@ -14875,8 +14900,9 @@ function renderReadinessHero(r,baseMonday){
       <div class="rd-main-text">
         <div class="rd-verb">${st.label}</div>
         <div class="rd-summary">${esc(r.summary)}</div>
+        ${r.flagNote?'':`<div class="rd-legs">Your legs: <q>${esc(legsMemo(st.key,r.ds))}</q></div>`}
       </div>
-      <div class="rd-ring">${rdRingSvg(r.score,st.col,84)}<div class="rd-ring-num">${r.score}<small>of 100</small></div></div>
+      <div class="rd-ring">${rdRingSvg(r.score,st.col,84)}<div class="rd-ring-num">${tickNum('rd',r.score)}<small>of 100</small></div></div>
     </div>
     <div class="rd-scale" aria-hidden="true">${RD_SCALE.map((k,i)=>`<i class="${i===idx?'on':''}"></i>`).join('')}</div>
     <div class="rd-scale-lbls" aria-hidden="true">${['Recover','Pace','Ready','Go'].map((l,i)=>`<span class="${i===idx?'on':''}">${l}</span>`).join('')}</div>
@@ -14889,7 +14915,17 @@ function renderReadinessHero(r,baseMonday){
       <button class="rd-toggle" id="rd-signals-btn" onclick="toggleRdSignals()">${_rdShowSignals?'Hide signals':'Show signals'}</button>
     </div>
   </div>`;
+  _runTicks(el);
 }
+// A word from your legs, one line per morning, by readiness. Left off when several signals
+// are off at once (that might be illness, and isn't the moment for jokes).
+const LEGS_MEMO={
+  go:['Point us at a hill.','We feel fast. Don\'t tell the plan.','Today we are springs.','Let us at it.'],
+  ready:['Reporting for duty.','No complaints filed.','Fine. Good, even.','We\'ll do the plan. As written.'],
+  pace:['We\'ve filed a mild complaint.','Bit stiff. Not making a fuss.','We\'ll come, but we\'re not thrilled.','Easy on the hills, please.'],
+  recover:['We\'re on strike. Talks resume tomorrow.','Sofa. Now.','We gave yesterday everything.','Please consult the union.']
+};
+function legsMemo(key,ds){const L=LEGS_MEMO[key]||LEGS_MEMO.ready;return L[parseInt(String(ds||dk(today())).replace(/-/g,''))%L.length];}
 // Mornings missed since the last check-in (up to a week back), once there's a habit to
 // come back to - fewer than 7 check-ins ever and there's nothing to "return" to yet.
 function getMissedMornings(){

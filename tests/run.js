@@ -1063,6 +1063,36 @@ async function foldingCards(browser){
   await ctx.close();
 }
 
+// Front-page whimsy: the race countdown is a bib with the right number on it, the goal's
+// "to go" reads the real number straight away and lands on it after rolling, and the legs'
+// memo stays out of it when several readiness signals are off at once.
+async function frontWhimsy(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(async()=>{try{const out={};
+    state.race.date=dk(addDays(today(),4));_rmOpen=false;renderRaceMode();
+    out.bib=(document.querySelector('#race-mode .bib strong')||{}).textContent;
+    state.race.date=dk(addDays(today(),9));renderRaceMode();
+    out.bib9=(document.querySelector('#race-mode .rm-strip .bib strong')||{}).textContent;
+    state.goalUnit='km';const P=getYearGoalProgress(),want=Math.round(P.remaining*10)/10;
+    localStorage.setItem('goal_seen_km',JSON.stringify(P.remaining+12));renderYearGoalCard();
+    const num=()=>parseFloat(((document.querySelector('.year-goal-big .tick')||{}).textContent||'').replace(/,/g,''));
+    out.now=num();await new Promise(z=>setTimeout(z,1300));out.after=num();out.want=want;
+    // Not all-normal, so the card stays open rather than folding into the rings
+    const rd={...computeReadiness(),summary:'3 of 5 signals in your normal range'};
+    renderReadinessHero(rd,null);out.legsShown=!!document.querySelector('#readiness-hero .rd-legs');
+    renderReadinessHero({...rd,flagNote:'Two signals are off at once.'},null);out.legsFlag=!!document.querySelector('#readiness-hero .rd-legs');
+    return out;}catch(e){return{err:e.message};}});
+  check(!r.err,`front whimsy: ${r.err}`);
+  if(!r.err){
+    check(r.bib==='4',`race bib: race mode shows "${r.bib}", not 4 days`);
+    check(r.bib9==='9',`race bib: the strip shows "${r.bib9}", not 9 days`);
+    check(r.now===r.want&&r.after===r.want,`goal number: reads ${r.now} then ${r.after}, not ${r.want}`);
+    check(r.legsShown&&!r.legsFlag,`legs memo: shown ${r.legsShown}, with an illness flag ${r.legsFlag}`);
+  }
+  check(errors.length===0,`front whimsy: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // The Train ring is about today, like the other two: today's run against today's plan (half
 // each with gym), and a rest day is a closed ring.
 async function trainRingToday(browser){
@@ -1149,6 +1179,7 @@ async function goalWhimsy(browser){
     await foldingCards(browser);
     await trainRingToday(browser);
     await goalWhimsy(browser);
+    await frontWhimsy(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

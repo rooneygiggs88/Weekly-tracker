@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="207">
+<meta name="app-version" content="208">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -197,6 +197,33 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .hm-k span{display:flex;align-items:center;gap:2px;}
 .hm-k i{display:inline-block;width:8px;height:8px;border-radius:1.5px;}
 .ys-note{font-size:11.5px;color:var(--text3);margin:8px 0 0;}
+.jr{margin-top:12px;padding:12px 14px 58px;border-radius:12px;background:var(--surface2);}
+.jr-h{font-family:var(--display);font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:30px;}
+.jr-line{position:relative;height:4px;border-radius:2px;background:var(--border);margin:0 8px;}
+.jr-done{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--green);}
+.jr-t{position:absolute;top:-4px;transform:translateX(-50%);}
+.jr-t i{display:block;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--text3);}
+.jr-t.past i{background:var(--green);border-color:var(--green);}
+.jr-t.fin i{background:var(--text);border-color:var(--text);}
+.jr-t span{position:absolute;left:50%;transform:translateX(-50%);top:16px;white-space:nowrap;font-size:11px;font-weight:700;color:var(--text2);text-align:center;line-height:1.15;}
+.jr-t.lo span{top:42px;}
+.jr-t.lo::after{content:'';position:absolute;left:50%;top:14px;width:1px;height:26px;background:var(--border);}
+.jr-t span em{display:block;font-style:normal;font-weight:600;font-size:10px;color:var(--text3);}
+.jr-t:first-child span{left:0;transform:none;}
+.jr-t.fin span{left:auto;right:-6px;transform:none;text-align:right;}
+.jr-you{position:absolute;top:-8px;transform:translateX(-50%);z-index:2;}
+.jr-you i{display:block;width:20px;height:20px;border-radius:50%;background:var(--green);border:3px solid var(--surface);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 35%,transparent);}
+.jr-you span{position:absolute;left:50%;transform:translateX(-50%);bottom:24px;font-family:var(--display);font-weight:800;font-size:12px;text-transform:uppercase;color:var(--green);}
+.gx-row{display:grid;grid-template-columns:auto 1fr;gap:8px;margin-top:8px;}
+.gx-tile{border-radius:12px;background:var(--surface2);padding:10px 12px;display:flex;flex-direction:column;min-width:0;}
+.gx-l{font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3);}
+.gx-odds{align-items:center;}
+.gx-odds em,.gx-fin em{font-style:normal;font-size:12px;color:var(--text2);line-height:1.35;}
+.gx-fin{position:relative;overflow:hidden;padding-top:18px;}
+.gx-fin::before{content:'';position:absolute;left:0;right:0;top:0;height:8px;background:repeating-conic-gradient(var(--text) 0 25%,var(--surface) 0 50%) 0 0/8px 8px;}
+.gx-fin b{font-family:var(--display);font-weight:800;font-size:28px;text-transform:uppercase;line-height:1;margin:6px 0 3px;}
+.gx-fin .gx-at{color:var(--text3);margin-top:3px;}
+.gx-why{font-size:12px;line-height:1.4;color:var(--text3);margin-top:6px;}
 .gd{margin-top:12px;padding:12px;border-radius:12px;background:var(--surface2);}
 .gd-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px;}
 .gd-h span{font-family:var(--display);font-weight:800;font-size:16px;text-transform:uppercase;letter-spacing:0.04em;color:var(--text);}
@@ -12313,6 +12340,30 @@ function renderYearStoryCard(){
 // 1,610 km: the goal as a journey. When the goal is that 1,000 miles, it says so.
 // Approximate cumulative km along a cycling route, scaled to whatever the goal is.
 const LEJOG=[["Land's End",0],['Penzance',15],['Bodmin',95],['Launceston',130],['Okehampton',160],['Exeter',205],['Taunton',260],['Bristol',340],['Gloucester',400],['Worcester',445],['Shrewsbury',530],['Chester',600],['Warrington',640],['Preston',690],['Lancaster',725],['Kendal',760],['Penrith',800],['Carlisle',830],['Moffat',900],['Glasgow',990],['Loch Lomond',1030],['Glencoe',1140],['Fort William',1180],['Fort Augustus',1230],['Inverness',1290],['Dornoch',1375],['Helmsdale',1430],['Wick',1520],["John o' Groats",1610]];
+// The journey as a ribbon: the last town passed, you, and the towns still to come, spaced to
+// the distances between them.
+function journeyRibbon(done,target){
+  const f=target/1610,pts=LEJOG.map(([n,k])=>[n,k*f]),thou=Math.abs(target-1609.3)<15;
+  if(done>=target-0.05)return'';
+  let i=0;while(i<pts.length-1&&pts[i+1][1]<=done)i++;
+  const seg=pts.slice(i,Math.min(pts.length,i+6)),a=seg[0][1],b=seg[seg.length-1][1],x=k=>((k-a)/(b-a)*100);
+  const towns=seg.map(([n,k],j)=>{const last=n==="John o' Groats",past=k<=done;
+    return`<div class="jr-t${past?' past':''}${last?' fin':''}${j%2?' lo':''}" style="left:${x(k).toFixed(1)}%;"><i></i><span>${last?'🏁 ':''}${n}${!past&&!last?`<em>${Math.round(k-done)} km</em>`:last?`<em>${Math.round(k-done)} km</em>`:''}</span></div>`;}).join('');
+  return`<div class="jr"><div class="jr-h">${thou?'1,000 miles · the classic End to End':"Land's End to John o' Groats"}</div>
+    <div class="jr-line"><div class="jr-done" style="width:${x(done).toFixed(1)}%;"></div>${towns}<div class="jr-you" style="left:${x(done).toFixed(1)}%;"><i></i><span>You</span></div></div></div>`;
+}
+// Coach's odds as a ring, and the run that does it as a finish-line ticket.
+function oddsRing(p){
+  const o=goalOdds(p);if(o>=100)return'';const c=o>=60?'var(--green)':o>=35?'var(--orange)':'var(--red)',C=2*Math.PI*26;
+  return`<div class="gx-tile gx-odds"><span class="gx-l">Coach's odds</span>
+    <svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--surface)" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C*o/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>
+    <text x="32" y="37" text-anchor="middle" font-family="var(--display)" font-weight="800" font-size="17" fill="var(--text)">${o}%</text></svg><em>to finish</em></div>`;
+}
+function finishTicket(fr,target){
+  if(!fr)return'';const d=new Date(fr.ds+'T12:00:00');
+  const what=fr.x.type==='Race'?esc((_calRaceOn(fr.ds)||{}).name||'The race'):`${Math.round(fr.km*10)/10} km ${(()=>{const t=fr.x.title||fr.x.type||'run';return /^(Christmas|Boxing|New Year)/.test(t)?t:t.toLowerCase();})()}`;
+  return`<div class="gx-tile gx-fin"><span class="gx-l">The run that does it</span><b>${d.toLocaleDateString('en-GB',{weekday:'short'})} ${d.getDate()} ${d.toLocaleDateString('en-GB',{month:'short'})}</b><em>${what}</em><em class="gx-at">🏁 km ${Math.round(target).toLocaleString('en-GB')} at about ${Math.round(fr.into*10)/10} km in</em></div>`;
+}
 function journeyLine(done,target){
   const f=target/1610,pts=LEJOG.map(([n,k])=>[n,k*f]);
   const thou=Math.abs(target-1609.3)<15,head=thou?'1,000 miles, the classic End to End':"Land's End to John o' Groats";
@@ -12420,10 +12471,9 @@ function renderYearGoalCard(){
         return F.map((f,i)=>{const show=f.fin||(i===0&&(T-f.km)/T>0.09);return`<div class="yg-flag${f.fin?' fin':''}" style="left:${Math.min(100,f.km/T*100).toFixed(1)}%;"><i></i>${show?`<span>${f.fin?'🏁':fmt(f.km)}</span>`:''}</div>`;}).join('');})()}
     </div>
     <div class="year-goal-sub">${fmt1(p.done)} of ${fmt(p.g.targetKm)} km · ${Math.round(p.pct)}%${complete?'':` · ${status}`}</div>
-    ${complete?'':`<div class="year-goal-fun">${journeyLine(p.done,p.g.targetKm)}</div>`}
-    ${complete?'':`<div class="year-goal-fun">${oddsLine(p)}</div>`}
+    ${complete?'':journeyRibbon(p.done,p.g.targetKm)}
+    ${complete?'':`<div class="gx-row">${oddsRing(p)}${finishTicket(fr,p.g.targetKm)}</div><div class="gx-why">${oddsLine(p).replace(/^<b>Coach's odds:<\/b>\s*<span[^>]*>\d+%<\/span> to finish, because /,'Odds: ')}</div>`}
     ${complete?'':renderGoalDecember(p)}
-    ${complete||!fr?'':`<div class="year-goal-fun"><b>The run that does it:</b> ${_CW_DAY[fr.i]} ${new Date(fr.ds+'T12:00:00').getDate()} ${MONTHS[new Date(fr.ds+'T12:00:00').getMonth()]}, ${fr.x.type==='Race'?esc((_calRaceOn(fr.ds)||{}).name||'the race'):`${fmt1(fr.km)} km ${(fr.x.title||fr.x.type||'run').toLowerCase()}`}. Km ${fmt(p.g.targetKm)} comes about ${fmt1(fr.into)} km in.</div>`}
     ${complete?renderYearStoryCard():''}
     ${complete?'':renderYearGoalWeek()}
     ${complete?'':renderYearGoalNextWeek()}

@@ -1094,6 +1094,10 @@ async function frontWhimsy(browser){
   if(+h1.km>0&&!h1.gym)check(h1.txt.includes(`${h1.km} km`),`headline: the morning doesn't mention today's ${h1.km} km: "${h1.txt}"`);
   check(/7\.3 km done/.test(h2),`headline: a logged run isn't in it: "${h2}"`);
   if(h3.left.length)check(h3.left.length>2?/habits to go/.test(h3.txt):h3.left.every(n=>h3.txt.includes(n)),`headline: the evening doesn't say which habits are left (${h3.left}): "${h3.txt}"`);
+  // Long habit names are counted, not listed: the headline stays a headline
+  const h4=await page.evaluate(()=>{const g=allDailyGoals(),keep=g.map(x=>x.name);goalsActiveOn(dk(today())).forEach(x=>x.name='Weight and bodyfat logged');
+    _cwMemo={};renderToday();const txt=document.getElementById('today-habits').textContent;g.forEach((x,i)=>x.name=keep[i]);return txt;});
+  check(h4.length<=48&&!/bodyfat/.test(h4),`headline: long habit names spill it over: "${h4}"`);
   check(errors.length===0,`front whimsy: page errors ${errors.join(' | ')}`);
   await ctx.close();
 }

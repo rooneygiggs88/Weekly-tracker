@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="219">
+<meta name="app-version" content="220">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -5785,7 +5785,9 @@ function todayHeadline(readiness,_n,pick){
   const ranKm=loadRunData().filter(r=>r.date===td).reduce((a,r)=>a+(parseFloat(r.km)||0),0);
   const gyms=loadGymData().filter(g=>g.date===td),gymDone=gyms.length>0;
   const gs=goalsActiveOn(td),hl=gs.filter(g=>!goalDone(td,g)).map(g=>g.name);
-  const habitsLeft=hl.length===1?`Just ${hl[0]} to go`:hl.length===2?`${hl[0]} and ${hl[1]} to go`:`${hl.length} habits to go`;
+  // Named when the names are short; otherwise counted ("Weight and bodyfat logged" is a habit
+  // name, not a headline)
+  const habitsLeft=hl.length===1&&hl[0].length<=16?`Just ${hl[0]} to go`:hl.length===2&&(hl[0]+hl[1]).length<=18?`${hl[0]} and ${hl[1]} to go`:`${hl.length} habit${hl.length===1?'':'s'} to go`;
   // The next meal still ahead today, if there's a meal plan
   let meal=null;
   if(state.mealPlan){try{const F=dayFood(d);if(F)meal=F.L.find(x=>!x.skip&&!x.m.none&&x.m.timing!=='during'&&x.t!=null&&x.t+45>=nowM&&!mealEaten(td,x.slot))||null;}catch(e){}}

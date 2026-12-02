@@ -35,7 +35,7 @@ Read this after `CLAUDE.md` (which has the shipping routine).
 | Food: meals, extras, times, eaten ticks | `dayFood`, `dayMeals`, `TOPUPS`, `mealParts`, `_holdEatenMeals`, `foodDayKind` |
 | Fitness, fatigue and form | `getFffHistory`, `getRaceTaperPlan`, `projectFffPlan`, `renderFitnessStoryCard` |
 | Readiness | `computeReadiness`, `renderReadinessHero` |
-| Today's rings | `getTodayRings`, `renderTodayRings` |
+| Today's lanes (the running track that replaced the rings) | `getTodayRings`, `renderTodayRings`, `TRACK_LANES` |
 | Run debrief and its "next up" lines | `getRunDebrief`, `getRunDebriefPlanLines`, `getNextRunAfterToday` |
 | The December / goal whimsy | `renderYearGoalCard`, `journeyRibbon`, `LEJOG`, `renderGoalDecember`, `doorFor`, `_planAsOf`, `goalMilestones`, `openPassport` |
 | Folding cards | `isFolded`, `toggleFold` (`state.folds`, per day) |
@@ -60,7 +60,11 @@ Read this after `CLAUDE.md` (which has the shipping routine).
   but never trims a meal.
 - **Done and normal cards fold to one line**; anything needing action stays open. A tap
   toggles and holds for the day.
-- **The Today rings are all about today** (Train = today's run vs today's plan).
+- **The Today rings are all about today** (Train = today's run vs today's plan). They're
+  drawn as a three-lane running track (owner's pick over rings). Recover counts as closed
+  once you've checked in; its lane still fills to the readiness score.
+- **Today's cards share one layout**: a small label, a big headline, the object top right
+  (the track, the bib), then the detail. New Today cards should follow it.
 - **Nothing is hidden when it matters**: off-normal readiness shows the full card.
 - Habits auto-tick from logging where it makes sense (vape, weight, steps from runs at
   about 1,000 steps/km) but never "Food logged" (that's for another app).
@@ -116,7 +120,7 @@ and hides later runs, then restores): it saves nothing while the clock is back.
 - Whimsy: run nicknames, nicotine money as treats, a habit garden, silly lifting units,
   a Year Wrapped story at the finish, date specials (New Year's Eve fireworks, birthday),
   small passport stamps on run days in the week strip, a dry line on the backup nag.
-- Design: a tiny mascot, running-track progress bar, a background that follows the time of day, shoe garage, coach's handwriting.
+- Design: a tiny mascot, a background that follows the time of day, shoe garage, coach's handwriting.
 - Folding more cards: weekly reviews (Trends), personal bests and the trophy cabinet (Me).
 - Open question for the meal-plan author: a low-fat top-up for rest and gym days (rest
   days with only almonds and peanut butter available fall a little short).

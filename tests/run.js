@@ -965,6 +965,36 @@ async function nicTodayPartial(browser){
   await ctx.close();
 }
 
+// The year goal's finish: December grid (31 days), milestone flags, the journey, "on plan"
+// instead of "behind even pace", the run that does it, and round-number shout-outs.
+async function goalFinish(browser){
+  const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
+  const d=makeFixture(),y=new Date().getFullYear();
+  await ctx.addInitScript(d=>{if(localStorage.getItem('__seeded'))return;localStorage.clear();localStorage.setItem('__seeded','1');
+    localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
+    localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));},d);
+  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(new Date(`${y}-12-10T10:00:00`));await page.goto(FILE);await page.waitForTimeout(800);
+  const r=await page.evaluate(()=>{try{renderYearGoalCard();const c=document.querySelector('.year-goal-card');const t=c?c.innerText:'';
+    const P=getYearGoalProgress();
+    // A run that takes the year past the next round hundred
+    const need=Math.ceil((P.done+0.01)/100)*100-P.done+0.5,run={date:dk(today()),km:Math.round(need*10)/10,time:'1:00:00',effort:'Easy',loggedAt:Date.now(),ts:Date.now()};
+    const runs=loadRunData();runs.push(run);saveRunData(runs);_cwMemo={};
+    const D=getRunDebrief(loadRunData().find(x=>x.ts===run.ts));
+    return{t,cells:c?c.querySelectorAll('.gd-c').length:0,flags:c?c.querySelectorAll('.yg-flag').length:0,
+      shout:(D&&D.lines||[]).map(l=>l.text).find(x=>/took you past|last 100 km|Goal done/.test(x))||''};}catch(e){return{err:e.message};}});
+  check(!r.err,`goal finish: ${r.err}`);
+  if(!r.err){
+    check(r.cells===31,`goal finish: December grid has ${r.cells} days, not 31`);
+    check(r.flags>=1&&/Land's End to John o' Groats|John o' Groats/.test(r.t),`goal finish: no flags / journey: ${r.t.slice(0,200)}`);
+    check(!/behind even pace/.test(r.t)||/km short on the plan/.test(r.t)===false&&/On plan/.test(r.t)===false,`goal finish: still "behind even pace" with a plan: ${r.t.slice(0,200)}`);
+    check(/On plan|km short on the plan/.test(r.t),'goal finish: no plan status');
+    check(r.shout,'goal finish: no round-number shout-out on a run that crossed one');
+  }
+  check(errors.length===0,`goal finish: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -998,6 +1028,7 @@ async function nicTodayPartial(browser){
     await raceFormCard(browser);
     await biggerPicture(browser);
     await nicTodayPartial(browser);
+    await goalFinish(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

@@ -367,6 +367,8 @@ async function gymLive(browser){
     const dayKm=Math.max(6,Math.ceil(d.planned.filter(x=>x.type!=='Race').reduce((a,x)=>a+(+x.km||0),0)));
     const runs=loadRunData();runs.push({date:dk(today()),km:dayKm,time:'30.00',effort:'Easy',loggedAt:Date.now()});saveRunData(runs);
     const g=loadGymData();g.push({date:dk(today()),type:'Push',ts:Date.now()-3600e3,endTs:Date.now()-1800e3,effort:'Solid',exercises:[{name:'Bench press',sets:[{weight:'60',reps:'8'}]}]});saveGymData(g);
+    // The done card and the plan fold by default: open them, as a tap would
+    state.folds={...(state.folds||{}),done:{ds:dk(today()),open:true},plan:{ds:dk(today()),open:true}};
     _cwMemo={};showPage('today');
     const txt=(document.querySelector('.td-list')||{}).innerText||'';o.done=new RegExp(`${dayKm} km`,'i').test(txt)&&/push/i.test(txt);
     o.planGym=[...document.querySelectorAll('.pc-day.today .pc-item')].some(x=>/push/i.test(x.innerText));
@@ -541,7 +543,8 @@ async function stepsFromRuns(browser){
 // The coach's week chips are ~34px wide: every label has to fit (it once said "STRENGTH").
 async function weekChipsFit(browser){
   const {ctx,page,errors}=await boot(browser);
-  await page.evaluate(()=>showPage('today'));await page.waitForTimeout(300);
+  // The plan card folds by default: open it, as a tap would
+  await page.evaluate(()=>{state.folds={plan:{ds:dk(today()),open:true}};showPage('today');});await page.waitForTimeout(300);
   const r=await page.evaluate(()=>{const over=[];if(!document.querySelector('.uw-row'))return null;
     const tryAll=()=>document.querySelectorAll('.uw-row .uw-chip b,.uw-row .uw-chip em').forEach(e=>{const chip=e.closest('.uw-chip').clientWidth;if(e.scrollWidth>e.clientWidth+1||Math.max(e.scrollWidth,e.getBoundingClientRect().width)>chip+1)over.push(e.textContent);});
     tryAll();
@@ -889,6 +892,7 @@ async function bRaceWeeks(browser){
 async function youSetMark(browser){
   const {ctx,page,errors}=await boot(browser);
   const r=await page.evaluate(async()=>{try{const w=getYearGoalWeek(),x=(w.active||w.open||[]).find(y=>y.type!=='Race'&&y.day!=null&&y.left>1);if(!x)return{none:true};
+    state.folds={plan:{ds:dk(today()),open:true}};   // the plan card folds by default: open it
     setSlotEdit(w.mon,x.id,{km:Math.round(x.left)+2});await new Promise(r=>setTimeout(r,300));
     const tag=[...document.querySelectorAll('.yg-seg-you')].length,line=document.querySelector('.pc-you');
     const why=[...document.querySelectorAll('.pc-why')].some(e=>/You set the distance/.test(e.textContent));
@@ -1032,6 +1036,25 @@ async function weeksAddUp(browser){
   await ctx.close();
 }
 
+// Folding: the plan card is one line until tapped, the tap holds for the day, and the coach
+// shows two lines and "+N more" when it has more than three.
+async function foldingCards(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(()=>{try{state.folds={};showPage('today');
+    const pf=!!document.querySelector('#plan-cal-wrap .fold-line'),h0=document.getElementById('plan-cal-wrap').getBoundingClientRect().height;
+    toggleFold('plan',true);const h1=document.getElementById('plan-cal-wrap').getBoundingClientRect().height;
+    const lines=getCoachBriefing().length,shown=document.querySelectorAll('#today-brief .brief-line').length,more=!!document.querySelector('#today-brief .fold-more');
+    return{pf,h0,h1,held:(state.folds.plan||{}).open===true,lines,shown,more};}catch(e){return{err:e.message};}});
+  check(!r.err,`folding: ${r.err}`);
+  if(!r.err){
+    check(r.pf&&r.h0<120,`folding: the plan card isn't one line by default (${Math.round(r.h0)}px)`);
+    check(r.h1>r.h0*3&&r.held,`folding: tapping the plan didn't open it / hold: ${JSON.stringify(r)}`);
+    check(r.lines<=3||(r.shown===2&&r.more),`folding: coach shows ${r.shown} of ${r.lines} lines without "more"`);
+  }
+  check(errors.length===0,`folding: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -1067,6 +1090,7 @@ async function weeksAddUp(browser){
     await nicTodayPartial(browser);
     await goalFinish(browser);
     await weeksAddUp(browser);
+    await foldingCards(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="213">
+<meta name="app-version" content="214">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1439,6 +1439,15 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .meal-lab{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--accent2);margin-bottom:2px;}
 .meal-ing{font-size:12px;color:var(--text2);line-height:1.4;margin-top:3px;}
 .meals-h .meals-gap{display:block;font-size:12.5px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text2);margin-top:2px;}
+.fold-card{cursor:pointer;padding-top:14px!important;padding-bottom:14px!important;}
+.fold-line{display:flex;align-items:baseline;gap:10px;min-width:0;cursor:pointer;}
+.fold-t{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3);flex-shrink:0;}
+.fold-v{flex:1;min-width:0;font-size:13.5px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fold-v b{font-family:var(--display);font-weight:800;font-size:16px;text-transform:uppercase;}
+.fold-go{flex-shrink:0;color:var(--text3);font-weight:700;}
+.fold-btn{background:none;border:0;padding:0;font-family:inherit;font-size:12px;font-weight:700;color:var(--text3);cursor:pointer;text-transform:none;letter-spacing:0;}
+.fold-more{display:block;width:100%;margin-top:10px;padding:10px 12px;border:0;border-radius:10px;background:var(--surface2);font-family:inherit;font-size:13px;font-weight:700;color:var(--text2);text-align:left;cursor:pointer;}
+.fold-chip{justify-content:center;opacity:0.8;}
 .meal-it.fold{cursor:pointer;min-width:0;}
 .meal-row{grid-template-columns:52px minmax(0,1fr);}
 .meal-row>span{min-width:0;}
@@ -4235,7 +4244,10 @@ function renderPlanCalendar(){
     }).join('')+(w.weekOffset===0?`<button class="tl-more" onclick="_pcAll=!_pcAll;refreshActivePage()">${_pcAll?'Just the next few days':'Show the whole week'}</button>`:'');
     return`<div class="pc-week"><div class="pc-wh"><span>${w.weekOffset===0?'This week':w.weekOffset===1?'Next week':`Week of ${_pbDate(w.mon)}`}</span><b>${kindTxt[w.kind]||'Week'} · ${Math.round(w.target)} km</b>${shape}${planMode()==='coach'?((state.weekDays||{})[w.mon]?`<button onclick="keepWeekDays(${w.weekOffset})">Keep these days</button>`:''):reshaped?`<button onclick="promoteUsualWeek(${w.weekOffset})">Make this my usual week</button>`:''}${moved||(state.weekSlotEdits||{})[w.mon]||(state.weekDays||{})[w.mon]?`<button onclick="resetWeekAll('${w.mon}')">Reset week</button>`:''}</div>${w.weekOffset===0&&planMode()==='coach'?'':renderWeekDays(w.weekOffset)}${w.coach&&(w.coach.summary||w.coach.notes.length)&&!(w.weekOffset===0&&planMode()==='coach')?`<div class="pc-sum">${[w.coach.summary,...w.coach.notes].filter(Boolean).join(' ')}</div>`:''}${rows}</div>`;
   };
-  el.innerHTML=`<div class="chart-card pc-card"><div class="chart-card-header"><span class="chart-card-title">Plan</span><span class="chart-card-val">tap a run to move or change it</span></div>
+  // Folded: the week in one line and the next run
+  if(isFolded('plan',true)){const w0=weeks[0],td=dk(today()),nx=w0&&[...w0.days,...((weeks[1]||{}).days||[])].find(d=>d.ds>td&&d.planned.length),r0=nx&&nx.planned[0];
+    el.innerHTML=`<div class="chart-card pc-card fold-card" onclick="toggleFold('plan',true,event)" role="button"><div class="fold-line"><span class="fold-t">Plan</span><span class="fold-v">${w0?`${kindTxt[w0.kind]||'Week'} · ${Math.round(w0.target)} km`:''}${r0?` · next: ${_CAL_DAY[nx.i]} ${r0.type==='Race'?esc((_calRaceOn(nx.ds)||{}).name||'race'):`${r0.km} km ${esc((r0.title||r0.type).toLowerCase())}`}`:''}</span><span class="fold-go">›</span></div></div>`;return;}
+  el.innerHTML=`<div class="chart-card pc-card"><div class="chart-card-header"><span class="chart-card-title">Plan</span><span class="chart-card-val"><button class="fold-btn" onclick="toggleFold('plan',true,event)">Fold ‹</button></span></div>
     ${renderUsualWeek()}
     ${weeks.map(wk).join('')}
     <button class="tl-more" onclick="_calAll=!_calAll;renderPlanCalendar()">${_calAll?'Show two weeks':(base.plan.after||[]).length?'Show every week to your last race':'Show every week to 31 Dec'}</button></div>`;
@@ -4808,6 +4820,12 @@ function mealParts(m){
   if(!main.length)return{name:m.name||'',main:base,side:[]};
   return{name:name.replace(/\s{2,}/g,' ').trim(),main,side};
 }
+// ── FOLDING ──
+// A card that's done or normal folds to one line; anything needing action stays open. A
+// tap opens or closes it, and that choice holds for the rest of the day.
+function isFolded(key,byDefault){const F=(state.folds||{})[key];return F&&F.ds===dk(today())?!F.open:byDefault;}
+function toggleFold(key,byDefault,e){if(e)e.stopPropagation();state.folds=state.folds||{};state.folds[key]={ds:dk(today()),open:isFolded(key,byDefault)};saveState();haptic('light');
+  const t=document.getElementById('page-today');if(t&&t.classList.contains('active'))renderToday();else refreshActivePage();}
 // Folded meals you've opened on Today (until you fold them again or the app reloads)
 const _mealOpen=new Set();
 function toggleMealOpen(slot){if(_mealOpen.has(slot))_mealOpen.delete(slot);else _mealOpen.add(slot);haptic('light');renderTodayMeals();}
@@ -5640,7 +5658,9 @@ function getNicotineSummary(){
 function renderTodayBrief(){
   const el=document.getElementById('today-brief');if(!el)return;
   const lines=getCoachBriefing();
-  el.innerHTML=lines.length?`<div class="brief-card"><div class="brief-h">Coach</div>${lines.map(l=>`<button class="brief-line" onclick="${l.go}"><span class="brief-ic">${svgIcon(l.ic,18)}</span><span class="brief-t">${l.t}</span><span class="brief-go">›</span></button>`).join('')}</div>`:'';
+  const f=lines.length>3&&isFolded('brief',true),shown=f?lines.slice(0,2):lines;
+  el.innerHTML=lines.length?`<div class="brief-card"><div class="brief-h">Coach</div>${shown.map(l=>`<button class="brief-line" onclick="${l.go}"><span class="brief-ic">${svgIcon(l.ic,18)}</span><span class="brief-t">${l.t}</span><span class="brief-go">›</span></button>`).join('')}
+    ${lines.length>3?`<button class="fold-more" onclick="toggleFold('brief',true,event)">${f?`+${lines.length-2} more ›`:'Fewer ‹'}</button>`:''}</div>`:'';
 }
 
 // A gym session left running (via "Leave for now", or the app closed mid-session) gets
@@ -5978,8 +5998,10 @@ function renderToday(){
   {const gs=goalsActiveOn(ds);if(gs.length){const h=document.createElement('div');h.className='habits-h';const n=gs.filter(g=>goalDone(ds,g)).length;h.innerHTML=`<span>${ds===dk(today())?'Today\'s habits':new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</span><b>${n} of ${gs.length}</b>`;stack.appendChild(h);}}
   const grid=document.createElement('div');
   grid.className='goal-grid';
+  const hF=ds===dk(today())&&isFolded('habits',true),nDone=goalsActiveOn(ds).filter(g=>goalDone(ds,g)).length;
   goalsActiveOn(ds).forEach(g=>{
     const done=goalDone(ds,g);
+    if(done&&hF&&nDone<goalsActiveOn(ds).length)return;   // folded into the "done" chip below
     const streakHtml=streakChipHtml(g,ds);
     const checkHtml=done?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>':'';
     const chip=document.createElement('div');
@@ -5994,6 +6016,8 @@ function renderToday(){
     }
     grid.appendChild(chip);
   });
+  if(ds===dk(today())&&nDone&&nDone<goalsActiveOn(ds).length){const c=document.createElement('div');c.className='goal-chip done fold-chip';
+    c.innerHTML=`<div class="goal-chip-body"><div class="goal-chip-name">${hF?`${nDone} done ✓ ›`:'Fold the done ones ‹'}</div></div>`;c.onclick=e=>toggleFold('habits',true,e);grid.appendChild(c);}
   stack.appendChild(grid);
 
 }
@@ -8512,7 +8536,7 @@ function renderTrends(){
   const fChg=fNow&&fAgo&&fAgo.fit>0?Math.round((fNow.fit/fAgo.fit-1)*100):null;
   const sec=t=>`<div class="trends-sec">${t}</div>`;
   el.innerHTML=`
-    ${_yrIsReview()?renderYearCard():''}
+    ${_yrIsReview()&&!renderYearStoryCard()?renderYearCard():''}
     <div class="metric-row">
       <div class="metric-card"><div class="m-label">Running</div><div class="m-val">${weekKm.toFixed(1)}</div><div class="m-unit">km this week${vsAvg&&vsAvg.kmPct!=null?`<br>${vsAvgLine('weekly',vsAvg.kmPct)}`:''}</div></div>
       <div class="metric-card"><div class="m-label">Gym</div><div class="m-val">${weekGym.length}</div><div class="m-unit">session${weekGym.length===1?'':'s'} · ${weekSets} sets${vsAvg&&vsAvg.setsPct!=null?`<br>${vsAvgLine('weekly',vsAvg.setsPct)}`:''}</div></div>
@@ -12408,6 +12432,7 @@ function renderYearStoryCard(){
     ${rec?`<div class="ys-recs">${recs.map(([l,v,sub])=>`<div><span>${l}</span><b>${v}</b><em>${sub}</em></div>`).join('')}</div>`:''}
     <div class="ys-h">Every day of ${y}</div>
     ${yearHeatmap(y)}
+    <button class="fold-more" onclick="openYearReview()">The full review: gym, PRs, readiness →</button>
     ${rec&&rec.from>`${y}-01-07`?`<p class="ys-note">The app's log starts ${fmtD(rec.from)}; the ${fk(done)} km counts what you'd run before too.</p>`:''}
   </div>`;
 }
@@ -12644,13 +12669,14 @@ function renderYearGoalCard(){
     ${complete?'':renderGoalDecember(p)}
     ${complete?renderYearStoryCard():''}
     ${complete?'':renderYearGoalWeek()}
-    ${complete?'':renderYearGoalNextWeek()}
-    ${complete?'':`<div class="year-goal-stats">
+    ${complete?'':isFolded('goaldetail',true)?`<button class="fold-more" onclick="toggleFold('goaldetail',true,event)">Plan details: next week, what it needs, the coach's call ›</button>`:`<button class="fold-more" onclick="toggleFold('goaldetail',true,event)">Fold the plan details ‹</button>`}
+    ${complete||isFolded('goaldetail',true)?'':renderYearGoalNextWeek()}
+    ${complete||isFolded('goaldetail',true)?'':`<div class="year-goal-stats">
       <div><div class="year-goal-stat-val">${p.daysLeft}</div><div class="year-goal-stat-lbl">days left</div></div>
       <div><div class="year-goal-stat-val">${p.perWeekNeeded!=null?Math.round(p.perWeekNeeded):'–'}</div><div class="year-goal-stat-lbl">km/week needed</div></div>
       <div><div class="year-goal-stat-val">${p.daysLeft?(p.remaining/p.daysLeft).toFixed(1):'–'}</div><div class="year-goal-stat-lbl">km/day needed</div></div>
     </div>`}
-    ${(()=>{const pb=complete?'':renderYearPlanBlock();return pb||(projLine?`<div class="year-goal-proj">${projLine}</div>`:'');})()}
+    ${isFolded('goaldetail',true)&&!complete?'':(()=>{const pb=complete?'':renderYearPlanBlock();return pb||(projLine?`<div class="year-goal-proj">${projLine}</div>`:'');})()}
   </div>`;
 }
 // The plan in words, with the week-by-week breakdown behind a button.
@@ -13159,7 +13185,11 @@ function _todayDoneHtml(d,nxTxt){
     items.push(`<div class="td-item"><div class="td-h"><b>${esc(g.type||'Gym')}</b><span>${ws} sets${vol?` · ${Math.round(vol).toLocaleString('en-GB')} kg`:''}${g.effort?` · ${esc(g.effort.toLowerCase())}`:''}</span></div>
       ${bits.length?`<div class="td-v" style="--c:var(--st-go);"><i>${bits.join(', ')}</i></div>`:''}</div>`);});
   const hard=runs.some(r=>/tempo|interval|race|long/i.test(r.effort||''))||gyms.length&&runs.length;
-  return`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">Done</div>
+  if(ds===dk(today())&&isFolded('done',true)){const r0=runs[0],db0=r0&&getRunDebrief(r0);
+    const what=[...runs.map(r=>`${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}`),...gyms.map(g=>esc(g.type||'Gym'))].join(' + ');
+    return`<div class="fold-line" onclick="toggleFold('done',true,event)" role="button"><span class="fold-t">Today's plan</span><span class="fold-v"><b style="color:var(--st-go);">Done ✓</b> ${what}${db0?` · <span style="color:${db0.col};">${esc(db0.head)}</span>`:''}</span><span class="fold-go">›</span></div>
+      ${goalRunPanels(ds)}${nxTxt?`<div class="today-plan-meta" style="margin-top:10px;">${nxTxt}</div>`:''}`;}
+  return`<div class="today-plan-lbl">Today's plan<button class="fold-btn" style="float:right;" onclick="toggleFold('done',true,event)">Fold ‹</button></div><div class="today-plan-type">Done</div>
     <div class="td-list">${items.join('')}</div>
     ${goalRunPanels(ds)}
     ${nxTxt?`<div class="today-plan-meta" style="margin-top:10px;">${nxTxt}</div>`:''}
@@ -14726,8 +14756,10 @@ function renderReadinessHero(r,baseMonday){
   }
   const st=r.state,idx=RD_SCALE.indexOf(st.key);
   const calib=r.calibrating.length?`<div class="rd-calib">Still learning your normal for ${esc(r.calibrating.join(' and '))}. ${r.calibrating.length>1?'They join':'It joins'} the score once there's enough history.</div>`:'';
+  const allOk=/^(\d+) of \1 signals/.test(r.summary||'')&&(st.key==='ready'||st.key==='go');
+  if(allOk&&isFolded('rd',true)){el.innerHTML=`<div class="rd-card fold-card" style="--st:${st.col};" onclick="toggleFold('rd',true,event)" role="button"><div class="fold-line"><span class="fold-t">Readiness</span><span class="fold-v"><b style="color:${st.col};">${st.label}</b> · ${r.score} · ${esc(r.summary)}</span><span class="fold-go">›</span></div></div>`;return;}
   el.innerHTML=`<div class="rd-card" style="--st:${st.col};">
-    <div class="rd-head"><span class="rd-eyebrow">Readiness</span>${info}</div>
+    <div class="rd-head"><span class="rd-eyebrow">Readiness</span>${allOk?`<button class="fold-btn" onclick="toggleFold('rd',true,event)">Fold ‹</button>`:''}${info}</div>
     <div class="rd-main">
       <div class="rd-main-text">
         <div class="rd-verb">${st.label}</div>

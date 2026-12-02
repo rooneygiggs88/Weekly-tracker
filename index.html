@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="200">
+<meta name="app-version" content="201">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1300,6 +1300,12 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .meals-h{display:flex;flex-direction:column;gap:2px;margin-bottom:8px;}
 .meals-h span{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);}
 .meals-h b{font-size:13px;color:var(--text2);}
+.meals-st{font-family:var(--display);font-weight:800;font-size:40px;text-transform:uppercase;line-height:0.95;margin-top:3px;letter-spacing:-0.2px;}
+.meals-mac3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 10px;}
+.meals-mac3 div{background:var(--surface2);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:1px;}
+.meals-mac3 span{font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3);}
+.meals-mac3 b{font-family:var(--display);font-weight:800;font-size:22px;color:var(--text);}
+.meals-card .meals-note{margin-top:2px;}
 .meals-note{font-size:12px;color:var(--text3);margin-bottom:6px;}
 .meal-row{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--border);font-size:13px;line-height:1.35;}
 .meal-row i{font-style:normal;font-family:var(--display);font-weight:800;font-size:14px;}
@@ -4626,7 +4632,7 @@ function dayFood(d){
     if(added.length)topNote=`The day needs about ${T.total.toLocaleString('en-GB')} kcal; the plan gives ${food.toLocaleString('en-GB')}, so: +${added.join(', +')}.`;
   }
   const wa=T.wa,waNote=wa&&wa.kcal?`Your weight is trending ${wa.slope<0?'down':'up'} ${Math.abs(wa.slope).toFixed(1)} kg a week against ${wa.aim?`the plan's ${Math.abs(wa.aim)} kg a week loss`:'a hold-steady plan'}, so targets are ${Math.abs(wa.kcal)} kcal a day ${wa.kcal>0?'higher':'lower'}${wa.kcal<0&&food>T.total+100?`. The plan gives ${(food-T.total).toLocaleString('en-GB')} more than today needs: a smaller portion somewhere would do it`:''}.`:'';
-  return{ds,type,M,sess,L,distNote:[DR.note,topNote,waNote].filter(Boolean).join(' '),run:DR.run,target:T,food};
+  return{ds,type,M,sess,L,topNote,distNote:[DR.note,waNote].filter(Boolean).join(' '),run:DR.run,target:T,food};
 }
 // What the coach has on for the day, for the food headings: "4 km recovery run, about 18:00
 // + Strength gym session". Runs already logged are ticked; races by name.
@@ -4684,9 +4690,9 @@ function dayMeals(d,isToday){
   const need=F.target.total,eat=tot('kcal'),diff=eat-need,out=L.some(x=>x.skip||x.m.none),fk=v=>Math.round(v).toLocaleString('en-GB');
   const nd=`Needs about ${fk(need)} kcal${isToday?' today':''}`;
   const gap=!need?'':out?`${nd} · the plan's meals give ${fk(eat)}, plus what you eat out`
-    :Math.abs(diff)<50?`${nd} · the plan's on target`
+    :Math.abs(diff)<100?`${nd} · the plan's on target`
     :diff>0?`${nd} · the plan gives ${fk(diff)} more`:`${nd} · the plan's ${fk(-diff)} short`;
-  return{type,label:MEAL_DAY_TYPES[type],training:dayTrainingLabel(d,sess),kcal:tot('kcal'),protein:tot('protein'),carbs:tot('carbs'),fat:tot('fat'),gap,
+  return{type,label:MEAL_DAY_TYPES[type],training:dayTrainingLabel(d,sess),kcal:tot('kcal'),protein:tot('protein'),carbs:tot('carbs'),fat:tot('fat'),gap,need,eat,out,
     note:[M.type!==type?`Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.`:'',shortNote].filter(Boolean).join(' '),rows:rows.map(r=>r.h).join('')};
 }
 // With a meal plan in, Today's food is the one source for what and when to eat: the Fuel line
@@ -4696,15 +4702,23 @@ function renderTodayMeals(){
   const el=document.getElementById('today-meals');if(!el)return;
   if(!state.mealPlan){el.innerHTML='';return;}
   const cw=getCalendarWeek(0),D=dayMeals(cw&&cw.days.find(x=>x.isToday),true);if(!D){el.innerHTML='';return;}
+  // Laid out like the other Today cards: a label, one big status, a line of detail, then
+  // the content and green text links.
+  const fk=v=>Math.round(v).toLocaleString('en-GB'),diff=Math.round(D.eat-D.need);
+  const st=!D.need?null:D.out?{t:'Eating out',c:'var(--text)'}:Math.abs(diff)<100?{t:'On target',c:'var(--st-go)'}:{t:`${fk(Math.abs(diff))} kcal ${diff>0?'over':'short'}`,c:'var(--st-pace)'};
+  const meta=D.need?`${D.out?`The plan's meals give ${fk(D.eat)}, plus what you eat out, of about ${fk(D.need)} kcal`:`${fk(D.eat)} of about ${fk(D.need)} kcal`} · ${D.training}`:D.training;
   el.innerHTML=`<div class="chart-card meals-card">
-    <div class="meals-h"><span>Today's food</span><b class="meals-train">${D.training}</b>${D.kcal?`<b>${D.kcal} kcal · ${D.protein} g protein · ${D.carbs} g carbs · ${D.fat} g fat</b>`:''}${D.gap?`<span class="meals-gap">${D.gap}</span>`:''}</div>
+    <div class="today-plan-lbl">Today's food</div>
+    ${st?`<div class="meals-st" style="color:${st.c};">${st.t}</div>`:''}
+    <div class="today-plan-meta" style="margin-top:4px;">${meta}</div>
+    ${D.kcal?`<div class="meals-mac3"><div><span>Protein</span><b>${D.protein} g</b></div><div><span>Carbs</span><b>${D.carbs} g</b></div><div><span>Fat</span><b>${D.fat} g</b></div></div>`:''}
     ${D.note?`<div class="meals-note">${D.note}</div>`:''}
     ${D.rows}
     ${(()=>{const cw2=getCalendarWeek(0),dd=cw2&&cw2.days.find(x=>x.isToday);if(!dd)return'';const ty=mealDayType(dd);if(ty==='rest'||ty==='race')return'';
       // Today's run already logged: the meals go by when you actually ran, nothing to set.
       if(ty!=='gym'&&dd.done.length&&!dd.planned.some(p=>p.type!=='Race'))return'';
       const u=_daySession(dd,ty,true);return trainAtHtml(u?u.S:null);})()}
-    <div class="rm-acts"><button onclick="openMealsWeek()">This week</button><button onclick="openShoppingList()">Shopping list</button><button onclick="openMealPlanSettings()">Meal plan</button></div>
+    <div class="tp-acts"><button onclick="openMealsWeek()">This week</button><button onclick="openShoppingList()">Shopping list</button><button onclick="openMealPlanSettings()">Meal plan</button></div>
   </div>`;
 }
 // The next 7 days of food, today first, as the coach has the days planned.

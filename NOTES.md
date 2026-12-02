@@ -1,0 +1,106 @@
+# Notes for whoever picks this up
+
+What the app does, the decisions behind it, and the traps that have already bitten.
+Read this after `CLAUDE.md` (which has the shipping routine).
+
+## How to work with the owner
+
+- Plain English. Say what changed in the app and what it means for them, plus anything
+  they need to decide or check on their phone. No talk of scripts, processes or checks.
+- A touch of dry humour is welcome. They say "we": it's a partnership.
+- They read results on an iPhone 16 Pro (402pt wide). Tests run at iPhone 13 width
+  (390pt), which is stricter, so anything that fits there fits.
+- They'll send screenshots of the real app. Their data backups are personal: use them to
+  reproduce things, never commit them.
+- Ask before changing how the coach plans something that affects training. Cosmetic and
+  clearly-broken fixes just ship.
+
+## The shape of the code
+
+- `index.html` is the whole app (about 17,500 lines: CSS, HTML, one big script). `sw.js`
+  is the service worker (cache name = version). `tests/run.js` is the Playwright suite,
+  `tests/fixture.js` builds synthetic data around "today".
+- State lives in `localStorage`: `wt_v3` (the `state` object), `run_data_v2`,
+  `gym_data_v1`, `health_data_v1`, `vaping_data_v1`, `morning_data_v1`.
+- Rendering is string templates written to `innerHTML`. `renderToday()` redraws Today.
+- Fonts are local (`fonts/`). Colours are CSS variables; there's a dark mode.
+
+### Systems worth knowing
+
+| What | Where to look |
+|---|---|
+| The coach's week (which runs, how long, which days) | `coachWeek`, `_planSlots`, `getCalendarWeek` |
+| The year goal and its plan to 31 Dec | `getYearGoalProgress`, `getYearGoalWeek`, `buildYearPlan`, `weekRaceInfo` |
+| Race weeks, tapers, recovery | `RACE_TAPER`, `RACE_RECOVERY`, `weekRaceInfo` |
+| Food: meals, extras, times, eaten ticks | `dayFood`, `dayMeals`, `TOPUPS`, `mealParts`, `_holdEatenMeals`, `foodDayKind` |
+| Fitness, fatigue and form | `getFffHistory`, `getRaceTaperPlan`, `projectFffPlan`, `renderFitnessStoryCard` |
+| Readiness | `computeReadiness`, `renderReadinessHero` |
+| Today's rings | `getTodayRings`, `renderTodayRings` |
+| Run debrief and its "next up" lines | `getRunDebrief`, `getRunDebriefPlanLines`, `getNextRunAfterToday` |
+| The December / goal whimsy | `renderYearGoalCard`, `journeyRibbon`, `LEJOG`, `renderGoalDecember`, `doorFor`, `_planAsOf`, `goalMilestones`, `openPassport` |
+| Folding cards | `isFolded`, `toggleFold` (`state.folds`, per day) |
+
+## Decisions that shouldn't be quietly undone
+
+- **Every km is in a box.** A week's runs always add up to the week's target. No "on top
+  of any run" leftovers; `_roundKeepSum` rounds runs so a week isn't over by a few km.
+- **A distance the owner sets by hand stands**, and is marked "you set" with a Reset.
+  The coach flags it (never overrides) if it's unwise.
+- **B races ("train through")** get a normal race week with a mini-taper (nothing hard in
+  the 4 days before). The week after a race over 10K caps at 125% of a normal week, and
+  its first three days are 5 km or less. A races keep the full taper.
+- **Averages use full days only.** Today's count is still going up, so it never counts as
+  a day (nicotine, training load). A missing day isn't a zero day.
+- **Extras on meals** (the plan author's rules): lunch, then dinner, then breakfast; never
+  peanut butter twice a day or on a run + gym day; no dates if the day already has dates
+  or other dried fruit; nothing fatty in the 3 hours before a run; repeats are fine
+  otherwise. Extras only go on meals still ahead. A meal you've ticked "eaten" is held as
+  shown. Food portions are the plan author's call: the app shows the gap to the day's need
+  but never trims a meal.
+- **Done and normal cards fold to one line**; anything needing action stays open. A tap
+  toggles and holds for the day.
+- **The Today rings are all about today** (Train = today's run vs today's plan).
+- **Nothing is hidden when it matters**: off-normal readiness shows the full card.
+- Habits auto-tick from logging where it makes sense (vape, weight, steps from runs at
+  about 1,000 steps/km) but never "Food logged" (that's for another app).
+
+## The December whimsy (switches itself off on 1 January)
+
+Advent calendar with earned doors (hit the planned km for the full treat), festive run
+names on 24/25/26/31 Dec, Santa hat and snow, "The final lap" banner from 24 Dec. The
+End to End ribbon, passport, odds ring, golden ticket and units stay until the goal's
+done or the owner says. Past days' plans are rebuilt by `_planAsOf` (sets `today()` back
+and hides later runs, then restores): it saves nothing while the clock is back.
+
+## Traps already hit
+
+- **Time of day changes what the app shows**, so tests can pass in the morning and fail
+  in the evening (meals fold once eaten; "today" extras only go on meals still ahead).
+  Freeze the clock with `page.clock.setFixedTime(...)` in anything time-sensitive, and
+  open folded cards in tests that look inside them (`_mealOpen`, `state.folds`).
+- **A test that "passes" on the old code isn't testing anything.** Check new tests fail on
+  the version before the fix.
+- **Headless Chromium on `file://` can drop a fresh localStorage write across a reload.**
+  Move the clock on the same page instead of reloading.
+- `sessionStorage` seeding in `boot()` doesn't survive a reload; later tests use a
+  `__seeded` localStorage flag.
+- iOS time and date inputs fire `change` the moment the picker opens. Save on blur or
+  with a button, never on `change`.
+- iOS sizes native date inputs itself: they need the appearance reset in `.modal-input`.
+- Python edits via string replace must match exactly once (assert it). A stray backtick
+  in a template literal breaks the whole script: `node --check` the extracted script.
+- GitHub occasionally refuses a merge with "Base branch was modified" right after
+  opening the PR. Check `main` hasn't moved, then retry.
+
+## Ideas the owner liked but nothing's built yet
+
+- Whimsy: readiness as a weather forecast, run nicknames, nicotine money as treats,
+  a habit garden, silly lifting units, a Year Wrapped story at the finish, race bib and
+  finishing medal, date specials (New Year's Eve fireworks, birthday).
+- Design: a tiny mascot, running-track progress bar, count-up numbers and bouncy rings,
+  a background that follows the time of day, shoe garage, coach's handwriting.
+- Folding more cards: weekly reviews (Trends), personal bests and the trophy cabinet (Me).
+- Open question for the meal-plan author: a low-fat top-up for rest and gym days (rest
+  days with only almonds and peanut butter available fall a little short).
+- Next year's goal: the End to End journey is a placeholder; revisit the route when the
+  new goal is set.

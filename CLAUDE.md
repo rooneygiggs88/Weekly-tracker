@@ -2,6 +2,9 @@
 
 A personal training app. The whole app is `index.html`; `sw.js` is the service worker.
 
+Read `NOTES.md` first: how the owner likes to work, where things live, the decisions
+that shouldn't be undone, and the traps already hit.
+
 ## Shipping changes
 
 Every change goes live without asking first:

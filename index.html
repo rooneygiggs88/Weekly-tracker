@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="202">
+<meta name="app-version" content="203">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -5074,12 +5074,17 @@ function _nicDayDose(ds){
   const v=loadVapingData().filter(x=>x.date===ds&&+x.puffs>=0);if(!v.length)return null;
   return v.reduce((a,x)=>a+(+x.puffs||0)*((+x.mg||_nicLatestMg()||0)*_NIC_K),0);
 }
-function _nicDoseAvg(from,to){
+// Today's puffs are a running total until the day's over, so averages use full days only
+// (an unfinished 232 once pulled the week's average from 298 to 275).
+const _nicTo=to=>{const y=_dsAgo(1);return to>y?y:to;};
+function _nicDoseAvg(from,to){to=_nicTo(to);
   const ds=[...new Set(loadVapingData().filter(x=>x.date>=from&&x.date<=to).map(x=>x.date))];
   const v=ds.map(_nicDayDose).filter(x=>x!=null);
   return v.length?{avg:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null;
 }
-function _nicAvg(from,to){const v=loadVapingData().filter(x=>x.date>=from&&x.date<=to&&+x.puffs>=0).map(x=>+x.puffs);return v.length?{avg:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null;}
+// Puffs a day: each day's entries added up, then averaged over the days logged
+function _nicAvg(from,to){to=_nicTo(to);const D={};loadVapingData().filter(x=>x.date>=from&&x.date<=to&&+x.puffs>=0).forEach(x=>{D[x.date]=(D[x.date]||0)+(+x.puffs);});
+  const v=Object.values(D);return v.length?{avg:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null;}
 function _nicLatestMg(){const v=loadVapingData().filter(x=>+x.mg>0).sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0));return v.length?+v[v.length-1].mg:null;}
 const _r1=v=>Math.round(v*10)/10;
 function getNicPlan(){
@@ -5172,7 +5177,8 @@ function renderNicPlanCard(){
   return`<div class="chart-card np-card">
     <div class="chart-card-header"><span class="chart-card-title">Nicotine plan</span><span class="chart-card-val">${weeksLeft} week${weeksLeft===1?'':'s'} to ${_pbDate(p.quit)}</span></div>
     ${p.mg?`<div class="np-big"><b>${p.puffsAt(p.mg)}</b><span>puffs a day this week, at ${p.mg} mg</span></div>`:`<div class="np-big"><b>${p.target}</b><span>mg of nicotine a day this week</span></div>`}
-    ${p.wk?(()=>{const mx=Math.max(p.wk.avg,p.target)*1.15||1;return`<div class="np-vs"><span>This week so far <b style="color:${on?'var(--green)':'var(--orange)'};">${PW(p.wk.avg)}</b></span><span>target <b>${PW(p.target)}</b></span></div>${mixed?`<div class="np-foot" style="margin-top:4px;">You changed strength this week, so this week is shown as nicotine (mg). Puff targets are at ${p.mg} mg from here.</div>`:''}
+    ${p.wk?(()=>{const mx=Math.max(p.wk.avg,p.target)*1.15||1;const tdP=loadVapingData().filter(x=>x.date===dk(today())).reduce((a,x)=>a+(+x.puffs||0),0);
+      return`<div class="np-vs"><span>This week so far <b style="color:${on?'var(--green)':'var(--orange)'};">${PW(p.wk.avg)}</b>${tdP?` <em style="font-style:normal;color:var(--text3);">· today so far ${tdP}</em>`:''}</span><span>target <b>${PW(p.target)}</b></span></div>${mixed?`<div class="np-foot" style="margin-top:4px;">You changed strength this week, so this week is shown as nicotine (mg). Puff targets are at ${p.mg} mg from here.</div>`:''}
     <div class="np-bar" style="position:relative;"><div style="width:${(p.wk.avg/mx*100).toFixed(0)}%;background:${on?'var(--green)':'var(--orange)'};"></div><i style="left:${(p.target/mx*100).toFixed(0)}%;"></i></div>`;})():''}
     <p class="np-p">${puffLine} ${p.wk?(on?'You\'re under this week\'s target.':mixed?`You're ${_r1(p.wk.avg-p.target)} mg a day over this week's target.`:`You're about ${PF(p.wk.avg-p.target)} puffs a day over this week's target.`):'Log today\'s puffs and strength to start the week.'} Each Monday the next target is set from what you actually averaged the week before, so the closer you get this week, the lower the next step.</p>
     ${step?`<p class="np-p">${step}</p>`:''}
@@ -5250,8 +5256,8 @@ function getWellnessCoachLines(){
     const planT=getNicPlanTarget();
     const target=planT!=null?planT:avg7?Math.round(avg7*0.9/5)*5:null;
     if(n&&n.lastGap>=2)out.push({ic:'wind',t:`<b>Nicotine not logged for ${n.lastGap} days.</b> Your last fortnight averaged ${Math.round(n.recent)} puffs a day${target?`; log today and aim for under ${target}`:''}. What gets counted comes down.`});
-    else if(todayLog&&target)out.push({ic:'wind',t:todayLog<=target?`<b>${todayLog} puffs so far, under today's ${target} target.</b>${n&&n.trendPct<0?` Down ${-n.trendPct}% on the fortnight before.`:''}`:`<b>${todayLog} puffs today, over the ${target} target.</b> No drama: tomorrow's target resets from your average.`});
-    else if(target)out.push({ic:'wind',t:`<b>Today's nicotine target: under ${target} puffs</b>, ${planT!=null?`at your current strength, from your plan's ${getNicPlan().target} mg a day`:`10% below your 7-day average of ${Math.round(avg7)}`}.${n&&n.trendPct!=null?` ${n.trendPct<0?`Down ${-n.trendPct}%`:`Up ${n.trendPct}%`} on the fortnight before.`:''}`});
+    else if(todayLog&&target)out.push({ic:'wind',t:todayLog<=target?`<b>${todayLog} puffs so far, under today's ${target} target.</b>${n&&n.trendPct<0?` Down ${-n.trendPct}% on the week before.`:''}`:`<b>${todayLog} puffs today, over the ${target} target.</b> No drama: tomorrow's target resets from your average.`});
+    else if(target)out.push({ic:'wind',t:`<b>Today's nicotine target: under ${target} puffs</b>, ${planT!=null?`at your current strength, from your plan's ${getNicPlan().target} mg a day`:`10% below your 7-day average of ${Math.round(avg7)}`}.${n&&n.trendPct!=null?` ${n.trendPct<0?`Down ${-n.trendPct}%`:`Up ${n.trendPct}%`} on the week before.`:''}`});
   }
   // Weight: when to weigh in, and what the trend means with the training you're doing.
   if(w.lastW){
@@ -5464,9 +5470,11 @@ function getNicotineSummary(){
   const v=loadVapingData().filter(x=>x.date&&+x.puffs>=0);if(!v.length)return null;
   const td=dk(today());const last=v.map(x=>x.date).sort().slice(-1)[0];
   const gap=Math.round((new Date(td+'T12:00:00')-new Date(last+'T12:00:00'))/864e5);
-  const avg=(a,b)=>{const xs=v.filter(x=>x.date>=a&&x.date<=b).map(x=>+x.puffs);return xs.length?xs.reduce((s,y)=>s+y,0)/xs.length:null;};
-  const end=last;const e=new Date(end+'T12:00:00');
-  const recent=avg(dk(addDays(e,-13)),end),prev=avg(dk(addDays(e,-27)),dk(addDays(e,-14)));
+  const avg=(a,b)=>{const D={};v.filter(x=>x.date>=a&&x.date<=b).forEach(x=>{D[x.date]=(D[x.date]||0)+(+x.puffs);});const xs=Object.values(D);return xs.length?xs.reduce((s,y)=>s+y,0)/xs.length:null;};
+  // The last 7 full days (today is still being counted) against the 7 before, like the
+  // snapshot's other tiles; if nothing's logged lately, from the last day that was.
+  const end=last<td?last:_dsAgo(1);const e=new Date(end+'T12:00:00');
+  const recent=avg(dk(addDays(e,-6)),end),prev=avg(dk(addDays(e,-13)),dk(addDays(e,-7)));
   return{lastGap:gap,recent,prev,trendPct:recent!=null&&prev?Math.round((recent/prev-1)*100):null,last};
 }
 function renderTodayBrief(){
@@ -8961,7 +8969,7 @@ function renderWellnessSnapshot(){
     tile('Readiness',w.rd!=null?Math.round(w.rd):'–',w.rd!=null?`7-day avg · ${rdD[0]}`:'check in each morning',w.rd!=null?rdD[1]:null),
     tile('Sleep score',w.sleep7!=null?Math.round(w.sleep7):'–',w.sleep7!=null?`7-day avg · ${slD[0]}`:'no sleep scores yet',w.sleep7!=null?slD[1]:null),
     tile('Weight',w.wNow!=null?`${w.wNow.toFixed(1)}<span> kg</span>`:'–',w.wRate!=null&&Math.abs(w.wRate)>=0.05?`${w.wRate<0?'▼':'▲'} ${Math.abs(w.wRate).toFixed(1)} kg a week${w.eta?` · ${w.goalW} kg in ~${w.eta} wk${w.eta===1?'':'s'}`:''}`:w.lastW?'holding steady':'log a weigh-in',w.wRate!=null&&w.goalW&&Math.abs(w.wRate)>=0.05?(w.wRate<0?'var(--green)':'var(--orange)'):null),
-    tile('Nicotine',w.nic&&w.nic.recent!=null?`${Math.round(w.nic.recent)}<span> puffs/day</span>`:'–',w.nic&&w.nic.trendPct!=null?`${w.nic.trendPct<=0?'▼':'▲'} ${Math.abs(w.nic.trendPct)}% vs prior 2 wks`:'log puffs to see a trend',w.nic&&w.nic.trendPct!=null?(w.nic.trendPct<=0?'var(--green)':'var(--orange)'):null),
+    tile('Nicotine',w.nic&&w.nic.recent!=null?`${Math.round(w.nic.recent)}<span> puffs/day</span>`:'–',w.nic&&w.nic.trendPct!=null?`7-day avg · ${Math.abs(w.nic.trendPct)<2?'steady':`${w.nic.trendPct<=0?'▼':'▲'} ${Math.abs(w.nic.trendPct)}% vs last week`}`:'log puffs to see a trend',w.nic&&w.nic.trendPct!=null?(Math.abs(w.nic.trendPct)<2?null:w.nic.trendPct<=0?'var(--green)':'var(--orange)'):null),
   ];
   return`<div class="chart-card"><div class="chart-card-header"><span class="chart-card-title">Wellness snapshot</span><span class="chart-card-val">tap a card below to log</span></div><div class="tr-tiles" style="margin-bottom:0;">${tiles.join('')}</div></div>`;
 }

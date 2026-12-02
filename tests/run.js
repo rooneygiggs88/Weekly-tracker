@@ -945,6 +945,20 @@ async function biggerPicture(browser){
   await ctx.close();
 }
 
+// Nicotine: today's puffs are a running total until the day's over, so they're left out of
+// the averages (a partial 232 once dragged the week's average under target).
+async function nicTodayPartial(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(()=>{try{const td=dk(today()),y=_dsAgo(1),v=loadVapingData().filter(x=>x.date!==td&&x.date!==y);
+    // Yesterday logged in two goes (200 + 100 = one day of 300); today unfinished
+    v.push({date:y,puffs:200,mg:6,ts:1},{date:y,puffs:100,mg:6,ts:3},{date:td,puffs:10,mg:6,ts:2});localStorage.setItem('vaping_data_v1',JSON.stringify(v));
+    const a=_nicAvg(y,td),s=getNicotineSummary();return{avg:a&&a.avg,inRecent:s&&s.recent!=null&&s.recent<150};}catch(e){return{err:e.message};}});
+  check(!r.err,`nicotine: ${r.err}`);
+  if(!r.err)check(r.avg===300&&!r.inRecent,`nicotine: today's unfinished count went into the average: ${JSON.stringify(r)}`);
+  check(errors.length===0,`nicotine: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -977,6 +991,7 @@ async function biggerPicture(browser){
     await youSetMark(browser);
     await raceFormCard(browser);
     await biggerPicture(browser);
+    await nicTodayPartial(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

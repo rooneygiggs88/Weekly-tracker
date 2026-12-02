@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="198">
+<meta name="app-version" content="199">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -10262,7 +10262,13 @@ function renderFitnessStoryCard(){
   // What's coming
   let next='';
   if(yw&&yw.plan){const nx=yw.plan.weeks.slice(1,4);
-    if(nx.length)next=`<div><b>Coming up:</b> the plan has ${nx.map(w=>`${w.target} km`).join(', then ')}${nx.some(w=>w.target>avg(weeks.slice(-6),'km')*1.1)?', more than your recent weeks, so the running part will climb':', so expect it to hold about level'}${a&&b&&a.gym>5&&(a.gym-b.gym)>a.gym*0.3?'. Back to the gym twice a week would lift the rest':''}.</div>`;}
+    // The gym the coach already has planned, so the advice matches the plan instead of
+    // asking for what's already in it
+    const gw=[1,2,3].map(o=>getCalendarWeek(o)).filter(Boolean).map(w=>w.days.filter(d=>d.gym).length),gp=gw.length?gw.reduce((x,y)=>x+y,0)/gw.length:0;
+    const gymDrop=a&&b&&a.gym>5&&(a.gym-b.gym)>a.gym*0.3,gymWas=avg(climbW.length?climbW:weeks,'gym');
+    const gymTxt2=gp>=0.75?` and the gym ${Math.round(gp)===1?'once':Math.round(gp)===2?'twice':Math.round(gp)+' times'} a week${gymDrop?', which brings the gym part back up as you do them':''}`
+      :gymDrop?`; the plan has little gym, so adding sessions back would lift the rest`:'';
+    if(nx.length)next=`<div><b>Coming up:</b> the plan has ${nx.map(w=>`${w.target} km`).join(', then ')}${gymTxt2}. ${nx.some(w=>w.target>avg(weeks.slice(-6),'km')*1.1)?'That\'s more running than your recent weeks, so the running part will climb.':'Expect the running part to hold about level.'}${gp>=0.75&&gp<gymWas-0.75?` That's less gym than the ${Math.round(gymWas)} a week you were doing.`:''}</div>`;}
   const head=recentPeak?`Fitness is at its highest of the last 12 weeks.`:`Fitness peaked around ${fmtD(peak.ds)} and is ${pct(now,peak.fit)<0?`${-pct(now,peak.fit)}% below that now`:'back near it now'}.`;
   return`<div class="chart-card" style="margin-bottom:10px;">
     <div class="chart-card-header"><span class="chart-card-title">The bigger picture</span><span class="chart-card-val">last 12 weeks</span></div>

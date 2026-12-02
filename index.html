@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="209">
+<meta name="app-version" content="210">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -197,32 +197,37 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .hm-k span{display:flex;align-items:center;gap:2px;}
 .hm-k i{display:inline-block;width:8px;height:8px;border-radius:1.5px;}
 .ys-note{font-size:11.5px;color:var(--text3);margin:8px 0 0;}
-.jr{margin-top:12px;padding:12px 14px 58px;border-radius:12px;background:var(--surface2);}
-.jr-h{font-family:var(--display);font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:30px;}
+.jr{margin-top:12px;padding:12px 16px 44px;border-radius:12px;background:var(--surface2);}
+.jr-h{font-family:var(--display);font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:0.04em;}
+.jr-s{font-size:12px;color:var(--text2);margin:2px 0 30px;}
 .jr-line{position:relative;height:4px;border-radius:2px;background:var(--border);margin:0 8px;}
 .jr-done{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--green);}
 .jr-t{position:absolute;top:-4px;transform:translateX(-50%);}
 .jr-t i{display:block;width:12px;height:12px;border-radius:50%;background:var(--surface);border:2px solid var(--text3);}
 .jr-t.past i{background:var(--green);border-color:var(--green);}
-.jr-t.fin i{background:var(--text);border-color:var(--text);}
+.jr-t.fin i{width:22px;height:22px;margin-top:-5px;border:0;background:none;font-style:normal;font-size:18px;line-height:22px;text-align:center;}
 .jr-t span{position:absolute;left:50%;transform:translateX(-50%);top:16px;white-space:nowrap;font-size:11px;font-weight:700;color:var(--text2);text-align:center;line-height:1.15;}
-.jr-t.lo span{top:42px;}
-.jr-t.lo::after{content:'';position:absolute;left:50%;top:14px;width:1px;height:26px;background:var(--border);}
+
 .jr-t span em{display:block;font-style:normal;font-weight:600;font-size:10px;color:var(--text3);}
-.jr-t:first-child span{left:0;transform:none;}
-.jr-t.fin span{left:auto;right:-6px;transform:none;text-align:right;}
+.jr-t.fin span{left:auto;right:-2px;transform:none;text-align:right;top:20px;}
 .jr-you{position:absolute;top:-8px;transform:translateX(-50%);z-index:2;}
 .jr-you i{display:block;width:20px;height:20px;border-radius:50%;background:var(--green);border:3px solid var(--surface);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 35%,transparent);}
 .jr-you span{position:absolute;left:50%;transform:translateX(-50%);bottom:24px;font-family:var(--display);font-weight:800;font-size:12px;text-transform:uppercase;color:var(--green);}
-.gx-row{display:grid;grid-template-columns:auto 1fr;gap:8px;margin-top:8px;}
+.gx-row{display:grid;grid-template-columns:auto 1fr;gap:8px;margin-top:8px;align-items:stretch;}
+.gx-odds{justify-content:center;gap:2px;padding:10px 14px;}
 .gx-tile{border-radius:12px;background:var(--surface2);padding:10px 12px;display:flex;flex-direction:column;min-width:0;}
 .gx-l{font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3);}
 .gx-odds{align-items:center;}
 .gx-odds em,.gx-fin em{font-style:normal;font-size:12px;color:var(--text2);line-height:1.35;}
-.gx-fin{position:relative;overflow:hidden;padding-top:18px;}
-.gx-fin::before{content:'';position:absolute;left:0;right:0;top:0;height:8px;background:repeating-conic-gradient(var(--text) 0 25%,var(--surface) 0 50%) 0 0/8px 8px;}
-.gx-fin b{font-family:var(--display);font-weight:800;font-size:28px;text-transform:uppercase;line-height:1;margin:6px 0 3px;}
-.gx-fin .gx-at{color:var(--text3);margin-top:3px;}
+.gx-gold{position:relative;padding:12px 16px 12px 18px;color:#3b2a06;background:linear-gradient(135deg,#f7e08a 0%,#e8bf4a 35%,#fbe9a6 55%,#d4a637 100%);box-shadow:inset 0 0 0 1.5px rgba(120,84,10,0.35);
+  -webkit-mask:radial-gradient(circle 6px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 6px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat;}
+.gx-gold::after{content:'';position:absolute;inset:5px;border:1px dashed rgba(90,60,5,0.45);border-radius:8px;pointer-events:none;}
+.gx-gold .gx-l{color:#6b4a07;letter-spacing:0.12em;}
+.gx-gold .gx-sub{font-size:11.5px;font-weight:600;color:#6b4a07;opacity:0.85;}
+.gx-gold b{font-family:var(--display);font-weight:800;font-size:30px;text-transform:uppercase;line-height:1;margin:6px 0 3px;color:#2b1d02;}
+.gx-gold em{color:#3b2a06!important;font-style:normal;font-size:13px;line-height:1.35;}
+.gx-gold .gx-at{opacity:0.75;margin-top:2px;}
 .gx-why{font-size:12px;line-height:1.4;color:var(--text3);margin-top:6px;}
 .gd-c.ran{cursor:pointer;}
 .gd-c.ran.earned{box-shadow:inset 0 0 0 1px rgba(212,166,55,0.6),0 0 0 2px #d4a637;}
@@ -3783,11 +3788,20 @@ function renderHabitsCoachCard(){
 // finish on the long run. Gym days go where they won't hurt a key run. Tap a run to move
 // it; moves are remembered per week.
 const _CAL_DAY=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+// Whole km per run that still add up to the week: rounding each run on its own drifted (a
+// 53 km week showed 54, a 74 showed 76, and the year's last run ran past the goal).
+function _roundKeepSum(vals){
+  const fl=vals.map(v=>Math.floor(v)),want=Math.round(vals.reduce((a,v)=>a+v,0));let left=want-fl.reduce((a,v)=>a+v,0);
+  const order=vals.map((v,i)=>[v-Math.floor(v),i]).sort((a,b)=>b[0]-a[0]);
+  for(const [,i] of order){if(left<=0)break;fl[i]++;left--;}
+  return fl;
+}
 function _calSlotsFor(weekOffset){
   if(weekOffset<=1&&getYearGoalWeek(weekOffset)){
     const w=getYearGoalWeek(weekOffset);
     const pw=w.plan&&w.plan.weeks[0];
-    const slots=(weekOffset===0?(w.active||w.open||[]):w.slots).map(x=>({type:x.type,km:Math.round(x.left!=null?x.left:x.km),id:x.id,day:x.day,sub:x.sub,why:x.why,stretched:x.stretched,second:x.second,youSet:x.youSet})).filter(x=>x.km>0);
+    const src=(weekOffset===0?(w.active||w.open||[]):w.slots),rk=_roundKeepSum(src.map(x=>x.left!=null?x.left:x.km));
+    const slots=src.map((x,j)=>({type:x.type,km:x.type==='Race'?Math.round(x.left!=null?x.left:x.km):rk[j],id:x.id,day:x.day,sub:x.sub,why:x.why,stretched:x.stretched,second:x.second,youSet:x.youSet})).filter(x=>x.km>0);
     return{target:w.target,kind:pw?pw.kind:'build',overridden:pw&&pw.overridden,race:w.race,slots,yw:w,coach:w.coach};
   }
   const base=getYearGoalWeek();if(!base||!base.plan)return null;
@@ -3813,7 +3827,7 @@ function _calSlotsFor(weekOffset){
   const rs=sl.filter(x=>!x.fixed&&!cu.includes(x)),rSum=rs.reduce((a,x)=>a+x.w,0);
   sl.forEach(x=>{x.km=x.fixed!=null?x.fixed:cu.includes(x)?+E[x.id].km:rSum?Math.max(0,pw.target-fixedKm-cuKm)*x.w/rSum:0;});
   const capF=sl.filter(x=>x.fixed==null).map(x=>({x,v:x.km,w:x.w,cap:x.cap,soft:x.cap,hard:x.hard,lock:cu.includes(x)}));const ctF=_capTwoTier(capF);capF.forEach(c=>{c.x.km=c.v;});ctF.stretched.forEach(c=>{c.x.stretched=true;});
-  sl.forEach(x=>{x.km=Math.round(x.km);});
+  {const rk=_roundKeepSum(sl.map(x=>x.km));sl.forEach((x,j)=>{x.km=x.type==='Race'?Math.round(x.km):rk[j];});}
   return{target:pw.target,kind:pw.kind,race:pw.race,slots:sl.filter(x=>x.km>0).map(x=>({type:x.type,km:x.km,id:x.id,day:x.day,sub:x.sub,why:x.why,stretched:x.stretched})),coach:fp&&fp._cw||null};
 }
 // A week's run edits, carrying over the old long-run-only setting.
@@ -12309,10 +12323,14 @@ function getYearGoalProgress(){
 function _yearRuns(y){return loadRunData().filter(r=>r.date&&r.date.startsWith(String(y))&&(parseFloat(r.km)||0)>0).sort((a,b)=>a.date.localeCompare(b.date));}
 // The coach's odds of finishing: what the rest of the year needs a week against the best
 // four weeks you've run this year. Nervy on purpose; it moves with every run.
-// Days still to run in: today counts until you've run today.
-function _goalDaysEff(p){return Math.max(0,p.daysLeft-(loadRunData().some(r=>r.date===dk(today()))?1:0));}
+// Days to run in after today. Counting from tomorrow means today's run only ever adds: the
+// odds go up when you run, rather than dropping because today's run was under the average.
+function _goalDaysEff(p){return Math.max(1,p.daysLeft-1);}
 function oddsFor(p,rem,days){
-  if(rem<=0)return 100;if(days<=0)return 0;const{best}=_goalOddsParts(p);if(best<=0)return 5;
+  if(rem<=0)return 100;
+  // The last week: whether the plan's runs still to come cover what's left
+  if(p.daysLeft<=7){const ah=_plannedAhead().filter(r=>r.ds>dk(today())).reduce((a,r)=>a+r.km,0);return ah>=rem-0.05?95:Math.max(3,Math.round(95*ah/rem));}
+  const{best}=_goalOddsParts(p);if(best<=0)return 5;
   const r=(rem/(days/7))/best,short=rem<=best*0.6?0.15:0;
   return Math.round(Math.max(3,Math.min(99,(0.97-(r-0.75)*1.6+short)*100)));
 }
@@ -12398,7 +12416,7 @@ function _nextTown(km,target){const f=target/1610;return LEJOG.map(([n,k])=>[n,k
 function goalPreRunTile(km){
   const p=getYearGoalProgress();if(!p||!p.isCurrentYear||p.remaining<=0||!(km>0))return'';
   const fk=v=>Math.round(v).toLocaleString('en-GB'),to=p.done+km,tw=_townsBetween(p.done,to,p.g.targetKm),dec=today().getMonth()===11;
-  const o0=goalOdds(p),o1=oddsFor(p,p.remaining-km,Math.max(1,_goalDaysEff(p)-(loadRunData().some(r=>r.date===dk(today()))?0:1)));
+  const o0=goalOdds(p),o1=oddsFor(p,p.remaining-km,_goalDaysEff(p));
   const fin=to>=p.g.targetKm-0.05;
   return`<div class="pre-fun">${dec?`<div class="pre-door"><b>${today().getDate()}</b><em>door</em></div>`:''}<div>
     <b>${fin?`Today's ${fk(km)} km finishes it: ${fk(p.g.targetKm)} km for ${p.year}. 🏁`:`Today's ${Math.round(km*10)/10} km takes you to ${fk(to)} km${tw.length?` and past ${tw.map(t=>t[0]).join(' and ')}`:''}.`}</b>
@@ -12413,7 +12431,7 @@ function goalRunPanels(ds){
     out.push(`<div class="db-f"><span class="db-door${D.earned?'':' short'}">${D.deco}</span><div><b>Door ${n} opened</b><em>${D.deco==='🏅'?'Race day.':n===25?'Christmas Day.':n===31?'New Year\'s Eve.':D.planned?(D.earned?`You hit the planned ${fk(D.planned)} km, so it's the full treat.`:`Shorter than the planned ${fk(D.planned)} km, so a smaller treat.`):'A bonus run: the full treat.'}</em></div></div>`);}
   const tw=_townsBetween(before,after,T),nx=_nextTown(after,T);
   if(tw.length)out.push(`<div class="db-f"><span class="db-ic">📍</span><div><b>${tw.map(t=>t[0]).join(' ✓ ')} ✓</b><em>${fk(after)} km.${nx&&after<T?` ${nx[0]} next, in ${fk(nx[1]-after)} km.`:''}</em></div></div>`);
-  if(after<T&&ds===dk(today())){const o1=goalOdds(p),o0=oddsFor(p,p.remaining+km,_goalDaysEff(p)+1);
+  if(after<T&&ds===dk(today())){const o1=goalOdds(p),o0=oddsFor(p,p.remaining+km,_goalDaysEff(p));
     // Easy days nudge the odds down a little by design (the year needs ~its average every
     // day); only say so when the run was shorter than planned, and always when they rise.
     const pl=(state.decPlan||{})[ds]||null,shortRun=pl?km<pl*0.95:false;
@@ -12451,10 +12469,15 @@ function journeyRibbon(done,target){
   if(done>=target-0.05)return'';
   let i=0;while(i<pts.length-1&&pts[i+1][1]<=done)i++;
   const seg=pts.slice(i,Math.min(pts.length,i+6)),a=seg[0][1],b=seg[seg.length-1][1],x=k=>((k-a)/(b-a)*100);
-  const towns=seg.map(([n,k],j)=>{const last=n==="John o' Groats",past=k<=done;
-    return`<div class="jr-t${past?' past':''}${last?' fin':''}${j%2?' lo':''}" style="left:${x(k).toFixed(1)}%;"><i></i><span>${last?'🏁 ':''}${n}${!past&&!last?`<em>${Math.round(k-done)} km</em>`:last?`<em>${Math.round(k-done)} km</em>`:''}</span></div>`;}).join('');
-  return`<div class="jr"><div class="jr-h">${thou?'1,000 miles · the classic End to End':"Land's End to John o' Groats"}</div>
-    <div class="jr-line"><div class="jr-done" style="width:${x(done).toFixed(1)}%;"></div>${towns}<div class="jr-you" style="left:${x(done).toFixed(1)}%;"><i></i><span>You</span></div></div></div>`;
+  // Labels on one row: the next town and the finish always, others only where there's room
+  const ahead=seg.slice(1),keep=new Set([0,ahead.length-1]);
+  // The finish label sits to the left of its flag, so it needs more room than the others
+  const gap=(j,k)=>Math.abs(x(ahead[k][1])-x(ahead[j][1]))>=(k===ahead.length-1||j===ahead.length-1?40:24);
+  ahead.forEach((t,j)=>{if(keep.has(j))return;if([...keep].every(k=>gap(j,k)))keep.add(j);});
+  const dots=ahead.map(([n,k],j)=>{const fin=j===ahead.length-1,lab=keep.has(j);
+    return`<div class="jr-t${fin?' fin':''}" style="left:${x(k).toFixed(1)}%;"><i>${fin?'🏁':''}</i>${lab?`<span>${n}<em>${Math.round(k-done)} km</em></span>`:''}</div>`;}).join('');
+  return`<div class="jr"><div class="jr-h">${thou?'1,000 miles · the classic End to End':"Land's End to John o' Groats"}</div><div class="jr-s">Past ${seg[0][0]} · ${Math.round(target-done)} km to the top of Scotland</div>
+    <div class="jr-line"><div class="jr-done" style="width:${x(done).toFixed(1)}%;"></div><div class="jr-t past" style="left:0%;"><i></i></div>${dots}<div class="jr-you" style="left:${x(done).toFixed(1)}%;"><i></i><span>You</span></div></div></div>`;
 }
 // Coach's odds as a ring, and the run that does it as a finish-line ticket.
 function oddsRing(p){
@@ -12466,7 +12489,8 @@ function oddsRing(p){
 function finishTicket(fr,target){
   if(!fr)return'';const d=new Date(fr.ds+'T12:00:00');
   const what=fr.x.type==='Race'?esc((_calRaceOn(fr.ds)||{}).name||'The race'):`${Math.round(fr.km*10)/10} km ${(()=>{const t=fr.x.title||fr.x.type||'run';return /^(Christmas|Boxing|New Year)/.test(t)?t:t.toLowerCase();})()}`;
-  return`<div class="gx-tile gx-fin"><span class="gx-l">The run that does it</span><b>${d.toLocaleDateString('en-GB',{weekday:'short'})} ${d.getDate()} ${d.toLocaleDateString('en-GB',{month:'short'})}</b><em>${what}</em><em class="gx-at">🏁 km ${Math.round(target).toLocaleString('en-GB')} at about ${Math.round(fr.into*10)/10} km in</em></div>`;
+  const end=Math.abs(fr.into-fr.km)<0.3;
+  return`<div class="gx-tile gx-gold"><span class="gx-l">✦ Golden ticket ✦</span><span class="gx-sub">The run that does it</span><b>${d.toLocaleDateString('en-GB',{weekday:'short'})} ${d.getDate()} ${d.toLocaleDateString('en-GB',{month:'short'})}</b><em>${what}</em><em class="gx-at">${end?`Km ${Math.round(target).toLocaleString('en-GB')} is its last step`:`Km ${Math.round(target).toLocaleString('en-GB')} at ${Math.round(fr.into*10)/10} km in`}</em></div>`;
 }
 function journeyLine(done,target){
   const f=target/1610,pts=LEJOG.map(([n,k])=>[n,k*f]);

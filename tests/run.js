@@ -1009,6 +1009,19 @@ async function goalFinish(browser){
   await ctx.close();
 }
 
+// Each week's planned runs add up to its target (runs rounded one by one used to drift up,
+// so the year's last run went past the goal).
+async function weeksAddUp(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(()=>{try{const w=getYearGoalWeek(),P=w.plan,out=[];
+    for(let o=1;o<=3;o++){const cw=getCalendarWeek(o),pw=P.weeks[o];if(!cw||!pw)break;const sum=cw.days.reduce((a,d)=>a+d.planned.reduce((b,x)=>b+(+x.km||0),0),0);out.push([pw.target,Math.round(sum*10)/10]);}
+    return out;}catch(e){return{err:e.message};}});
+  check(!r.err,`weeks add up: ${r.err}`);
+  if(!r.err){const bad=r.filter(([t,s])=>Math.abs(t-s)>0.6);check(bad.length===0,`planned runs don't add up to the week: ${JSON.stringify(bad)}`);}
+  check(errors.length===0,`weeks add up: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -1043,6 +1056,7 @@ async function goalFinish(browser){
     await biggerPicture(browser);
     await nicTodayPartial(browser);
     await goalFinish(browser);
+    await weeksAddUp(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="218">
+<meta name="app-version" content="219">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1149,8 +1149,6 @@ input,textarea,select{user-select:text;-webkit-user-select:text;}
 .rd-main-text{flex:1;min-width:0;}
 .rd-verb{font-family:var(--rounded);font-size:36px;font-weight:800;letter-spacing:-1.2px;line-height:1.02;color:var(--st);text-wrap:balance;}
 .rd-summary{font-size:12.5px;font-weight:600;color:var(--text2);margin-top:7px;}
-.rd-legs{font-size:12.5px;font-weight:600;color:var(--text3);margin-top:4px;}
-.rd-legs q{font-style:italic;color:var(--text2);}
 .rd-ring{position:relative;width:84px;height:84px;flex-shrink:0;}
 .rd-ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block;}
 .rd-ring-arc{transition:stroke-dashoffset 0.8s cubic-bezier(0.22,1,0.36,1);}
@@ -5777,6 +5775,69 @@ function renderGymResume(){
   if(mins>360){el.innerHTML='';return;}
   el.innerHTML=`<button class="gr-bar" onclick="showPage('train');switchTrainTab('gym')"><span><i>${esc(gymDraft.type)} in progress</i><b>${mins}<small> min</small> · ${sp.done}<small>${sp.plan?'/'+sp.plan:''} sets</small></b></span><em>Resume</em></button>`;
 }
+// The headline: whatever in the day matters most right now (the race, the session still to
+// do, the next meal, the habits left), said drily. The wording is seeded by the date so it
+// holds all day; what it's about moves on as the day does. Null with no plan to go on.
+function todayHeadline(readiness,_n,pick){
+  const now=new Date(),h=now.getHours(),nowM=h*60+now.getMinutes(),tod=h<12?0:h<17?1:2,td=dk(today());
+  const cw=getCalendarWeek(0),d=cw&&cw.days.find(x=>x.isToday);if(!d)return null;
+  const rk=readiness&&readiness.state?readiness.state.key:null;
+  const ranKm=loadRunData().filter(r=>r.date===td).reduce((a,r)=>a+(parseFloat(r.km)||0),0);
+  const gyms=loadGymData().filter(g=>g.date===td),gymDone=gyms.length>0;
+  const gs=goalsActiveOn(td),hl=gs.filter(g=>!goalDone(td,g)).map(g=>g.name);
+  const habitsLeft=hl.length===1?`Just ${hl[0]} to go`:hl.length===2?`${hl[0]} and ${hl[1]} to go`:`${hl.length} habits to go`;
+  // The next meal still ahead today, if there's a meal plan
+  let meal=null;
+  if(state.mealPlan){try{const F=dayFood(d);if(F)meal=F.L.find(x=>!x.skip&&!x.m.none&&x.m.timing!=='during'&&x.t!=null&&x.t+45>=nowM&&!mealEaten(td,x.slot))||null;}catch(e){}}
+  const mLab=meal?(meal.m.recovery||meal.m.timing==='post'?'Recovery food':meal.slot==='dinner'?'Dinner':{breakfast:'Breakfast',lunch:'Lunch',snack:'A snack',evening:'Supper',pre:'A snack'}[meal.m.timing]||'Food'):'';
+  const mName=meal&&String(meal.m.name||'').trim().length<=18?String(meal.m.name||'').trim().toLowerCase():'';
+  const fk=v=>fmtKm(Math.round(v*10)/10);
+  // 1. Race day
+  const race=_calRaceOn(td);
+  if(race){
+    if(ranKm>0)return pick([`${_raceShort(race.km)} done${_n}. The medal suits you.`,`Race run${_n}. Eat everything.`,`Race done. Feet up, medal on.`]);
+    return pick([`Race day${_n}. Pin the number on straight.`,`Race day. Nothing new, nothing silly.`,`Race day${_n}. The work's done. Go and enjoy it.`]);
+  }
+  // 2. A session still to do
+  const left=d.planned.filter(x=>x.type!=='Race'&&+x.km>0),G=d.gym&&!gymDone?d.gym:null;
+  let S=null,kind='easy';
+  if(left.length){
+    const x=left.slice().sort((a,b)=>b.km-a.km)[0],km=left.reduce((a,y)=>a+(+y.km||0),0);
+    const t=x.title&&/^(Christmas|Boxing|New Year)/.test(x.title)?x.title:({Long:'long run',B2B:'long run',Tempo:'tempo',Sharpener:'sharpener',Intervals:'intervals',Shakeout:'shakeout'}[x.sub]||{Long:'long run',Tempo:'tempo',Intervals:'intervals'}[x.type]||'easy');
+    S=`${fk(km)} km ${t}`;kind=/long run/.test(t)?'long':/tempo|intervals|sharpener/.test(t)?'hard':'easy';
+  }
+  if(S||G){
+    const what=S&&G?`${S} and ${G}`:S||`${G} session`,verb=S?'run':'lift';
+    if(rk==='recover')return pick([`${what} on the plan. Gently.`,`${what} today. Gently does it.`]);
+    if(rk==='pace')return pick([`${what} today. Keep it civil.`,`${what} today. Nothing heroic.`]);
+    if(!S&&ranKm>0)return pick([`Run done. ${G} next. Busy day.`,`Run done${_n}. Now for ${G}.`]);
+    if(tod===0){
+      if(S&&!G&&meal&&mName&&(meal.m.timing==='pre'||meal.m.timing==='breakfast')&&ranKm===0)return pick([`${mName.charAt(0).toUpperCase()+mName.slice(1)}, then ${S}.`,`${S} today. ${mName.charAt(0).toUpperCase()+mName.slice(1)} first.`]);
+      if(S&&G)return pick([`${what} today. Busy day.`,`${what}${_n}. Big day.`]);
+      if(kind==='hard')return pick([`${what} today. It's meant to sting.`,`${what} today${_n}. Breakfast first.`]);
+      if(kind==='long')return pick([`${what} today. Pack snacks.`,`${what}${_n}. Settle in.`]);
+      return pick([`${what} on the menu${_n}.`,`${what} today. Shoes by the door.`,`${what} today${_n}. Kettle first.`]);
+    }
+    if(tod===1)return pick([`${what} still to do${_n}.`,`${what} later. Probably.`,`Afternoon${_n}. ${what} still waiting.`]);
+    return pick([`${what} still to go. It won't ${verb} itself.`,`Evening${_n}. ${what} still waiting.`,S?`${what} still to go. Torch?`:`${what} still to go. The weights are patient.`]);
+  }
+  // Race tomorrow, evening: that's the thing
+  const tmr=getRaces().find(x=>daysUntil(x.date)===1);
+  if(tmr&&tod===2)return pick([`${tmr.name||'Race'} tomorrow. Kit out, early night.`,`Race tomorrow${_n}. Bed is training now.`]);
+  // 3. Training done for the day
+  if(ranKm>0||gymDone){
+    const did=ranKm>0&&gymDone?`Run and ${gyms[0].type||'gym'} done`:ranKm>0?`${fk(ranKm)} km done`:`${gyms[0].type||'Gym'} done`;
+    if(meal)return pick([`${did}. ${mLab} next${mName?`: ${mName}`:''}.`,`${did}. ${mLab} has been earned.`]);
+    if(!hl.length)return pick([`${did}, everything ticked. Feet up.`,`${did}${_n}. Annoyingly good day.`]);
+    if(tod===2)return`${did}. ${habitsLeft}.`;
+    return pick([`${did}${_n}. Smug is allowed.`,`${did}. The rest of the day is gravy.`]);
+  }
+  // 4. Rest day
+  if(meal&&tod<2)return pick([`Rest day. ${mLab} is the main event.`,`Rest day${_n}. ${mLab} next${mName?`: ${mName}`:''}.`]);
+  if(gs.length&&!hl.length)return pick([`Rest day, all ticked${_n}. Peak lounging.`,`Rest day, everything done. Sofa time.`]);
+  if(tod===2&&hl.length)return`Rest day. ${habitsLeft}.`;
+  return pick([`Rest day${_n}. Doing nothing, properly.`,`Rest day. Legs off duty.`,`Rest day${_n}. The sofa's expecting you.`]);
+}
 function renderToday(){
   normalizeRaces();
   renderGymResume();
@@ -5851,13 +5912,14 @@ function renderToday(){
   if(!viewingToday){
     habitsEl.innerHTML='';
   }else{
-    let msg;
-    // On a Recover / Pace yourself morning, "get going" is the wrong message.
+    // What's actually in the day first; with no plan to go on, the older lines by readiness
+    // (a Recover / Pace yourself morning isn't one for "get going") and the habit score.
+    let msg=todayHeadline(readiness,_n,pickMsg);
     const rk=readiness&&readiness.state?readiness.state.key:null;
-    if((rk==='recover'||rk==='pace')&&habitScore<50)msg=pickMsg(rk==='recover'?[
+    if(!msg&&(rk==='recover'||rk==='pace')&&habitScore<50)msg=pickMsg(rk==='recover'?[
       `Easy does it today${_n}.`,`Recovery day${_n}. Doing less is the job.`,`Go gently today${_n}.`,`Rest is part of the plan${_n}.`]:[
       `Steady today${_n}.`,`Nothing heroic today${_n}.`,`Gentle does it${_n}.`,`Keep it civil today${_n}.`]);
-    else{const t=habitScore===100?'perfect':habitScore>=75?'strong':habitScore>=50?'halfway':habitScore>0?'started':'zero';msg=pickMsg(_msgs[t][_tod]);}
+    if(!msg){const t=habitScore===100?'perfect':habitScore>=75?'strong':habitScore>=50?'halfway':habitScore>0?'started':'zero';msg=pickMsg(_msgs[t][_tod]);}
     habitsEl.textContent=msg;
   }
 
@@ -14900,7 +14962,6 @@ function renderReadinessHero(r,baseMonday){
       <div class="rd-main-text">
         <div class="rd-verb">${st.label}</div>
         <div class="rd-summary">${esc(r.summary)}</div>
-        ${r.flagNote?'':`<div class="rd-legs">Your legs: <q>${esc(legsMemo(st.key,r.ds))}</q></div>`}
       </div>
       <div class="rd-ring">${rdRingSvg(r.score,st.col,84)}<div class="rd-ring-num">${tickNum('rd',r.score)}<small>of 100</small></div></div>
     </div>
@@ -14917,15 +14978,6 @@ function renderReadinessHero(r,baseMonday){
   </div>`;
   _runTicks(el);
 }
-// A word from your legs, one line per morning, by readiness. Left off when several signals
-// are off at once (that might be illness, and isn't the moment for jokes).
-const LEGS_MEMO={
-  go:['Point us at a hill.','We feel fast. Don\'t tell the plan.','Today we are springs.','Let us at it.'],
-  ready:['Reporting for duty.','No complaints filed.','Fine. Good, even.','We\'ll do the plan. As written.'],
-  pace:['We\'ve filed a mild complaint.','Bit stiff. Not making a fuss.','We\'ll come, but we\'re not thrilled.','Easy on the hills, please.'],
-  recover:['We\'re on strike. Talks resume tomorrow.','Sofa. Now.','We gave yesterday everything.','Please consult the union.']
-};
-function legsMemo(key,ds){const L=LEGS_MEMO[key]||LEGS_MEMO.ready;return L[parseInt(String(ds||dk(today())).replace(/-/g,''))%L.length];}
 // Mornings missed since the last check-in (up to a week back), once there's a habit to
 // come back to - fewer than 7 check-ins ever and there's nothing to "return" to yet.
 function getMissedMornings(){

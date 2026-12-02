@@ -116,8 +116,8 @@ async function agreements(browser){
     // The plan lookups match the coach's week
     const cw=getCalendarWeek(0);
     out.lookup=cw.days.filter(d=>!d.past).every(d=>{const runP=d.planned.some(p=>p.type!=='Race')||d.planned.some(p=>p.type==='Race');return(planTypeThisWeek(d.i)==='Run')===runP||d.done.length>0;});
-    // The goal card says each thing once
-    renderYearGoalCard();const wk=(document.querySelector('.yg-week')||{}).innerText||'';
+    // The Plan card (the week, with the readout the goal card used to carry) says each thing once
+    renderYearGoalCard();renderPlanCalendar();const wk=(document.querySelector('#plan-cal-wrap .pl-card')||{}).innerText||'';
     const lines=wk.split('\n').map(s=>s.trim()).filter(s=>s.length>20);out.dupLines=lines.filter((s,i)=>lines.indexOf(s)!==i);
     // Auto-tag
     out.long=(guessEffort(24,24*365,dk(today()))||{}).e;
@@ -371,6 +371,7 @@ async function gymLive(browser){
     state.folds={...(state.folds||{}),done:{ds:dk(today()),open:true},plan:{ds:dk(today()),open:true}};
     _cwMemo={};showPage('today');
     const txt=(document.querySelector('.td-list')||{}).innerText||'';o.done=new RegExp(`${dayKm} km`,'i').test(txt)&&/push/i.test(txt);
+    {const t=document.querySelector('#plan-cal-wrap .pt.today');if(t)t.click();}   // open today on the Plan card, as a tap would
     o.planGym=[...document.querySelectorAll('.pc-day.today .pc-item')].some(x=>/push/i.test(x.innerText));
     // Nicotine plan reads in puffs when a strength is logged
     if(typeof getNicPlan==='function'&&state.nicPlan){showPage('trends');switchTrendsTab('wellness');o.puffs=/puffs a day/.test((document.querySelector('.np-card')||{}).innerText||'');}else o.puffs=true;
@@ -540,23 +541,23 @@ async function stepsFromRuns(browser){
   await ctx.close();
 }
 
-// The coach's week chips are ~34px wide: every label has to fit (it once said "STRENGTH").
+// The coach's week is the Plan card's day tiles (~47px wide; they replaced ~34px chips):
+// every label has to fit (a chip once said "STRENGTH").
 async function weekChipsFit(browser){
   const {ctx,page,errors}=await boot(browser);
-  // The plan card folds by default: open it, as a tap would
-  await page.evaluate(()=>{state.folds={plan:{ds:dk(today()),open:true}};showPage('today');});await page.waitForTimeout(300);
-  const r=await page.evaluate(()=>{const over=[];if(!document.querySelector('.uw-row'))return null;
-    const tryAll=()=>document.querySelectorAll('.uw-row .uw-chip b,.uw-row .uw-chip em').forEach(e=>{const chip=e.closest('.uw-chip').clientWidth;if(e.scrollWidth>e.clientWidth+1||Math.max(e.scrollWidth,e.getBoundingClientRect().width)>chip+1)over.push(e.textContent);});
+  await page.evaluate(()=>{showPage('today');});await page.waitForTimeout(300);
+  const r=await page.evaluate(()=>{const over=[];if(!document.querySelector('#plan-cal-wrap .pl-wk .pt'))return null;
+    const tryAll=()=>document.querySelectorAll('#plan-cal-wrap .pl-wk .pt small,#plan-cal-wrap .pl-wk .pt .g,#plan-cal-wrap .pl-wk .pt b').forEach(e=>{const tile=e.closest('.pt').clientWidth;if(e.scrollWidth>e.clientWidth+1||Math.max(e.scrollWidth,e.getBoundingClientRect().width)>tile+1)over.push(e.textContent);});
     tryAll();
     // Every gym type the coach can put on a day, on its own and under a run.
-    const days=getCalendarWeek(0).days;const _g=getCalendarWeek;
-    for(const t of ['Strength','Size','Push','Pull','Legs','Upper body','Gym']){
+    const _g=getCalendarWeek;
+    for(const t of ['Strength','Size','Push','Pull','Legs','Upper body','Gym','Custom']){
       getCalendarWeek=o=>{const w=_g(o);if(o===0&&w){w.days.forEach(d=>{if(!d.done.length)d.gym=t;});}return w;};
-      document.querySelector('.uw').outerHTML=renderUsualWeek();tryAll();
+      renderPlanCalendar();tryAll();
     }
-    getCalendarWeek=_g;return over;});
-  check(r!==null,'coach\'s week chips not shown on Today');
-  check(!r||r.length===0,`coach's week labels too wide for the chip: ${JSON.stringify(r)}`);
+    getCalendarWeek=_g;renderPlanCalendar();return over;});
+  check(r!==null,'coach\'s week tiles not shown on Today');
+  check(!r||r.length===0,`coach's week labels too wide for the tile: ${JSON.stringify(r)}`);
   check(errors.length===0,`week chips: page errors: ${errors.join(' | ')}`);
   await ctx.close();
 }
@@ -823,7 +824,7 @@ async function raceWeekBusyEve(browser){
   const dayIdx=(new Date().getDay()+6)%7;if(dayIdx>3)return;   // needs Fri, Sat and Sun still to come
   const iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
   const {ctx,page,errors}=await boot(browser,d=>{const now=new Date(),sun=new Date(now);sun.setDate(now.getDate()+6-dayIdx);d.state.race.date=iso(sun);d.state.race.km=21.1;d.state.race.priority='B';});
-  const ui=await page.evaluate(()=>{toggleWeekDay(0,5);const b=[...document.querySelectorAll('.wd.off')];const lbl=(document.querySelector('.wd-lbl')||{}).innerText||'';
+  const ui=await page.evaluate(()=>{toggleWeekDay(0,5);const b=[...document.querySelectorAll('#plan-cal-wrap .pl-card>.pl-wk .pt.busy')];const lbl=(document.querySelector('#plan-cal-wrap .pl-busy')||{}).innerText||'';
     const r={busy:b.length,op:b.map(e=>+getComputedStyle(e).opacity),lbl};toggleWeekDay(0,5);return r;});
   check(ui.busy>0&&ui.op.every(o=>o>0.9)&&/Busy: Sat/.test(ui.lbl),`busy day not clearly marked: ${JSON.stringify(ui)}`);
   const r=await page.evaluate(()=>{try{toggleWeekDay(0,5);_cwMemo={};const w=getYearGoalWeek(),cw=getCalendarWeek(0);
@@ -889,13 +890,14 @@ async function bRaceWeeks(browser){
   await ctx.close();
 }
 
-// A distance you set is marked clearly: "you set" on the goal card's tile and a "You set
-// this distance · Reset" line on the plan card, whose Reset hands it back to the coach.
+// A distance you set is marked clearly: a "you set" mark on its day's tile and a "You set
+// this distance · Reset" line in that day's detail, whose Reset hands it back to the coach.
 async function youSetMark(browser){
   const {ctx,page,errors}=await boot(browser);
   const r=await page.evaluate(async()=>{try{const w=getYearGoalWeek(),x=(w.active||w.open||[]).find(y=>y.type!=='Race'&&y.day!=null&&y.left>1);if(!x)return{none:true};
     state.folds={plan:{ds:dk(today()),open:true}};   // the plan card folds by default: open it
     setSlotEdit(w.mon,x.id,{km:Math.round(x.left)+2});await new Promise(r=>setTimeout(r,300));
+    {const d=getCalendarWeek(0).days.find(y=>y.planned.some(p=>p.id===x.id));const t=d&&document.querySelectorAll('#plan-cal-wrap .pl-card>.pl-wk .pt')[d.i];if(t)t.click();}   // open its day, as a tap would
     const tag=[...document.querySelectorAll('.yg-seg-you')].length,line=document.querySelector('.pc-you');
     const why=[...document.querySelectorAll('.pc-why')].some(e=>/You set the distance/.test(e.textContent));
     if(line)line.querySelector('button').click();await new Promise(r=>setTimeout(r,300));
@@ -1038,24 +1040,25 @@ async function weeksAddUp(browser){
   await ctx.close();
 }
 
-// Folding: the plan card is one line until tapped, the tap holds for the day, and the coach
+// Folding: the Plan card always shows the week (it carries the run boxes, which never folded),
+// and "How it's planned" is one line until tapped; the tap holds for the day. The coach
 // shows two lines and "+N more" when it has more than three.
 async function foldingCards(browser){
   const {ctx,page,errors}=await boot(browser);
   const r=await page.evaluate(()=>{try{state.folds={};showPage('today');
-    const pf=!!document.querySelector('#plan-cal-wrap .fold-line'),h0=document.getElementById('plan-cal-wrap').getBoundingClientRect().height;
-    toggleFold('plan',true);const h1=document.getElementById('plan-cal-wrap').getBoundingClientRect().height;
+    const pf=!!document.querySelector('#plan-cal-wrap .fold-line'),uw0=!!document.querySelector('#plan-cal-wrap .uw'),wk0=!!document.querySelector('#plan-cal-wrap .pl-wk .pt'),h0=document.getElementById('plan-cal-wrap').getBoundingClientRect().height;
+    toggleFold('plan',true);const h1=document.getElementById('plan-cal-wrap').getBoundingClientRect().height,uw1=!!document.querySelector('#plan-cal-wrap .uw');
     const lines=getCoachBriefing().length,shown=document.querySelectorAll('#today-brief .brief-line').length,more=!!document.querySelector('#today-brief .fold-more');
     // Readiness all normal: the card steps aside for the rings' Recover row, and a tap brings it back
     const _c=computeReadiness;let rd=null;const lm=loadMorningData();
     if(lm[dk(today())]){computeReadiness=(ds,o)=>{const x=_c(ds,o);if(x&&x.state){x.summary='5 of 5 signals in your normal range';x.state={...x.state,key:'ready'};}return x;};renderToday();
       const hid=document.getElementById('readiness-hero').innerHTML==='',sub=/all normal/.test(document.getElementById('today-rings').innerText);
       toggleFold('rd',true);rd={hid,sub,back:document.getElementById('readiness-hero').innerHTML!==''};computeReadiness=_c;}
-    return{pf,h0,h1,held:(state.folds.plan||{}).open===true,lines,shown,more,rd};}catch(e){return{err:e.message};}});
+    return{pf,uw0,wk0,uw1,h0,h1,held:(state.folds.plan||{}).open===true,lines,shown,more,rd};}catch(e){return{err:e.message};}});
   check(!r.err,`folding: ${r.err}`);
   if(!r.err){
-    check(r.pf&&r.h0<120,`folding: the plan card isn't one line by default (${Math.round(r.h0)}px)`);
-    check(r.h1>r.h0*3&&r.held,`folding: tapping the plan didn't open it / hold: ${JSON.stringify(r)}`);
+    check(r.pf&&r.wk0&&!r.uw0,`folding: the Plan card should show the week with "How it's planned" folded to one line: ${JSON.stringify(r)}`);
+    check(r.uw1&&r.h1>r.h0+60&&r.held,`folding: tapping "How it's planned" didn't open it / hold: ${JSON.stringify(r)}`);
     check(r.lines<=3||(r.shown===2&&r.more),`folding: coach shows ${r.shown} of ${r.lines} lines without "more"`);
     check(!r.rd||(r.rd.hid&&r.rd.sub&&r.rd.back),`folding: readiness all normal didn't move into the rings / come back: ${JSON.stringify(r.rd)}`);
   }
@@ -1222,6 +1225,144 @@ async function goalWhimsy(browser){
   await ctx.close();
 }
 
+// The Plan card: the date strip, the goal card's run boxes and the old Plan calendar became
+// one card, and the owner's rule was that nothing they did gets lost. Each check here is one
+// line of the list in NOTES.md ("The Plan card").
+async function planCard(browser){
+  // Runs logged when they were run (the fixture's log times are otherwise all from May, which
+  // the goal's week count rightly ignores)
+  const {ctx,page,errors}=await boot(browser,d=>{d.run.forEach(r=>{r.loggedAt=Date.parse(r.date+'T'+(r.startTime||'08:00')+':00')+3600e3;});});
+  page.on('dialog',dl=>dl.accept());
+  const r=await page.evaluate(()=>{const o={};try{
+    state.folds={};_plSel=null;showPage('today');
+    const card=()=>document.querySelector('#plan-cal-wrap .pl-card');
+    const tiles=(c)=>[...(c||card()).querySelectorAll(':scope>.pl-wk .pt')];
+    const num=t=>{const b=t.querySelector('b');return b?+b.textContent:null;};
+    // See the week: seven tiles, in place of the strip; the goal card no longer has boxes
+    const w0=getCalendarWeek(0),Y=getYearGoalWeek();
+    o.tiles=tiles().length;o.strip=document.getElementById('week-strip').style.display;
+    o.goalBoxes=!!document.querySelector('#year-goal-wrap .yg-segs,#year-goal-wrap .pl-wk');
+    o.cardAbove=!!(card()&&document.getElementById('plan-cal-wrap').compareDocumentPosition(document.getElementById('year-goal-wrap'))&Node.DOCUMENT_POSITION_FOLLOWING);
+    // The tiles show the calendar's own numbers: done km, or the day's planned km
+    o.tileKm=w0.days.map((d,i)=>{const t=tiles()[i],want=d.done.length?Math.round(d.done.reduce((a,x)=>a+(+x.km||0),0)):d.planned.length?Math.round(d.planned.reduce((a,x)=>a+(+x.km||0),0)):null;return want===num(t)?null:`${d.ds}: tile ${num(t)} vs ${want}`;}).filter(Boolean);
+    o.todayMark=w0.days.every((d,i)=>tiles()[i].classList.contains('today')===d.isToday);
+    // ...and the "runs left" line gives the same km as the tiles
+    const left=(card().querySelector('.yg-week-left strong')||{}).textContent||'';
+    o.leftVsTiles=[...left.matchAll(/(\d+) km [a-z\- ]+?(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/g)].map(m=>{const i=_CAL_DAY.indexOf(m[2]);return w0.days[i].planned.reduce((a,x)=>a+x.km,0)===+m[1]?null:`${m[0]} vs tile ${num(tiles()[i])}`;}).filter(Boolean);
+    o.readout=!!card().querySelector('.yg-week-left');o.km=(card().querySelector('.pl-run')||{}).innerText||'';
+    o.target=(state.weekRunTargets||{})[dk(getMonday(today()))]===Math.round(Y.target*10)/10;
+    o.shape=!(Y.plan.weeks[0].shaped&&Y.leftKm>0)||!!card().querySelector('.yg-shape');
+    // Gym shows on its tile, run day or not, and in the day's detail with the coach's reason
+    const gymDay=[0,1].map(k=>getCalendarWeek(k)).flatMap(w=>w.days.map(d=>({w,d}))).find(x=>x.d.gym);
+    if(gymDay){if(gymDay.w.weekOffset===1)toggleFold('plan-next',true);
+      const blk=gymDay.w.weekOffset===0?card():card().querySelector('.pl-open');const t=tiles(blk)[gymDay.d.i];
+      o.gymTile=!!t.querySelector('.g');t.click();o.gymDetail=!!document.querySelector('.pl-day .pc-item.gym');
+      if(gymDay.w.weekOffset===1)toggleFold('plan-next',true);}else o.gymTile=o.gymDetail='none';
+    _plSel=null;renderPlanCalendar();
+    // A done run opens the run editor; a past day can be filled in, as the strip did
+    const past=w0.days.filter(d=>d.past);const ran=past.find(d=>d.done.length);
+    if(ran){tiles()[ran.i].click();const it=document.querySelector('.pl-day .pc-item.done.tap');if(it)it.click();o.runEdit=document.getElementById('run-edit-modal').classList.contains('open');closeModal('run-edit-modal');}else o.runEdit='none';
+    const pd=past[0]||w0.days.find(d=>d.isToday);_plSel=null;renderPlanCalendar();tiles()[pd.i].click();
+    const fill=document.querySelector('.pl-day .pl-fill');if(fill)fill.click();
+    o.fill=!!fill&&document.getElementById('day-modal').classList.contains('open')&&_selectedDs===pd.ds;closeModal('day-modal');
+    o.ok=true;}catch(e){o.err=e.message+' '+(e.stack||'').split('\n')[1];}return o;});
+  check(!r.err,`plan card: ${r.err}`);
+  if(!r.err){
+    check(r.tiles===7&&r.strip==='none'&&!r.goalBoxes&&r.cardAbove,`plan card: not one card of seven days in place of the strip and the boxes: ${JSON.stringify({t:r.tiles,s:r.strip,g:r.goalBoxes,a:r.cardAbove})}`);
+    check(r.tileKm.length===0&&r.todayMark,`plan card: tiles don't show the plan's km: ${JSON.stringify(r.tileKm)}`);
+    check(r.leftVsTiles.length===0,`plan card: "runs left" and the tiles disagree: ${JSON.stringify(r.leftVsTiles)}`);
+    check(r.readout&&/\d+ \/ \d+/.test(r.km),`plan card: the week's km and readout are missing: ${r.km}`);
+    check(r.target,'plan card: this week\'s running target is no longer saved (the advent doors read it)');
+    check(r.shape,'plan card: the Taper/Full week switch is missing');
+    check(r.gymTile===true&&r.gymDetail===true||r.gymTile==='none',`plan card: gym not on its tile / in the day: ${JSON.stringify([r.gymTile,r.gymDetail])}`);
+    check(r.runEdit===true||r.runEdit==='none','plan card: a done run doesn\'t open the run editor');
+    check(r.fill,'plan card: a past day can\'t be opened to fill in its habits');
+  }
+  // Edit, skip, type, move, reset: on this week if it has two runs still to come, else next week
+  const e=await page.evaluate(()=>{const o={};try{
+    _plSel=null;state.folds={};renderToday();
+    let w=getCalendarWeek(0);const flex=w=>w.days.filter(d=>!d.past&&!d.done.length&&d.planned.some(p=>p.type!=='Race'&&p.id!=null&&p.km>=3));
+    if(flex(w).length<2){toggleFold('plan-next',true);w=getCalendarWeek(1);}
+    const off=w.weekOffset,blk=()=>off===0?document.querySelector('#plan-cal-wrap .pl-card'):document.querySelector('#plan-cal-wrap .pl-open');
+    const tiles=()=>[...blk().querySelectorAll(':scope>.pl-wk .pt')];
+    const total=()=>{_cwMemo={};const c=getCalendarWeek(off);return c.days.reduce((a,d)=>a+d.planned.reduce((s,p)=>s+p.km,0)+(off===0?d.done.reduce((s,r)=>s+(+r.km||0),0):0),0);};
+    const day=flex(w)[0],s0=day.planned.find(p=>p.type!=='Race'&&p.id!=null),id=s0.id,km0=s0.km,t0=total();
+    const find=()=>{_cwMemo={};for(const d of getCalendarWeek(off).days){const p=d.planned.find(x=>x.id===id);if(p)return{d,p};}return null;};
+    tiles()[day.i].click();
+    const ed=document.querySelector('.pl-day .yg-edit');o.editor=!!ed&&['Easy','Tempo','Long'].every(t=>[...ed.querySelectorAll('button')].some(b=>b.textContent===t));
+    // + : this run grows, the others share it, the week holds
+    [...document.querySelectorAll('.pl-day .yg-edit button')].find(b=>b.textContent==='+').click();
+    const a=find();o.plus=a&&a.p.km===km0+1;o.held=Math.abs(total()-t0)<0.6;o.others=t0;
+    o.youTile=!!tiles()[a.d.i].querySelector('.yg-seg-you');o.youLine=!!document.querySelector('.pl-day .pc-you');o.stillOpen=!!document.querySelector('.pl-day');
+    // Type
+    [...document.querySelectorAll('.pl-day .yg-edit button')].find(b=>b.textContent==='Tempo').click();
+    o.type=((state.weekSlotEdits[w.mon]||{})[id]||{}).type==='Tempo';
+    // Move it to another day: the run goes there and its detail follows
+    const to=getCalendarWeek(off).days.find(d=>!d.past&&d.i!==a.d.i&&!d.planned.some(p=>p.type==='Race'));
+    const mv=[...document.querySelectorAll('.pl-day .pl-mv')].find(Boolean);if(mv)mv.click();
+    const btn=[...document.querySelectorAll('.pl-day .pc-move button')].find(b=>b.textContent===_CAL_DAY[to.i]);if(btn)btn.click();
+    const m=find();o.moved=!!m&&m.d.i===to.i&&_plSel&&_plSel.i===to.i;
+    // Skip: the run goes, the others take its km
+    [...document.querySelectorAll('.pl-day .yg-edit button')].find(b=>b.textContent==='Skip').click();
+    o.skip=!find()&&Math.abs(total()-t0)<0.6;
+    // Reset week: back to the coach's plan
+    const rb=[...document.querySelectorAll('#plan-cal-wrap .pl-wbtn button')].find(b=>/Reset week/.test(b.textContent));if(rb)rb.click();
+    o.reset=!!rb&&!(state.weekSlotEdits||{})[w.mon]&&!(state.calMoves||{})[w.mon]&&find()&&find().p.km===km0;
+    // Busy (coach mode): a day off running for that week, marked on its tile; "Usual days" undoes it
+    _plSel=null;renderPlanCalendar();const bd=getCalendarWeek(off).days.find(d=>!d.past&&d.planned.some(p=>p.type!=='Race'));
+    tiles()[bd.i].click();const cant=[...document.querySelectorAll('.pl-day .pl-acts button')].find(b=>/Can't run/.test(b.textContent));if(cant)cant.click();
+    o.busy=!!cant&&((state.weekDays||{})[w.mon]||{})[bd.i]==='Rest'&&tiles()[bd.i].classList.contains('busy');
+    const usual=[...document.querySelectorAll('#plan-cal-wrap .pl-wbtn button')].find(b=>/Usual days/.test(b.textContent));if(usual)usual.click();
+    o.unbusy=!!usual&&!(state.weekDays||{})[w.mon];
+    o.ok=true;}catch(e){o.err=e.message+' '+(e.stack||'').split('\n')[1];}return o;});
+  check(!e.err,`plan card edit: ${e.err}`);
+  if(!e.err){
+    check(e.editor,'plan card: tapping a run day doesn\'t open the run editor');
+    check(e.plus&&e.held,`plan card: + didn't lengthen the run with the week holding its km: ${JSON.stringify(e)}`);
+    check(e.youTile&&e.youLine&&e.stillOpen,`plan card: a distance you set isn't marked on the tile and in the day: ${JSON.stringify(e)}`);
+    check(e.type,'plan card: changing a run\'s type didn\'t stick');
+    check(e.moved,'plan card: moving a run to another day didn\'t move it');
+    check(e.skip,'plan card: skipping a run didn\'t hand its km to the others');
+    check(e.reset,'plan card: Reset week didn\'t go back to the coach\'s plan');
+    check(e.busy&&e.unbusy,`plan card: marking a day busy / back to usual didn't work: ${JSON.stringify([e.busy,e.unbusy])}`);
+  }
+  // Next week, every week to the end, how it's planned; your days in manual mode
+  const m=await page.evaluate(()=>{const o={};try{
+    _plSel=null;state.folds={};renderToday();
+    const row=t=>[...document.querySelectorAll('#plan-cal-wrap .pl-row')].find(x=>x.querySelector('b').textContent===t);
+    const nx=row('Next week');if(nx)nx.click();const op=document.querySelector('#plan-cal-wrap .pl-open');
+    o.next=!!op&&op.querySelectorAll(':scope>.pl-wk .pt').length===7&&/Locks in on Monday/.test(op.innerText);
+    const base=getYearGoalWeek().plan,nAll=base.weeks.length+(base.after||[]).length;
+    const al=row('Every week');if(al)al.click();o.all=nAll<=2||document.querySelectorAll('#plan-cal-wrap .pl-wh').length===nAll-2;
+    const hw=row("How it's planned");if(hw)hw.click();o.how=!!document.querySelector('#plan-cal-wrap .uw-mode');
+    // Your days (manual): a day can lose or gain its run for that week, and go back to usual
+    setPlanMode('manual');state.weekPlan=['Rest','Run','Run','Run','Rest','Run','Run'];state.weekPlanRunType=[null,'Tempo','Easy','Easy',null,'Easy','Long'];_cwMemo={};_plSel=null;renderToday();
+    const w=getCalendarWeek(0),td=w.days.find(d=>!d.past&&d.planned.some(p=>p.type!=='Race')),T=[...document.querySelectorAll('#plan-cal-wrap .pl-card>.pl-wk .pt')];
+    if(td){T[td.i].click();const nr=[...document.querySelectorAll('.pl-day .pl-acts button')].find(b=>/No run this day/.test(b.textContent));if(nr)nr.click();
+      _cwMemo={};o.dropped=!!nr&&!getCalendarWeek(0).days[td.i].planned.some(p=>p.type!=='Race');
+      const back=[...document.querySelectorAll('#plan-cal-wrap .pl-wbtn button')].find(b=>/Back to usual/.test(b.textContent));if(back)back.click();o.back=!!back&&!(state.weekDays||{})[w.mon];}
+    else o.dropped=o.back='none';
+    setPlanMode('coach');
+    // Browsing back a week: the strip is back, to open and fill in its days
+    changeWeek(-1);const st=document.getElementById('week-strip');o.pastStrip=st.style.display!=='none'&&st.querySelectorAll('.week-day').length===7&&!document.querySelector('#plan-cal-wrap .pl-card');
+    st.querySelector('.week-day').click();o.pastOpen=document.getElementById('day-modal').classList.contains('open');closeModal('day-modal');
+    changeWeek(1);o.backNow=document.getElementById('week-strip').style.display==='none'&&!!document.querySelector('#plan-cal-wrap .pl-card');
+    // No running goal for this year (last year's is over): the strip stays, there's no Plan card
+    const g=state.yearRunGoal;state.yearRunGoal={...g,year:g.year-1};renderToday();o.noGoal=document.getElementById('week-strip').style.display!=='none'&&!document.querySelector('#plan-cal-wrap .pl-card');state.yearRunGoal=g;renderToday();
+    o.ok=true;}catch(e){o.err=e.message+' '+(e.stack||'').split('\n')[1];}return o;});
+  check(!m.err,`plan card rows: ${m.err}`);
+  if(!m.err){
+    check(m.next,'plan card: Next week doesn\'t open to its days');
+    check(m.all,'plan card: Every week doesn\'t list the weeks to the end');
+    check(m.how,'plan card: How it\'s planned doesn\'t open the coach / your-days settings');
+    check(m.dropped===true&&m.back===true||m.dropped==='none',`plan card: your days: dropping a run / back to usual didn't work: ${JSON.stringify([m.dropped,m.back])}`);
+    check(m.pastStrip&&m.pastOpen&&m.backNow,`plan card: browsing back a week lost the strip and its days: ${JSON.stringify(m)}`);
+    check(m.noGoal,'plan card: with no running goal the strip has gone');
+  }
+  check(errors.length===0,`plan card: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -1262,6 +1403,7 @@ async function goalWhimsy(browser){
     await goalWhimsy(browser);
     await frontWhimsy(browser);
     await habitTicks(browser);
+    await planCard(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

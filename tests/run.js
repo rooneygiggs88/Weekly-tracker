@@ -1094,6 +1094,14 @@ async function frontWhimsy(browser){
   if(+h1.km>0&&!h1.gym)check(h1.txt.includes(`${h1.km} km`),`headline: the morning doesn't mention today's ${h1.km} km: "${h1.txt}"`);
   check(/7\.3 km done/.test(h2),`headline: a logged run isn't in it: "${h2}"`);
   if(h3.left.length)check(h3.left.length>2?/habits to go/.test(h3.txt):h3.left.every(n=>h3.txt.includes(n)),`headline: the evening doesn't say which habits are left (${h3.left}): "${h3.txt}"`);
+  // Today's lanes: a three-lane track, and the headline counts what's closed (Train full, Recover
+  // checked in, Habits all done)
+  const tk=await page.evaluate(()=>{const ds=dk(today());goalsActiveOn(ds).forEach(g=>{if(g.inputStyle==='check')state.data[`${ds}:check:${g.id}`]=true;else setTextEntry(ds,g.id,'x');});
+    _cwMemo={};renderToday();const R=getTodayRings(computeReadiness());
+    const want=[R.train.pct>=0.999,!R.recover.cta,R.habits.pct>=0.999].filter(Boolean).length;
+    return{lanes:document.querySelectorAll('#today-rings .tk-obj .ring-arc').length,title:(document.querySelector('#today-rings .tk-title')||{}).textContent||'',want};});
+  check(tk.lanes===3,`track: ${tk.lanes} lanes, not 3`);
+  check(tk.want===3?/All three closed/i.test(tk.title):tk.want===0?/start line/i.test(tk.title):new RegExp(`^${tk.want} of 3 closed`,'i').test(tk.title),`track: headline "${tk.title}" doesn't match ${tk.want} closed`);
   // Long habit names are counted, not listed: the headline stays a headline
   const h4=await page.evaluate(()=>{const g=allDailyGoals(),keep=g.map(x=>x.name);goalsActiveOn(dk(today())).forEach(x=>x.name='Weight and bodyfat logged');
     _cwMemo={};renderToday();const txt=document.getElementById('today-habits').textContent;g.forEach((x,i)=>x.name=keep[i]);return txt;});

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="220">
+<meta name="app-version" content="221">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -918,23 +918,11 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 /* TODAY RINGS + BRIEFING */
 .rings-card{display:flex;align-items:center;gap:18px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:12px;box-shadow:var(--card-shadow);}
 .rings-card.closed{border-color:color-mix(in srgb,var(--ring-habits) 40%,var(--border));background:linear-gradient(135deg,color-mix(in srgb,var(--ring-train) 8%,var(--surface)),color-mix(in srgb,var(--ring-recover) 8%,var(--surface)));}
-.rings-svg{position:relative;flex-shrink:0;width:124px;height:124px;}
 .ring-arc{animation:ringIn 1.2s both;}
 .ring-arc.still{animation:none;}
 /* A little overshoot, then it settles */
 @keyframes ringIn{0%{stroke-dashoffset:var(--from);animation-timing-function:cubic-bezier(.2,.8,.3,1);}62%{stroke-dashoffset:var(--os);animation-timing-function:ease-in-out;}100%{stroke-dashoffset:var(--off);}}
 @media (prefers-reduced-motion: reduce){.ring-arc{animation:none;}}
-.rings-done{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:var(--ring-habits);}
-.rings-rows{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
-.ring-row{display:flex;align-items:baseline;gap:8px;background:none;border:none;padding:5px 0;font-family:inherit;color:var(--text);cursor:pointer;text-align:left;width:100%;}
-.ring-row i{width:9px;height:9px;border-radius:50%;flex-shrink:0;align-self:center;}
-.ring-l{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:var(--text3);width:62px;flex-shrink:0;}
-.ring-v{font-family:var(--rounded);font-size:19px;font-weight:800;letter-spacing:-0.4px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.ring-v span{font-size:12px;font-weight:700;color:var(--text3);letter-spacing:0;}
-.ring-v.cta{font-size:15px;color:var(--ring-recover);}
-.rings-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
-.rings-chips span{font-size:11px;font-weight:700;color:var(--text2);background:var(--surface2);padding:3px 8px;border-radius:20px;}
-.rings-note{font-size:12px;font-weight:700;color:var(--ring-habits);margin-top:6px;}
 .brief-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 14px 8px;margin-bottom:12px;box-shadow:var(--card-shadow);}
 .brief-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);margin:0 2px 6px;}
 .brief-line{display:flex;align-items:flex-start;gap:10px;width:100%;background:none;border:none;border-top:1px solid var(--border);padding:10px 2px;font-family:inherit;text-align:left;color:var(--text2);cursor:pointer;font-size:13.5px;line-height:1.45;}
@@ -1829,9 +1817,6 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .goal-chip.done .goal-chip-check{background:var(--accent);border-color:var(--accent);}
 .goal-chip.done .goal-chip-check svg{stroke:var(--on-accent);}
 
-/* Rings: heavier, with the train ring as the volt mark */
-.rings-card{padding:20px 18px;}
-.ring-l{width:70px;}
 
 /* Coach: numbered like a race programme */
 .brief-card{padding:16px 16px 8px;}
@@ -1877,16 +1862,33 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .me-stats{gap:10px;}
 .me-stats b{font-size:29px;}
 .me-snap b.w{font-size:19px;text-transform:uppercase;padding-top:6px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.05;word-break:break-word;}
-.rings-svg{width:112px;height:112px;}
-.rings-svg svg{width:112px;height:112px;}
-.rings-card{gap:14px;}
-.ring-l{width:62px;font-size:12px;}
-.ring-v{font-size:23px;}
-.ring-v span{font-size:13px;}
 .rd-empty-title,.rd-main-text .rd-verb{font-family:var(--display);font-weight:800;text-transform:uppercase;letter-spacing:0;line-height:0.92;}
 .rd-empty-title{font-size:44px;}
 .today-plan-cell{border-color:transparent!important;box-shadow:none!important;}
 .hi{background:linear-gradient(transparent 55%,var(--hi) 55% 92%,transparent 92%);color:inherit;padding:0 2px;}
+/* Today's three lanes: laid out like the race card (label, headline, the object top right,
+   then the numbers in a row), with an athletics track where the rings used to be */
+.rings-card{display:block;padding:18px;}
+.tk-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.tk-head{min-width:0;}
+.tk-eye{font-family:var(--display);font-size:13px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:var(--accent2);}
+:root:not([data-theme="dark"]) .tk-eye{color:var(--text);}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tk-eye{color:var(--accent);}}
+:root[data-theme="dark"] .tk-eye{color:var(--accent);}
+.tk-title{font-family:var(--display);font-weight:800;font-size:34px;line-height:0.95;text-transform:uppercase;margin-top:4px;color:var(--text);text-wrap:balance;}
+.tk-meta{font-size:12.5px;font-weight:600;color:var(--text2);margin-top:6px;}
+.tk-obj{position:relative;flex-shrink:0;width:150px;height:95px;}
+.tk-obj svg{display:block;width:150px;height:95px;}
+.rings-done{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:22px;font-weight:800;color:var(--text);}
+.tk-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);}
+.ring-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;background:none;border:none;padding:0;font-family:inherit;color:var(--text);cursor:pointer;text-align:left;}
+.ring-l{display:flex;align-items:center;gap:6px;font-family:var(--display);font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);}
+.ring-l i{width:8px;height:8px;border-radius:50%;}
+.ring-v{font-family:var(--display);font-weight:800;font-size:34px;line-height:1;letter-spacing:0;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;}
+.ring-v span{font-family:var(--display);font-size:15px;font-weight:800;color:var(--text3);}
+.ring-v.cta{font-size:22px;color:var(--ring-recover);padding:6px 0 4px;}
+.ring-sub{display:block;font-size:11.5px;font-weight:700;color:var(--text3);margin-top:1px;}
+@media (max-width:370px){.tk-obj,.tk-obj svg{width:128px;height:81px;}.tk-title{font-size:30px;}.ring-v{font-size:28px;}}
 </style>
 </head>
 <body>
@@ -3528,38 +3530,57 @@ function getTodayRings(readiness){
   else{const g=getGymWeekOverview();train=g?{pct:g.total?Math.min(1,g.doneCount/g.total):0,val:`${g.doneCount}<span>/${g.total}</span>`,sub:'sessions this week'}:{pct:0,val:'–',sub:'set a weekly target'};}
   const checked=!!loadMorningData()[td];
   const recover=readiness&&readiness.score!=null&&checked
-    ?{pct:Math.max(0.04,readiness.score/100),val:`${tickNum('recover',readiness.score)}<span> ${esc(readiness.state.label)}</span>`,sub:'readiness',col:readiness.state.col}
+    ?{pct:Math.max(0.04,readiness.score/100),val:`${tickNum('recover',readiness.score)}<span> ${esc(readiness.state.label)}</span>`,sub:'readiness',col:readiness.state.col,score:readiness.score,key:readiness.state.key}
     :{pct:0,val:'Check in',sub:'how did you sleep?',cta:true};
   const gs=goalsActiveOn(td),done=gs.filter(g=>goalDone(td,g)).length;
-  const habits={pct:gs.length?done/gs.length:0,val:`${tickNum('habits',done)}<span>/${gs.length}</span>`,sub:'habits today'};
+  const habits={pct:gs.length?done/gs.length:0,val:`${tickNum('habits',done)}<span>/${gs.length}</span>`,sub:'habits today',n:done,t:gs.length};
   return{train,recover,habits};
 }
 // Checked in, ready or better, and every signal in your normal range
 function _rdAllOk(r){return!!(r&&r.state&&r.hasMorning&&(r.state.key==='ready'||r.state.key==='go')&&/^(\d+) of \1 signals/.test(r.summary||''));}
+// Three lanes of an athletics track, outer to inner: Train, Recover, Habits. Each lane is a
+// stadium shape starting at the chequered line on the top straight and running clockwise.
+const TRACK_LANES=[[6,6,140,84],[17,17,118,62],[28,28,96,40]];
 function renderTodayRings(readiness){
   const el=document.getElementById('today-rings');if(!el)return;
   const R=getTodayRings(readiness);
-  const rings=[{k:'train',r:52,col:'var(--ring-train)',d:R.train},{k:'recover',r:39,col:'var(--ring-recover)',d:R.recover},{k:'habits',r:26,col:'var(--ring-habits)',d:R.habits}];
-  // Each ring fills from where it last showed (empty on opening), overshoots a touch and
+  const rings=[{k:'train',col:'var(--ring-train)',d:R.train},{k:'recover',col:'var(--ring-recover)',d:R.recover},{k:'habits',col:'var(--ring-habits)',d:R.habits}];
+  // Each lane fills from where it last showed (empty on opening), overshoots a touch and
   // settles; one that hasn't moved stays still.
-  const svg=rings.map(x=>{const c=2*Math.PI*x.r,off=c*(1-x.d.pct),k='ring-'+x.k,was=_shownNums[k]!=null?_shownNums[k]:0;_shownNums[k]=x.d.pct;
+  const lanes=rings.map((x,i)=>{const [lx,ly,w,h]=TRACK_LANES[i],rx=h/2,c=2*(w-h)+Math.PI*h,off=c*(1-x.d.pct),k='ring-'+x.k,was=_shownNums[k]!=null?_shownNums[k]:0;_shownNums[k]=x.d.pct;
     const from=c*(1-was),os=x.d.pct>=was?Math.max(0,off-c*0.05):Math.min(c,off+c*0.05);
-    return`<circle cx="62" cy="62" r="${x.r}" fill="none" stroke="${x.col}" stroke-opacity="0.18" stroke-width="11"/>
-      <circle class="ring-arc${Math.abs(was-x.d.pct)<0.001?' still':''}" cx="62" cy="62" r="${x.r}" fill="none" stroke="${x.col}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" style="--from:${from.toFixed(1)};--os:${os.toFixed(1)};--off:${off.toFixed(1)};stroke-dashoffset:${off.toFixed(1)};" transform="rotate(-90 62 62)"/>`;}).join('');
-  const all=rings.every(x=>x.d.pct>=0.999);
+    return`<rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="${rx}" fill="none" stroke="${x.col}" stroke-opacity="0.18" stroke-width="9"/>
+      <rect class="ring-arc${Math.abs(was-x.d.pct)<0.001?' still':''}" x="${lx}" y="${ly}" width="${w}" height="${h}" rx="${rx}" fill="none" stroke="${x.col}" stroke-width="9" stroke-linecap="round"${x.d.pct<0.005?' stroke-opacity="0"':''} stroke-dasharray="${c.toFixed(1)}" style="--from:${from.toFixed(1)};--os:${os.toFixed(1)};--off:${off.toFixed(1)};stroke-dashoffset:${off.toFixed(1)};"/>`;}).join('');
+  const chequer=[0,1,2,3,4,5,6,7].map(j=>`<rect x="${j%2?48:44}" y="${1+j*4}" width="4" height="4" fill="#fff"/><rect x="${j%2?44:48}" y="${1+j*4}" width="4" height="4" fill="#151515"/>`).join('');
+  const svg=`<svg viewBox="0 0 152 96" aria-hidden="true"><rect x="34" y="34" width="84" height="28" rx="14" fill="color-mix(in srgb,var(--green) 22%,transparent)"/>${lanes}${chequer}</svg>`;
+  // Closed: Train and Habits when full; Recover once you've checked in (its lane fills to the
+  // readiness score, which would otherwise need a perfect 100)
+  const isClosed=x=>x.k==='recover'?!x.d.cta&&x.d.score!=null:x.d.pct>=0.999;
+  const closed=rings.filter(isClosed),all=closed.length===3;
+  const title=all?'All three closed':closed.length?`${closed.length} of 3 closed`:'On the start line';
+  const open=rings.filter(x=>!isClosed(x)).map(x=>({train:'Train',recover:'Recover',habits:'Habits'})[x.k]);
+  const openTxt=all?'That\'s a proper day.':open.length===3?'All three lanes open':`${open.length===2?`${open[0]} and ${open[1].toLowerCase()}`:open[0]} still open`;
+  // One streak in the line under the headline: the weekly one if it's going, else check-ins
   const streak=getWeeklyStreak(),ci=_checkinStreak();
-  const chips=[streak>0?`${streak} week${streak===1?'':'s'} of targets hit`:'',ci>=3?`${ci}-day check-in streak`:''].filter(Boolean);
-  const row=(x,label,action)=>`<button class="ring-row" onclick="${action}"><i style="background:${x.col};"></i><span class="ring-l">${label}</span><b class="ring-v${x.d.cta?' cta':''}">${x.d.val}</b></button>`;
+  const brag=streak>0?`${streak}\u2011week target streak`:ci>=3?`${ci}\u2011day check\u2011in streak`:''; // non-breaking hyphens
+  const stat=(x,label,action,val,sub)=>`<button class="ring-row" onclick="${action}"><span class="ring-l"><i style="background:${x.col};"></i>${label}</span><b class="ring-v${x.d.cta?' cta':''}">${val}</b>${sub?`<em class="ring-sub">${sub}</em>`:''}</button>`;
+  const T=R.train,RC=R.recover,H=R.habits;
+  const trainSub=T.pct>=0.999&&T.sub==='today'?'done ✓':T.sub;
+  // All signals normal: the readiness card steps aside and this stands in for it; a tap opens it
+  const rdOk=_rdAllOk(readiness)&&isFolded('rd',true);
+  const rcVal=RC.cta?RC.val:`${tickNum('recover',RC.score)}<span> ${({go:'go',ready:'ready',pace:'pace',recover:'easy'})[RC.key]||''}</span>`;
+  const rcSub=RC.cta?RC.sub:rdOk?'all normal ›':'checked in ✓';
+  const rcGo=rdOk?"toggleFold('rd',true,event);setTimeout(()=>{const e=document.getElementById('readiness-hero');if(e)e.scrollIntoView({behavior:'smooth',block:'center'});},60)":RC.cta?'openMorningModal()':"showPage('trends');switchTrendsTab('overview')";
+  const hLeft=(H.t||0)-(H.n||0);
   el.innerHTML=`<div class="rings-card${all?' closed':''}">
-    <div class="rings-svg"><svg viewBox="0 0 124 124" width="124" height="124">${svg}</svg>${all?'<div class="rings-done">✓</div>':''}</div>
-    <div class="rings-rows">
-      ${row({...rings[0],d:{...R.train,val:`${R.train.val}${R.train.sub&&R.train.sub!=='today'?`<em class="ring-sub">${R.train.sub}</em>`:''}`}},'Train',"showPage('trends');switchTrendsTab('running')")}
-      ${(()=>{// All signals normal: the readiness card steps aside and this row stands in for it; a tap opens it
-        const ok=_rdAllOk(readiness)&&isFolded('rd',true);
-        return ok?row({...rings[1],d:{...R.recover,val:`${R.recover.val}<em class="ring-sub">all normal ›</em>`}},'Recover',"toggleFold('rd',true,event);setTimeout(()=>{const e=document.getElementById('readiness-hero');if(e)e.scrollIntoView({behavior:'smooth',block:'center'});},60)")
-          :row(rings[1],'Recover',R.recover.cta?'openMorningModal()':"showPage('trends');switchTrendsTab('overview')");})()}
-      ${row(rings[2],'Habits',"document.getElementById('goal-stack').scrollIntoView({behavior:'smooth',block:'center'})")}
-      ${all?`<div class="rings-note">All three closed. That's a proper day.</div>`:chips.length?`<div class="rings-chips">${chips.map(c=>`<span>${c}</span>`).join('')}</div>`:''}
+    <div class="tk-top">
+      <div class="tk-head"><div class="tk-eye">Today</div><div class="tk-title">${title}</div><div class="tk-meta">${[openTxt,brag].filter(Boolean).join(' · ')}</div></div>
+      <div class="tk-obj">${svg}${all?'<div class="rings-done">✓</div>':''}</div>
+    </div>
+    <div class="tk-stats">
+      ${stat(rings[0],'Train',"showPage('trends');switchTrendsTab('running')",T.val,trainSub)}
+      ${stat(rings[1],'Recover',rcGo,rcVal,rcSub)}
+      ${stat(rings[2],'Habits',"document.getElementById('goal-stack').scrollIntoView({behavior:'smooth',block:'center'})",H.val,H.t?(hLeft>0?`${hLeft} to go`:'all done ✓'):'')}
     </div>
   </div>`;
   _runTicks(el);

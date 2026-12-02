@@ -109,6 +109,16 @@ test checks each):
   the km a week/day, the plan in words and Plan settings (build limit, A/B races).
 - `state.weekRunTargets` is still written each week (the advent doors read it).
 
+Gym on a tile: a gym-only day says **GYM** where the km would be, with the session in a pill
+underneath; under a run it's **+ Size**; done is ✓. Pills use the session's colour (the old
+strip's colours: `_PL_GYMC`).
+
+Changing the plan redraws all of Today, which used to slide the − / + buttons away from your
+finger (cards above change height, and the "you set" line appears above the editor).
+`refreshPlanViews` now puts whatever you last touched on the card back where it was on screen
+(`_planAnchor`, `_planReanchor`). Anything new that redraws Today from the Plan card should
+go through `refreshPlanViews`.
+
 No day is open by default: Today's plan card already says today's run, so the detail opens
 on a tap (tap again, or ✕, to close). The coach's week used to show twice (chips in the old
 calendar and the boxes); it's the tiles alone now.

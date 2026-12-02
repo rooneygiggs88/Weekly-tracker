@@ -1237,7 +1237,7 @@ async function planCard(browser){
     state.folds={};_plSel=null;showPage('today');
     const card=()=>document.querySelector('#plan-cal-wrap .pl-card');
     const tiles=(c)=>[...(c||card()).querySelectorAll(':scope>.pl-wk .pt')];
-    const num=t=>{const b=t.querySelector('b');return b?+b.textContent:null;};
+    const num=t=>{const b=t.querySelector('b:not(.gy)');return b?+b.textContent:null;};   // a gym day says GYM, not km
     // See the week: seven tiles, in place of the strip; the goal card no longer has boxes
     const w0=getCalendarWeek(0),Y=getYearGoalWeek();
     o.tiles=tiles().length;o.strip=document.getElementById('week-strip').style.display;
@@ -1359,6 +1359,24 @@ async function planCard(browser){
     check(m.pastStrip&&m.pastOpen&&m.backNow,`plan card: browsing back a week lost the strip and its days: ${JSON.stringify(m)}`);
     check(m.noGoal,'plan card: with no running goal the strip has gone');
   }
+  // Pressing − / + keeps the editor under your finger (Today redraws, and the "you set" line
+  // appears above it: it used to slide away down the screen)
+  const j=await page.evaluate(()=>{try{_plSel=null;state.folds={};renderToday();
+    const w=getCalendarWeek(0),d=w.days.find(x=>!x.past&&!x.done.length&&x.planned.some(p=>p.type!=='Race'&&p.id!=null))||null;if(!d)return{none:true};
+    document.querySelectorAll('#plan-cal-wrap .pl-card>.pl-wk .pt')[d.i].click();
+    const st=()=>document.querySelector('#plan-cal-wrap .pl-day .yg-step');st().scrollIntoView({block:'center',behavior:'instant'});
+    const y0=st().getBoundingClientRect().top;[...st().querySelectorAll('button')].find(b=>b.textContent==='+').click();
+    const y1=st().getBoundingClientRect().top;state.weekSlotEdits={};_plSel=null;renderToday();return{y0,y1};}catch(e){return{err:e.message};}});
+  check(!j.err,`plan card scroll: ${j.err}`);
+  if(!j.err&&!j.none)check(Math.abs(j.y1-j.y0)<2,`plan card: pressing + moved the editor ${Math.round(j.y1-j.y0)}px down the screen`);
+  // Gym on the tiles: a gym day says GYM with its session under it; a run day shows "+ Size"
+  const g=await page.evaluate(()=>{try{const _g=getCalendarWeek;let i1=null,i2=null;
+    getCalendarWeek=o=>{const w=_g(o);if(o===0&&w){const f=w.days.filter(d=>!d.past&&!d.done.length);if(f.length>=2){i1=f[0].i;i2=f[1].i;w.days[i1].planned=[];w.days[i1].gym='Strength';w.days[i2].planned=w.days[i2].planned.length?w.days[i2].planned:[{type:'Easy',sub:'Easy',km:6,key:'x',title:'Easy'}];w.days[i2].gym='Size';}}return w;};
+    renderPlanCalendar();const T=[...document.querySelectorAll('#plan-cal-wrap .pl-card>.pl-wk .pt')];getCalendarWeek=_g;
+    if(i1==null){renderPlanCalendar();return{none:true};}
+    const r={gymDay:(T[i1].querySelector('b')||{}).textContent,gymPill:(T[i1].querySelector('.g')||{}).textContent,runPill:(T[i2].querySelector('.g')||{}).textContent};renderPlanCalendar();return r;}catch(e){return{err:e.message};}});
+  check(!g.err,`plan card gym tiles: ${g.err}`);
+  if(!g.err&&!g.none)check(/^gym$/i.test(g.gymDay)&&/^str$/i.test(g.gymPill)&&/^\+\s?size$/i.test(g.runPill),`plan card: gym tiles don't read "GYM / Str" and "+ Size": ${JSON.stringify(g)}`);
   check(errors.length===0,`plan card: page errors: ${errors.join(' | ')}`);
   await ctx.close();
 }

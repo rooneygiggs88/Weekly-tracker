@@ -1369,6 +1369,21 @@ async function planCard(browser){
     const y1=st().getBoundingClientRect().top;state.weekSlotEdits={};_plSel=null;renderToday();return{y0,y1};}catch(e){return{err:e.message};}});
   check(!j.err,`plan card scroll: ${j.err}`);
   if(!j.err&&!j.none)check(Math.abs(j.y1-j.y0)<2,`plan card: pressing + moved the editor ${Math.round(j.y1-j.y0)}px down the screen`);
+  // ...and stays there when the page shifts a moment after the redraw, as the phone's own
+  // scroll anchoring did (it fixed some taps and not others). Browser anchoring is switched
+  // off here, as it effectively was on the phone.
+  const j2=await page.evaluate(async()=>{try{const css=document.createElement('style');css.textContent='html{overflow-anchor:none!important}';document.head.appendChild(css);
+    state.weekSlotEdits={};_plSel=null;state.folds={};renderToday();
+    const w=getCalendarWeek(0),d=w.days.find(x=>!x.past&&!x.done.length&&x.planned.some(p=>p.type!=='Race'&&p.id!=null))||null;if(!d){css.remove();return{none:true};}
+    document.querySelectorAll('#plan-cal-wrap .pl-card>.pl-wk .pt')[d.i].click();
+    const st=()=>document.querySelector('#plan-cal-wrap .pl-day .yg-step');st().scrollIntoView({block:'center'});
+    const y0=st().getBoundingClientRect().top;[...st().querySelectorAll('button')].find(b=>b.textContent==='+').click();
+    await new Promise(r=>setTimeout(r,60));
+    const pad=document.createElement('div');pad.style.height='120px';document.getElementById('today-brief').prepend(pad);   // something above grows, late
+    await new Promise(r=>setTimeout(r,300));
+    const y1=st().getBoundingClientRect().top;pad.remove();css.remove();state.weekSlotEdits={};_plSel=null;renderToday();return{y0,y1};}catch(e){return{err:e.message};}});
+  check(!j2.err,`plan card late scroll: ${j2.err}`);
+  if(!j2.err&&!j2.none)check(Math.abs(j2.y1-j2.y0)<2,`plan card: a late shift after pressing + moved the editor ${Math.round(j2.y1-j2.y0)}px`);
   // Gym on the tiles: a gym day says GYM with its session under it; a run day shows "+ Size"
   const g=await page.evaluate(()=>{try{const _g=getCalendarWeek;let i1=null,i2=null;
     getCalendarWeek=o=>{const w=_g(o);if(o===0&&w){const f=w.days.filter(d=>!d.past&&!d.done.length);if(f.length>=2){i1=f[0].i;i2=f[1].i;w.days[i1].planned=[];w.days[i1].gym='Strength';w.days[i2].planned=w.days[i2].planned.length?w.days[i2].planned:[{type:'Easy',sub:'Easy',km:6,key:'x',title:'Easy'}];w.days[i2].gym='Size';}}return w;};

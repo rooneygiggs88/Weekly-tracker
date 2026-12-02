@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="226">
+<meta name="app-version" content="227">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1934,16 +1934,18 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .pl-run b{font-family:var(--display);font-size:17px;color:var(--text);}
 .pl-card .yg-week-bar{margin-bottom:0;}
 .pl-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px;}
-.pt{position:relative;overflow:hidden;border-radius:10px;background:var(--surface2);padding:6px 1px 8px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:88px;border:1.5px solid transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0;}
-.pt em{font-style:normal;font-family:var(--display);font-weight:800;font-size:11px;letter-spacing:0.06em;color:var(--text3);}
-.pt>span{font-size:10px;font-weight:700;color:var(--text3);margin-top:-2px;}
-.pt b{font-family:var(--display);font-weight:800;font-size:22px;line-height:1;color:var(--text);margin-top:5px;}
+.pt{position:relative;overflow:hidden;border-radius:10px;background:var(--surface2);padding:7px 1px 8px;display:grid;grid-template-rows:13px 28px 12px 17px;row-gap:3px;justify-items:center;align-items:center;border:1.5px solid transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0;}
+.pt-h{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;}
+.pt-h em{font-style:normal;font-family:var(--display);font-weight:800;font-size:11px;letter-spacing:0.04em;color:var(--text2);}
+.pt-h span{font-family:var(--display);font-size:11px;font-weight:700;color:var(--text3);}
+.pt-m.solo{grid-row:2/5;}
+.pt-m,.pt-s,.pt-f{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;}
+.pt b{font-family:var(--display);font-weight:800;font-size:24px;line-height:1;color:var(--text);}
+.pt b.gy{font-size:16px;letter-spacing:0.05em;text-transform:uppercase;}
 .pt small{font-family:var(--display);font-weight:800;font-size:9px;letter-spacing:0.04em;text-transform:uppercase;color:var(--c-easy);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:clip;}
 .pt small.more{color:var(--text3);font-size:8.5px;}
-.pt .g{font-style:normal;margin-top:auto;font-family:var(--display);font-weight:800;font-size:8.5px;letter-spacing:0.01em;text-transform:uppercase;padding:2px 3px;border-radius:5px;background:color-mix(in srgb,var(--gc,var(--c-indigo)) 32%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gc,var(--c-indigo)) 55%,transparent);color:var(--text);white-space:nowrap;max-width:calc(100% - 4px);overflow:hidden;}
-.pt b.gy{font-size:17px;letter-spacing:0.04em;text-transform:uppercase;margin-top:8px;}
-.pt small.gdone{color:var(--green);}
-.pt .rest{margin:auto 0;color:var(--text3);font-size:10px;}
+.pt .g{font-style:normal;font-family:var(--display);font-weight:800;font-size:8.5px;line-height:1;letter-spacing:0.01em;text-transform:uppercase;padding:3px 3px;border-radius:5px;background:color-mix(in srgb,var(--gc,var(--c-indigo)) 22%,transparent);color:color-mix(in srgb,var(--gc,var(--c-indigo)) 65%,var(--text));white-space:nowrap;max-width:calc(100% - 4px);overflow:hidden;}
+.pt .rest{color:var(--text3);font-size:10px;}
 .pt.done{background:color-mix(in srgb,var(--green) 16%,var(--surface2));}
 .pt.done small{color:var(--green);}
 .pt.done small.more{color:var(--text3);}
@@ -1961,13 +1963,14 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .pt.busy{background:transparent;border:1.5px dashed var(--st-pace);}
 .pt.busy .rest{color:var(--st-pace);font-weight:800;}
 .pt.past:not(.done){opacity:0.75;}
-.pt .rd{position:absolute;top:5px;left:5px;width:6px;height:6px;border-radius:50%;}
-.pt .yg-seg-you{position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--accent2);margin:0;}
+.pt .rd{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+.pt .yg-seg-you{position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--accent2);margin:0;}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pt .yg-seg-you{background:var(--accent);}}
 :root[data-theme="dark"] .pt .yg-seg-you{background:var(--accent);}
 .pt .hb{position:absolute;left:0;bottom:0;height:3px;border-radius:0 2px 2px 0;background:var(--green);opacity:0.4;}
 .pt .hb.full{opacity:1;}
-.pl-day.pc-day{display:block;padding:0;border:0;margin-top:10px;opacity:1;}
+.pl-day.pc-day{display:block;padding:0 0 12px;border:0;border-bottom:1px solid var(--border);margin-top:12px;opacity:1;}
+.pl-day+.yg-week,.pl-day+.pl-wbtn,.pl-day+.pc-sum{margin-top:12px!important;}
 .pl-dh{display:flex;align-items:baseline;gap:8px;margin-bottom:7px;}
 .pl-dh b{font-family:var(--display);font-weight:800;font-size:17px;text-transform:uppercase;color:var(--text);}
 .pl-dh span{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:var(--text2);}
@@ -4565,39 +4568,42 @@ function _plTile(w,d,c){
   const gDone=c.gymLog.filter(g=>g.date===d.ds),mis=!d.done.length&&d.past&&c.missed.get(d.i);
   const you=runs.some(x=>x.youSet&&x.id!=null)||c.optional.some(x=>x.day===d.i&&x.custom);
   const kind=race?'race':main?(main.type==='Long'||main.stretched?'long':main.type==='Tempo'?'tempo':''):'';
-  let body;
-  if(d.done.length){const dk_=d.done.reduce((a,r)=>a+(+r.km||0),0),big=d.done.slice().sort((a,b)=>b.km-a.km)[0];
-    const more=runs.filter(x=>x.type!=='Race').reduce((a,x)=>a+x.km,0);
-    body=`<b>${Math.round(dk_)}</b><small>${_plDoneLbl(big)} ✓</small>${more?`<small class="more">+${Math.round(more)} to go</small>`:''}`;}
-  else if(main)body=`<b>${Math.round(runs.reduce((a,x)=>a+(+x.km||0),0))}</b><small>${runs.length>1?`${runs.length} runs`:_plRunLbl(w,main)}</small>`;
-  else if(mis)body=`<small class="rest">missed</small>`;
-  else if(c.busy[d.i])body=`<small class="rest">busy</small>`;
-  else if(!d.gym&&!gDone.length)body=`<small class="rest">${d.past?'–':'rest'}</small>`;
-  else body='';
-  // Gym: on a gym day it's the headline ("GYM", where the km would be); under a run it's
-  // "+ Size". Either way the session type sits in a pill in that type's colour.
-  const gT=gDone.length?(gDone[0].type||'Gym'):d.gym,hasRun=!!(d.done.length||main||mis);
-  let gym='';
+  // Four rows on every tile, so they line up across the week: the day, the big thing (km,
+  // GYM, rest), what kind, and an extra (the gym session, or what's still to run)
+  let big='',sub='',foot='';
+  if(d.done.length){const km=d.done.reduce((a,r)=>a+(+r.km||0),0),top=d.done.slice().sort((a,b)=>b.km-a.km)[0];
+    big=`<b>${Math.round(km)}</b>`;sub=`<small>${_plDoneLbl(top)} ✓</small>`;
+    const more=runs.filter(x=>x.type!=='Race').reduce((a,x)=>a+x.km,0);if(more)foot=`<small class="more">+${Math.round(more)} to go</small>`;}
+  else if(main){big=`<b>${Math.round(runs.reduce((a,x)=>a+(+x.km||0),0))}</b>`;sub=`<small>${runs.length>1?`${runs.length} runs`:_plRunLbl(w,main)}</small>`;}
+  else if(mis)big=`<small class="rest">missed</small>`;
+  else if(c.busy[d.i])big=`<small class="rest">busy</small>`;
+  else if(!d.gym&&!gDone.length)big=`<small class="rest">${d.past?'–':'rest'}</small>`;
+  // Gym: on a gym day it's the big thing ("GYM", where the km would be); under a run it's
+  // "+ Size". The session sits in a pill in its own colour.
+  const gT=gDone.length?(gDone[0].type||'Gym'):d.gym,hasRun=!!(d.done.length||main||mis),gymDay=!!gT&&!hasRun&&!c.busy[d.i];
   if(gT){const lbl=gT==='Gym'&&d.isToday&&!gDone.length?_coachGymType():gT,col=_PL_GYMC[lbl]||_PL_GYMC[gT]||'var(--c-indigo)';
-    if(!hasRun&&!c.busy[d.i])body=`<b class="gy" style="color:${col};">Gym</b>${gDone.length?'<small class="gdone">done ✓</small>':''}`;
-    const pill=hasRun||c.busy[d.i]?`${gDone.length?'✓':'+'}\u2009${_plGymS(lbl)}`:lbl==='Gym'?'':_plGymS(lbl);
-    if(pill)gym=`<i class="g${gDone.length?' done':''}" style="--gc:${col};">${esc(pill)}</i>`;}
-  // This week's past days: that morning's readiness and how the habits went, as the strip had
+    if(gymDay){big=`<b class="gy" style="color:${col};">Gym</b>`;if(gDone.length)sub='<small>done ✓</small>';}
+    const pill=gymDay?(lbl==='Gym'?'':_plGymS(lbl)):`${gDone.length?'✓':'+'} ${_plGymS(lbl)}`;
+    if(pill)foot=`<i class="g${gDone.length?' done':''}" style="--gc:${col};">${esc(pill)}</i>`;}
+  // This week's days so far: that morning's readiness (a dot by the day) and how the
+  // habits went (the bar along the bottom), as the strip had
   let rd='',hb='';
   if(w.weekOffset===0&&(d.past||d.isToday)){
     const r=computeReadiness(d.ds);if(r&&r.state)rd=`<i class="rd" style="background:${r.state.col};" title="${esc(r.state.label)} ${r.score}"></i>`;
     if(goalsActiveOn(d.ds).length){const sc=getDayScore(d.ds);hb=`<i class="hb${sc>=80?' full':''}" style="width:${Math.max(8,sc)}%;"></i>`;}
   }
+  const done=d.done.length||(gymDay&&gDone.length);
   const sel=_plSel&&_plSel.mon===w.mon&&_plSel.i===d.i;
-  const lbl=`${DAY_NAMES[d.i]} ${+d.ds.slice(8)}: ${d.done.length?'done':main?`${Math.round(main.km)} km ${_plRunLbl(w,main)}`:mis?'missed':c.busy[d.i]?'busy':d.gym?'gym':'rest'}`;
-  return`<div class="pt${d.done.length?' done':''}${d.isToday?' today':''}${sel?' sel':''}${d.past?' past':''}${kind?' '+kind:''}${mis?' missed':''}${c.busy[d.i]&&!main&&!d.done.length?' busy':!main&&!d.done.length&&!d.gym&&!gDone.length?' restday':''}" role="button" aria-pressed="${sel}" aria-label="${esc(lbl)}" onclick="plTap('${w.mon}',${d.i},event)">${rd}${you?'<i class="yg-seg-you" title="You set this distance"></i>':''}<em>${_CAL_DAY[d.i].charAt(0)}</em><span>${+d.ds.slice(8)}</span>${body}${gym}${hb}</div>`;
+  const lbl=`${DAY_NAMES[d.i]} ${+d.ds.slice(8)}: ${d.done.length?'done':main?`${Math.round(main.km)} km ${_plRunLbl(w,main)}`:mis?'missed':c.busy[d.i]?'busy':gT?`gym${gDone.length?' done':''}`:'rest'}`;
+  const cls=['pt',done?'done':'',gymDay?'gymday':'',d.isToday?'today':'',sel?'sel':'',d.past?'past':'',kind,mis?'missed':'',
+    c.busy[d.i]&&!main&&!d.done.length?'busy':!main&&!d.done.length&&!gT?'restday':''].filter(Boolean).join(' ');
+  return`<div class="${cls}" role="button" aria-pressed="${sel}" aria-label="${esc(lbl)}" onclick="plTap('${w.mon}',${d.i},event)">${you?'<i class="yg-seg-you" title="You set this distance"></i>':''}<div class="pt-h">${rd}<em>${_CAL_DAY[d.i].charAt(0)}</em><span>${+d.ds.slice(8)}</span></div>${!sub&&!foot?`<div class="pt-m solo">${big}</div>`:`<div class="pt-m">${big}</div><div class="pt-s">${sub}</div><div class="pt-f">${foot}</div>`}${hb}</div>`;
 }
 // The tapped day: everything on it, the editor, and what you can change about it.
 function _plDay(w,d,c){
   const runs=d.planned.filter(x=>+x.km>0),main=runs.slice().sort((a,b)=>b.km-a.km)[0],mis=!d.done.length&&d.past&&c.missed.get(d.i);
   const gDone=c.gymLog.filter(g=>g.date===d.ds);
-  const head=`${d.isToday?'Today':_CAL_DAY[d.i]} ${+d.ds.slice(8)}`;
-  const sum=d.done.length?'done':main?(main.type==='Race'?esc(main.title||'race'):`${Math.round(main.km)} km ${_plRunLbl(w,main)}`):mis?'missed':c.busy[d.i]?'busy, no running':d.gym?'gym':d.past?'':'rest';
+  const head=`${d.isToday?'Today':DAY_NAMES[d.i]} ${+d.ds.slice(8)}`;
   const done=d.done.map(r=>`<div class="pc-item done tap" role="button" onclick="openRunEditFor('${r.date}',${r.loggedAt||0},${+r.km},event)"><b>✓ ${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}</b><span>Tap to edit this run.</span></div>`).join('')
     +gDone.map(g=>`<div class="pc-item done gymdone"><b>✓ ${esc(g.type||'Gym')}</b><span>${(g.exercises||[]).reduce((a,e)=>a+(e.sets||[]).filter(x=>!x.warmup&&+x.reps>0).length,0)} sets</span></div>`).join('');
   const missedH=mis?`<div class="pc-item missed"><b>Missed: ${esc((mis.type||'run').toLowerCase())} run</b><span>The plan has moved on: the rest of the week covers it.</span></div>`:'';
@@ -4619,7 +4625,7 @@ function _plDay(w,d,c){
   // A day that's been: open it to fill in what you missed, as tapping the old strip did
   if(d.past||d.isToday){const gs=goalsActiveOn(d.ds);if(gs.length){const n=gs.filter(g=>goalDone(d.ds,g)).length;
     acts.push(`<button class="yg-link pl-fill" onclick="event.stopPropagation();renderDayGoals('${d.ds}');openDayModal('${d.ds}')">Habits ${n} of ${gs.length} · ${n<gs.length&&d.past?'fill in the day':'open the day'} ›</button>`);}}
-  return`<div class="pc-day pl-day${d.isToday?' today':''}${d.past?' past':''}" onclick="event.stopPropagation()"><div class="pl-dh"><b>${head}</b>${sum?`<span>${sum}</span>`:''}<button class="pl-x" onclick="plTap('${w.mon}',${d.i},event)" aria-label="Close">✕</button></div>
+  return`<div class="pc-day pl-day${d.isToday?' today':''}${d.past?' past':''}" onclick="event.stopPropagation()"><div class="pl-dh"><b>${head}</b><span></span><button class="pl-x" onclick="plTap('${w.mon}',${d.i},event)" aria-label="Close">✕</button></div>
     <div class="pc-items">${done}${missedH}${plan}${opt}${gym}${rest}</div>${acts.length?`<div class="pl-acts">${acts.join('')}</div>`:''}</div>`;
 }
 // One week: tiles, the open day, and the week's own buttons.
@@ -13239,9 +13245,21 @@ function _planAnchor(){
   return null;
 }
 function _planReanchor(a){
-  if(!a)return;const e=document.querySelectorAll(a.sel)[a.i]||document.querySelector('#plan-cal-wrap .pl-day')||document.querySelector('#plan-cal-wrap .pl-card');if(!e)return;
-  const d=e.getBoundingClientRect().top-a.top;if(Math.abs(d)>=1)window.scrollTo({top:scrollY+d,behavior:'instant'});
+  if(!a)return;const el=document.querySelectorAll(a.sel)[a.i]||document.querySelector('#plan-cal-wrap .pl-day')||document.querySelector('#plan-cal-wrap .pl-card');if(!el)return;
+  const fix=()=>{if(!el.isConnected)return false;const d=el.getBoundingClientRect().top-a.top;if(Math.abs(d)>=1)window.scrollTo(0,window.scrollY+d);return true;};
+  // The phone can still move the page after the redraw (its own scroll anchoring reacting a
+  // frame later, to a node the redraw replaced): that was the "works for some taps" jump. So
+  // its anchoring is off while this holds the spot for a few frames, and the hold lets go the
+  // moment you touch or scroll.
+  if(_planHold)_planHold();
+  const de=document.documentElement;de.style.overflowAnchor='none';fix();
+  let n=0,live=true;
+  const stop=()=>{if(!live)return;live=false;de.style.overflowAnchor='';removeEventListener('touchstart',stop,true);removeEventListener('wheel',stop,true);if(_planHold===stop)_planHold=null;};
+  addEventListener('touchstart',stop,{capture:true,passive:true});addEventListener('wheel',stop,{capture:true,passive:true});
+  const tick=()=>{if(!live)return;if(!fix()||++n>24){stop();return;}requestAnimationFrame(tick);};
+  requestAnimationFrame(tick);_planHold=stop;
 }
+let _planHold=null;
 function setWeekShape(v,e){
   if(e)e.stopPropagation();
   const k=dk(getMonday(today()));state.weekShape=state.weekShape||{};

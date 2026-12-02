@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="206">
+<meta name="app-version" content="207">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -12309,16 +12309,18 @@ function renderYearStoryCard(){
   </div>`;
 }
 // ── THE FINISH: the year goal, with some fanfare ──
-// Land's End to John o' Groats, the scenic way, is about 1,610 km: the goal as a journey.
+// Land's End to John o' Groats, the classic "1,000 miles" End to End by bike, is about
+// 1,610 km: the goal as a journey. When the goal is that 1,000 miles, it says so.
 // Approximate cumulative km along a cycling route, scaled to whatever the goal is.
 const LEJOG=[["Land's End",0],['Penzance',15],['Bodmin',95],['Launceston',130],['Okehampton',160],['Exeter',205],['Taunton',260],['Bristol',340],['Gloucester',400],['Worcester',445],['Shrewsbury',530],['Chester',600],['Warrington',640],['Preston',690],['Lancaster',725],['Kendal',760],['Penrith',800],['Carlisle',830],['Moffat',900],['Glasgow',990],['Loch Lomond',1030],['Glencoe',1140],['Fort William',1180],['Fort Augustus',1230],['Inverness',1290],['Dornoch',1375],['Helmsdale',1430],['Wick',1520],["John o' Groats",1610]];
 function journeyLine(done,target){
   const f=target/1610,pts=LEJOG.map(([n,k])=>[n,k*f]);
-  if(done>=target-0.05)return`<b>You've reached John o' Groats.</b> Land's End to the top of Scotland, on foot, in a year.`;
+  const thou=Math.abs(target-1609.3)<15,head=thou?'1,000 miles, the classic End to End':"Land's End to John o' Groats";
+  if(done>=target-0.05)return`<b>You've reached John o' Groats.</b> ${thou?'1,000 miles, ':''}Land's End to the top of Scotland, on foot, in a year.`;
   let i=0;while(i<pts.length-1&&pts[i+1][1]<=done)i++;
   const [here,hk]=pts[i],[next,nk]=pts[i+1],gone=done-hk;
   const at=gone<15?`at ${here}`:`just past ${here}`;
-  return`<b>Land's End to John o' Groats:</b> ${i===0&&gone<15?'setting off from Land\'s End':at}. ${next} next, in ${Math.max(1,Math.round(nk-done))} km${next==="John o' Groats"?'. The finish line':''}.`;
+  return`<b>${head}:</b> ${i===0&&gone<15?'setting off from Land\'s End':at}. ${next} next, in ${Math.max(1,Math.round(nk-done))} km${next==="John o' Groats"?'. The finish line':''}.`;
 }
 // Milestones on the bar: the round hundreds still to come (not crowding the finish) and
 // the finish itself.

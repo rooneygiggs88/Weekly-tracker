@@ -990,7 +990,7 @@ async function goalFinish(browser){
   check(!r.err,`goal finish: ${r.err}`);
   if(!r.err){
     check(r.cells===31,`goal finish: December grid has ${r.cells} days, not 31`);
-    check(r.flags>=1&&/Land's End to John o' Groats|John o' Groats/.test(r.t),`goal finish: no flags / journey: ${r.t.slice(0,200)}`);
+    check(r.flags>=1&&/End to End|John o' Groats/.test(r.t),`goal finish: no flags / journey: ${r.t.slice(0,200)}`);
     check(!/behind even pace/.test(r.t)||/km short on the plan/.test(r.t)===false&&/On plan/.test(r.t)===false,`goal finish: still "behind even pace" with a plan: ${r.t.slice(0,200)}`);
     check(/On plan|km short on the plan/.test(r.t),'goal finish: no plan status');
     check(r.shout,'goal finish: no round-number shout-out on a run that crossed one');

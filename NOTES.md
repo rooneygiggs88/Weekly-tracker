@@ -72,6 +72,13 @@ Read this after `CLAUDE.md` (which has the shipping routine).
   close.)
 - **Today's cards share one layout**: a small label, a big headline, the object top right
   (the track, the bib), then the detail. New Today cards should follow it.
+- **Today's look** (the owner's design sweep, v229; `todayLook` test). Every card's label is
+  one style: Barlow Condensed 13px, weight 800, 0.1em, uppercase, grey; only Today (the track)
+  and Race mode use lime, and This week's win green. Cards are 18px in from the sides, 14px
+  corners, 12px apart, set in one block at the end of the CSS ("Today design sweep").
+  Anything you tap to do something is a button: the actions under today's plan are one
+  segmented strip ("Do it tomorrow · Add gym · Not 100%?"), Edit check-in is a pill. Quiet
+  grey text is kept for folding and showing/hiding ("Fold ‹", "Hide signals").
 - **Nothing is hidden when it matters**: off-normal readiness shows the full card.
 - Habits auto-tick from logging where it makes sense (vape, weight, steps from runs at
   about 1,000 steps/km) but never "Food logged" (that's for another app).

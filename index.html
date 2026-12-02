@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="203">
+<meta name="app-version" content="204">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2806,16 +2806,17 @@ function getTrophies(){
   const legs=gym.filter(g=>g.type==='Legs');
   add('Strength','legs','LEGS|×10',"Didn't skip leg day",'Ten leg sessions.',legs[9]?legs[9].date:null,legs.length/10,`${legs.length} / 10`,'silver');
   // Wellness
-  const vape=loadVapingData().filter(x=>x.date&&+x.puffs>=0).sort((a,b)=>a.date.localeCompare(b.date));
+  // Full days only (today's count is still going up), each day's entries added up
+  const vape=_vapDays();
   if(vape.length>=7){
-    const base=vape.slice(0,14).reduce((a,x)=>a+ +x.puffs,0)/Math.min(14,vape.length);
-    const roll=vape.map((x,i)=>{const w=vape.slice(Math.max(0,i-6),i+1);return{date:x.date,avg:w.reduce((a,y)=>a+ +y.puffs,0)/w.length,n:w.length};});
+    const base=vape.slice(0,14).reduce((a,x)=>a+x.puffs,0)/Math.min(14,vape.length);
+    const roll=vape.map((x,i)=>({date:x.date,..._vapRoll7(vape,i,d=>d.puffs)}));
     const nowAvg=roll[roll.length-1].avg;
     [[25,'silver'],[50,'gold'],[75,'plat']].forEach(([pc,t])=>{const hit=roll.find(x=>x.n>=7&&x.avg<=base*(1-pc/100));
       add('Wellness',`vape${pc}`,`−${pc}%|NICOTINE`,`Nicotine down ${pc}%`,`A 7-day average of puffs ${pc}% below where you started.`,hit?hit.date:null,base>0?(1-nowAvg/base)/(pc/100):0,`now ${Math.max(0,Math.round((1-nowAvg/base)*100))}% down`,t);});
   }
-  {const vv=loadVapingData().filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date));let run=0,hit=null;
-    const byDay={};vv.forEach(x=>{byDay[x.date]=(byDay[x.date]||0)+(+x.puffs||0);});
+  {const vv=_vapDays();let run=0,hit=null;   // a morning's "0 so far" isn't a nicotine-free day
+    const byDay={};vv.forEach(x=>{byDay[x.date]=x.puffs;});
     Object.keys(byDay).sort().forEach((d,i,arr)=>{const prev=i?arr[i-1]:null;const consec=prev&&Math.round((new Date(d+'T12:00:00')-new Date(prev+'T12:00:00'))/864e5)===1;run=byDay[d]===0?(consec?run+1:1):0;if(run>=7&&!hit)hit=d;});
     if(vv.length)add('Wellness','nicfree','7 DAYS|NIC-FREE','Nicotine-free week','Seven logged days in a row at zero.',hit,run/7,`${run} of 7 days`,'plat');}
   const goalW=state.bodyCompGoal&&state.bodyCompGoal.weight;
@@ -5074,6 +5075,14 @@ function _nicDayDose(ds){
   const v=loadVapingData().filter(x=>x.date===ds&&+x.puffs>=0);if(!v.length)return null;
   return v.reduce((a,x)=>a+(+x.puffs||0)*((+x.mg||_nicLatestMg()||0)*_NIC_K),0);
 }
+// Puffs per full day (today is still being counted): each day's entries added up, at the
+// day's latest strength. For charts, trophies and summaries.
+function _vapDays(){const td=dk(today()),D={};
+  loadVapingData().filter(x=>x.date&&x.date<td&&+x.puffs>=0).sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0)).forEach(x=>{const o=D[x.date]=D[x.date]||{date:x.date,puffs:0,mg:null};o.puffs+=(+x.puffs||0);if(+x.mg>0)o.mg=+x.mg;});
+  return Object.values(D).sort((a,b)=>a.date.localeCompare(b.date));}
+// Average of the days logged in the 7 calendar days up to and including day i (gaps skipped,
+// never counted as zero; the last 7 entries could span weeks either side of a gap).
+function _vapRoll7(days,i,f){const end=new Date(days[i].date+'T12:00:00'),from=dk(addDays(end,-6));const w=days.slice(0,i+1).filter(d=>d.date>=from);return{avg:w.reduce((a,d)=>a+f(d),0)/w.length,n:w.length};}
 // Today's puffs are a running total until the day's over, so averages use full days only
 // (an unfinished 232 once pulled the week's average from 298 to 275).
 const _nicTo=to=>{const y=_dsAgo(1);return to>y?y:to;};
@@ -9753,7 +9762,7 @@ function buildCoachSummary(){
   runs.slice(-12).forEach(x=>L.push(`- ${x.date} ${x.effort||'Run'} ${x.km||'?'} km${x.time?` in ${x.time}`:''}${x.hr?`, avg HR ${x.hr}`:''}`));
   L.push(`Gym: ${gym.length} sessions.`);
   gym.slice(-8).forEach(s=>{const top=(s.exercises||[]).map(e=>{const w=Math.max(0,...(e.sets||[]).filter(z=>!z.warmup).map(z=>parseFloat(z.weight)||0));return w?`${e.name} ${w}kg`:e.name;}).slice(0,4).join(', ');L.push(`- ${s.date} ${s.type||'Gym'}${s.effort?` (${s.effort})`:''}: ${top}`);});
-  const ld=getLoadState(todayStr);
+  const ld=getLoadState(_loadNow());
   if(ld.ratio!=null)L.push(`\nTraining load: last 7 days ${Math.round(ld.acute)}/day vs 4-week normal ${Math.round(ld.chronic)}/day (${ld.ratio.toFixed(2)}x). Load = minutes x effort.`);
   const h=getFffHistory();
   if(h&&h.history){const n=h.days[h.days.length-1];L.push(`Fitness ${Math.round(n.fit)}, fatigue ${Math.round(n.fat)}, form ${Math.round(n.form)}% (${fffZone(n.form).label}).`);}
@@ -10236,7 +10245,7 @@ function rtFormChart(pts,raceIdx){
 // This week's load against your 4-week normal - the Training load card's gauge, folded
 // into the fitness card since they tell the same story.
 function renderLoadGauge(){
-  const st=getLoadState(dk(today()));
+  const st=getLoadState(_loadNow());
   if(st.ratio==null)return'';
   const r=st.ratio,isHigh=r>1.3,isRest=r<0.8;
   const col=isHigh?'var(--st-pace)':isRest?'var(--st-ready)':'var(--st-go)';
@@ -10511,7 +10520,7 @@ function rtLoadChart(daily){
 }
 function renderActivityLoad(){
   const now=today();
-  const st=getLoadState(dk(now));
+  const st=getLoadState(_loadNow());
   if(!st.daily.length)return'';
   const ratio=st.ratio;
   const gym=loadGymData(),runs=loadRunData();
@@ -10979,16 +10988,18 @@ function vapingEntryDateLabel(dateStr){
 function renderVapingSection(){
   const data=loadVapingData();
   const todayStr=dk(today());
-  const today7=data.filter(e=>{const d=new Date(e.date+'T12:00:00');return d>=addDays(today(),-6);});
-  const prev7=data.filter(e=>{const d=new Date(e.date+'T12:00:00');return d>=addDays(today(),-13)&&d<addDays(today(),-6);});
+  // Full days only: today's count is still going up
+  const today7=data.filter(e=>{const d=new Date(e.date+'T12:00:00');return e.date<todayStr&&d>=addDays(today(),-7);});
+  const prev7=data.filter(e=>{const d=new Date(e.date+'T12:00:00');return d>=addDays(today(),-14)&&d<addDays(today(),-7);});
   const totalPuffs7=today7.reduce((s,e)=>s+(e.puffs||0),0);
   const totalPuffs7prev=prev7.reduce((s,e)=>s+(e.puffs||0),0);
   const totalNic7=today7.reduce((s,e)=>s+(estimateNicotineMg(e.puffs,e.mg)||0),0);
   const last=data.length?data.slice().sort((a,b)=>b.date.localeCompare(a.date))[0]:null;
   const lastLabel=last?vapingEntryDateLabel(last.date):'';
   // Summary calculations
-  const vapSorted=[...data].sort((a,b)=>a.date.localeCompare(b.date));
-  const nicPerDay=vapSorted.map(e=>({date:e.date,nic:estimateNicotineMg(e.puffs,e.mg)||0,puffs:e.puffs||0}));
+  // Per full day (entries added up, today left out until it's over), so "now" isn't a
+  // half-finished day
+  const nicPerDay=_vapDays().map(d=>({date:d.date,nic:estimateNicotineMg(d.puffs,d.mg)||0,puffs:d.puffs}));
   const firstEntry=nicPerDay.length?nicPerDay[0]:null;
   const latestEntry=nicPerDay.length?nicPerDay[nicPerDay.length-1]:null;
   const CIG_PER_MG=1.2;
@@ -11051,7 +11062,7 @@ function renderVapingSection(){
         ${vapOverallLine?`<div style="font-size:13px;font-weight:700;color:var(--text);line-height:1.5;${vapWeekLine&&!state.nicPlan?'margin-bottom:8px;':''}">${vapOverallLine}</div>`:''}
         ${vapWeekLine&&!state.nicPlan?`<div style="font-size:12px;font-weight:600;color:${vapWeekCol};line-height:1.5;">${vapWeekLine}</div>`:''}
       </div>`:''}
-      ${renderVapingChart(data)}
+      ${renderVapingChart(_vapDays())}
       <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:8px;">
         ${data.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(e=>{
           const nic=estimateNicotineMg(e.puffs,e.mg);
@@ -11079,8 +11090,8 @@ function renderVapingChart(data){
   const pyCig=v=>PT+((hiCig-v)/hiCig)*chartH;
   const px=i=>PL+(i/Math.max(sorted.length-1,1))*chartW;
   // 7-day rolling avgs
-  const rolling=sorted.map((_,i)=>{const sl=vals.slice(Math.max(0,i-6),i+1);return sl.reduce((a,b)=>a+b,0)/sl.length;});
-  const rollingCig=sorted.map((_,i)=>{const sl=cigVals.slice(Math.max(0,i-6),i+1);return sl.reduce((a,b)=>a+b,0)/sl.length;});
+  const rolling=sorted.map((_,i)=>_vapRoll7(sorted,i,d=>d.puffs||0).avg);
+  const rollingCig=sorted.map((_,i)=>_vapRoll7(sorted,i,d=>+(estimateNicotineMg(d.puffs,d.mg)||0)/CIG_PER_MG).avg);
   let svg='';
   // Left Y gridlines (puffs)
   const step=maxV<=200?50:maxV<=500?100:200;
@@ -13893,6 +13904,9 @@ function getDailyLoads(){
 // inclusive. EWMA rather than rolling sums: recent days count more, and a big session
 // doesn't fall off a cliff when it leaves the window (Williams et al. 2017). The ratio
 // describes "this week vs your normal" - it isn't treated as an injury predictor.
+// "Now" for the load numbers: today once something's logged, otherwise yesterday (an untrained
+// morning isn't a zero day yet).
+function _loadNow(){const td=dk(today());return getDailyLoads()[td]?td:_dsAgo(1);}
 function getLoadState(ds){
   const map=getDailyLoads();
   const dates=Object.keys(map).sort();
@@ -13917,7 +13931,7 @@ function getLoadState(ds){
   return{acute:a,chronic:c,ratio:history?a/c:null,daily:daily.slice(-56),history,map};
 }
 function getLoadRatio(offsetDays=0){
-  const st=getLoadState(dk(addDays(today(),-offsetDays)));
+  const st=getLoadState(offsetDays?dk(addDays(today(),-offsetDays)):_loadNow());
   return{ratio:st.ratio==null?1:st.ratio,avg7:st.acute,avg28:st.chronic,history:st.history};
 }
 // Deload flag - only fires when load has been *sustained* high (both today and a week

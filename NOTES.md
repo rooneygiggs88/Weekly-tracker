@@ -109,10 +109,12 @@ test checks each):
   the km a week/day, the plan in words and Plan settings (build limit, A/B races).
 - `state.weekRunTargets` is still written each week (the advent doors read it).
 
-Tiles have four rows that line up across the week: the day (with that morning's readiness
-dot beside it), the big thing (km, GYM, rest), the kind (easy ✓, done ✓), and an extra (the
-gym pill, or "+N to go"). A day with nothing but rest/busy/missed centres it. A done gym day
-gets the done green like a done run.
+Tiles: the day name along the top (THU, with that morning's readiness dot beside it; no bare
+date numbers, the owner found "3, 4" odd), then what's on the day as one group centred in the
+tile: km and kind (+ a gym pill), GYM and its session, or REST. Adaptive, not fixed rows: a
+fixed-row version left GYM at the top and its session at the bottom with a gap (owner: worse).
+A done gym day gets the done green like a done run. The open day's heading is "Thursday 3rd"
+(`_ord`).
 
 Gym on a tile: a gym-only day says **GYM** where the km would be, with the session in a pill
 underneath; under a run it's **+ Size**; done is ✓. Pills use the session's colour (the old

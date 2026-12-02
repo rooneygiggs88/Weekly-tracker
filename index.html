@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="227">
+<meta name="app-version" content="228">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1934,17 +1934,16 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .pl-run b{font-family:var(--display);font-size:17px;color:var(--text);}
 .pl-card .yg-week-bar{margin-bottom:0;}
 .pl-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px;}
-.pt{position:relative;overflow:hidden;border-radius:10px;background:var(--surface2);padding:7px 1px 8px;display:grid;grid-template-rows:13px 28px 12px 17px;row-gap:3px;justify-items:center;align-items:center;border:1.5px solid transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0;}
-.pt-h{display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;}
-.pt-h em{font-style:normal;font-family:var(--display);font-weight:800;font-size:11px;letter-spacing:0.04em;color:var(--text2);}
-.pt-h span{font-family:var(--display);font-size:11px;font-weight:700;color:var(--text3);}
-.pt-m.solo{grid-row:2/5;}
-.pt-m,.pt-s,.pt-f{display:flex;align-items:center;justify-content:center;width:100%;min-width:0;}
+.pt{position:relative;overflow:hidden;border-radius:10px;background:var(--surface2);padding:7px 1px 9px;display:flex;flex-direction:column;align-items:center;min-height:86px;border:1.5px solid transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0;}
+.pt-h{display:flex;align-items:center;justify-content:center;gap:3px;height:13px;min-width:0;}
+.pt-h em{font-style:normal;font-family:var(--display);font-weight:800;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3);}
+.pt.today .pt-h em,.pt.sel .pt-h em{color:var(--text);}
+.pt-b{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:100%;min-width:0;padding-top:4px;}
 .pt b{font-family:var(--display);font-weight:800;font-size:24px;line-height:1;color:var(--text);}
-.pt b.gy{font-size:16px;letter-spacing:0.05em;text-transform:uppercase;}
+.pt b.gy{font-size:16px;line-height:1.1;letter-spacing:0.05em;text-transform:uppercase;}
 .pt small{font-family:var(--display);font-weight:800;font-size:9px;letter-spacing:0.04em;text-transform:uppercase;color:var(--c-easy);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:clip;}
 .pt small.more{color:var(--text3);font-size:8.5px;}
-.pt .g{font-style:normal;font-family:var(--display);font-weight:800;font-size:8.5px;line-height:1;letter-spacing:0.01em;text-transform:uppercase;padding:3px 3px;border-radius:5px;background:color-mix(in srgb,var(--gc,var(--c-indigo)) 22%,transparent);color:color-mix(in srgb,var(--gc,var(--c-indigo)) 65%,var(--text));white-space:nowrap;max-width:calc(100% - 4px);overflow:hidden;}
+.pt .g{font-style:normal;margin-top:1px;font-family:var(--display);font-weight:800;font-size:8.5px;line-height:1;letter-spacing:0.01em;text-transform:uppercase;padding:3px 3px;border-radius:5px;background:color-mix(in srgb,var(--gc,var(--c-indigo)) 22%,transparent);color:color-mix(in srgb,var(--gc,var(--c-indigo)) 65%,var(--text));white-space:nowrap;max-width:calc(100% - 4px);overflow:hidden;}
 .pt .rest{color:var(--text3);font-size:10px;}
 .pt.done{background:color-mix(in srgb,var(--green) 16%,var(--surface2));}
 .pt.done small{color:var(--green);}
@@ -4539,6 +4538,8 @@ function calReset(mon){if(state.calMoves)delete state.calMoves[mon];saveState();
 // rows that open.
 let _plSel=null;   // {mon,i}: the day whose detail is open
 function plTap(mon,i,e){if(e)e.stopPropagation();_plSel=_plSel&&_plSel.mon===mon&&_plSel.i===i?null:{mon,i};_calPick=null;haptic('light');renderPlanCalendar();}
+// 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st, 22nd
+function _ord(n){const t=n%100;return n+(t>=11&&t<=13?'th':{1:'st',2:'nd',3:'rd'}[n%10]||'th');}
 const _PL_KIND={race:'Race week',taper:'Taper week',recovery:'Recovery week',build:'Build week',volume:'Volume week'};
 const _PL_SUB={Long:'long',B2B:'long',Tempo:'tempo',Intervals:'ints',Sharpener:'pace',Easy:'easy',Strides:'easy',Recovery:'recov',Shakeout:'shake',Race:'race'};
 const _plGymS=t=>({Strength:'Str','Upper body':'Upper',Gym:'Gym',Custom:'Gym'}[t]||t||'Gym');
@@ -4568,8 +4569,9 @@ function _plTile(w,d,c){
   const gDone=c.gymLog.filter(g=>g.date===d.ds),mis=!d.done.length&&d.past&&c.missed.get(d.i);
   const you=runs.some(x=>x.youSet&&x.id!=null)||c.optional.some(x=>x.day===d.i&&x.custom);
   const kind=race?'race':main?(main.type==='Long'||main.stretched?'long':main.type==='Tempo'?'tempo':''):'';
-  // Four rows on every tile, so they line up across the week: the day, the big thing (km,
-  // GYM, rest), what kind, and an extra (the gym session, or what's still to run)
+  // The day along the top; under it, what's on the day as one group in the middle of the
+  // tile: km and kind, GYM and its session, or just REST. Each tile is only as busy as its
+  // day, with no gaps where a row has nothing in it.
   let big='',sub='',foot='';
   if(d.done.length){const km=d.done.reduce((a,r)=>a+(+r.km||0),0),top=d.done.slice().sort((a,b)=>b.km-a.km)[0];
     big=`<b>${Math.round(km)}</b>`;sub=`<small>${_plDoneLbl(top)} ✓</small>`;
@@ -4597,13 +4599,13 @@ function _plTile(w,d,c){
   const lbl=`${DAY_NAMES[d.i]} ${+d.ds.slice(8)}: ${d.done.length?'done':main?`${Math.round(main.km)} km ${_plRunLbl(w,main)}`:mis?'missed':c.busy[d.i]?'busy':gT?`gym${gDone.length?' done':''}`:'rest'}`;
   const cls=['pt',done?'done':'',gymDay?'gymday':'',d.isToday?'today':'',sel?'sel':'',d.past?'past':'',kind,mis?'missed':'',
     c.busy[d.i]&&!main&&!d.done.length?'busy':!main&&!d.done.length&&!gT?'restday':''].filter(Boolean).join(' ');
-  return`<div class="${cls}" role="button" aria-pressed="${sel}" aria-label="${esc(lbl)}" onclick="plTap('${w.mon}',${d.i},event)">${you?'<i class="yg-seg-you" title="You set this distance"></i>':''}<div class="pt-h">${rd}<em>${_CAL_DAY[d.i].charAt(0)}</em><span>${+d.ds.slice(8)}</span></div>${!sub&&!foot?`<div class="pt-m solo">${big}</div>`:`<div class="pt-m">${big}</div><div class="pt-s">${sub}</div><div class="pt-f">${foot}</div>`}${hb}</div>`;
+  return`<div class="${cls}" role="button" aria-pressed="${sel}" aria-label="${esc(lbl)}" onclick="plTap('${w.mon}',${d.i},event)">${you?'<i class="yg-seg-you" title="You set this distance"></i>':''}<div class="pt-h">${rd}<em>${_CAL_DAY[d.i]}</em></div><div class="pt-b">${big}${sub}${foot}</div>${hb}</div>`;
 }
 // The tapped day: everything on it, the editor, and what you can change about it.
 function _plDay(w,d,c){
   const runs=d.planned.filter(x=>+x.km>0),main=runs.slice().sort((a,b)=>b.km-a.km)[0],mis=!d.done.length&&d.past&&c.missed.get(d.i);
   const gDone=c.gymLog.filter(g=>g.date===d.ds);
-  const head=`${d.isToday?'Today':DAY_NAMES[d.i]} ${+d.ds.slice(8)}`;
+  const head=d.isToday?'Today':`${DAY_NAMES[d.i]} ${_ord(+d.ds.slice(8))}`;
   const done=d.done.map(r=>`<div class="pc-item done tap" role="button" onclick="openRunEditFor('${r.date}',${r.loggedAt||0},${+r.km},event)"><b>✓ ${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}</b><span>Tap to edit this run.</span></div>`).join('')
     +gDone.map(g=>`<div class="pc-item done gymdone"><b>✓ ${esc(g.type||'Gym')}</b><span>${(g.exercises||[]).reduce((a,e)=>a+(e.sets||[]).filter(x=>!x.warmup&&+x.reps>0).length,0)} sets</span></div>`).join('');
   const missedH=mis?`<div class="pc-item missed"><b>Missed: ${esc((mis.type||'run').toLowerCase())} run</b><span>The plan has moved on: the rest of the week covers it.</span></div>`:'';

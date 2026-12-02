@@ -562,6 +562,29 @@ async function weekChipsFit(browser){
   await ctx.close();
 }
 
+// Today's look: one label style on every card, the same gap between cards, and the
+// actions under today's plan are buttons that fit inside the card (owner's design sweep).
+async function todayLook(browser){
+  const {ctx,page,errors}=await boot(browser);
+  await page.evaluate(()=>{showPage('today');});await page.waitForTimeout(400);
+  const r=await page.evaluate(()=>{const sel='.tk-eye,.rd-eyebrow,.today-plan-lbl,.habits-h span,.brief-h,.year-goal-head span:first-child,.pl-eye,.rm-eyebrow,.tw-eye';
+    const labels=[...document.querySelectorAll('#page-today '+sel)].filter(e=>e.offsetHeight).map(e=>{const s=getComputedStyle(e);return{t:e.textContent.trim().slice(0,20),f:s.fontSize+' '+s.fontWeight+' '+s.fontFamily.split(',')[0]};});
+    const cards=[...document.querySelectorAll('#page-today .rings-card,#page-today .rm-strip,#page-today .rm-card,#page-today .rd-card,#page-today .today-plan-cell,#page-today .goal-stack,#page-today .brief-card,#page-today .anomaly-banner,#page-today .tw-card,#page-today .pl-card,#page-today .year-goal-card')].filter(e=>e.offsetHeight).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
+    const gaps=[];for(let i=1;i<cards.length;i++){const a=cards[i-1].getBoundingClientRect(),b=cards[i].getBoundingClientRect();if(a.bottom<=b.top)gaps.push([cards[i-1].className.split(' ')[0],cards[i].className.split(' ')[0],Math.round(b.top-a.bottom)]);}
+    const cell=document.querySelector('#today-plan-cell'),acts=cell&&cell.querySelector('.tp-acts');let fit=null;
+    if(acts){const c=cell.getBoundingClientRect(),bs=[...acts.querySelectorAll('button')];
+      fit=getComputedStyle(acts).display==='flex'&&getComputedStyle(acts).borderTopStyle==='solid'&&bs.length>0
+        &&bs.every(b=>{const q=b.getBoundingClientRect();return q.left>=c.left&&q.right<=c.right&&b.scrollWidth<=b.clientWidth+1;});}
+    return{labels,gaps,fit,n:cards.length};});
+  const styles=[...new Set(r.labels.map(l=>l.f))];
+  check(r.labels.length>=6&&styles.length===1,`Today's card labels don't share one style: ${JSON.stringify(r.labels)}`);
+  const off=r.gaps.filter(g=>Math.abs(g[2]-12)>1);
+  check(r.n>=6&&off.length===0,`uneven gaps between Today's cards: ${JSON.stringify(r.gaps)}`);
+  check(r.fit===true,'the actions under today\'s plan spill out of the card or aren\'t buttons');
+  check(errors.length===0,`today look: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // "Training time today": iOS fills the time box with the current time and fires change as
 // soon as the picker opens. That mustn't save (it once did, and the re-render orphaned the
 // picker); the time you land on saves when the picker closes, and your usual time clears it.
@@ -1414,6 +1437,7 @@ async function planCard(browser){
     await raceWeekLeftovers(browser);
     await stepsFromRuns(browser);
     await weekChipsFit(browser);
+    await todayLook(browser);
     await trainingTimeToday(browser);
     await raceCardEdit(browser);
     await mealTopUps(browser);

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="228">
+<meta name="app-version" content="229">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1926,8 +1926,6 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 /* ── The Plan card: the week as tiles, the tapped day underneath ── */
 .pl-card{padding:18px;}
 .pl-eye{font-family:var(--display);font-size:13px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:var(--text);}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pl-eye{color:var(--accent);}}
-:root[data-theme="dark"] .pl-eye{color:var(--accent);}
 .pl-title{font-family:var(--display);font-weight:800;font-size:34px;line-height:0.95;text-transform:uppercase;margin-top:4px;color:var(--text);}
 .pl-meta{font-size:12.5px;font-weight:600;color:var(--text2);margin-top:6px;}
 .pl-run{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 6px;font-size:12.5px;font-weight:700;color:var(--text2);}
@@ -1999,6 +1997,35 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .pl-wh:first-child{margin-top:4px;}
 .pl-wh span{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3);}
 .pl-wh b{font-family:var(--display);font-weight:800;font-size:15px;text-transform:uppercase;color:var(--text);}
+
+/* Today design sweep (v229): one label style, one card padding, one gap, real buttons. */
+#page-today .tk-eye,#page-today .rd-eyebrow,#page-today .today-plan-lbl,#page-today .habits-h span,#page-today .brief-h,#page-today .year-goal-head span,#page-today .pl-eye,#page-today .rm-eyebrow,#page-today .tw-eye,#page-today .fold-t{font-family:var(--display);font-size:13px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;line-height:1.2;}
+#page-today .rd-eyebrow,#page-today .today-plan-lbl,#page-today .habits-h span,#page-today .brief-h,#page-today .year-goal-head span,#page-today .pl-eye,#page-today .fold-t{color:var(--text3);}
+#page-today .habits-h b{font-size:13px;}
+#page-today .brief-h{margin:0 0 6px;}
+.tw-card{background:color-mix(in srgb,var(--green) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--green) 24%,transparent);border-radius:var(--radius);padding:14px 18px;margin-bottom:12px;text-align:left;}
+.tw-eye{color:var(--green);margin-bottom:4px;}
+.tw-t{font-size:14px;color:var(--text2);line-height:1.4;}
+.tw-t strong{color:var(--text);}
+#page-today .rings-card,#page-today .rm-strip,#page-today .rm-card,#page-today .rd-card,#page-today .today-plan-cell,#page-today .brief-card,#page-today .anomaly-banner,#page-today .pl-card,#page-today .year-goal-card{margin-top:0;margin-bottom:12px;}
+#page-today .goal-stack{margin-bottom:12px;}
+#page-today .anomaly-alerts{margin:0;}
+#page-today .rd-card{border-radius:var(--radius);}
+#page-today .today-plan-cell{padding:18px 18px 16px;}
+#page-today .brief-card{padding:16px 18px 6px;}
+#page-today .anomaly-banner{border-radius:var(--radius);padding:16px 18px;}
+#page-today .rm-strip{padding:14px 16px;}
+#page-today{text-wrap-style:pretty;}
+.tp-steps.one div{grid-template-columns:auto 1fr;gap:10px;align-items:baseline;}
+/* Actions under the plan: one segmented strip of buttons, not lime words */
+#page-today .tp-acts{gap:0;margin-top:10px;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:color-mix(in srgb,var(--text) 4%,var(--surface));}
+#page-today .tp-acts button{flex:1 1 auto;white-space:nowrap;padding:11px 8px;border:0;border-radius:0;background:none;color:var(--text);font-family:inherit;font-size:12.5px;font-weight:700;line-height:1.2;cursor:pointer;}
+#page-today .tp-acts button+button{border-left:1px solid var(--border);}
+#page-today .tp-acts button:active{background:color-mix(in srgb,var(--text) 8%,transparent);}
+#page-today .rd-edit{padding:7px 14px;border-radius:999px;border:1px solid var(--border);background:color-mix(in srgb,var(--text) 5%,var(--surface));color:var(--text);font-family:inherit;font-size:12.5px;font-weight:700;line-height:1.2;cursor:pointer;}
+#page-today .rd-edit:active{transform:scale(0.97);}
+#page-today .rd-foot{margin-top:12px;}
+#page-today .rd-info{padding:6px 12px;font-size:12px;border-radius:999px;}
 </style>
 </head>
 <body>
@@ -5489,7 +5516,7 @@ function renderTodayPlanFromCalendar(readiness){
       ${!d.gym&&_addGymOpen?_addGymHtml(d):''}
       <button class="today-plan-cta" onclick="showPage('train');switchTrainTab('run');setTimeout(()=>useTodaysRun(${run.km},'${effort}'),80)">Log this run</button>
       ${run.second?`<button class="tp-notnow" onclick="skipSecondRun()">Not today: spread the ${run.km} km over the week</button>`:''}
-      <div class="tp-acts"><button onclick="moveTodayRun(event)">Move to tomorrow</button>${d.gym||_addGymOpen?'':`<button onclick="toggleAddGym(event)">Add gym</button>`}<button onclick="openN100(event)">Not 100%?</button></div>
+      <div class="tp-acts"><button onclick="moveTodayRun(event)">Do it tomorrow</button>${d.gym||_addGymOpen?'':`<button onclick="toggleAddGym(event)">Add gym</button>`}<button onclick="openN100(event)">Not 100%?</button></div>
       ${n100Html()}${(setTimeout(fillTodayWx,0),'')}`;
   }
   if(d.gym){
@@ -12869,10 +12896,10 @@ function goalOdds(p){
 }
 function oddsLine(p){
   const o=goalOdds(p);if(o>=100)return'';
-  const{best,need}=_goalOddsParts(p),r=need/best,fk=v=>Math.round(v);
-  const why=r>1.05?`it needs about ${fk(need)} km a week, more than your best month this year (${fk(best)} a week)`
-    :r>=0.9?`it needs about ${fk(need)} km a week, about what your best month this year averaged (${fk(best)})`
-    :`it needs about ${fk(need)} km a week, well inside your best month this year (${fk(best)})`;
+  const{best,need}=_goalOddsParts(p),r=need/best,fk=v=>Math.round(v),shown=p.perWeekNeeded!=null?p.perWeekNeeded:need;
+  const why=r>1.05?`it needs about ${fk(shown)} km a week, more than your best month this year (${fk(best)} a week)`
+    :r>=0.9?`it needs about ${fk(shown)} km a week, about what your best month this year averaged (${fk(best)})`
+    :`it needs about ${fk(shown)} km a week, well inside your best month this year (${fk(best)})`;
   return`<b>Coach's odds:</b> <span style="color:${o>=60?'var(--green)':o>=35?'var(--orange)':'var(--red)'};font-weight:800;">${o}%</span> to finish, because ${why}. Updated after every run.`;
 }
 function _fmtFeet(mins){const d=Math.floor(mins/1440),h=Math.floor(mins%1440/60),m=Math.round(mins%60);return d?`${d} day${d===1?'':'s'}, ${h} hour${h===1?'':'s'}`:`${h} hour${h===1?'':'s'}, ${m} min`;}
@@ -13743,7 +13770,7 @@ function _coachWeek(o,mode,monK,td){
 // already says the distance and the type.
 function _tpSteps(steps){
   if(!steps||!steps.length)return'';
-  if(steps.length===1){const m=/at (.+)$/.exec(steps[0].d||'');if(m)return`<div class="tp-steps"><div><b>Pace</b><span>${m[1]}</span></div></div>`;}
+  if(steps.length===1){const m=/at (.+)$/.exec(steps[0].d||'');if(m)return`<div class="tp-steps one"><div><b>Pace</b><span>${m[1]}</span></div></div>`;}
   return`<div class="tp-steps">${steps.map(x=>`<div><b>${x.l}</b><span>${x.d}</span></div>`).join('')}</div>`;
 }
 // Everything done today, with what each one said, and what's next.
@@ -15460,9 +15487,9 @@ function renderStoryCard(){
     // the heavier .chart-card component - the three read as one consistent "today's
     // insights" stack now rather than two pills plus one oversized card with a stray
     // left-border accent nothing else on the page uses.
-    el.innerHTML=`<div style="background:rgba(5,150,105,0.07);border:1px solid rgba(5,150,105,0.22);border-radius:14px;padding:11px 14px;margin-bottom:8px;text-align:left;">
-      <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--green);margin-bottom:4px;">This week's win</div>
-      <div style="font-size:13.5px;color:var(--text2);line-height:1.4;"><strong style="color:var(--text);">${esc(win.name)}</strong> — ${win.detail} on ${dateLabel}</div>
+    el.innerHTML=`<div class="tw-card">
+      <div class="tw-eye">This week's win</div>
+      <div class="tw-t"><strong>${esc(win.name)}</strong> — ${win.detail} on ${dateLabel}</div>
     </div>`;
     return;
   }

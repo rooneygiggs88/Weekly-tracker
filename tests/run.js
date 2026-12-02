@@ -630,9 +630,11 @@ async function mealTopUps(browser){
     const mp=(name,items)=>{const P=mealParts({name,items:items.map(i=>({item:i,qty:1,unit:''}))});return P.name+'|'+P.side.map(i=>i.item).join(',');};
     const parts=[mp('Pork mince and veg with rice and almonds',['Pork mince','Rice','Almonds']),mp('Cut shake with toast and peanut butter',['Oats','Wholemeal bread','Peanut butter']),
       mp('Chicken sandwich',['Chicken','Bread']),mp('Dates',['Dates'])];
-    const hd=el?el.querySelector('.meals-h').innerText:'',gp=el&&el.querySelector('.meals-gap')?el.querySelector('.meals-gap').textContent:'';
+    // Today's card: big status, "X of about Y kcal" detail, and protein / carbs / fat tiles
+    const hd=el&&el.querySelector('.meals-mac3')?el.querySelector('.meals-mac3').innerText.replace(/\n/g,' '):'',st=el&&el.querySelector('.meals-st')?el.querySelector('.meals-st').textContent:'',
+      meta=el&&el.querySelector('.today-plan-meta')?el.querySelector('.today-plan-meta').textContent:'';
     const dd=cw.days.find(x=>x.isToday),D=dayMeals(dd,true),FD=dayFood(dd),fat=FD.L.filter(x=>!x.skip&&!x.m.none).reduce((a,x)=>a+(x.m.fat||0),0);
-    return{hd,gp,fatOK:D.fat===fat&&hd.includes(`${fat} g fat`),adds:out,parts,lines:el?el.querySelectorAll('.meal-add').length:-1,sides:el?el.querySelectorAll('.meal-side').length:-1,names:el?[...el.querySelectorAll('.meal-it>b')].map(b=>b.textContent):[]};}catch(e){return{err:e.message};}});
+    return{hd,st,meta,gp:D.gap,fatOK:D.fat===fat&&/Fat\s*\d+ g/i.test(hd)&&hd.includes(`${fat} g`),adds:out,parts,lines:el?el.querySelectorAll('.meal-add').length:-1,sides:el?el.querySelectorAll('.meal-side').length:-1,names:el?[...el.querySelectorAll('.meal-it>b')].map(b=>b.textContent):[]};}catch(e){return{err:e.message};}});
   check(!r.err,`meal top-ups: ${r.err}`);
   if(!r.err){
     check(r.adds.length>0,'meal top-ups: no top-ups at all with 900 kcal of meals');
@@ -640,7 +642,8 @@ async function mealTopUps(browser){
     check(r.adds.every(a=>!a.inName),'meal top-ups: added food is still glued onto the meal name');
     // The day's header: fat totalled too, and the need vs what the meals give
     check(r.fatOK,`meals header: fat missing or wrong: ${r.hd}`);
-    check(/^Needs about [\d,]+ kcal today · the plan('s| gives)/.test(r.gp),`meals header: no "needs about … kcal" gap line: ${JSON.stringify(r.gp)}`);
+    check(/^(On target|[\d,]+ kcal (over|short)|Eating out)$/i.test(r.st)&&/of about [\d,]+ kcal/.test(r.meta),`meals header: no status / "of about … kcal": ${JSON.stringify([r.st,r.meta])}`);
+    check(/^Needs about [\d,]+ kcal today · the plan('s| gives)/.test(r.gp),`meals: the week view's "needs about … kcal" line is missing: ${JSON.stringify(r.gp)}`);
     // Main vs side: "with rice and almonds" reads as if the almonds are in the dish
     check(JSON.stringify(r.parts)===JSON.stringify(['Pork mince and veg with rice|Almonds','Cut shake|Wholemeal bread,Peanut butter','Chicken sandwich|','Dates|']),`meal sides split wrong: ${JSON.stringify(r.parts)}`);
     check(r.sides>0&&r.names.every(n=>!/and (almonds|dates)/.test(n)),`meal sides: today's card still has sides in the name: ${JSON.stringify(r.names)}`);

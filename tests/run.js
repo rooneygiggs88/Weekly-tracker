@@ -917,6 +917,21 @@ async function raceFormCard(browser){
   await ctx.close();
 }
 
+// "The bigger picture" card on Trends: the story of the fitness line in words, with the
+// running and gym parts split out.
+async function biggerPicture(browser){
+  const {ctx,page,errors}=await boot(browser);
+  await page.evaluate(()=>{showPage('trends');switchTrendsTab('overview');});await page.waitForTimeout(500);
+  const r=await page.evaluate(()=>{const el=[...document.querySelectorAll('.chart-card')].find(e=>/The bigger picture/i.test(e.innerText));
+    return el?{txt:el.innerText,tiles:el.querySelectorAll('.fff-stats>div').length}:null;});
+  check(r,'bigger picture: no card on Trends');
+  if(r){check(/Fitness (peaked|is at its highest)/.test(r.txt),`bigger picture: no headline: ${r.txt.slice(0,120)}`);
+    check(r.tiles===3&&/Running part/i.test(r.txt)&&/Gym part/i.test(r.txt),'bigger picture: running / gym / overall split missing');
+    check(!/undefined|NaN|Infinity/.test(r.txt),`bigger picture: broken text: ${r.txt.slice(0,200)}`);}
+  check(errors.length===0,`bigger picture: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
   const browser=await chromium.launch();
   try{
@@ -948,6 +963,7 @@ async function raceFormCard(browser){
     await bRaceWeeks(browser);
     await youSetMark(browser);
     await raceFormCard(browser);
+    await biggerPicture(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

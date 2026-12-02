@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="197">
+<meta name="app-version" content="198">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -634,6 +634,8 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .rm-split.fin{background:color-mix(in srgb,var(--c-race) 22%,var(--surface2));}
 /* A sheet that brings its own Close / Cancel / Later hides the built-in Close (no doubles). */
 .modal:has(#session-detail-content button[onclick="closeModal('session-detail-modal')"]) #sd-close{display:none;}
+.fs-lines{display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.45;color:var(--text2);margin-top:8px;}
+.fs-lines b{color:var(--text);}
 .rp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:4px;}
 .rp-stats div{background:var(--surface2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0;}
 .rp-stats span{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;}
@@ -8301,6 +8303,7 @@ function renderTrends(){
     </div>
     ${sec('Fitness')}
     ${renderFitnessFormCard()}
+    ${renderFitnessStoryCard()}
     ${sec('Consistency')}
     <div class="metric-row">
       <div class="metric-card"><div class="m-label">Habits this week</div><div class="m-val">${weekScore}</div><div class="m-unit">% complete</div></div>
@@ -10185,6 +10188,89 @@ function renderLoadGauge(){
     <div class="fff-load-h"><span>This week vs your normal</span><strong style="color:${col};">${lbl} · ${r.toFixed(2)}×</strong></div>
     <div class="al-track"><span class="al-band" style="left:${((0.8-0.4)/1.4*100).toFixed(1)}%;width:${((1.3-0.8)/1.4*100).toFixed(1)}%;"></span><span class="al-dot" style="left:${pos.toFixed(1)}%;background:${col};"></span></div>
     <div class="al-nums"><span>Last 7 days <strong>${Math.round(st.acute)}</strong>/day</span><span>4-week normal <strong>${Math.round(st.chronic)}</strong>/day</span></div>
+  </div>`;
+}
+// ── THE BIGGER PICTURE ──
+// The story behind the fitness line, in words: when it climbed and what drove it, what's
+// happened since, how much of the change is running and how much the gym (each scored the
+// same way as fitness, separately), and what the plan has coming. All from what's logged.
+function _fitnessSplit(fromDs){
+  const runs={},gyms={};
+  loadRunData().forEach(r=>{if(r.date)runs[r.date]=(runs[r.date]||0)+runSessionLoad(r);});
+  loadGymData().forEach(g=>{if(g.date)gyms[g.date]=(gyms[g.date]||0)+gymSessionLoad(g);});
+  const start=new Date(fromDs+'T12:00:00'),td=dk(today());
+  let r0=0,g0=0;for(let i=0;i<42;i++){const ds=dk(addDays(start,i));r0+=runs[ds]||0;g0+=gyms[ds]||0;}
+  let fr=r0/42,fg=g0/42;const out={};
+  for(let d=start;dk(d)<=td;d=addDays(d,1)){const ds=dk(d);out[ds]={run:fr,gym:fg};if(ds<td){fr+=((runs[ds]||0)-fr)/42;fg+=((gyms[ds]||0)-fg)/42;}}
+  return out;
+}
+function renderFitnessStoryCard(){
+  const hist=getFffHistory();if(!hist||!hist.history)return'';
+  const days=hist.days.slice(-84);if(days.length<56)return'';
+  const fmtD=ds=>new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  const pct=(a,b)=>b>0?Math.round((a/b-1)*100):0;
+  const now=hist.now.fit;
+  // Weeks: running km and gym sessions, Monday to Sunday
+  const runs=loadRunData(),gyms=loadGymData(),thisMon=getMonday(today());
+  const wk=monD=>{const a=dk(monD),b=dk(addDays(monD,6));return{mon:a,km:runs.filter(r=>r.date>=a&&r.date<=b).reduce((x,r)=>x+(parseFloat(r.km)||0),0),gym:gyms.filter(g=>g.date>=a&&g.date<=b).length};};
+  const weeks=[];for(let k=12;k>=1;k--)weeks.push(wk(addDays(thisMon,-7*k)));
+  const cur=wk(thisMon);
+  const avg=(ws,f)=>ws.length?ws.reduce((a,w)=>a+w[f],0)/ws.length:0;
+  const inR=(a,b)=>weeks.filter(w=>w.mon>=dk(getMonday(new Date(a+'T12:00:00')))&&w.mon<dk(getMonday(new Date(b+'T12:00:00'))));
+  // The peak of the last 12 weeks, and the low before it
+  let pk=0;days.forEach((d,i)=>{if(d.fit>days[pk].fit)pk=i;});
+  let lo=0;for(let i=0;i<=pk;i++)if(days[i].fit<days[lo].fit)lo=i;
+  const peak=days[pk],low=days[lo],recentPeak=pk>=days.length-7;
+  const lines=[];
+  const kmTxt=v=>`${Math.round(v)} km`,gymTxt=v=>v>=0.75?`the gym ${Math.round(v)} time${Math.round(v)===1?'':'s'} a week`:v>=0.25?'the gym now and then':'no gym';
+  // The climb
+  const up=pct(peak.fit,low.fit),climbW=inR(low.ds,peak.ds),preW=weeks.filter(w=>w.mon<dk(getMonday(new Date(low.ds+'T12:00:00')))).slice(-4);
+  if(up>=5&&climbW.length){
+    const was=preW.length?` (from about ${kmTxt(avg(preW,'km'))} before)`:'';
+    lines.push(`<div><b>${recentPeak?'Climbing':'The climb'}:</b> up ${up}% from ${fmtD(low.ds)} to ${recentPeak?'now':fmtD(peak.ds)}, with running at about ${kmTxt(avg(climbW,'km'))} a week${was} and ${gymTxt(avg(climbW,'gym'))}.</div>`);
+  }
+  // Since the peak
+  let sinceW=[];
+  if(!recentPeak){
+    const down=pct(now,peak.fit);sinceW=weeks.filter(w=>w.mon>=dk(getMonday(new Date(peak.ds+'T12:00:00'))));
+    const cA=avg(climbW.length?climbW:weeks,'km'),sA=avg(sinceW,'km'),cG=avg(climbW.length?climbW:weeks,'gym'),sG=avg(sinceW,'gym');
+    const why=[];
+    if(sA<cA*0.9)why.push(`running down to about ${kmTxt(sA)} a week`);else why.push(`running about the same (${kmTxt(sA)} a week)`);
+    if(cG-sG>=0.75)why.push(sG<0.25?'no gym':`the gym only ${gymTxt(sG).replace('the gym ','')}`);
+    const light=sinceW.filter(w=>w.km<cA*0.6).map(w=>`the week of ${fmtD(w.mon)} was light (${kmTxt(w.km)})`);
+    lines.push(`<div><b>Since ${fmtD(peak.ds)}:</b> ${down<=0?`down ${-down}%`:`up ${down}%`}, with ${why.join(' and ')}${light.length?`; ${light.join(', ')}`:''}.</div>`);
+  }
+  // This week
+  const yw=state.yearRunGoal&&getYearGoalWeek(),pw0=yw&&yw.plan&&yw.plan.weeks[0];
+  if(cur.km>0||cur.gym>0||pw0)lines.push(`<div><b>This week:</b> ${kmTxt(cur.km)} so far${cur.gym?`, ${cur.gym} gym`:''}${pw0?` of ${pw0.target} planned${pw0.kind==='race'?', a race week':pw0.kind==='taper'?', a taper week':pw0.kind==='recovery'?', a recovery week':''}`:''}.</div>`);
+  // Running vs gym, over the same 6 weeks as the fitness card
+  const sp=_fitnessSplit(hist.days[0].ds),a=sp[days[days.length-43]?days[days.length-43].ds:days[0].ds],b=sp[dk(today())];
+  let split='',bottom='';
+  if(a&&b){
+    const rC=pct(b.run,a.run),gC=a.gym>5?pct(b.gym,a.gym):null,tot=pct(now,days[days.length-43]?days[days.length-43].fit:days[0].fit);
+    const tile=(l,v,sub)=>`<div><span>${l}</span><strong style="color:${v==null?'var(--text3)':v<=-3?'var(--st-pace)':v>=3?'var(--st-go)':'var(--text)'};">${v==null?'–':`${v>0?'+':''}${v}%`}</strong><em>${sub}</em></div>`;
+    split=`<div class="fff-stats" style="margin-top:10px;">${tile('Running part',rC,'6 weeks')}${tile('Gym part',gC,gC==null?'little gym logged':'6 weeks')}${tile('Overall',tot,'6 weeks')}</div>`;
+    // What it means: which part moved the number
+    const rDrop=(a.run-b.run),gDrop=(a.gym-b.gym),totDrop=rDrop+gDrop;
+    if(tot<=-3&&totDrop>0){
+      bottom=gDrop>rDrop*1.5?`Most of the drop is the gym: your running fitness is ${rC<=-3?`down only ${-rC}%`:rC>=3?`actually up ${rC}%`:'about where it was'}. Gym sessions score highly (an hour of solid lifting counts more than an hour of easy running), so stopping them pulls the number down even when the running holds up.`
+        :rDrop>gDrop*1.5?`It's mostly the running: ${rC<=-3?`down ${-rC}%`:''} as the weekly km came down. The gym ${gC==null?"isn't a big part of it":gC<=-3?'has dipped too':'has held'}.`
+        :`It's both: running down ${Math.max(0,-rC)}% and the gym ${gC==null?'light':`down ${Math.max(0,-gC)}%`}.`;
+    }else if(tot>=3)bottom=`${rC>=gC||gC==null?'Running is doing most of the lifting':'The gym is doing most of the lifting'}: running ${rC>=0?'+':''}${rC}%${gC!=null?`, gym ${gC>=0?'+':''}${gC}%`:''}.`;
+    else bottom='Holding steady overall.';
+  }
+  // What's coming
+  let next='';
+  if(yw&&yw.plan){const nx=yw.plan.weeks.slice(1,4);
+    if(nx.length)next=`<div><b>Coming up:</b> the plan has ${nx.map(w=>`${w.target} km`).join(', then ')}${nx.some(w=>w.target>avg(weeks.slice(-6),'km')*1.1)?', more than your recent weeks, so the running part will climb':', so expect it to hold about level'}${a&&b&&a.gym>5&&(a.gym-b.gym)>a.gym*0.3?'. Back to the gym twice a week would lift the rest':''}.</div>`;}
+  const head=recentPeak?`Fitness is at its highest of the last 12 weeks.`:`Fitness peaked around ${fmtD(peak.ds)} and is ${pct(now,peak.fit)<0?`${-pct(now,peak.fit)}% below that now`:'back near it now'}.`;
+  return`<div class="chart-card" style="margin-bottom:10px;">
+    <div class="chart-card-header"><span class="chart-card-title">The bigger picture</span><span class="chart-card-val">last 12 weeks</span></div>
+    <p class="ff-advice" style="margin-top:2px;"><b>${head}</b></p>
+    <div class="fs-lines">${lines.join('')}</div>
+    ${split}
+    ${bottom?`<p class="ff-advice" style="margin-top:10px;">${bottom}</p>`:''}
+    ${next?`<div class="fs-lines" style="margin-top:6px;">${next}</div>`:''}
   </div>`;
 }
 function renderFitnessFormCard(){

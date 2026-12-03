@@ -1308,6 +1308,27 @@ async function habitsAllDone(browser){
   await ctx.close();
 }
 
+// Run durations say "min" (23:00 is a length, not a clock time), two runs on one day list the
+// later one first, and a day run past its plan says how far past instead of just "done".
+async function runLogReads(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(()=>{try{const ds=dk(today());
+    const runs=loadRunData().filter(x=>x.date!==ds);
+    runs.push({date:ds,km:4,time:'23:00',effort:'Easy',loggedAt:1000},{date:ds,km:3.1,time:'18:51',effort:'Easy',loggedAt:2000},{date:ds,km:30,time:'3:00:00',effort:'Easy',loggedAt:500});
+    saveRunData(runs);const order=_runsNewestFirst(loadRunData()).filter(x=>x.date===ds).map(x=>x.km);
+    renderTodayRings(null);
+    const T=getTodayRings(null).train,row=[...document.querySelectorAll('#today-rings .ring-row')][0];
+    return{order,dur:[fmtRunDur('23:00'),fmtRunDur('35:09'),fmtRunDur('1:01:52'),fmtRunDur('')],extra:T.extra,sub:row?row.textContent:''};}catch(e){return{err:e.message};}});
+  check(!r.err,`run log reads: ${r.err}`);
+  if(!r.err){
+    check(JSON.stringify(r.order)==='[3.1,4,30]',`run log: same-day runs aren't newest first ${r.order}`);
+    check(JSON.stringify(r.dur)==='["23:00 min","35:09 min","1:01:52 h",""]',`run durations: ${JSON.stringify(r.dur)}`);
+    check(r.extra>=0.5&&/km extra/.test(r.sub),`Train doesn't say how far past the plan: ${r.sub}`);
+  }
+  check(errors.length===0,`run log reads: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // The Train ring is about today, like the other two: today's run against today's plan (half
 // each with gym), and a rest day is a closed ring.
 async function trainRingToday(browser){
@@ -1588,6 +1609,7 @@ async function bundledFonts(browser){
     await frontWhimsy(browser);
     await habitTicks(browser);
     await habitsAllDone(browser);
+    await runLogReads(browser);
     await planCard(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);

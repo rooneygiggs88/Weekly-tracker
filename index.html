@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="236">
+<meta name="app-version" content="237">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -3780,9 +3780,9 @@ function getTodayRings(readiness){
     const doneKm=loadRunData().filter(r=>r.date===td).reduce((a,r)=>a+(parseFloat(r.km)||0),0),gymDone=loadGymData().some(g=>g.date===td);
     const left=d.planned.reduce((a,x)=>a+(+x.km||0),0),pAs=doneKm>0?_planAsOf(td):null,planKm=doneKm>0?(pAs!=null&&pAs>0?pAs:left+doneKm):left;
     const gymPlan=!!d.gym||gymDone,runPlan=planKm>0;
-    const runPct=runPlan?Math.min(1,doneKm/planKm):0,fk=v=>Math.round(v*10)/10;
+    const runPct=runPlan?Math.min(1,doneKm/planKm):0,fk=v=>Math.round(v*10)/10,extra=runPlan?Math.max(0,doneKm-planKm):0;
     if(runPlan&&gymPlan)train={pct:runPct/2+(gymDone?0.5:0),val:`${tickNum('train',fk(doneKm),1)}<span>/${fk(planKm)} km</span>`,sub:`today${gymDone?' · gym ✓':' + gym'}`};
-    else if(runPlan)train={pct:runPct,val:`${tickNum('train',fk(doneKm),1)}<span>/${fk(planKm)} km</span>`,sub:'today'};
+    else if(runPlan)train={pct:runPct,extra,val:`${tickNum('train',fk(doneKm),1)}<span>/${fk(planKm)} km</span>`,sub:'today'};
     else if(gymPlan)train={pct:gymDone?1:0,val:gymDone?'Gym ✓':'Gym',sub:'today'};
     else if(doneKm>0)train={pct:1,val:`${fk(doneKm)}<span> km</span>`,sub:'a bonus run'};
     else train={pct:1,val:'Rest ✓',sub:'rest day'};
@@ -3830,7 +3830,7 @@ function renderTodayRings(readiness){
   const brag=streak>0?`${streak}\u2011week target streak`:ci>=3?`${ci}\u2011day check\u2011in streak`:''; // non-breaking hyphens
   const stat=(x,label,action,val,sub)=>`<button class="ring-row" onclick="${action}"><span class="ring-l"><i style="background:${x.col};"></i>${label}</span><b class="ring-v${x.d.cta?' cta':''}">${val}</b>${sub?`<em class="ring-sub">${sub}</em>`:''}</button>`;
   const T=R.train,RC=R.recover,H=R.habits;
-  const trainSub=T.pct>=0.999&&T.sub==='today'?'done ✓':T.sub;
+  const trainSub=T.pct>=0.999&&T.sub==='today'?(T.extra>=0.5?`+${fmtKm(Math.round(T.extra*10)/10)}\u00a0km extra`:'done ✓'):T.sub;
   // All signals normal: the readiness card steps aside and this stands in for it; a tap opens it
   const rdOk=_rdAllOk(readiness)&&isFolded('rd',true);
   const rcVal=RC.cta?RC.val:`${tickNum('recover',RC.score)}<span style="color:${rcCol};"> ${({go:'go',ready:'ready',pace:'pace',recover:'easy'})[RC.key]||''}</span>`;
@@ -8390,7 +8390,7 @@ function renderRunSection(){
       return`<div style="display:flex;align-items:center;justify-content:space-between;padding:4px 0;${i<dayRuns.length-1?'border-bottom:1px solid rgba(8,132,91,0.15);':''}">
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
           ${r.km?`<span style="font-size:12px;font-weight:700;color:var(--green);">${fmtKm(r.km)}km</span>`:''}
-          ${r.time?`<span style="font-size:12px;color:var(--text2);font-weight:600;">${r.time}</span>`:''}
+          ${r.time?`<span style="font-size:12px;color:var(--text2);font-weight:600;">${fmtRunDur(r.time)}</span>`:''}
           ${pace?`<span style="font-size:12px;color:var(--orange);font-weight:600;">${pace}</span>`:''}
           ${r.effort?`<span style="padding:2px 7px;border-radius:8px;background:${effortStyle(r.effort).bg};color:${effortStyle(r.effort).text};font-size:11px;font-weight:700;">${r.effort}</span>`:''}
           ${r.hr?`<span style="padding:2px 7px;border-radius:8px;background:rgba(232,14,14,0.1);color:var(--red);font-size:11px;font-weight:700;">${r.hr} bpm</span>`:''}
@@ -8617,7 +8617,7 @@ function renderRunHistory(runs){
     const pace=r.km&&r.time?fmtPace(r.km/parseTimeToSecs(r.time)):'';
     return`<div style="display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border);">
       <div><div style="font-size:14px;font-weight:700;">${r.km?fmtKm(r.km)+'km':r.time||'Run'}</div><div style="font-size:12px;color:var(--text3);margin-top:2px;">${r.date}${r.effort?' · '+r.effort:''}</div></div>
-      <div style="text-align:right;"><div style="font-size:13px;font-weight:700;color:var(--accent2);">${pace}</div>${r.time?`<div style="font-size:11px;color:var(--text3);">${r.time}</div>`:''}</div>
+      <div style="text-align:right;"><div style="font-size:13px;font-weight:700;color:var(--accent2);">${pace}</div>${r.time?`<div style="font-size:11px;color:var(--text3);">${fmtRunDur(r.time)}</div>`:''}</div>
     </div>`;
   }).join('');
   const toggle=all.length>5?`<div onclick="_runHistoryExpanded=!_runHistoryExpanded;renderRunSection();" style="text-align:center;padding:10px 0;font-size:12px;font-weight:700;color:var(--accent2);cursor:pointer;">${_runHistoryExpanded?'Show less ↑':`Show all ${all.length} runs ↓`}</div>`:'';
@@ -9920,7 +9920,7 @@ function renderTrendsRunAnalysis(){
   })();
 
   // 5. Run log
-  const sortedRuns=[...runs].sort((a,b)=>b.date.localeCompare(a.date));
+  const sortedRuns=_runsNewestFirst(runs);
   const _runRowHtml=(r,globalIdx)=>{
     const d=new Date(r.date+'T12:00:00');
     const dl=d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
@@ -9931,7 +9931,7 @@ function renderTrendsRunAnalysis(){
           ${r.effort?`<span style="padding:2px 8px;border-radius:20px;background:${effortStyle(r.effort).bg};color:${effortStyle(r.effort).text};font-size:11px;font-weight:700;">${r.effort}</span>`:''}
           <span style="font-size:11px;color:var(--text3);font-weight:600;">${dl}</span>
         </div>
-        <div style="font-size:13px;color:var(--text2);font-weight:600;">${[r.km?fmtKm(r.km)+'km':'',r.time||'',pace||''].filter(Boolean).join(' · ')}${r.note?` · <span style="color:var(--text3);font-style:italic;">${esc(r.note)}</span>`:''}</div>
+        <div style="font-size:13px;color:var(--text2);font-weight:600;">${[r.km?fmtKm(r.km)+'km':'',r.time?fmtRunDur(r.time):'',pace||''].filter(Boolean).join(' · ')}${r.note?` · <span style="color:var(--text3);font-style:italic;">${esc(r.note)}</span>`:''}</div>
       </div>
       <button onclick="openRunEdit(${globalIdx})" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">Edit</button>
     </div>`;
@@ -12010,6 +12010,10 @@ function renderRacePredictorCardRiegel(runs){
     ${goalHtml}
   </div>`;
 }
+// A run's duration as text: "23:00 min" (so it isn't read as a clock time), "1:01:52 h"
+function fmtRunDur(t){const n=normTime(t)||String(t||'');return n?n+(n.split(':').length>2?' h':' min'):'';}
+// Newest first; two runs on one day by when they were logged (then when they started)
+function _runsNewestFirst(runs){return[...runs].sort((a,b)=>b.date.localeCompare(a.date)||((b.loggedAt||b.ts||0)-(a.loggedAt||a.ts||0)));}
 function fmtDurationFromSecs(s){
   const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=Math.round(s%60);
   return h>0?`${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`:`${m}:${String(sec).padStart(2,'0')}`;
@@ -13069,7 +13073,7 @@ function goalRunPanels(ds){
   const km=loadRunData().filter(r=>r.date===ds).reduce((a,r)=>a+(parseFloat(r.km)||0),0);if(!(km>0))return'';
   const after=_yearKmAt(ds,p),before=after-km,T=p.g.targetKm,fk=v=>Math.round(v).toLocaleString('en-GB'),out=[];
   if(ds.slice(5,7)==='12'){const D=doorFor(ds,km),n=+ds.slice(8);
-    out.push(`<div class="db-f"><span class="db-door${D.earned?'':' short'}">${D.deco}</span><div><b>Door ${n} opened</b><em>${D.deco==='🏅'?'Race day.':n===25?'Christmas Day.':n===31?'New Year\'s Eve.':!D.known?'The full treat.':D.planned===0?'A bonus run on a rest day: the full treat.':D.earned?`You hit the planned ${fk(D.planned)} km${km>D.planned+0.5?`, +${Math.round((km-D.planned)*10)/10} km bonus`:''}, so it's the full treat.`:`Shorter than the planned ${fk(D.planned)} km, so a smaller treat.`}</em></div></div>`);}
+    out.push(`<div class="db-f"><span class="db-door${D.earned?'':' short'}">${D.deco}</span><div><b>Door ${n} opened</b><em>${D.deco==='🏅'?'Race day.':n===25?'Christmas Day.':n===31?'New Year\'s Eve.':!D.known?'The full treat.':D.planned===0?'A bonus run on a rest day: the full treat.':D.earned?`You hit the planned ${fk(D.planned)} km${km>D.planned+0.5?`, +${Math.round((km-D.planned)*10)/10}\u00a0km bonus`:''}, so it's the full treat.`:`Shorter than the planned ${fk(D.planned)} km, so a smaller treat.`}</em></div></div>`);}
   const tw=_townsBetween(before,after,T),nx=_nextTown(after,T);
   if(tw.length)out.push(`<div class="db-f"><span class="db-ic">📍</span><div><b>${tw.map(t=>t[0]).join(' ✓ ')} ✓</b><em>${fk(after)} km.${nx&&after<T?` ${nx[0]} next, in ${fk(nx[1]-after)} km.`:''}</em></div></div>`);
   if(after<T&&ds===dk(today())){const o1=goalOdds(p),o0=oddsFor(p,p.remaining+km,_goalDaysEff(p));
@@ -13090,7 +13094,7 @@ function openDoor(ds,e){
   document.getElementById('session-detail-content').innerHTML=`<div class="dr-top"><div class="dr-door${D.earned?'':' short'}"><b>${d.getDate()}</b><i>${D.deco}</i></div><div>
       <div class="today-plan-lbl">Door ${d.getDate()} · ${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}</div>
       <div class="dr-h">${fmtK(km)} ${esc((r.effort||'run').toLowerCase())}</div>
-      <div class="today-plan-meta">${r.time?esc(normTime(r.time)):''}${secs&&r.km?` · ${fmtPace(r.km/secs)}`:''}${r.hr?` · ${r.hr} bpm`:''}</div></div></div>
+      <div class="today-plan-meta">${r.time?esc(fmtRunDur(r.time)):''}${secs&&r.km?` · ${fmtPace(r.km/secs)}`:''}${r.hr?` · ${r.hr} bpm`:''}</div></div></div>
     <div class="dr-rows">
       <div><span>Planned</span><b>${D.race?`${esc((_calRaceOn(ds)||{}).name||'The race')} 🏅`:!D.known?'<em>not recorded (from before the doors kept track)</em>':D.planned===0?`Rest day<em>a bonus run, +${fmtK(km)}</em>`:`${fmtK(D.planned)} ${D.earned?'✓':''}<em>${D.earned?(km>D.planned+0.5?`+${fmtK(km-D.planned)} bonus`:'right on plan'):`${fmtK(D.planned-km)} short`}</em>`}</b></div>
       ${db?`<div><span>Debrief</span><b style="color:${db.col};">${esc(db.head)}</b></div>`:''}
@@ -13850,7 +13854,7 @@ function _todayDoneHtml(d,nxTxt){
   const ds=d.ds,runs=loadRunData().filter(r=>r.date===ds),gyms=loadGymData().filter(g=>g.date===ds);
   const items=[];
   runs.forEach(r=>{const secs=parseTimeToSecs(r.time),db=getRunDebrief(r);
-    items.push(`<div class="td-item"><div class="td-h"><b>${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}</b><span>${r.time?esc(normTime(r.time)):''}${secs&&r.km?` · ${fmtPace(r.km/secs)}`:''}${r.hr?` · ${r.hr} bpm`:''}</span></div>
+    items.push(`<div class="td-item"><div class="td-h"><b>${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}</b><span>${r.time?esc(fmtRunDur(r.time)):''}${secs&&r.km?` · ${fmtPace(r.km/secs)}`:''}${r.hr?` · ${r.hr} bpm`:''}</span></div>
       ${db?`<div class="td-v" style="--c:${db.col};"><i>${esc(db.head)}</i>${db.lines[0]?` ${db.lines[0].text||db.lines[0]}`:''}</div>`:''}</div>`);});
   gyms.forEach(g=>{const ws=(g.exercises||[]).reduce((a,e)=>a+(e.sets||[]).filter(x=>!x.warmup&&+x.reps>0).length,0);
     const vol=(g.exercises||[]).reduce((a,e)=>a+(e.sets||[]).filter(x=>!x.warmup).reduce((b,x)=>b+(+x.weight||0)*(+x.reps||0),0),0);
@@ -15597,7 +15601,7 @@ function openGymLogModal(){
 // ── RUN LOG MODAL ──
 function openRunLogModal(){
   const runs=loadRunData();
-  const sorted=[...runs].sort((a,b)=>b.date.localeCompare(a.date));
+  const sorted=_runsNewestFirst(runs);
   document.getElementById('run-log-modal-body').innerHTML=sorted.map(r=>{
     const idx=runs.indexOf(r);
     const d=new Date(r.date+'T12:00:00');
@@ -15609,7 +15613,7 @@ function openRunLogModal(){
           ${r.effort?`<span style="padding:2px 8px;border-radius:20px;background:${effortStyle(r.effort).bg};color:${effortStyle(r.effort).text};font-size:11px;font-weight:700;">${r.effort}</span>`:''}
           <span style="font-size:11px;color:var(--text3);font-weight:600;">${dl}</span>
         </div>
-        <div style="font-size:13px;color:var(--text2);font-weight:600;">${[r.km?fmtKm(r.km)+'km':'',r.time||'',pace||''].filter(Boolean).join(' · ')}${r.note?` · <span style="color:var(--text3);font-style:italic;">${esc(r.note)}</span>`:''}</div>
+        <div style="font-size:13px;color:var(--text2);font-weight:600;">${[r.km?fmtKm(r.km)+'km':'',r.time?fmtRunDur(r.time):'',pace||''].filter(Boolean).join(' · ')}${r.note?` · <span style="color:var(--text3);font-style:italic;">${esc(r.note)}</span>`:''}</div>
       </div>
       <button onclick="closeModal('run-log-modal');openRunEdit(${idx})" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">Edit</button>
     </div>`;
@@ -15969,7 +15973,7 @@ function renderDayModalContent(ds){
         ${r.effort?`<span style="padding:3px 9px;border-radius:10px;background:${effortBg};color:${effortCol};font-size:12px;font-weight:700;">${esc(r.effort)}</span>`:''}
         ${r.startTime?`<span style="font-size:11px;color:var(--text3);font-weight:600;">${r.startTime}</span>`:''}
       </div>
-      <div style="font-size:13px;color:var(--text2);font-weight:600;">${[r.km?fmtKm(r.km)+'km':'',r.time||'',pace||''].filter(Boolean).join(' · ')}</div>
+      <div style="font-size:13px;color:var(--text2);font-weight:600;">${[r.km?fmtKm(r.km)+'km':'',r.time?fmtRunDur(r.time):'',pace||''].filter(Boolean).join(' · ')}</div>
       ${r.note?`<div style="font-size:12px;color:var(--text3);margin-top:5px;font-style:italic;">${esc(r.note)}</div>`:''}
     </div>`;
   });

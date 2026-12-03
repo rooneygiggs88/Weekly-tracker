@@ -1472,6 +1472,28 @@ async function habitsCard(browser){
   await ctx.close();
 }
 
+// Renaming a habit (owner, v246): its ticks and streak belong to its id, not its name, and editing one
+// that has no start date mustn't stamp today on it (that hid its past days and cut its streak).
+async function renameHabit(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(()=>{try{const old=dk(addDays(today(),-20)),y=dk(addDays(today(),-1));
+    state.customGoals=[...(state.customGoals||[]).filter(g=>!/^rn/.test(g.id)),{id:'rn_old',name:'Weight and bodyfat logged',type:'daily',inputStyle:'check'},{id:'rn_new',name:'Floss it',type:'daily',inputStyle:'check',effectiveFrom:old}];
+    for(let i=1;i<=5;i++){state.data[`${dk(addDays(today(),-i))}:check:rn_old`]=true;state.data[`${dk(addDays(today(),-i))}:check:rn_new`]=true;}
+    const g0=allDailyGoals().find(g=>g.id==='rn_old'),before={s:getGoalStreakInfo(g0).streak,past:goalsActiveOn(old).some(g=>g.id==='rn_old')};
+    const rename=(id,name)=>{openGoalModal(id);document.getElementById('goal-name-input').value=name;saveGoal();};
+    rename('rn_old','Weigh-in');rename('rn_new','Flossing');
+    const a=state.customGoals.find(g=>g.id==='rn_old'),b=state.customGoals.find(g=>g.id==='rn_new'),g1=allDailyGoals().find(g=>g.id==='rn_old');
+    return{before,name:a.name,eff:a.effectiveFrom===undefined,effKept:b.effectiveFrom===old,after:{s:getGoalStreakInfo(g1).streak,past:goalsActiveOn(old).some(g=>g.id==='rn_old'),ticks:[1,2,3,4,5].every(i=>getCheck(dk(addDays(today(),-i)),'rn_old'))}};}catch(e){return{err:e.message};}});
+  check(!r.err,`rename habit: ${r.err}`);
+  if(!r.err){
+    check(r.name==='Weigh-in',`rename habit: the name didn't change (${r.name})`);
+    check(r.after.ticks&&r.after.s===r.before.s&&r.before.s>=5,`rename habit: the streak or ticks changed (${JSON.stringify([r.before,r.after])})`);
+    check(r.after.past&&r.eff,`rename habit: editing a habit with no start date stamped one on it (past ${r.after.past}, unset ${r.eff})`);
+    check(r.effKept,`rename habit: a habit's own start date was changed`);}
+  check(errors.length===0,`rename habit: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // The Train ring is about today, like the other two: today's run against today's plan (half
 // each with gym), and a rest day is a closed ring.
 async function trainRingToday(browser){
@@ -1758,6 +1780,7 @@ async function bundledFonts(browser){
     await journeyGhost(browser);
     await goldDay(browser);
     await habitsCard(browser);
+    await renameHabit(browser);
     await planCard(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);

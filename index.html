@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="245">
+<meta name="app-version" content="246">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -12341,7 +12341,9 @@ function saveGoal(){
       cg[idx].type=goalTypeState==='weekly'?'weekly':'daily';
       cg[idx].inputStyle=goalTypeState==='weekly'?undefined:goalTypeState;
       if(goalTypeState==='weekly')cg[idx].weeklyTarget=parseInt(document.getElementById('goal-weekly-target').value)||3;
-      cg[idx].effectiveFrom=effectiveFrom;
+      // A habit with no start date has run since the beginning: editing it (a rename) mustn't stamp today on it,
+      // which would hide its past days and cut its streak. Only a date typed in the field changes it.
+      const typed=(document.getElementById('goal-effective-from').value||'').trim();if(typed)cg[idx].effectiveFrom=typed;
     }
   }else{
     const id='cg_'+Date.now();

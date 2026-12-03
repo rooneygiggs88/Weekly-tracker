@@ -299,3 +299,10 @@ the right any more. Every habit done: the headline turns gold and the card gets 
 ("ALL DONE", or "PERFECT DAY" once the whole track is closed); the chips inside go calmer so it
 isn't gold on gold. The owner spotted that habits was the only section without a card; when a Today
 section looks different from its neighbours, that is the thing to fix. `habitsCard` measures it.
+
+**Renaming a habit is safe** (v246): ticks and streaks are keyed by the habit's id, never its name (the
+Me page's Goals list has an Edit button on each). One trap was fixed: a habit with no start date has run
+since the beginning, and saving an edit used to stamp today on it, which hid its past days and reset
+its streak; now only a date typed in the field changes it. A few places do match habits by name
+(the Food habit is found by "food" in its name for the evening wrap), so don't rename "Food logged"
+to something without "food". `renameHabit` covers it.

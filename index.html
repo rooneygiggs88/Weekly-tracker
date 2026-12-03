@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="240">
+<meta name="app-version" content="241">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -205,12 +205,15 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .jr-pp{display:inline-block;margin:0;white-space:nowrap;padding:5px 10px;border:0;border-radius:99px;background:var(--surface);font-family:inherit;font-size:12px;font-weight:700;color:var(--text2);cursor:pointer;}
 .jr-s{margin-bottom:4px!important;}
 .jr-line{margin-top:40px!important;}
-.jr-ghost{position:absolute;top:-6px;transform:translateX(-50%);z-index:1;opacity:0.65;}
-.jr-ghost i{display:block;width:14px;height:14px;border-radius:50%;border:2px dashed var(--text2);background:transparent;}
-.jr-ghost span{position:absolute;left:50%;transform:translateX(-50%);top:18px;font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text3);}
+/* Where December's plan has you: on a ribbon this long it's only a few px from you, so it hangs
+   below the line as a dashed stem with a label, clear of the YOU dot's halo (v241) */
+.jr-ghost{position:absolute;top:14px;transform:translateX(-50%);z-index:1;}
+.jr-ghost i{display:block;width:0;height:0;border-left:4.5px solid transparent;border-right:4.5px solid transparent;border-bottom:7px solid var(--text2);}
+.jr-ghost span{position:absolute;right:calc(100% + 1px);top:-1px;font-size:10px;line-height:1;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:var(--text3);white-space:nowrap;}
 .jr-you.hat i{position:relative;}
-.jr-you.hat i::before{content:'';position:absolute;left:1px;top:-11px;border-left:8px solid transparent;border-right:8px solid transparent;border-bottom:13px solid #c4202c;transform:rotate(-14deg);}
-.jr-you.hat i::after{content:'';position:absolute;left:-4px;top:-15px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #c9c4b8;}
+.jr-you.hat i::before{content:'';position:absolute;left:-7px;top:-17px;width:30px;height:24px;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 26%22%3E%3Cpath d=%22M4 20C5 9 12 3 21 3c4 0 7 2 7 6-2-1-4 0-4 3 0 3 2 6 4 8z%22 fill=%22%23c4202c%22/%3E%3Crect x=%222%22 y=%2218%22 width=%2228%22 height=%227%22 rx=%223.5%22 fill=%22%23fff%22 stroke=%22%23c9c4b8%22 stroke-width=%22.8%22/%3E%3Ccircle cx=%2228%22 cy=%228%22 r=%223.6%22 fill=%22%23fff%22 stroke=%22%23c9c4b8%22 stroke-width=%22.8%22/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(-8deg);}
+.jr-you.hat span{bottom:30px;}
+.jr-line:has(.jr-you.hat){margin-top:46px!important;}
 .year-goal-card.snow{position:relative;overflow:hidden;}
 .year-goal-card.snow::after{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,rgba(255,255,255,0.9) 1.4px,transparent 1.8px),radial-gradient(circle,rgba(255,255,255,0.7) 1px,transparent 1.4px),radial-gradient(circle,rgba(255,255,255,0.8) 1.2px,transparent 1.6px);background-size:97px 131px,61px 83px,149px 109px;background-position:0 0,20px 40px,60px 10px;opacity:0.55;animation:snowfall 18s linear infinite;}
 @keyframes snowfall{to{background-position:12px 131px,28px 123px,52px 119px;}}
@@ -13194,7 +13197,12 @@ function journeyRibbon(done,target){
     return`<div class="jr-t${fin?' fin':''}" style="left:${x(k).toFixed(1)}%;"><i>${fin?'🏁':''}</i>${lab?`<span>${n}<em>${Math.round(k-done)} km</em></span>`:''}</div>`;}).join('');
   const sc=_scene(i),P=_passport(done,target),gk=planGhostKm({year:today().getFullYear(),done,g:{targetKm:target}}),gd=gk==null?null:done-gk;
   const gLine=gd==null||Math.abs(gd)>60?'':Math.abs(gd)<0.5?' · dead on December\'s plan':gd>0?` · ${Math.round(gd*10)/10} km ahead of December's plan`:` · ${Math.round(-gd*10)/10} km behind December's plan`;
-  const ghost=gk!=null&&Math.abs(gd)>=0.5&&gk>=a&&gk<=b?`<div class="jr-ghost" style="left:${x(gk).toFixed(1)}%;" title="Where December's plan has you"><i></i></div>`:'';
+  // The marker hangs below the line, its label to its left. Both are left out where they'd run into a
+  // town's label (the plan just ahead of you: the header line says it in words), the label alone off the
+  // start of the ribbon. Town labels are about 1.15% of the ribbon per letter, centred on their dot.
+  const dT=gk==null?[]:ahead.filter((t,j)=>keep.has(j)).map(t=>[x(t[1])-x(gk),t[0].length*1.15+1]);
+  const gHit=dT.some(([d,w])=>Math.abs(d)<w),gLab=!(dT.some(([d,w])=>d>-28&&d<w)||x(gk)<10);
+  const ghost=gk!=null&&Math.abs(gd)>=0.5&&gk>=a&&gk<=b&&!gHit?`<div class="jr-ghost" style="left:${x(gk).toFixed(1)}%;" title="Where December's plan has you"><i></i>${gLab?'<span>Dec plan</span>':''}</div>`:'';
   const xm=today().getMonth()===11;
   return`<div class="jr" style="background-image:linear-gradient(120deg,transparent 40%,${sc.c}33);"><div class="jr-h">${thou?'1,000 miles · the classic End to End':"Land's End to John o' Groats"}</div><div class="jr-s">Past ${seg[0][0]} · ${Math.round(target-done)} km to the top of Scotland${gLine}</div>
     <div class="jr-row"><button class="jr-pp" onclick="openPassport(event)">🛂 Passport · ${P.n} of ${P.T.length} stamps ›</button><span class="jr-scene">${sc.e.join(' ')}</span></div>

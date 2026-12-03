@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="232">
+<meta name="app-version" content="233">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -428,11 +428,11 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .goal-chip.done .goal-chip-check{background:var(--green);border-color:var(--green);}
 .goal-chip{position:relative;}
 .goal-chip-check{position:relative;}
-.goal-chip.tick-go{background:color-mix(in srgb,var(--accent) 10%,var(--surface));transition:background .3s;}
-.goal-chip.tick-go .goal-chip-check{background:var(--accent);border-color:var(--accent);animation:chkPop .42s cubic-bezier(.3,1.6,.5,1);}
-.goal-chip.tick-go .goal-chip-check svg{stroke:var(--on-accent);overflow:visible;}
+.goal-chip.tick-go{background:color-mix(in srgb,var(--tickc) 12%,var(--surface));transition:background .3s;}
+.goal-chip.tick-go .goal-chip-check{background:var(--tickc);border-color:var(--tickc);animation:chkPop .42s cubic-bezier(.3,1.6,.5,1);}
+.goal-chip.tick-go .goal-chip-check svg{stroke:var(--tickink);overflow:visible;}
 .goal-chip.tick-go .goal-chip-check polyline{stroke-dasharray:24;stroke-dashoffset:24;animation:chkDraw .28s .1s ease-out forwards;}
-.goal-chip.tick-go .goal-chip-check::after{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--accent);animation:chkRipple .55s ease-out forwards;pointer-events:none;}
+.goal-chip.tick-go .goal-chip-check::after{content:'';position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--tickc);animation:chkRipple .55s ease-out forwards;pointer-events:none;}
 @keyframes chkPop{0%{transform:scale(.55);}100%{transform:scale(1);}}
 @keyframes chkDraw{to{stroke-dashoffset:0;}}
 @keyframes chkRipple{0%{transform:scale(1);opacity:.75;}100%{transform:scale(2.2);opacity:0;}}
@@ -442,8 +442,12 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .fold-chip.bump{animation:foldBump .5s cubic-bezier(.3,1.6,.5,1);}
 @keyframes foldBump{0%{transform:scale(1);}35%{transform:scale(1.1);}100%{transform:scale(1);}}
 .goal-grid.shimmer .goal-chip.done{overflow:hidden;}
-/* The sheen: lime in dark mode, white in light (the light accent is near-black) */
-.goal-grid.shimmer{--shine:rgba(255,255,255,.9);}
+/* Ticking a habit: lime in dark mode, green in light (the light accent is near-black, and a
+   white sheen on cream was invisible) */
+:root{--tickc:var(--st-go);--tickink:#fff;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--tickc:var(--accent);--tickink:var(--on-accent);}}
+:root[data-theme="dark"]{--tickc:var(--accent);--tickink:var(--on-accent);}
+.goal-grid.shimmer{--shine:color-mix(in srgb,var(--st-go) 50%,transparent);}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .goal-grid.shimmer{--shine:color-mix(in srgb,var(--accent) 50%,transparent);}}
 :root[data-theme="dark"] .goal-grid.shimmer{--shine:color-mix(in srgb,var(--accent) 50%,transparent);}
 .goal-grid.shimmer .goal-chip.done::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 25%,var(--shine) 50%,transparent 75%);transform:translateX(-110%);animation:chipShimmer .8s calc(var(--i,0) * 90ms) ease-out forwards;}
@@ -1838,9 +1842,9 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .week-day.today{background:var(--accent);border-color:var(--accent);}
 .week-day.today .week-day-num,.week-day.today .week-day-label{color:var(--on-accent)!important;}
 .btn-primary,.rd-cta,.today-plan-cta{border-radius:var(--radius-sm);font-family:var(--display);font-size:19px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;box-shadow:none!important;}
-.goal-chip.done{background:color-mix(in srgb,var(--accent) 10%,var(--surface));}
-.goal-chip.done .goal-chip-check{background:var(--accent);border-color:var(--accent);}
-.goal-chip.done .goal-chip-check svg{stroke:var(--on-accent);}
+.goal-chip.done{background:color-mix(in srgb,var(--tickc) 10%,var(--surface));}
+.goal-chip.done .goal-chip-check{background:var(--tickc);border-color:var(--tickc);}
+.goal-chip.done .goal-chip-check svg{stroke:var(--tickink);}
 
 
 /* Coach: numbered like a race programme */

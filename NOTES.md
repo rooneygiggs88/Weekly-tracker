@@ -182,7 +182,8 @@ and hides later runs, then restores): it saves nothing while the clock is back.
 
 The tick draws itself (pop, stroke, ripple). Then the habit files into the "N done ✓" pill,
 whose number rolls up. The day's last habit makes every habit shimmer instead (lime in dark
-mode, white in light). A streak reaching 7, 30, 100 or 365 days flips like a scoreboard
+mode, green in light: the light accent is near-black, and white on cream couldn't be seen).
+The tick's pop, ripple, wash and the ticked circle use `--tickc` (lime dark, green light). A streak reaching 7, 30, 100 or 365 days flips like a scoreboard
 first. Unticking is quiet. A typed habit counts as done when you finish typing (on change)
 into an empty one. All of it plays before the redraw, and the redraw waits if you're typing
 in another habit (it would take the keyboard away). With reduced motion it's a plain tick.

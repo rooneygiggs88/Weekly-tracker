@@ -1457,26 +1457,24 @@ async function planCard(browser){
   await ctx.close();
 }
 
-// The app's own fonts (Barlow) must actually draw, or every "does it fit" check measures a
-// stand-in font. Chrome can refuse web fonts from file:// pages; the flag lets them load, as
-// they do on the phone (served over https).
-async function bundledFonts(browser,label){
+// The app's own fonts (Barlow) must actually draw, and draw at the size asked, or every "does
+// it fit" check measures something the phone never shows.
+async function bundledFonts(browser){
   const {ctx,page,errors}=await boot(browser);
   const r=await page.evaluate(async()=>{await document.fonts.ready;await Promise.allSettled([...document.fonts].map(f=>f.load()));
-    return[...document.fonts].filter(f=>/Barlow/.test(f.family)).map(f=>`${f.weight}${f.style==='italic'?'i':''}:${f.status}`);});
-  if(label){console.log(`fonts ${label}: ${r.join(' ')}`);
-    const m=await page.evaluate(()=>{showPage('today');const e=document.querySelector('#plan-cal-wrap .pt small'),cs=e&&getComputedStyle(e);const c=document.createElement('canvas').getContext('2d');
-      c.font='800 9px "Barlow Condensed"';const w9=c.measureText('TEMPO').width;c.font='800 100px "Barlow Condensed"';const w100=c.measureText('TEMPO').width;
-      return{w:innerWidth,dpr:devicePixelRatio,ua:navigator.userAgent.slice(0,60),fs:cs&&cs.fontSize,ls:cs&&cs.letterSpacing,txt:e&&e.textContent,sw:e&&e.scrollWidth,canvas9:+w9.toFixed(2),canvas100:+w100.toFixed(1),
-        rootFs:getComputedStyle(document.documentElement).fontSize,zoom:getComputedStyle(document.body).zoom,tsa:getComputedStyle(document.documentElement).webkitTextSizeAdjust};});
-    console.log('layout probe',JSON.stringify(m));}
-  else check(r.length>=3&&r.every(x=>/:loaded$/.test(x)),`the app's own fonts didn't load: ${r.join(' ')}`);
+    const faces=[...document.fonts].filter(f=>/Barlow/.test(f.family)).map(f=>`${f.weight}${f.style==='italic'?'i':''}:${f.status}`);
+    const c=document.createElement('canvas').getContext('2d');c.font='800 9px "Barlow Condensed"';const a=c.measureText('TEMPO').width;c.font='800 90px "Barlow Condensed"';
+    return{faces,k:a/(c.measureText('TEMPO').width/10)};});
+  check(r.faces.length>=3&&r.faces.every(x=>/:loaded$/.test(x)),`the app's own fonts didn't load: ${r.faces.join(' ')}`);
+  check(r.k>0.95&&r.k<1.05,`small text isn't drawn to scale (9px "TEMPO" is ${r.k.toFixed(2)}x its 90px width / 10): font hinting on?`);
+  check(errors.length===0,`fonts: page errors: ${errors.join(' | ')}`);
   await ctx.close();
 }
 
 (async()=>{
-  {const b=await chromium.launch();try{await bundledFonts(b,'without the file-access flag');}finally{await b.close();}}
-  const browser=await chromium.launch({args:['--allow-file-access-from-files']});
+  // Text drawn as an iPhone draws it: no Linux font hinting, which snaps small text to whole
+  // pixels and widened 9px tile labels by a third on GitHub's runner (TEMPO 29px, not 22).
+  const browser=await chromium.launch({args:['--allow-file-access-from-files','--font-render-hinting=none']});
   try{
     await bundledFonts(browser);
     await sweep(browser);

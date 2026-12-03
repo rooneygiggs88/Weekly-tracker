@@ -520,24 +520,25 @@ async function raceWeekLeftovers(browser){
   await ctx.close();
 }
 
-// Running ticks a steps habit on the run's steps alone: 10 km covers "10k Steps", and the
-// target scales with the habit's name. Less than that leaves it for you to tick.
+// Logging never ticks a habit for you (the owner asked for this: ticking is the point, and
+// the tick is where the animation lives). Weight, vape and a long run all leave the boxes empty.
 async function stepsFromRuns(browser){
   const {ctx,page,errors}=await boot(browser);
-  const r=await page.evaluate(()=>{const ds=dk(addDays(today(),-400));
-    state.customGoals=[...(state.customGoals||[]),{id:'s15',name:'15,000 steps',type:'daily',inputStyle:'check'}];
-    const add=km=>{const runs=loadRunData();runs.push({date:ds,km,time:'0:40:00',effort:'Easy',loggedAt:Date.now()});saveRunData(runs);autoTickStepsFromRuns(ds);};
-    add(5);const a=[getCheck(ds,'steps'),getCheck(ds,'s15')];
-    add(3.2);const b=[getCheck(ds,'steps'),getCheck(ds,'s15')];
-    add(2);const c=[getCheck(ds,'steps'),getCheck(ds,'s15')];
-    add(5);const d=[getCheck(ds,'steps'),getCheck(ds,'s15')];
-    return{a,b,c,d,t:[_stepsTarget('10k Steps'),_stepsTarget('12,000 steps'),_stepsTarget('7.5k steps'),_stepsTarget('Walk')]};});
-  check(!r.a[0]&&!r.a[1],`5 km ticked a steps habit: ${r.a}`);
-  check(!r.b[0]&&!r.b[1],`8.2 km ticked a steps habit (no allowance for walking): ${r.b}`);
-  check(r.c[0]&&!r.c[1],`10.2 km over the day should tick 10k steps only: ${r.c}`);
-  check(r.d[1],`15.2 km should tick 15,000 steps: ${r.d}`);
-  check(JSON.stringify(r.t)==='[10000,12000,7500,10000]',`steps targets from habit names: ${r.t}`);
-  check(errors.length===0,`steps from runs: page errors: ${errors.join(' | ')}`);
+  const r=await page.evaluate(()=>{const ds=dk(today());
+    state.customGoals=[...(state.customGoals||[]),
+      {id:'hw',name:'Weight and bodyfat logged',type:'daily',inputStyle:'check'},
+      {id:'hv',name:'Vape logged',type:'daily',inputStyle:'check'}];
+    ['steps','hw','hv'].forEach(id=>delete state.data[`${ds}:check:${id}`]);
+    const runs=loadRunData();runs.push({date:ds,km:21,time:'1:50:00',effort:'Easy',loggedAt:Date.now()});saveRunData(runs);
+    document.getElementById('health-weight-input').value='80';saveWeight();
+    _vapEditTs=null;document.getElementById('vaping-puffs-input').value='40';saveVaping();
+    return{steps:getCheck(ds,'steps'),w:getCheck(ds,'hw'),v:getCheck(ds,'hv'),
+      gone:typeof autoTickHabit+','+typeof autoTickStepsFromRuns,
+      logged:[loadHealthData().some(e=>e.date===ds&&e.weight===80),loadVapingData().some(e=>e.date===ds&&e.puffs===40)]};});
+  check(r.logged[0]&&r.logged[1],`logging for the no-auto-tick check didn't save: ${r.logged}`);
+  check(!r.steps&&!r.w&&!r.v,`logging ticked a habit for you (steps ${r.steps}, weight ${r.w}, vape ${r.v})`);
+  check(r.gone==='undefined,undefined',`auto-tick functions still exist: ${r.gone}`);
+  check(errors.length===0,`no auto-tick: page errors: ${errors.join(' | ')}`);
   await ctx.close();
 }
 
@@ -1266,6 +1267,47 @@ async function habitTicks(browser){
   await ctx.close();
 }
 
+// The day's last habit (owner, v236): if the done ones were folded away they unfold first, then
+// the shimmer, then one big tick in the habits ring's colour over them all, which then goes.
+// Not folded: no unfold, still the tick. Reduced motion: none of it.
+async function habitsAllDone(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const prep=(folded)=>page.evaluate(folded=>{const ds=dk(today());
+    state.customGoals=(state.customGoals||[]).filter(g=>!/^ad/.test(g.id)).concat(['A','B','C'].map((n,i)=>({id:'ad'+i,name:'Habit '+n,type:'daily',inputStyle:'check'})));
+    const gs=goalsActiveOn(ds),last=gs.find(g=>g.inputStyle==='check');
+    gs.forEach(g=>{if(g===last)delete state.data[`${ds}:check:${g.id}`];else if(g.inputStyle==='check')state.data[`${ds}:check:${g.id}`]=true;else setTextEntry(ds,g.id,'done');});
+    state.folds=folded?{}:{habits:{ds,open:true}};saveState();renderToday();document.getElementById('goal-stack').scrollIntoView({block:'center'});
+    return{n:gs.length,shown:document.querySelectorAll('#goal-stack .goal-chip:not(.fold-chip)').length,pill:!!document.querySelector('#goal-stack .fold-chip')};},folded);
+  const look=()=>page.evaluate(()=>{const o=document.querySelector('#goal-stack .hab-all'),i=o&&o.querySelector('i');
+    const ring=getComputedStyle(document.documentElement).getPropertyValue('--ring-habits').trim();
+    const probe=document.createElement('b');probe.style.color=ring;document.body.appendChild(probe);const rc=getComputedStyle(probe).color;probe.remove();
+    return{tick:!!o,col:i?getComputedStyle(i).backgroundColor:'',rc,
+      shown:document.querySelectorAll('#goal-stack .goal-chip:not(.fold-chip)').length,pill:!!document.querySelector('#goal-stack .fold-chip'),
+      unfurl:document.querySelectorAll('#goal-stack .goal-chip.unfurl').length,shimmer:!!document.querySelector('#goal-stack .goal-grid.shimmer')};});
+  try{
+    for(const folded of [true,false]){
+      const a=await prep(folded);
+      check(!folded||(a.pill&&a.shown===1),`all done: the setup isn't folded down to the last habit ${JSON.stringify(a)}`);
+      await page.click('#goal-stack .goal-chip:not(.done):not(.fold-chip)');
+      await page.waitForTimeout(700);
+      const b=await look();
+      check(b.tick&&b.shimmer,`all done${folded?' (folded)':''}: no shimmer or big tick ${JSON.stringify(b)}`);
+      check(b.col&&b.col===b.rc,`all done: the big tick isn't the habits ring's colour (${b.col} vs ${b.rc})`);
+      check(b.shown===a.n&&!b.pill,`all done${folded?' (folded)':''}: not every habit is showing ${JSON.stringify(b)}`);
+      check(folded?b.unfurl===a.n-1:b.unfurl===0,`all done${folded?' (folded)':''}: ${b.unfurl} chips unfurled for ${a.n} habits`);
+      await page.waitForTimeout(4600);
+      const c=await page.evaluate(()=>({o:!!document.querySelector('#goal-stack .hab-all'),h:document.querySelector('#goal-stack .goal-grid').style.height}));
+      check(!c.o&&!c.h,`all done: the big tick or the unfold's height didn't clear ${JSON.stringify(c)}`);
+    }
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await prep(true);await page.click('#goal-stack .goal-chip:not(.done):not(.fold-chip)');await page.waitForTimeout(300);
+    const r=await look();
+    check(!r.tick&&r.shown===(await page.evaluate(()=>goalsActiveOn(dk(today())).length)),`all done, reduced motion: animated, or not all showing ${JSON.stringify(r)}`);
+  }catch(e){check(false,`all done: ${e.message.split('\n')[0]}`);}
+  check(errors.length===0,`all done: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // The Train ring is about today, like the other two: today's run against today's plan (half
 // each with gym), and a rest day is a closed ring.
 async function trainRingToday(browser){
@@ -1545,6 +1587,7 @@ async function bundledFonts(browser){
     await goalWhimsy(browser);
     await frontWhimsy(browser);
     await habitTicks(browser);
+    await habitsAllDone(browser);
     await planCard(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);

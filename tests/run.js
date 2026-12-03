@@ -570,7 +570,7 @@ async function todayLook(browser){
   await page.evaluate(()=>{showPage('today');});await page.waitForTimeout(400);
   const r=await page.evaluate(()=>{const sel='.tk-eye,.rd-eyebrow,.today-plan-lbl,.habits-h span,.brief-h,.year-goal-head span:first-child,.pl-eye,.rm-eyebrow,.tw-eye';
     const labels=[...document.querySelectorAll('#page-today '+sel)].filter(e=>e.offsetHeight).map(e=>{const s=getComputedStyle(e);return{t:e.textContent.trim().slice(0,20),f:s.fontSize+' '+s.fontWeight+' '+s.fontFamily.split(',')[0]};});
-    const cards=[...document.querySelectorAll('#page-today .rings-card,#page-today .rm-strip,#page-today .rm-card,#page-today .rd-card,#page-today .today-plan-cell,#page-today .goal-stack,#page-today .brief-card,#page-today .anomaly-banner,#page-today .tw-card,#page-today .pl-card,#page-today .year-goal-card,#page-today .tn-card')].filter(e=>e.offsetHeight).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
+    const cards=[...document.querySelectorAll('#page-today .rings-card,#page-today .rm-strip,#page-today .rm-card,#page-today .rd-card,#page-today .today-plan-cell,#page-today .goal-stack,#page-today .brief-card,#page-today .anomaly-banner,#page-today .tw-card,#page-today .pl-card,#page-today .year-goal-card')].filter(e=>e.offsetHeight).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
     const gaps=[];for(let i=1;i<cards.length;i++){const a=cards[i-1].getBoundingClientRect(),b=cards[i].getBoundingClientRect();if(a.bottom<=b.top)gaps.push([cards[i-1].className.split(' ')[0],cards[i].className.split(' ')[0],Math.round(b.top-a.bottom)]);}
     const cell=document.querySelector('#today-plan-cell'),acts=cell&&cell.querySelector('.tp-acts');let fit=null;
     if(acts){const c=cell.getBoundingClientRect(),bs=[...acts.querySelectorAll('button')];
@@ -1494,39 +1494,37 @@ async function renameHabit(browser){
   await ctx.close();
 }
 
-// The trophy cabinet: a longer list, each with a plain "what you need", and the ones you're
-// nearly at surface on Today as "Within reach".
+// The trophy cabinet: a longer list, each with a plain "what you need", sorted rarest first
+// with a diamond tier on top. Nothing sits on Today (it would never leave).
 async function trophyNudge(browser){
   const {ctx,page,errors}=await boot(browser);
   const r=await page.evaluate(()=>{try{
     const day=i=>dk(addDays(today(),-i));
     const T0=getTrophies();
-    saveRunData([{date:day(1),km:'9.2',time:'55:00',effort:'Easy'}]);saveGymData([]);
-    const near=nearTrophies().map(t=>t.id);
-    showPage('today');renderTrophyNear();
-    const card=document.getElementById('trophy-near'),txt=card?card.innerText:'';
-    const ord=_todayOrder(null,true),oi=ord.indexOf('trophy-near');
-    // Three days running, two runs in a day, and a run plus gym on the same day
+    showPage('today');renderToday();
+    const onToday=!!document.getElementById('trophy-near');
     saveRunData([{date:day(2),km:'5',time:'30:00',effort:'Easy'},{date:day(1),km:'5',time:'30:00',effort:'Easy'},{date:day(0),km:'5',time:'30:00',effort:'Easy'},{date:day(0),km:'4',time:'25:00',effort:'Easy'}]);
     saveGymData([{date:day(0),type:'Legs',exercises:[]}]);
     const T=getTrophies(),by=id=>T.find(t=>t.id===id);
-    openTrophyCabinet();
+    showPage('me');meSetTab('overview');_tcOpen=true;document.getElementById('trophy-cabinet').outerHTML=renderTrophyCabinet();
+    const tiers=[...document.querySelectorAll('#trophy-cabinet .tc-grid .tc-medal')].map(m=>({locked:m.classList.contains('locked'),c:m.getAttribute('style')||''}));
+    const rank=m=>{const s=m.c;return s.includes('b88cff')?4:s.includes('7fd6e8')?3:s.includes('e0b43a')?2:s.includes('9aa7b8')?1:0;};
+    const grp=l=>{const r=tiers.filter(x=>x.locked===l).map(rank);return r.length>0&&r.every((v,i)=>!i||r[i-1]>=v);};
     return{n:T0.length,ids:new Set(T0.map(t=>t.id)).size,noNeed:T0.filter(t=>!t.need||/NaN|undefined|Infinity/.test(t.need+t.progLbl)).map(t=>t.id),
-      near,txt,after:oi>ord.indexOf('goal-stack')&&ord.indexOf('goal-stack')>-1,
-      hat:!!by('rd3').earned,five:{p:by('rd5').prog,need:by('rd5').need},dbl:!!by('dbl1').earned,both:!!by('both1').earned,
-      meActive:document.getElementById('page-me').classList.contains('active')};
+      onToday,dia:T0.filter(t=>t.tier==='diamond').length,sortedEarned:grp(false),sortedLocked:grp(true),next:!!document.querySelector('#trophy-cabinet .tc-next'),
+      hat:!!by('rd3').earned,five:{p:by('rd5').prog,need:by('rd5').need},dbl:!!by('dbl1').earned,both:!!by('both1').earned};
   }catch(e){return{err:e.message};}});
-  check(!r.err,`trophy nudge: ${r.err}`);
+  check(!r.err,`trophies: ${r.err}`);
   if(!r.err){
     check(r.n>=70&&r.ids===r.n,`trophies: expected 70+ unique trophies, got ${r.n} (${r.ids} unique)`);
     check(r.noNeed.length===0,`trophies: no clear "what you need" on ${r.noNeed.join(', ')}`);
-    check(r.near.includes('one10'),`trophy nudge: a 9.2 km best run should put the 10K in reach (${r.near})`);
-    check(/within reach/i.test(r.txt)&&/10K/.test(r.txt)&&/One run of 10 km/.test(r.txt),`trophy nudge: Today's card doesn't say what's needed: ${r.txt.replace(/\n/g,' | ')}`);
-    check(r.after,`trophy nudge: the card isn't after the habits on Today`);
+    check(!r.onToday,`trophies: Today shouldn't carry a "within reach" card`);
+    check(r.dia>=5,`trophies: expected a diamond tier of the really special ones, got ${r.dia}`);
+    check(r.sortedEarned&&r.sortedLocked,`trophies: the cabinet isn't sorted rarest first (earned ${r.sortedEarned}, locked ${r.sortedLocked})`);
+    check(r.next,`trophies: Next up is missing from the cabinet`);
     check(r.hat&&r.dbl&&r.both,`trophies: three days running ${r.hat}, a double day ${r.dbl} or run plus gym ${r.both} not awarded`);
-    check(r.five.p>0.5&&/more/.test(r.five.need),`trophies: a streak in play should show progress and what's left: ${JSON.stringify(r.five)}`);
-    check(r.meActive,`trophy nudge: the card doesn't open the Me page`);}
-  check(errors.length===0,`trophy nudge: page errors ${errors.join(' | ')}`);
+    check(r.five.p>0.5&&/more/.test(r.five.need),`trophies: a streak in play should show progress and what's left: ${JSON.stringify(r.five)}`);}
+  check(errors.length===0,`trophies: page errors ${errors.join(' | ')}`);
   await ctx.close();
 }
 

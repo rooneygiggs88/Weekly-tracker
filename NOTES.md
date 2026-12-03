@@ -307,9 +307,11 @@ its streak; now only a date typed in the field changes it. A few places do match
 (the Food habit is found by "food" in its name for the evening wrap), so don't rename "Food logged"
 to something without "food". `renameHabit` covers it.
 
-**Trophies** (v247): about 74, all worked out from logged data (nothing stored but which you've seen). Each
+**Trophies** (v248): about 74, all worked out from logged data (nothing stored but which you've seen). Each
 has a `need` line ("17 more runs", "One run of 30 km"); `getTrophies` takes it as the last argument and falls
 back to the progress label. Streak trophies (weeks of runs, days running, perfect days in a row) use the streak
-in play, not the best ever, so they only nudge when you're actually on one. Today shows a "Within reach" card
-(`renderTrophyNear`, `#trophy-near`, after the habits) for unearned trophies at 85%+; the cabinet sits straight
-after the Me snapshot, with Next up above the medals. `trophyNudge` covers it.
+in play, not the best ever. Tiers, rarest first: diamond, platinum, gold, silver, bronze (`TROPHY_RANK`); the
+cabinet sorts by tier, then newest (earned) or closest (locked). Diamond is for the really special ones and
+has its own shimmer. The cabinet sits straight after the Me snapshot with Next up above the medals. A
+"Within reach" card on Today was tried and removed: it would sit there for weeks, so don't bring it back.
+`trophyNudge` covers it.

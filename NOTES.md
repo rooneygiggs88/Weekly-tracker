@@ -110,6 +110,8 @@ test checks each):
   morning's readiness colour, and a small bar along the bottom of the tile for that day's
   habits (orange, the habits colour; its track shows the rest). The bar is inset from the
   tile's edges: flush against the rounded corner it read as a glitch (`tileHabitBar` test).
+  A day with every habit ticked lights the bar orange-to-gold with a glow and a small gold star
+  in the tile's bottom-right corner (owner's request).
 - **Edit a run** (tap its day): Easy/Tempo/Long, − km +, Skip, Reset. The week's other runs
   share what's left (`setSlotEdit`); "every km is in a box" still holds. Optional runs
   ("–") can be given km too.

@@ -1329,6 +1329,23 @@ async function runLogReads(browser){
   await ctx.close();
 }
 
+// The big number in a week tile sits on one line whatever hangs under it (a +SIZE chip, "+3 to go",
+// nothing): a row of tiles must not jump. Next week and every week open up so they're measured too.
+async function tileNumbersLevel(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(()=>{try{state.folds=state.folds||{};const ds=dk(today());
+    ['plan-next','plan-all'].forEach(k=>{state.folds[k]={ds,open:true};});saveState();renderToday();
+    const rows=[...document.querySelectorAll('.pl-wk')].map(g=>{
+      const t=[...g.querySelectorAll('.pt')].map(e=>{const b=e.querySelector('.pt-b > b:not(.gy)');return b?Math.round((b.getBoundingClientRect().top-e.getBoundingClientRect().top)*2)/2:null;}).filter(v=>v!=null);
+      return{n:t.length,min:Math.min(...t),max:Math.max(...t),tags:g.querySelectorAll('.pt .g').length};}).filter(x=>x.n>1);
+    return{rows};}catch(e){return{err:e.message};}});
+  check(!r.err,`tile numbers: ${r.err}`);
+  if(!r.err){check(r.rows.length>=2,`tile numbers: only ${r.rows.length} week rows to measure`);
+    r.rows.forEach((x,i)=>check(x.max-x.min<=1,`tile numbers jump in week row ${i}: ${x.min} to ${x.max}px from the top (${x.tags} chips)`));}
+  check(errors.length===0,`tile numbers: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // The Train ring is about today, like the other two: today's run against today's plan (half
 // each with gym), and a rest day is a closed ring.
 async function trainRingToday(browser){
@@ -1610,6 +1627,7 @@ async function bundledFonts(browser){
     await habitTicks(browser);
     await habitsAllDone(browser);
     await runLogReads(browser);
+    await tileNumbersLevel(browser);
     await planCard(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);

@@ -249,3 +249,7 @@ A run's duration always says what it is ("23:00 min", "1:01:52 h"): bare "23:00"
 clock time. Use `fmtRunDur`. Two runs on one day list the later-logged one first
 (`_runsNewestFirst`). A day run past its plan says "+X km extra" under Train (not a second lap
 on the track: considered and dropped, the extra km already come off the rest of the week).
+
+**Week tile numbers sit on one line** (v238): `.pt-b` anchors from the top (not centred), so a +SIZE
+chip or "+3 to go" under a number can't push it up and make a row jump. REST and GYM are
+nudged to the number's centre line. The `tileNumbersLevel` test measures every week row.

@@ -1464,7 +1464,12 @@ async function bundledFonts(browser,label){
   const {ctx,page,errors}=await boot(browser);
   const r=await page.evaluate(async()=>{await document.fonts.ready;await Promise.allSettled([...document.fonts].map(f=>f.load()));
     return[...document.fonts].filter(f=>/Barlow/.test(f.family)).map(f=>`${f.weight}${f.style==='italic'?'i':''}:${f.status}`);});
-  if(label){console.log(`fonts ${label}: ${r.join(' ')}`);}
+  if(label){console.log(`fonts ${label}: ${r.join(' ')}`);
+    const m=await page.evaluate(()=>{showPage('today');const e=document.querySelector('#plan-cal-wrap .pt small'),cs=e&&getComputedStyle(e);const c=document.createElement('canvas').getContext('2d');
+      c.font='800 9px "Barlow Condensed"';const w9=c.measureText('TEMPO').width;c.font='800 100px "Barlow Condensed"';const w100=c.measureText('TEMPO').width;
+      return{w:innerWidth,dpr:devicePixelRatio,ua:navigator.userAgent.slice(0,60),fs:cs&&cs.fontSize,ls:cs&&cs.letterSpacing,txt:e&&e.textContent,sw:e&&e.scrollWidth,canvas9:+w9.toFixed(2),canvas100:+w100.toFixed(1),
+        rootFs:getComputedStyle(document.documentElement).fontSize,zoom:getComputedStyle(document.body).zoom,tsa:getComputedStyle(document.documentElement).webkitTextSizeAdjust};});
+    console.log('layout probe',JSON.stringify(m));}
   else check(r.length>=3&&r.every(x=>/:loaded$/.test(x)),`the app's own fonts didn't load: ${r.join(' ')}`);
   await ctx.close();
 }

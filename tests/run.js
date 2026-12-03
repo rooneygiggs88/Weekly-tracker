@@ -547,7 +547,7 @@ async function weekChipsFit(browser){
   const {ctx,page,errors}=await boot(browser);
   await page.evaluate(()=>{showPage('today');});await page.waitForTimeout(300);
   const r=await page.evaluate(()=>{const over=[];if(!document.querySelector('#plan-cal-wrap .pl-wk .pt'))return null;
-    const tryAll=()=>document.querySelectorAll('#plan-cal-wrap .pl-wk .pt small,#plan-cal-wrap .pl-wk .pt .g,#plan-cal-wrap .pl-wk .pt b').forEach(e=>{const tile=e.closest('.pt').clientWidth;if(e.scrollWidth>e.clientWidth+1||Math.max(e.scrollWidth,e.getBoundingClientRect().width)>tile+1)over.push(e.textContent);});
+    const tryAll=()=>document.querySelectorAll('#plan-cal-wrap .pl-wk .pt small,#plan-cal-wrap .pl-wk .pt .g,#plan-cal-wrap .pl-wk .pt b').forEach(e=>{const tile=e.closest('.pt').clientWidth;if(e.scrollWidth>e.clientWidth+1||Math.max(e.scrollWidth,e.getBoundingClientRect().width)>tile+1)over.push(`${e.textContent} ${e.scrollWidth}/${e.clientWidth}/${Math.round(e.getBoundingClientRect().width)} in ${tile} (${getComputedStyle(e).fontFamily.split(',')[0]}, fonts ${document.fonts.status})`);});
     tryAll();
     // Every gym type the coach can put on a day, on its own and under a run.
     const _g=getCalendarWeek;

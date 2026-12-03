@@ -289,3 +289,5 @@ hairline, a soft glow, a small drawn star before the label): the closed track ca
 it says Done, today's food when every meal is ticked eaten. Habits already have their own gold look
 when every habit is ticked. Nothing passive gets gold (readiness score, coach notes, Door, odds,
 journey): unearned gold cheapens it. Don't name a class `.gd`: the advent calendar owns it.
+The accent is deliberately loud (v244): a 5px gold top bar, a 1.5px gold outline and a glow. The owner found the
+first hairline version too thin to see; judge gold by how it looks on the phone, not by how bold the CSS sounds.

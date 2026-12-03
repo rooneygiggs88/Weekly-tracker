@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="238">
+<meta name="app-version" content="239">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -5239,7 +5239,8 @@ function dayTarget(d,type,R){
 function mealEaten(ds,slot){const E=state.mealEaten;return!!(E&&E.ds===ds&&E.slots[slot]);}
 function toggleMealEaten(ds,slot){
   if(!state.mealEaten||state.mealEaten.ds!==ds)state.mealEaten={ds,slots:{}};
-  const S=state.mealEaten.slots;if(S[slot])delete S[slot];else S[slot]=true;
+  // Remembers when it was ticked (minutes into the day; never 0, so it stays truthy): an eaten meal is never shown later than that
+  const S=state.mealEaten.slots;if(S[slot])delete S[slot];else{const n=new Date();S[slot]=Math.max(2,n.getHours()*60+n.getMinutes());}
   saveState();haptic('light');refreshActivePage();
 }
 function _holdEatenMeals(ds,L,runWait){
@@ -5248,10 +5249,14 @@ function _holdEatenMeals(ds,L,runWait){
   const M=state.mealSnap,S=M.slots,before=JSON.stringify(M);
   for(let i=L.length-1;i>=0;i--){const x=L[i];if(x.m.timing==='during'||x.m.none)continue;const k=x.slot,v=S[k];
     if(v&&gone(k,x.t)){x.m=v.m;if(!mealEaten(ds,k))x.t=v.t;} // eaten: as it was shown
+    // An eaten meal is never later than when you ticked it (or, for an old tick, than it was first shown):
+    // a run logged afterwards moves the plan's times, not the lunch you'd already had
+    if(mealEaten(ds,k)&&x.t!=null){const tk=state.mealEaten.slots[k],cap=typeof tk==='number'&&tk>1?tk:(v?v.t:null);if(cap!=null&&x.t>cap)x.t=cap;}
     else if(!v&&clock(x.t)&&M.since<=x.t+45)L.splice(i,1);  // past, but never on the menu while ahead
     else S[k]={m:x.m,t:x.t};}                                // ahead (or first seen): remember it
-  // Eaten meals the menu no longer has
-  Object.entries(S).forEach(([k,v])=>{if(gone(k,v.t)&&!L.some(x=>x.slot===k))L.push({m:v.m,t:v.t,slot:k,skip:mealSkipped(ds,k)});});
+  // Eaten meals the menu no longer has. A meal you never ticked that the plan dropped stays gone
+  // (the Gainz of a run that turned out shorter): it isn't food you had, so it isn't counted
+  Object.entries(S).forEach(([k,v])=>{if(mealEaten(ds,k)&&!L.some(x=>x.slot===k))L.push({m:v.m,t:v.t,slot:k,skip:mealSkipped(ds,k)});});
   L.sort((a,b)=>(a.t??0)-(b.t??0));
   if(JSON.stringify(M)!==before)saveState();
 }
@@ -5414,7 +5419,7 @@ function renderTodayMeals(){
   // Carbing up with dinner out: say what to pick
   if(ft.t==='Carb up'&&D.out)ft.why=ft.why.replace('an early, carb-heavy dinner','an early, carb-heavy dinner (if you\'re eating out: pasta, rice or potatoes, and nothing spicy or new)');
   const kc=!D.need?'':D.out?`the plan's meals give ${fk(D.eat)} kcal, plus what you eat out`
-    :Math.abs(diff)<100?`${fk(D.eat)} kcal, on target`:`${fk(D.eat)} kcal, <b style="color:var(--st-pace);">${fk(Math.abs(diff))} ${diff>0?'over':'short'}</b> of about ${fk(D.need)}`;
+    :Math.abs(diff)<100?`${fk(D.eat)} kcal planned, on target`:`${fk(D.eat)} kcal planned, <b style="color:var(--st-pace);">${fk(Math.abs(diff))} ${diff>0?'over':'short of'}</b> the ~${fk(D.need)} needed`;
   const st={t:ft.t,c:ft.c};
   const meta=`${ft.why}<span class="meals-sub">${D.training}${kc?` · ${kc}`:''}</span>`;
   el.innerHTML=`<div class="chart-card meals-card">

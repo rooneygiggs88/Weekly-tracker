@@ -817,6 +817,32 @@ async function eatenMealsHold(browser){
   await ctx.close();
 }
 
+// Today's food after a run turned out shorter than planned (owner, v239): the Gainz that was on
+// the menu while a long run was planned goes with it (it isn't food you had, so it isn't counted),
+// unless you'd ticked it; and a lunch you'd eaten keeps its time when a run is logged after it.
+async function foodAfterRun(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const td=await page.evaluate(()=>dk(today()));
+  await page.clock.setFixedTime(new Date(`${td}T15:58:00`));
+  const r=await page.evaluate(()=>{try{const ds=dk(today()),mk=(n,k)=>({name:n,kcal:k,items:[],timing:'x'});
+    const run=(eaten)=>{state.mealSnap={ds,since:0,slots:{post:{m:mk('Gainz',469),t:855},lunch:{m:mk('Wrap',600),t:750}}};
+      state.mealEaten=eaten?{ds,slots:eaten}:{ds,slots:{}};
+      const L=[{m:mk('Wrap',600),t:915,slot:'lunch'},{m:mk('Dinner',800),t:1110,slot:'dinner'}];_holdEatenMeals(ds,L,null);return L;};
+    const a=run({lunch:true}),b=run({lunch:true,post:true}),c=run({lunch:830});
+    // ticking records when
+    state.mealEaten={ds,slots:{}};toggleMealEaten(ds,'dinner');const tk=state.mealEaten.slots.dinner;toggleMealEaten(ds,'dinner');
+    return{a:a.map(x=>[x.m.name,x.t]),b:b.map(x=>x.m.name),c:c.map(x=>[x.m.name,x.t]),tk:typeof tk,off:!mealEaten(ds,'dinner')};}catch(e){return{err:e.message};}});
+  check(!r.err,`food after run: ${r.err}`);
+  if(!r.err){
+    check(!r.a.some(x=>x[0]==='Gainz'),`food after run: the dropped, never-eaten Gainz came back: ${JSON.stringify(r.a)}`);
+    check(JSON.stringify(r.a.find(x=>x[0]==='Wrap'))==='["Wrap",750]',`food after run: an eaten lunch moved with the run: ${JSON.stringify(r.a)}`);
+    check(r.b.includes('Gainz'),`food after run: a Gainz you ticked eaten went missing: ${JSON.stringify(r.b)}`);
+    check(JSON.stringify(r.c.find(x=>x[0]==='Wrap'))==='["Wrap",830]',`food after run: an eaten lunch is later than when it was ticked: ${JSON.stringify(r.c)}`);
+    check(r.tk==='number'&&r.off,`food after run: ticking doesn't record when (${r.tk}), or doesn't untick (${r.off})`);}
+  check(errors.length===0,`food after run: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // "Eaten" tick: a ticked meal stays as it was shown (extras included), whatever the clock says;
 // unticked, it's open again. Today only.
 async function mealEatenTick(browser){
@@ -1628,6 +1654,7 @@ async function bundledFonts(browser){
     await habitsAllDone(browser);
     await runLogReads(browser);
     await tileNumbersLevel(browser);
+    await foodAfterRun(browser);
     await planCard(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);

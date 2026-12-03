@@ -253,3 +253,11 @@ on the track: considered and dropped, the extra km already come off the rest of 
 **Week tile numbers sit on one line** (v238): `.pt-b` anchors from the top (not centred), so a +SIZE
 chip or "+3 to go" under a number can't push it up and make a row jump. REST and GYM are
 nudged to the number's centre line. The `tileNumbersLevel` test measures every week row.
+
+**Held meals** (v239, `_holdEatenMeals`): a meal that was on the menu and the plan then dropped
+(the Gainz while a long run was planned, then a short run was logged) stays gone unless you
+ticked it eaten; it used to come back as "past" and counted as 469 kcal you never had. Ticking
+a meal records when (`state.mealEaten.slots[slot]` is minutes into the day, truthy), and an
+eaten meal is never shown later than that, so logging a run afterwards moves the plan's times
+but not the lunch you'd already had. The card's kcal line reads "2,429 kcal planned, 33 over
+the ~2,396 needed".

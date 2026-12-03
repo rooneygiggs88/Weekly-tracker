@@ -168,7 +168,8 @@ and hides later runs, then restores): it saves nothing while the clock is back.
 - Never on a card that's serious. Readiness is serious: no jokes on it (a "memo from your
   legs" was tried and taken off at the owner's request).
 - The headline is about what's actually in the day, in order: race day (or race tomorrow,
-  evening), the session still to do (by type, readiness and time of day), then once
+  evening), the session still to do (by type, readiness and time of day; on a split day the km
+  already done come first), then once
   training's done the next meal or the habits left, and rest-day versions of those.
 - Numbers that roll (`tickNum`) are drawn at their final value first, so anything reading
   the page sees the real figure; they only roll when the value changed. Use a `<data>`

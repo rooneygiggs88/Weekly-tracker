@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="230">
+<meta name="app-version" content="231">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1999,8 +1999,8 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .pl-wh b{font-family:var(--display);font-weight:800;font-size:15px;text-transform:uppercase;color:var(--text);}
 
 /* Today design sweep (v229): one label style, one card padding, one gap, real buttons. */
-#page-today .tk-eye,#page-today .rd-eyebrow,#page-today .today-plan-lbl,#page-today .habits-h span,#page-today .brief-h,#page-today .year-goal-head span,#page-today .pl-eye,#page-today .rm-eyebrow,#page-today .tw-eye,#page-today .fold-t{font-family:var(--display);font-size:13px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;line-height:1.2;}
-#page-today .rd-eyebrow,#page-today .today-plan-lbl,#page-today .habits-h span,#page-today .brief-h,#page-today .year-goal-head span,#page-today .pl-eye,#page-today .fold-t{color:var(--text3);}
+#page-today .tk-eye,#page-today .rd-eyebrow,#page-today .today-plan-lbl,#page-today .habits-h span,#page-today .brief-h,#page-today .year-goal-head span,#page-today .pl-eye,#page-today .rm-eyebrow,#page-today .tw-eye{font-family:var(--display);font-size:13px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;line-height:1.2;}
+#page-today .rd-eyebrow,#page-today .today-plan-lbl,#page-today .habits-h span,#page-today .brief-h,#page-today .year-goal-head span,#page-today .pl-eye{color:var(--text3);}
 #page-today .habits-h b{font-size:13px;}
 #page-today .brief-h{margin:0 0 6px;}
 .tw-card{background:color-mix(in srgb,var(--green) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--green) 24%,transparent);border-radius:var(--radius);padding:14px 18px;margin-bottom:12px;text-align:left;}
@@ -2025,6 +2025,7 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 #page-today .rd-edit{padding:7px 14px;border-radius:999px;border:1px solid var(--border);background:color-mix(in srgb,var(--text) 5%,var(--surface));color:var(--text);font-family:inherit;font-size:12.5px;font-weight:700;line-height:1.2;cursor:pointer;}
 #page-today .rd-edit:active{transform:scale(0.97);}
 #page-today .rd-foot{margin-top:12px;}
+.fold-v.wrap{white-space:normal;line-height:1.35;}
 #page-today .rd-info{padding:6px 12px;font-size:12px;border-radius:999px;}
 </style>
 </head>
@@ -3672,7 +3673,7 @@ function renderRaceMode(){
   // forecast. The full plan (the reasoning, km splits, race morning, fuel) is one tap away,
   // and comes onto the card itself the day before and on race day, when it's what matters.
   const close=d<=1;
-  const planLine=RP?`<div class="rm-plan"><b>${fmtDurationFromSecs(RP.target)}</b><span>${Math.abs(RP.first-RP.second)>=1?`${fmtMS(RP.first)}/km to halfway, then ${fmtMS(RP.second)}/km`:`even ${fmtMS(RP.first)}/km`}${proj&&goal?` · predicted ${proj.projTime}`:''}</span></div>`
+  const planLine=RP?`<div class="rm-sub" style="margin-top:12px;">Race plan${goal&&Math.abs(RP.target-goal)>=30?` (goal ${esc(r.goalTime)})`:''}</div><div class="rm-plan" style="margin-top:2px;"><b>${fmtDurationFromSecs(RP.target)}</b><span>${Math.abs(RP.first-RP.second)>=1?`${fmtMS(RP.first)}/km to halfway, then ${fmtMS(RP.second)}/km`:`even ${fmtMS(RP.first)}/km`}${proj&&goal?` · predicted ${proj.projTime}`:''}</span></div>`
     :pace?`<div class="rm-plan"><b>${fmtMS(pace)}<small>/km</small></b><span>${goal?'goal pace':'predicted pace'}${proj&&goal?` · predicted ${proj.projTime}`:''}</span></div>`:'';
   const open=all.filter(c=>c.d===d||(c.d>d&&!checks[c.id]));
   const items2=_rmAllChecks?all:open;
@@ -3689,8 +3690,8 @@ function renderRaceMode(){
     <div class="rm-sub" style="margin-top:12px;">Race-week checklist <b>${doneN}/${all.length}</b>${!items2.length?' · nothing due today':''}</div>
     ${items2.map(c=>`<button class="rm-check${checks[c.id]?' done':''}" onclick="toggleRaceCheck('${c.id}')"><span class="rm-box">${checks[c.id]?'✓':''}</span><span>${c.t}</span>${c.d===d?'<em>today</em>':c.d>d?'<em class="later">overdue</em>':`<em class="later">${c.d===0?'race day':c.d===1?'day before':`${c.d} days out`}</em>`}</button>`).join('')}
     <div class="rm-acts">
-      <button onclick="openRacePlan()">${close?'Splits':'Full race plan'}</button>
-      <button onclick="toggleRaceChecksAll()">${_rmAllChecks?'Just today\'s jobs':'Whole checklist'}</button>
+      <button onclick="openRacePlan()">${close?'Splits':'Race plan'}</button>
+      <button onclick="toggleRaceChecksAll()">${_rmAllChecks?'Today\'s jobs':`All ${all.length} jobs`}</button>
       <button onclick="editRaceFromCard()">Edit race</button>
       ${d===0?`<button onclick="openRaceResult('${r.date}')">Finished? Log result</button>`:''}
       ${d>7||justRaced?`<button onclick="toggleRaceMode()">Collapse</button>`:''}
@@ -6181,6 +6182,8 @@ function todayHeadline(readiness,_n,pick){
     if(rk==='recover')return pick([`${what} on the plan. Gently.`,`${what} today. Gently does it.`]);
     if(rk==='pace')return pick([`${what} today. Keep it civil.`,`${what} today. Nothing heroic.`]);
     if(!S&&ranKm>0)return pick([`Run done. ${G} next. Busy day.`,`Run done${_n}. Now for ${G}.`]);
+    // Part of the day's running done (a split day): say what's banked, then what's left
+    if(S&&ranKm>0)return pick([`${fk(ranKm)} km done. ${what} still to come.`,`${fk(ranKm)} km done${_n}. ${what} later.`]);
     if(tod===0){
       if(S&&!G&&meal&&mName&&(meal.m.timing==='pre'||meal.m.timing==='breakfast')&&ranKm===0)return pick([`${mName.charAt(0).toUpperCase()+mName.slice(1)}, then ${S}.`,`${S} today. ${mName.charAt(0).toUpperCase()+mName.slice(1)} first.`]);
       if(S&&G)return pick([`${what} today. Busy day.`,`${what}${_n}. Big day.`]);
@@ -13817,7 +13820,7 @@ function _todayDoneHtml(d,nxTxt){
   const hard=runs.some(r=>/tempo|interval|race|long/i.test(r.effort||''))||gyms.length&&runs.length;
   if(ds===dk(today())&&isFolded('done',true)){const r0=runs[0],db0=r0&&getRunDebrief(r0);
     const what=[...runs.map(r=>`${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}`),...gyms.map(g=>esc(g.type||'Gym'))].join(' + ');
-    return`<div class="fold-line" onclick="toggleFold('done',true,event)" role="button"><span class="fold-t">Today's plan</span><span class="fold-v"><b style="color:var(--st-go);">Done ✓</b> ${what}${db0?` · <span style="color:${db0.col};">${esc(db0.head)}</span>`:''}</span><span class="fold-go">›</span></div>
+    return`<div class="fold-line" onclick="toggleFold('done',true,event)" role="button"><span class="fold-t">Today's plan</span><span class="fold-v wrap"><b style="color:var(--st-go);">Done ✓</b> ${what}${db0?` · <span style="color:${db0.col};white-space:nowrap;">${esc(db0.head)}</span>`:''}</span><span class="fold-go">›</span></div>
       ${goalRunPanels(ds)}${nxTxt?`<div class="today-plan-meta" style="margin-top:10px;">${nxTxt}</div>`:''}`;}
   return`<div class="today-plan-lbl">Today's plan<button class="fold-btn" style="float:right;" onclick="toggleFold('done',true,event)">Fold ‹</button></div><div class="today-plan-type">Done</div>
     <div class="td-list">${items.join('')}</div>

@@ -623,6 +623,26 @@ async function todayOrder(browser){
   await ctx.close();
 }
 
+// The habit bar on this week's tiles: how that day's habits went, as a small progress bar
+// inside the tile (inset, with its track), its fill matching the habits ticked that day.
+async function tileHabitBar(browser){
+  const {ctx,page,errors}=await boot(browser);
+  await page.evaluate(()=>{showPage('today');});await page.waitForTimeout(300);
+  const r=await page.evaluate(()=>{const w=getCalendarWeek(0),out=[];
+    document.querySelectorAll('#plan-cal-wrap .pl-card>.pl-wk .pt').forEach((t,i)=>{const d=w.days[i],gs=goalsActiveOn(d.ds),hb=t.querySelector('.hb');
+      if(!(d.past||d.isToday)||!gs.length){if(hb)out.push(`${d.ds}: a bar on a day still to come`);return;}
+      if(!hb){out.push(`${d.ds}: no habit bar`);return;}
+      const T=t.getBoundingClientRect(),H=hb.getBoundingClientRect(),f=hb.querySelector('span'),want=gs.filter(g=>goalDone(d.ds,g)).length/gs.length;
+      if(H.left-T.left<4||T.right-H.right<4||T.bottom-H.bottom<3)out.push(`${d.ds}: bar not inset in the tile`);
+      if(getComputedStyle(hb).backgroundColor==='rgba(0, 0, 0, 0)')out.push(`${d.ds}: bar has no track`);
+      if(!f||Math.abs(f.getBoundingClientRect().width-H.width*want)>1.5)out.push(`${d.ds}: fill ${f&&Math.round(f.getBoundingClientRect().width)} of ${Math.round(H.width)}, habits ${Math.round(want*100)}%`);
+      if(!/habits \d+ of \d+/.test(t.getAttribute('aria-label')))out.push(`${d.ds}: label doesn't say the habits`);});
+    return out;});
+  check(r.length===0,`tile habit bars: ${r.join(' | ')}`);
+  check(errors.length===0,`tile habit bars: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // "Training time today": iOS fills the time box with the current time and fires change as
 // soon as the picker opens. That mustn't save (it once did, and the re-render orphaned the
 // picker); the time you land on saves when the picker closes, and your usual time clears it.
@@ -1494,6 +1514,7 @@ async function bundledFonts(browser){
     await weekChipsFit(browser);
     await todayLook(browser);
     await todayOrder(browser);
+    await tileHabitBar(browser);
     await trainingTimeToday(browser);
     await raceCardEdit(browser);
     await mealTopUps(browser);

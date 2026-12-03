@@ -106,6 +106,10 @@ test checks each):
 - **See the week**: seven day tiles: runs (km and type), gym, rest, done ✓, missed, race,
   today outlined, "you set" marks. The numbers are the calendar's, the ones the editor
   balances, so the tiles and the "runs left" line can't disagree.
+- **How each day went** (this week, past days and today): a dot by the day name in that
+  morning's readiness colour, and a small bar along the bottom of the tile for that day's
+  habits (orange, the habits colour; its track shows the rest). The bar is inset from the
+  tile's edges: flush against the rounded corner it read as a glitch (`tileHabitBar` test).
 - **Edit a run** (tap its day): Easy/Tempo/Long, − km +, Skip, Reset. The week's other runs
   share what's left (`setSlotEdit`); "every km is in a box" still holds. Optional runs
   ("–") can be given km too.

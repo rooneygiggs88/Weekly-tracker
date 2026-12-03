@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="233">
+<meta name="app-version" content="234">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1970,8 +1970,8 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .pt .yg-seg-you{position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--accent2);margin:0;}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .pt .yg-seg-you{background:var(--accent);}}
 :root[data-theme="dark"] .pt .yg-seg-you{background:var(--accent);}
-.pt .hb{position:absolute;left:0;bottom:0;height:3px;border-radius:0 2px 2px 0;background:var(--green);opacity:0.4;}
-.pt .hb.full{opacity:1;}
+.pt .hb{position:absolute;left:7px;right:7px;bottom:5px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ring-habits) 20%,transparent);overflow:hidden;}
+.pt .hb span{display:block;height:100%;border-radius:2px;background:var(--ring-habits);}
 .pl-day.pc-day{display:block;padding:0 0 12px;border:0;border-bottom:1px solid var(--border);margin-top:12px;opacity:1;}
 .pl-day+.yg-week,.pl-day+.pl-wbtn,.pl-day+.pc-sum{margin-top:12px!important;}
 .pl-dh{display:flex;align-items:baseline;gap:8px;margin-bottom:7px;}
@@ -4627,14 +4627,16 @@ function _plTile(w,d,c){
     if(pill)foot=`<i class="g${gDone.length?' done':''}" style="--gc:${col};">${pill}</i>`;}
   // This week's days so far: that morning's readiness (a dot by the day) and how the
   // habits went (the bar along the bottom), as the strip had
-  let rd='',hb='';
+  let rd='',hb='',hbTxt='';
   if(w.weekOffset===0&&(d.past||d.isToday)){
     const r=computeReadiness(d.ds);if(r&&r.state)rd=`<i class="rd" style="background:${r.state.col};" title="${esc(r.state.label)} ${r.score}"></i>`;
-    if(goalsActiveOn(d.ds).length){const sc=getDayScore(d.ds);hb=`<i class="hb${sc>=80?' full':''}" style="width:${Math.max(8,sc)}%;"></i>`;}
+    // Habits that day: a little progress bar in the habits colour (the track's Habits lane)
+    const gs=goalsActiveOn(d.ds);if(gs.length){const n=gs.filter(g=>goalDone(d.ds,g)).length;hbTxt=`, habits ${n} of ${gs.length}`;
+      hb=`<i class="hb" title="Habits ${n} of ${gs.length}"><span style="width:${Math.round(n/gs.length*100)}%;"></span></i>`;}
   }
   const done=d.done.length||(gymDay&&gDone.length);
   const sel=_plSel&&_plSel.mon===w.mon&&_plSel.i===d.i;
-  const lbl=`${DAY_NAMES[d.i]} ${+d.ds.slice(8)}: ${d.done.length?'done':main?`${Math.round(main.km)} km ${_plRunLbl(w,main)}`:mis?'missed':c.busy[d.i]?'busy':gT?`gym${gDone.length?' done':''}`:'rest'}`;
+  const lbl=`${DAY_NAMES[d.i]} ${+d.ds.slice(8)}: ${d.done.length?'done':main?`${Math.round(main.km)} km ${_plRunLbl(w,main)}`:mis?'missed':c.busy[d.i]?'busy':gT?`gym${gDone.length?' done':''}`:'rest'}${hbTxt}`;
   const cls=['pt',done?'done':'',gymDay?'gymday':'',d.isToday?'today':'',sel?'sel':'',d.past?'past':'',kind,mis?'missed':'',
     c.busy[d.i]&&!main&&!d.done.length?'busy':!main&&!d.done.length&&!gT?'restday':''].filter(Boolean).join(' ');
   return`<div class="${cls}" role="button" aria-pressed="${sel}" aria-label="${esc(lbl)}" onclick="plTap('${w.mon}',${d.i},event)">${you?'<i class="yg-seg-you" title="You set this distance"></i>':''}<div class="pt-h">${rd}<em>${_CAL_DAY[d.i]}</em></div><div class="pt-b">${big}${sub}${foot}</div>${hb}</div>`;

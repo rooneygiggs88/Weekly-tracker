@@ -92,8 +92,9 @@ Read this after `CLAUDE.md` (which has the shipping routine).
   with nothing set for today, it asks for today's time instead (`_fuelGone`, on the card only;
   `fuelTimingLine` itself stays clock-free for the tests).
 - **Nothing is hidden when it matters**: off-normal readiness shows the full card.
-- Habits auto-tick from logging where it makes sense (vape, weight, steps from runs at
-  about 1,000 steps/km) but never "Food logged" (that's for another app).
+- **Habits are never ticked for you** (owner, v236): logging weight, vape or a run used to
+  auto-tick the matching habit, and that took away the tick and its animation, which is the
+  point. You tick every habit yourself. Don't bring auto-ticking back.
 
 ## The Plan card (one card for the week)
 
@@ -193,6 +194,12 @@ The tick's pop, ripple, wash and the ticked circle use `--tickc` (lime dark, gre
 first. Unticking is quiet. A typed habit counts as done when you finish typing (on change)
 into an empty one. All of it plays before the redraw, and the redraw waits if you're typing
 in another habit (it would take the keyboard away). With reduced motion it's a plain tick.
+
+The day's last habit (v236, `_habitsAllDone`): if the done ones were folded into the pill,
+they unfurl back out first (the grid grows from its old height). Then the shimmer (its
+delay `--sd` waits for the unfold), then one big tick in `--ring-habits` (orange, the habits
+ring's colour, deliberately not the tick colour) hovers over the whole grid on a wash of the
+same, and fades. The fold state isn't changed: a full day just shows every habit.
 
 ## Traps already hit
 

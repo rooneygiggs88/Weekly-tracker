@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="235">
+<meta name="app-version" content="236">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -452,9 +452,25 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 :root[data-theme="dark"] .goal-grid.shimmer{--shine:color-mix(in srgb,var(--accent) 50%,transparent);}
 .goal-grid.shimmer .goal-chip.done::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent 25%,var(--shine) 50%,transparent 75%);transform:translateX(-110%);animation:chipShimmer .8s calc(var(--i,0) * 90ms) ease-out forwards;}
 @keyframes chipShimmer{to{transform:translateX(110%);}}
+.goal-grid.shimmer .goal-chip.done::after{animation-delay:calc(var(--sd,0ms) + var(--i,0) * 90ms);}
+/* Every habit done (v236): the folded ones unfurl from where the pill was, then one big tick
+   in the habits ring's colour hovers over the lot on a wash of the same, and fades */
+.goal-grid{position:relative;}
+.goal-chip.unfurl{animation:chipUnfurl .38s calc(var(--u,0) * 50ms) cubic-bezier(.2,1.3,.4,1) both;}
+@keyframes chipUnfurl{0%{opacity:0;transform:translateY(-10px) scale(.85);}100%{opacity:1;transform:none;}}
+.hab-all{position:absolute;inset:-4px;border-radius:16px;pointer-events:none;display:flex;align-items:center;justify-content:center;
+  background:color-mix(in srgb,var(--ring-habits) 16%,transparent);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ring-habits) 55%,transparent);
+  opacity:0;animation:habAllWash 1.9s var(--od,0ms) ease-in-out forwards;z-index:2;}
+.hab-all i{width:64px;height:64px;border-radius:50%;background:var(--ring-habits);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 22px color-mix(in srgb,var(--ring-habits) 45%,transparent),0 0 0 6px color-mix(in srgb,var(--ring-habits) 22%,transparent);
+  transform:scale(.4);animation:habAllPop 1.9s var(--od,0ms) cubic-bezier(.3,1.5,.5,1) forwards;}
+.hab-all svg{width:34px;height:34px;stroke:#fff;}
+.hab-all polyline{stroke-dasharray:24;stroke-dashoffset:24;animation:chkDraw .35s calc(var(--od,0ms) + .18s) ease-out forwards;}
+@keyframes habAllWash{0%{opacity:0;}14%{opacity:1;}72%{opacity:1;}100%{opacity:0;}}
+@keyframes habAllPop{0%{transform:scale(.4);}18%{transform:scale(1);}72%{transform:scale(1);}100%{transform:scale(1.15);}}
 .goal-streak.flip{display:inline-block;animation:streakFlip .5s ease-in-out;}
 @keyframes streakFlip{0%{transform:perspective(200px) rotateX(0);}49%{transform:perspective(200px) rotateX(90deg);}51%{transform:perspective(200px) rotateX(-90deg);}100%{transform:perspective(200px) rotateX(0);}}
-@media (prefers-reduced-motion: reduce){.goal-chip.tick-go .goal-chip-check,.goal-chip.tick-go .goal-chip-check polyline,.goal-chip.tick-go .goal-chip-check::after,.fold-chip.bump,.goal-grid.shimmer .goal-chip.done::after,.goal-streak.flip{animation:none;}.goal-chip.tick-go .goal-chip-check polyline{stroke-dashoffset:0;}}
+@media (prefers-reduced-motion: reduce){.goal-chip.tick-go .goal-chip-check,.goal-chip.tick-go .goal-chip-check polyline,.goal-chip.tick-go .goal-chip-check::after,.fold-chip.bump,.goal-grid.shimmer .goal-chip.done::after,.goal-streak.flip,.goal-chip.unfurl{animation:none;}.hab-all{display:none;}.goal-chip.tick-go .goal-chip-check polyline{stroke-dashoffset:0;}}
 .goal-text-input{width:100%;background:none;border:none;outline:none;color:var(--text);font-family:inherit;font-size:12px;font-weight:600;padding:2px 0;margin-top:2px;border-bottom:1px solid var(--border);}
 
 /* MORNING CHECK-IN - drag-to-set sleep slider + HRV quick-picks, with a live
@@ -2779,7 +2795,7 @@ function getCheck(ds,id){return!!state.data[`${ds}:check:${id}`];}
 // streak reaching 7, 30, 100 or 365 days flips over like a scoreboard first. Unticking is quiet.
 // All of it plays before the redraw, which would otherwise cut it short.
 const STREAK_FLIPS=[7,30,100,365];
-let _habitFx=null; // for the next redraw of the habits: {bump} or {shimmer}
+let _habitFx=null; // for the next redraw of the habits: {bump} or {shimmer,all,unfold,h0,last}
 function _calm(){return!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);}
 function _habitRedraw(ds){
   // Not while you're typing in another habit: the redraw would take the keyboard away
@@ -2830,7 +2846,12 @@ function _habitDone(ds,g,chip,streakBefore){
   const filing=!all&&weekOffset===0&&ds===dk(today())&&!!chip.closest('#goal-stack')&&isFolded('habits',true);
   setTimeout(()=>{
     if(!chip.isConnected)return;
-    if(all){_habitFx={shimmer:true};_habitRedraw(ds);return;}
+    if(all){
+      // The day's last one: if the done ones were folded away they unfold first, then every
+      // habit shimmers and one big tick in the habits ring's colour hovers over them all
+      const G=chip.closest('#goal-stack')?chip.parentElement:null;
+      const unfold=!!G&&weekOffset===0&&ds===dk(today())&&isFolded('habits',true)&&!!G.querySelector('.fold-chip');
+      _habitFx={shimmer:true,all:true,unfold,h0:G?G.offsetHeight:0,last:g.id};haptic('success');_habitRedraw(ds);return;}
     if(!filing){_habitRedraw(ds);return;}
     // Into the "done" pill (or where it's about to appear: the end of the list)
     const fold=document.querySelector('#goal-stack .fold-chip'),a=chip.getBoundingClientRect();let tx,ty;
@@ -2840,6 +2861,29 @@ function _habitDone(ds,g,chip,streakBefore){
     chip.classList.add('filing');
     setTimeout(()=>{_habitFx={bump:true};_habitRedraw(ds);},360);
   },hold);
+}
+// Every habit done: unfold (if they were folded), shimmer, then the big tick
+function _habitsAllDone(grid,fx){
+  let wait=0;
+  if(fx.unfold){
+    const back=[...grid.querySelectorAll('.goal-chip.done')].filter(c=>c.dataset.gid!==fx.last);
+    back.forEach((c,i)=>{c.classList.add('unfurl');c.style.setProperty('--u',i);});
+    const h1=grid.offsetHeight;
+    if(fx.h0&&h1>fx.h0){
+      grid.style.height=fx.h0+'px';grid.style.overflow='hidden';grid.offsetHeight;
+      grid.style.transition='height .42s cubic-bezier(.2,.9,.3,1)';grid.style.height=h1+'px';
+      setTimeout(()=>{grid.style.height='';grid.style.overflow='';grid.style.transition='';},460);
+    }
+    wait=380+Math.min(back.length,6)*50;
+  }
+  grid.style.setProperty('--sd',wait+'ms');
+  const n=grid.querySelectorAll('.goal-chip.done').length;
+  const o=document.createElement('div');o.className='hab-all';o.setAttribute('aria-hidden','true');
+  o.style.setProperty('--od',(wait+Math.min(n,6)*90+250)+'ms');
+  o.innerHTML='<i><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></i>';
+  grid.appendChild(o);
+  o.addEventListener('animationend',e=>{if(e.target===o)o.remove();});
+  setTimeout(()=>{if(o.isConnected)o.remove();},wait+4000);
 }
 function toggleCheck(ds,id){state.data[`${ds}:check:${id}`]=!state.data[`${ds}:check:${id}`];saveState();haptic('light');if(weekOffset===0)renderToday();else{renderDayGoals(ds);}}
 // Dates with a logged session, cached against the raw stored data - this is called for
@@ -3513,7 +3557,7 @@ function saveRaceResult(){
     runs.push({date:r.date,km,time,note:r.name||'Race',effort:'Race',startTime:start,ts:st.getTime(),hr,loggedAt:Date.now()});
     const k=`${r.date}:session:run`;if(!state.data[k])state.data[k]=[];state.data[k].push(`${km}km`);
   }
-  saveRunData(runs);autoTickStepsFromRuns(r.date);
+  saveRunData(runs);
   state.raceResults=state.raceResults||{};
   state.raceResults[r.date]={pacing:_rrPace,note,name:r.name||'Race'};
   _cwMemo={};_cdCache={k:'',t:0,v:null};normalizeRaces();saveState();
@@ -6530,7 +6574,7 @@ function renderToday(){
     const streakHtml=streakChipHtml(g,ds);
     const checkHtml=done?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>':'';
     const chip=document.createElement('div');
-    chip.className='goal-chip'+(done?' done':'');
+    chip.className='goal-chip'+(done?' done':'');chip.dataset.gid=g.id;
     if(g.inputStyle==='check'){
       chip.innerHTML=`<div class="goal-chip-check">${checkHtml}</div><div class="goal-chip-body"><div class="goal-chip-name">${esc(g.name)}</div>${streakHtml}</div>`;
       chip.onclick=()=>tickHabit(ds,g.id,chip);
@@ -6548,6 +6592,7 @@ function renderToday(){
   if(_habitFx&&ds===dk(today())){
     if(_habitFx.bump){const f=grid.querySelector('.fold-chip');if(f)f.classList.add('bump');}
     if(_habitFx.shimmer){grid.classList.add('shimmer');grid.querySelectorAll('.goal-chip.done').forEach((c,i)=>c.style.setProperty('--i',i));}
+    if(_habitFx.all)_habitsAllDone(grid,_habitFx);
   }
   _runTicks(stack);
   _orderToday(viewingToday?readiness:null,viewingToday);
@@ -6612,7 +6657,7 @@ function renderDayGoals(ds){
     const streakHtml=streakChipHtml(g,ds);
     const checkHtml=done?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>':'';
     const chip=document.createElement('div');
-    chip.className='goal-chip'+(done?' done':'');
+    chip.className='goal-chip'+(done?' done':'');chip.dataset.gid=g.id;
     if(g.inputStyle==='check'){
       chip.innerHTML=`<div class="goal-chip-check">${checkHtml}</div><div class="goal-chip-body"><div class="goal-chip-name">${esc(g.name)}</div>${streakHtml}</div>`;
       chip.onclick=()=>tickHabit(ds,g.id,chip);
@@ -8525,7 +8570,6 @@ function saveRun(){
   saveRunData(runs);
   if(!state.data[`${logDate}:session:run`])state.data[`${logDate}:session:run`]=[];
   state.data[`${logDate}:session:run`].push(`${km}km`);
-  autoTickStepsFromRuns(logDate);
   _runLogDate=logDate; // stay on the day just logged so its debrief shows
   if(selectedEffort==='Race')normalizeRaces();
   saveState();selectedEffort='';toastMsg('Run saved');haptic('success');renderRunSection();
@@ -12278,29 +12322,8 @@ function openHealthModal(){
   setTimeout(()=>document.getElementById('health-weight-input').focus(),300);
 }
 
-// Logging something ticks the habit that tracks logging it (e.g. "Weight and bodyfat
-// logged", "Vape logged"), so it doesn't need doing twice.
-function autoTickHabit(re,ds){
-  ds=ds||dk(today());let n=0;
-  goalsActiveOn(ds).forEach(g=>{if(g.inputStyle==='check'&&re.test(g.name||'')&&!state.data[`${ds}:check:${g.id}`]){state.data[`${ds}:check:${g.id}`]=true;n++;}});
-  if(n)saveState();
-}
-// A day's running counts towards a steps habit, on the run's own steps alone (no guess at
-// the day's walking): an easy run is about 1,000 steps a km (~170 steps a minute at 6 min/km),
-// so 10 km of running covers 10k steps: 1 km per 1,000 steps of the habit's target.
-// The target comes from the habit's name ("10k Steps", "12,000 steps"); 10k if it has none.
-function _stepsTarget(name){
-  const m=String(name||'').match(/(\d+(?:[.,]\d+)?)\s*(k)?\s*steps?\b/i);if(!m)return 10000;
-  const n=m[2]?parseFloat(m[1].replace(',','.'))*1000:parseFloat(m[1].replace(/,/g,''));
-  return n>=1000&&n<=50000?n:10000;
-}
-function runKmForSteps(steps){return Math.round(steps*0.001*10)/10;}
-function autoTickStepsFromRuns(ds){
-  const km=loadRunData().filter(r=>r.date===ds).reduce((a,r)=>a+(parseFloat(r.km)||0),0);if(!km)return;
-  let n=0;
-  goalsActiveOn(ds).forEach(g=>{if(g.inputStyle==='check'&&/\bsteps?\b/i.test(g.name||'')&&!state.data[`${ds}:check:${g.id}`]&&km>=runKmForSteps(_stepsTarget(g.name))){state.data[`${ds}:check:${g.id}`]=true;n++;}});
-  if(n)saveState();
-}
+// Habits are never ticked for you by logging (weight, vape, runs): ticking them is the
+// point, and the tick is where the animation lives. See NOTES.
 function saveWeight(){
   const w=parseFloat(document.getElementById('health-weight-input').value);
   if(!w||w<20||w>300){toastMsg('Enter a valid weight');return;}
@@ -12308,7 +12331,7 @@ function saveWeight(){
   const note=(document.getElementById('health-note-input').value||'').trim();
   const data=loadHealthData();
   data.push({date:dk(today()),weight:w,bodyFat:bf,note,ts:Date.now()});
-  saveHealthData(data);autoTickHabit(/weigh|weight|body ?fat/i);
+  saveHealthData(data);
   closeModal('health-modal');toastMsg('Health logged');haptic('success');
   refreshActivePage();
 }
@@ -12354,7 +12377,7 @@ function saveVaping(){
   const isEdit=!!_vapEditTs;
   if(isEdit){const idx=data.findIndex(e=>e.ts===_vapEditTs);if(idx>=0)data[idx]={...data[idx],puffs,mg,note};}
   else data.push({date:dk(today()),puffs,mg,note,ts:Date.now()});
-  saveVapingData(data);if(!isEdit)autoTickHabit(/vape|vaping|nicotine|puff/i);_vapEditTs=null;
+  saveVapingData(data);_vapEditTs=null;
   closeModal('vaping-modal');toastMsg(isEdit?'Entry updated':'Logged');haptic('success');
   refreshActivePage();
 }
@@ -15622,7 +15645,7 @@ function saveRunEdit(){
   r.startTime=st||null;
   if(st){const[h,m]=st.split(':').map(Number);const d=new Date(r.date);d.setHours(h,m,0,0);r.ts=d.getTime();}
   else r.ts=null;
-  saveRunData(runs);autoTickStepsFromRuns(r.date);
+  saveRunData(runs);
   closeModal('run-edit-modal');
   toastMsg('Run updated');haptic('success');
   if(document.getElementById('page-trends').classList.contains('active'))renderTrends();
@@ -18032,8 +18055,6 @@ var _storagePersisted=false;
   if(ch)saveState();
 })();
 // ── INIT ──
-// Runs logged before the steps link existed (or on another device) still count today.
-try{autoTickStepsFromRuns(dk(today()));}catch(e){}
 renderToday();
 handleShortcutLink();
 </script>

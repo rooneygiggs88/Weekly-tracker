@@ -1338,11 +1338,21 @@ async function habitsAllDone(browser){
       await page.waitForTimeout(4600);
       const c=await page.evaluate(()=>({o:!!document.querySelector('#goal-stack .hab-all'),h:document.querySelector('#goal-stack .goal-grid').style.height}));
       check(!c.o&&!c.h,`all done: the big tick or the unfold's height didn't clear ${JSON.stringify(c)}`);
+      const pf=await page.evaluate(()=>({grid:!!document.querySelector('#goal-stack .goal-grid.perfect'),head:(document.querySelector('#goal-stack .habits-h b.perfect')||{}).textContent||'',
+        ring:getComputedStyle(document.querySelector('#goal-stack .goal-chip.done .goal-chip-check')).backgroundImage}));
+      check(pf.grid&&/Perfect day/.test(pf.head)&&/gradient/.test(pf.ring),`all done${folded?' (folded)':''}: the perfect-day look didn't settle ${JSON.stringify(pf)}`);
     }
     await page.emulateMedia({reducedMotion:'reduce'});
     await prep(true);await page.click('#goal-stack .goal-chip:not(.done):not(.fold-chip)');await page.waitForTimeout(300);
     const r=await look();
     check(!r.tick&&r.shown===(await page.evaluate(()=>goalsActiveOn(dk(today())).length)),`all done, reduced motion: animated, or not all showing ${JSON.stringify(r)}`);
+    const rp=await page.evaluate(()=>!!document.querySelector('#goal-stack .goal-grid.perfect')&&/Perfect day/.test(document.querySelector('#goal-stack .habits-h').textContent));
+    check(rp,`all done, reduced motion: no perfect-day look straight away`);
+    // Not everything done: no perfect-day look (the count as before), and a reload of a full day has it at once
+    const np=await page.evaluate(()=>{const ds=dk(today()),g=goalsActiveOn(ds).find(x=>x.inputStyle==='check');delete state.data[`${ds}:check:${g.id}`];state.folds={};renderToday();
+      const a={grid:!!document.querySelector('#goal-stack .goal-grid.perfect'),head:document.querySelector('#goal-stack .habits-h').textContent};
+      state.data[`${ds}:check:${g.id}`]=true;_habitFx=null;renderToday();return{a,b:!!document.querySelector('#goal-stack .goal-grid.perfect')};});
+    check(!np.a.grid&&/of \d+/.test(np.a.head)&&!/Perfect/.test(np.a.head)&&np.b,`perfect day look: shows on an unfinished day, or isn't there on a full one ${JSON.stringify(np)}`);
   }catch(e){check(false,`all done: ${e.message.split('\n')[0]}`);}
   check(errors.length===0,`all done: page errors ${errors.join(' | ')}`);
   await ctx.close();

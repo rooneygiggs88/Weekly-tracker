@@ -291,3 +291,11 @@ when every habit is ticked. Nothing passive gets gold (readiness score, coach no
 journey): unearned gold cheapens it. Don't name a class `.gd`: the advent calendar owns it.
 The accent is deliberately loud (v244): a 5px gold top bar, a 1.5px gold outline and a glow. The owner found the
 first hairline version too thin to see; judge gold by how it looks on the phone, not by how bold the CSS sounds.
+
+**Habits are a card like the rest** (v245): `#goal-stack` wears the food card's shell classes
+(`chart-card meals-card`), so the two can't drift. The label sits top-left and the count is a big
+left-aligned headline ("5 OF 7", in the Habits orange), the same as "RUN DAY FUEL". Nothing sits on
+the right any more. Every habit done: the headline turns gold and the card gets the gold treatment
+("ALL DONE", or "PERFECT DAY" once the whole track is closed); the chips inside go calmer so it
+isn't gold on gold. The owner spotted that habits was the only section without a card; when a Today
+section looks different from its neighbours, that is the thing to fix. `habitsCard` measures it.

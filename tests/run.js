@@ -1457,9 +1457,23 @@ async function planCard(browser){
   await ctx.close();
 }
 
+// The app's own fonts (Barlow) must actually draw, or every "does it fit" check measures a
+// stand-in font. Chrome can refuse web fonts from file:// pages; the flag lets them load, as
+// they do on the phone (served over https).
+async function bundledFonts(browser,label){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(async()=>{await document.fonts.ready;await Promise.allSettled([...document.fonts].map(f=>f.load()));
+    return[...document.fonts].filter(f=>/Barlow/.test(f.family)).map(f=>`${f.weight}${f.style==='italic'?'i':''}:${f.status}`);});
+  if(label){console.log(`fonts ${label}: ${r.join(' ')}`);}
+  else check(r.length>=3&&r.every(x=>/:loaded$/.test(x)),`the app's own fonts didn't load: ${r.join(' ')}`);
+  await ctx.close();
+}
+
 (async()=>{
-  const browser=await chromium.launch();
+  {const b=await chromium.launch();try{await bundledFonts(b,'without the file-access flag');}finally{await b.close();}}
+  const browser=await chromium.launch({args:['--allow-file-access-from-files']});
   try{
+    await bundledFonts(browser);
     await sweep(browser);
     await planRules(browser,'coach');
     await planRules(browser,'coach+busy',d=>{d.state.availCustom=true;d.state.avail=[0,1,2,3,4,5,6].map(i=>({run:i!==4,long:i>=5,gym:i===0||i===3}));});

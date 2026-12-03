@@ -280,3 +280,12 @@ dot's halo; it's left out when it would land on a town label (the header line sa
 December's plan" anyway), and the label alone is left out near the ribbon's start. The December
 Santa hat is a small SVG picture (background-image), not CSS triangles, and the YOU label rides
 higher in hat mode.
+
+**Gold** (v243): one colour token for "you did it", `--gold` (dark #f4c542, light #c99a06; text and ink
+variants beside it). It is not the Habits ring orange: the first perfect-day look blended orange in
+and read as orange. A **perfect day** is all three track lanes closed (`_goldDay` sets `.gold-day` on
+the Today page). Then the sections that took active work from the owner wear gold (`.gold-done`: a
+hairline, a soft glow, a small drawn star before the label): the closed track card, today's plan when
+it says Done, today's food when every meal is ticked eaten. Habits already have their own gold look
+when every habit is ticked. Nothing passive gets gold (readiness score, coach notes, Door, odds,
+journey): unearned gold cheapens it. Don't name a class `.gd`: the advent calendar owns it.

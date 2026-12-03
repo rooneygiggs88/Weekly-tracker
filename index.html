@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="242">
+<meta name="app-version" content="243">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -447,7 +447,9 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .goal-grid.shimmer .goal-chip.done{overflow:hidden;}
 /* Ticking a habit: lime in dark mode, green in light (the light accent is near-black, and a
    white sheen on cream was invisible) */
-:root{--tickc:var(--st-go);--tickink:#fff;}
+:root{--tickc:var(--st-go);--tickink:#fff;--gold:#c99a06;--gold-hi:#e8b923;--gold-text:#8f6a00;--gold-ink:#2a1c00;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--gold:#f4c542;--gold-hi:#ffd966;--gold-text:#f4c542;}}
+:root[data-theme="dark"]{--gold:#f4c542;--gold-hi:#ffd966;--gold-text:#f4c542;}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--tickc:var(--accent);--tickink:var(--on-accent);}}
 :root[data-theme="dark"]{--tickc:var(--accent);--tickink:var(--on-accent);}
 .goal-grid.shimmer{--shine:color-mix(in srgb,var(--st-go) 50%,transparent);}
@@ -1867,10 +1869,15 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 /* A perfect day (v242): the same gold as the tile bar and its star. Ticks go warm, chips get a gold
    hairline and a wash, the header says so. It washes in as the big tick fades. */
 .habits-h b.perfect{display:inline-flex;align-items:center;gap:5px;text-transform:uppercase;letter-spacing:0.08em;}
-.hb-star-i{width:12px;height:12px;fill:#f5b820;filter:drop-shadow(0 0 3px color-mix(in srgb,#f5b820 75%,transparent));}
-.goal-grid.perfect .goal-chip.done{transition:background .7s,border-color .7s;border-color:color-mix(in srgb,#f5b820 50%,transparent);background:linear-gradient(135deg,color-mix(in srgb,#f5b820 15%,var(--surface)),color-mix(in srgb,var(--ring-habits) 9%,var(--surface)));}
-.goal-grid.perfect .goal-chip.done .goal-chip-check{background:linear-gradient(135deg,var(--ring-habits),#f5b820);border-color:transparent;}
-.goal-grid.perfect .goal-chip.done .goal-chip-check svg{stroke:#2a1500;}
+.hb-star-i{width:12px;height:12px;fill:var(--gold);filter:drop-shadow(0 0 3px color-mix(in srgb,var(--gold) 70%,transparent));}
+.habits-h b.perfect{color:var(--gold-text);}
+.goal-grid.perfect .goal-chip.done{transition:background .7s,border-color .7s;border-color:color-mix(in srgb,var(--gold) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 16%,var(--surface)),color-mix(in srgb,var(--gold) 6%,var(--surface)));}
+.goal-grid.perfect .goal-chip.done .goal-chip-check{background:linear-gradient(135deg,var(--gold-hi),var(--gold));border-color:transparent;}
+.goal-grid.perfect .goal-chip.done .goal-chip-check svg{stroke:var(--gold-ink);}
+/* A perfect day (all three track lanes closed): every section that took work from you wears gold */
+.rings-card.closed{border-color:color-mix(in srgb,var(--gold) 60%,transparent)!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 30%,transparent) inset,0 8px 28px color-mix(in srgb,var(--gold) 12%,transparent)!important;}
+#page-today .gold-done{border-color:color-mix(in srgb,var(--gold) 55%,transparent)!important;box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 26%,transparent) inset,0 8px 28px color-mix(in srgb,var(--gold) 10%,transparent)!important;}
+#page-today .gold-done .today-plan-lbl::before,#page-today .gold-done .fold-t::before{content:'';display:inline-block;width:11px;height:11px;margin-right:6px;vertical-align:-1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath fill='%23e0a800' d='M5 0 6.1 3.9 10 5 6.1 6.1 5 10 3.9 6.1 0 5 3.9 3.9Z'/%3E%3C/svg%3E") center/contain no-repeat;}
 
 
 /* Coach: numbered like a race programme */
@@ -5424,9 +5431,22 @@ function dayMeals(d,isToday){
 // With a meal plan in, Today's food is the one source for what and when to eat: the Fuel line
 // on the plan card steps aside so the two can't disagree.
 function _mealsCoverToday(){if(!state.mealPlan)return false;const cw=getCalendarWeek(0),d=cw&&cw.days.find(x=>x.isToday);return!!_mealsFor(d?mealDayType(d):'rest');}
+// A perfect day (the track's three lanes closed): the sections that took work from you (today's run or
+// session done, every meal ticked eaten, the habits) wear gold. Nothing passive does.
+function _goldDay(){
+  const pg=document.getElementById('page-today');if(!pg)return;
+  const rc=document.querySelector('#today-rings .rings-card'),all=!!(rc&&rc.classList.contains('closed'));
+  pg.classList.toggle('gold-day',all);
+  const plan=document.getElementById('today-plan-cell'),planDone=!!plan&&(/^Done$/.test((plan.querySelector('.today-plan-type')||{}).textContent||'')||/Done/.test((plan.querySelector('.fold-v b')||{}).textContent||''));
+  let ate=false;try{const dd=(getCalendarWeek(0)||{days:[]}).days.find(x=>x.isToday),F=dd&&state.mealPlan?dayFood(dd):null,ds=dk(today());
+    const live=F?F.L.filter(x=>!x.skip&&!x.m.none&&x.m.timing!=='during'&&!x.m.recovery):[];ate=live.length>0&&live.every(x=>mealEaten(ds,x.slot));}catch(e){}
+  const mc=document.querySelector('#today-meals .meals-card');
+  if(plan)plan.classList.toggle('gold-done',all&&planDone);
+  if(mc)mc.classList.toggle('gold-done',all&&ate);
+}
 function renderTodayMeals(){
   const el=document.getElementById('today-meals');if(!el)return;
-  if(!state.mealPlan){el.innerHTML='';return;}
+  if(!state.mealPlan){el.innerHTML='';_goldDay();return;}
   const cw=getCalendarWeek(0),dd=cw&&cw.days.find(x=>x.isToday),D=dayMeals(dd,true);if(!D){el.innerHTML='';return;}
   // Laid out like the other Today cards: a label, one big word, a line of detail, then the
   // content and green text links. The big word is the kind of food day, from the training.
@@ -5451,6 +5471,7 @@ function renderTodayMeals(){
       const u=_daySession(dd,ty,true);return trainAtHtml(u?u.S:null);})()}
     <div class="tp-acts"><button onclick="openMealsWeek()">This week</button><button onclick="openShoppingList()">Shopping list</button><button onclick="openMealPlanSettings()">Meal plan</button></div>
   </div>`;
+  _goldDay();
 }
 // What kind of food day today is, from the training planned or done today, tomorrow and
 // yesterday: the headline of Today's food, with a line on what it means for eating.
@@ -6622,6 +6643,7 @@ function renderToday(){
   }
   _runTicks(stack);
   _orderToday(viewingToday?readiness:null,viewingToday);
+  _goldDay();
 }
 // Today's order is what you need next (owner's layout review, v230). The day's job comes
 // first: today's plan, food, habits. Readiness goes above the plan while it needs you (no

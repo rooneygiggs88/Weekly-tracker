@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="234">
+<meta name="app-version" content="235">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1972,6 +1972,9 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 :root[data-theme="dark"] .pt .yg-seg-you{background:var(--accent);}
 .pt .hb{position:absolute;left:7px;right:7px;bottom:5px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ring-habits) 20%,transparent);overflow:hidden;}
 .pt .hb span{display:block;height:100%;border-radius:2px;background:var(--ring-habits);}
+.pt .hb.full{right:17px;overflow:visible;background:none;}
+.pt .hb.full span{background:linear-gradient(90deg,var(--ring-habits),#f5b820);box-shadow:0 0 5px color-mix(in srgb,#f5b820 70%,transparent);}
+.pt .hb-star{position:absolute;right:5px;bottom:1.5px;width:10px;height:10px;fill:#f5b820;filter:drop-shadow(0 0 2px color-mix(in srgb,#f5b820 80%,transparent));}
 .pl-day.pc-day{display:block;padding:0 0 12px;border:0;border-bottom:1px solid var(--border);margin-top:12px;opacity:1;}
 .pl-day+.yg-week,.pl-day+.pl-wbtn,.pl-day+.pc-sum{margin-top:12px!important;}
 .pl-dh{display:flex;align-items:baseline;gap:8px;margin-bottom:7px;}
@@ -4632,7 +4635,10 @@ function _plTile(w,d,c){
     const r=computeReadiness(d.ds);if(r&&r.state)rd=`<i class="rd" style="background:${r.state.col};" title="${esc(r.state.label)} ${r.score}"></i>`;
     // Habits that day: a little progress bar in the habits colour (the track's Habits lane)
     const gs=goalsActiveOn(d.ds);if(gs.length){const n=gs.filter(g=>goalDone(d.ds,g)).length;hbTxt=`, habits ${n} of ${gs.length}`;
-      hb=`<i class="hb" title="Habits ${n} of ${gs.length}"><span style="width:${Math.round(n/gs.length*100)}%;"></span></i>`;}
+      // Every habit ticked: the bar lights up gold and earns a star in the tile's corner
+      hb=n===gs.length?`<i class="hb full" title="Every habit done"><span style="width:100%;"></span></i><svg class="hb-star" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0 6.1 3.9 10 5 6.1 6.1 5 10 3.9 6.1 0 5 3.9 3.9Z"/></svg>`
+        :`<i class="hb" title="Habits ${n} of ${gs.length}"><span style="width:${Math.round(n/gs.length*100)}%;"></span></i>`;
+      hbTxt=n===gs.length?', every habit done':hbTxt;}
   }
   const done=d.done.length||(gymDay&&gDone.length);
   const sel=_plSel&&_plSel.mon===w.mon&&_plSel.i===d.i;

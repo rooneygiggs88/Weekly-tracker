@@ -637,6 +637,14 @@ async function tileHabitBar(browser){
       if(getComputedStyle(hb).backgroundColor==='rgba(0, 0, 0, 0)')out.push(`${d.ds}: bar has no track`);
       if(!f||Math.abs(f.getBoundingClientRect().width-H.width*want)>1.5)out.push(`${d.ds}: fill ${f&&Math.round(f.getBoundingClientRect().width)} of ${Math.round(H.width)}, habits ${Math.round(want*100)}%`);
       if(!/habits \d+ of \d+/.test(t.getAttribute('aria-label')))out.push(`${d.ds}: label doesn't say the habits`);});
+    // A day with every habit ticked earns the star; the others don't
+    const d0=w.days.find(d=>d.past&&goalsActiveOn(d.ds).length);
+    if(d0){goalsActiveOn(d0.ds).forEach(g=>{if(g.inputStyle==='check')state.data[`${d0.ds}:check:${g.id}`]=true;else state.data[`${d0.ds}:text:${g.id}`]='x';});_cwMemo={};renderPlanCalendar();
+      const tiles=[...document.querySelectorAll('#plan-cal-wrap .pl-card>.pl-wk .pt')];
+      tiles.forEach((t,i)=>{const dd=w.days[i],gs=goalsActiveOn(dd.ds),all=(dd.past||dd.isToday)&&gs.length&&gs.every(g=>goalDone(dd.ds,g)),star=t.querySelector('.hb-star');
+        if(!!all!==!!star)out.push(`${dd.ds}: ${all?'every habit done but no star':'a star without every habit done'}`);
+        if(star){const T=t.getBoundingClientRect(),S=star.getBoundingClientRect();if(S.right>T.right-2||S.bottom>T.bottom-1)out.push(`${dd.ds}: star spills out of the tile`);
+          if(!/every habit done/.test(t.getAttribute('aria-label')))out.push(`${dd.ds}: label doesn't say every habit's done`);}});}
     return out;});
   check(r.length===0,`tile habit bars: ${r.join(' | ')}`);
   check(errors.length===0,`tile habit bars: page errors: ${errors.join(' | ')}`);

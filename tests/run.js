@@ -1422,6 +1422,34 @@ async function journeyGhost(browser){
   await ctx.close();
 }
 
+// A perfect day (the track's three lanes closed): the sections that took work from you (today's plan
+// done, every meal ticked eaten) wear gold; open a lane and the gold goes. Not on passive cards.
+async function goldDay(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(()=>{try{const ds=dk(today());
+    const meal=(t,n)=>({timing:t,at:null,name:n,kcal:500,protein:30,carbs:60,fat:10,items:[{item:n,qty:1,unit:''}]});
+    state.mealPlan={title:'T',dayTypes:Object.fromEntries(['rest','easy','gym','long','run_gym','race','tempo'].map(t=>[t,[meal('breakfast','B'),meal('lunch','L'),meal('dinner','D')]])),importedAt:ds};_mealMapMemo=null;
+    const runs=loadRunData().filter(x=>x.date!==ds);runs.push({date:ds,km:30,time:'3:00:00',effort:'Easy',hr:140,loggedAt:Date.now()});saveRunData(runs);
+    const m=loadMorningData();m[ds]=m[ds]||Object.values(m).slice(-1)[0];localStorage.setItem('morning_data_v1',JSON.stringify(m));
+    goalsActiveOn(ds).forEach(g=>{if(g.inputStyle==='check')state.data[`${ds}:check:${g.id}`]=true;else setTextEntry(ds,g.id,'done');});
+    state.folds={};_cwMemo={};const dd=getCalendarWeek(0).days.find(x=>x.isToday),F=dayFood(dd);
+    state.mealEaten={ds,slots:Object.fromEntries(F.L.filter(x=>x.m.timing!=='during').map(x=>[x.slot,600]))};saveState();renderToday();
+    const q=()=>({day:document.getElementById('page-today').classList.contains('gold-day'),plan:!!document.querySelector('#today-plan-cell.gold-done'),food:!!document.querySelector('#today-meals .meals-card.gold-done'),
+      other:document.querySelectorAll('#page-today .gold-done').length});
+    const full=q();
+    const g=goalsActiveOn(ds).find(x=>x.inputStyle==='check');delete state.data[`${ds}:check:${g.id}`];_habitFx=null;renderToday();const open=q();
+    state.data[`${ds}:check:${g.id}`]=true;delete state.mealEaten.slots.dinner;_habitFx=null;renderToday();const hungry=q();
+    return{full,open,hungry,gold:getComputedStyle(document.documentElement).getPropertyValue('--gold').trim()};}catch(e){return{err:e.message};}});
+  check(!r.err,`gold day: ${r.err}`);
+  if(!r.err){
+    check(r.full.day&&r.full.plan&&r.full.food&&r.full.other===2,`gold day: a perfect day isn't gold on the plan and food cards ${JSON.stringify(r.full)}`);
+    check(!r.open.day&&r.open.other===0,`gold day: gold stays with a habit still open ${JSON.stringify(r.open)}`);
+    check(r.hungry.day&&r.hungry.plan&&!r.hungry.food,`gold day: food is gold with a meal not eaten ${JSON.stringify(r.hungry)}`);
+    check(/^#/.test(r.gold),`gold day: no --gold colour (${r.gold})`);}
+  check(errors.length===0,`gold day: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // The Train ring is about today, like the other two: today's run against today's plan (half
 // each with gym), and a rest day is a closed ring.
 async function trainRingToday(browser){
@@ -1706,6 +1734,7 @@ async function bundledFonts(browser){
     await tileNumbersLevel(browser);
     await foodAfterRun(browser);
     await journeyGhost(browser);
+    await goldDay(browser);
     await planCard(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);

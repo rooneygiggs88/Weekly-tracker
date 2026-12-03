@@ -261,3 +261,9 @@ a meal records when (`state.mealEaten.slots[slot]` is minutes into the day, trut
 eaten meal is never shown later than that, so logging a run afterwards moves the plan's times
 but not the lunch you'd already had. The card's kcal line reads "2,429 kcal planned, 33 over
 the ~2,396 needed".
+
+**The Gainz rule counts km once** (v240, `dayRun`): once a run is logged today, the day's running is
+the km you ran; a planned run only counts too if it's flagged `second` (the evening half of a split
+day). Before, the done runs and the still-listed plan were added together, so 7 km of easy running
+read as 11+ and got the Gainz. Easy under 11 km: no Gainz, and on a gym day the small post-gym whey
+stays. 11 km or more: Gainz after the run, which replaces the whey. The line is still the owner's (11 km).

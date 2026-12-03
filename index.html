@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="239">
+<meta name="app-version" content="240">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -5162,7 +5162,11 @@ const TOAST={full:{label:'2 slices wholemeal toast and 30 g peanut butter',kcal:
   half:{label:'1 slice wholemeal toast and 15 g peanut butter',kcal:175,protein:8,carbs:17,fat:9,items:[{item:'Wholemeal bread',qty:1,unit:''},{item:'Peanut butter',qty:15,unit:'g'}]}};
 function dayRun(d){
   if(!d)return{km:0,kind:null};
-  const runs=[...(d.done||[]).filter(r=>_tlEffortKey(r.effort)!=='Race').map(r=>({km:+r.km||0,k:_tlEffortKey(r.effort)||''})),...(d.planned||[]).filter(p=>p.type!=='Race').map(p=>({km:+p.km||0,k:p.sub||p.type||''}))];
+  // Once a run is logged, the km you ran are the day's running; a planned run only still counts
+  // if it's genuinely still to come (the evening half of a split day). Counting both made 7 km
+  // of easy running look like 11+ and handed out the Gainz.
+  const doneR=(d.done||[]).filter(r=>_tlEffortKey(r.effort)!=='Race'),toCome=(d.planned||[]).filter(p=>p.type!=='Race'&&(!doneR.length||p.second));
+  const runs=[...doneR.map(r=>({km:+r.km||0,k:_tlEffortKey(r.effort)||''})),...toCome.map(p=>({km:+p.km||0,k:p.sub||p.type||''}))];
   const race=(d.planned||[]).some(p=>p.type==='Race')||(d.done||[]).some(r=>_tlEffortKey(r.effort)==='Race');
   const rk=race?Math.max(...[...(d.planned||[]).filter(p=>p.type==='Race').map(p=>+p.km||0),...(d.done||[]).filter(r=>_tlEffortKey(r.effort)==='Race').map(r=>+r.km||0),0]):0;
   const km=Math.round((runs.reduce((a,r)=>a+r.km,0)+rk)*10)/10;

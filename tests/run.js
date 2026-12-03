@@ -839,6 +839,20 @@ async function foodAfterRun(browser){
     check(r.b.includes('Gainz'),`food after run: a Gainz you ticked eaten went missing: ${JSON.stringify(r.b)}`);
     check(JSON.stringify(r.c.find(x=>x[0]==='Wrap'))==='["Wrap",830]',`food after run: an eaten lunch is later than when it was ticked: ${JSON.stringify(r.c)}`);
     check(r.tk==='number'&&r.off,`food after run: ticking doesn't record when (${r.tk}), or doesn't untick (${r.off})`);}
+  // Two easy runs (4 + 3.1 km) on a day whose plan is still listed: 7.1 km, so no Gainz. On a gym + run
+  // day the Gainz is out and the post-gym whey stays; at 12 km the Gainz comes back and replaces the whey.
+  const g=await page.evaluate(()=>{try{const M=()=>[{timing:'pre',name:'Gainz',kcal:400,items:[{item:'Gainz',qty:125,unit:'g'}]},{timing:'post',name:'Diet whey shake',kcal:115,items:[]}];
+    const names=(done,planned,gym)=>applyDistanceRules(M(),{done,planned,gym:gym||null},gym?'run_gym':'easy',null).meals.map(m=>m.name);
+    const e=km=>({km,effort:'Easy',time:'30:00'});
+    return{two:names([e(4),e(3.1)],[{km:12,sub:'Easy',type:'Easy'}]),twoGym:names([e(4),e(3.1)],[{km:12,sub:'Easy',type:'Easy'}],'Push'),
+      second:names([e(4)],[{km:8,sub:'Easy',type:'Easy',second:true}]),plain:names([],[{km:12,sub:'Easy',type:'Easy'}]),plainGym:names([],[{km:12,sub:'Easy',type:'Easy'}],'Push'),
+      R:dayRun({done:[e(4),e(3.1)],planned:[{km:12,sub:'Easy',type:'Easy'}]}).km};}catch(e){return{err:e.message};}});
+  check(!g.err,`gainz count: ${g.err}`);
+  if(!g.err){
+    check(!g.two.includes('Gainz')&&g.R===7.1,`gainz: two easy runs (7.1 km) still count the planned run too (${g.R} km, ${g.two})`);
+    check(!g.twoGym.includes('Gainz')&&g.twoGym.includes('Diet whey shake'),`gainz: a short run + gym day should have no Gainz and keep the whey: ${g.twoGym}`);
+    check(g.second.includes('Gainz'),`gainz: a run still to come this evening (4 done + 8 to come) isn't counted: ${g.second}`);
+    check(g.plain.includes('Gainz')&&!g.plainGym.includes('Diet whey shake')&&g.plainGym.includes('Gainz'),`gainz: a planned 12 km (with gym) lost its Gainz or kept the whey: ${g.plain} / ${g.plainGym}`);}
   check(errors.length===0,`food after run: page errors ${errors.join(' | ')}`);
   await ctx.close();
 }

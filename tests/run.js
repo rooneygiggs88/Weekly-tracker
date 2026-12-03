@@ -1338,21 +1338,21 @@ async function habitsAllDone(browser){
       await page.waitForTimeout(4600);
       const c=await page.evaluate(()=>({o:!!document.querySelector('#goal-stack .hab-all'),h:document.querySelector('#goal-stack .goal-grid').style.height}));
       check(!c.o&&!c.h,`all done: the big tick or the unfold's height didn't clear ${JSON.stringify(c)}`);
-      const pf=await page.evaluate(()=>({grid:!!document.querySelector('#goal-stack .goal-grid.perfect'),head:(document.querySelector('#goal-stack .habits-h b.perfect')||{}).textContent||'',
+      const pf=await page.evaluate(()=>({grid:!!document.querySelector('#goal-stack .goal-grid.perfect')&&document.getElementById('goal-stack').classList.contains('gold-done'),head:(document.querySelector('#goal-stack .habits-h b.perfect')||{}).textContent||'',
         ring:getComputedStyle(document.querySelector('#goal-stack .goal-chip.done .goal-chip-check')).backgroundImage}));
-      check(pf.grid&&/Perfect day/.test(pf.head)&&/gradient/.test(pf.ring),`all done${folded?' (folded)':''}: the perfect-day look didn't settle ${JSON.stringify(pf)}`);
+      check(pf.grid&&/^(All done|Perfect day)$/.test(pf.head)&&/gradient/.test(pf.ring),`all done${folded?' (folded)':''}: the perfect-day look didn't settle ${JSON.stringify(pf)}`);
     }
     await page.emulateMedia({reducedMotion:'reduce'});
     await prep(true);await page.click('#goal-stack .goal-chip:not(.done):not(.fold-chip)');await page.waitForTimeout(300);
     const r=await look();
     check(!r.tick&&r.shown===(await page.evaluate(()=>goalsActiveOn(dk(today())).length)),`all done, reduced motion: animated, or not all showing ${JSON.stringify(r)}`);
-    const rp=await page.evaluate(()=>!!document.querySelector('#goal-stack .goal-grid.perfect')&&/Perfect day/.test(document.querySelector('#goal-stack .habits-h').textContent));
+    const rp=await page.evaluate(()=>!!document.querySelector('#goal-stack .goal-grid.perfect')&&document.getElementById('goal-stack').classList.contains('gold-done')&&/All done|Perfect day/.test(document.querySelector('#goal-stack .habits-h').textContent));
     check(rp,`all done, reduced motion: no perfect-day look straight away`);
     // Not everything done: no perfect-day look (the count as before), and a reload of a full day has it at once
     const np=await page.evaluate(()=>{const ds=dk(today()),g=goalsActiveOn(ds).find(x=>x.inputStyle==='check');delete state.data[`${ds}:check:${g.id}`];state.folds={};renderToday();
       const a={grid:!!document.querySelector('#goal-stack .goal-grid.perfect'),head:document.querySelector('#goal-stack .habits-h').textContent};
       state.data[`${ds}:check:${g.id}`]=true;_habitFx=null;renderToday();return{a,b:!!document.querySelector('#goal-stack .goal-grid.perfect')};});
-    check(!np.a.grid&&/of \d+/.test(np.a.head)&&!/Perfect/.test(np.a.head)&&np.b,`perfect day look: shows on an unfinished day, or isn't there on a full one ${JSON.stringify(np)}`);
+    check(!np.a.grid&&/of \d+/.test(np.a.head)&&!/Perfect|All done/.test(np.a.head)&&np.b,`perfect day look: shows on an unfinished day, or isn't there on a full one ${JSON.stringify(np)}`);
   }catch(e){check(false,`all done: ${e.message.split('\n')[0]}`);}
   check(errors.length===0,`all done: page errors ${errors.join(' | ')}`);
   await ctx.close();
@@ -1435,18 +1435,40 @@ async function goldDay(browser){
     state.folds={};_cwMemo={};const dd=getCalendarWeek(0).days.find(x=>x.isToday),F=dayFood(dd);
     state.mealEaten={ds,slots:Object.fromEntries(F.L.filter(x=>x.m.timing!=='during').map(x=>[x.slot,600]))};saveState();renderToday();
     const q=()=>({day:document.getElementById('page-today').classList.contains('gold-day'),plan:!!document.querySelector('#today-plan-cell.gold-done'),food:!!document.querySelector('#today-meals .meals-card.gold-done'),
-      other:document.querySelectorAll('#page-today .gold-done').length});
+      habits:document.getElementById('goal-stack').classList.contains('gold-done'),head:(document.querySelector('#goal-stack .habits-h b')||{}).textContent||'',other:document.querySelectorAll('#page-today .gold-done').length});
     const full=q();
     const g=goalsActiveOn(ds).find(x=>x.inputStyle==='check');delete state.data[`${ds}:check:${g.id}`];_habitFx=null;renderToday();const open=q();
     state.data[`${ds}:check:${g.id}`]=true;delete state.mealEaten.slots.dinner;_habitFx=null;renderToday();const hungry=q();
     return{full,open,hungry,gold:getComputedStyle(document.documentElement).getPropertyValue('--gold').trim()};}catch(e){return{err:e.message};}});
   check(!r.err,`gold day: ${r.err}`);
   if(!r.err){
-    check(r.full.day&&r.full.plan&&r.full.food&&r.full.other===2,`gold day: a perfect day isn't gold on the plan and food cards ${JSON.stringify(r.full)}`);
+    check(r.full.day&&r.full.plan&&r.full.food&&r.full.habits&&r.full.other===3&&/^Perfect day$/.test(r.full.head),`gold day: a perfect day isn't gold on the plan, food and habits cards, or the habits headline isn't "Perfect day" ${JSON.stringify(r.full)}`);
     check(!r.open.day&&r.open.other===0,`gold day: gold stays with a habit still open ${JSON.stringify(r.open)}`);
     check(r.hungry.day&&r.hungry.plan&&!r.hungry.food,`gold day: food is gold with a meal not eaten ${JSON.stringify(r.hungry)}`);
     check(/^#/.test(r.gold),`gold day: no --gold colour (${r.gold})`);}
   check(errors.length===0,`gold day: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
+// Every card on Today shares one shell, label top-left and a big left-aligned headline: the habits
+// are a card like the food card (owner, v245), not a floating label over a grid.
+async function habitsCard(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(()=>{try{const ds=dk(today());goalsActiveOn(ds).forEach(g=>{delete state.data[`${ds}:check:${g.id}`];if(g.inputStyle!=='check')setTextEntry(ds,g.id,'');});state.folds={};renderToday();
+    const css=e=>{const c=getComputedStyle(e);return{bg:c.backgroundColor,r:c.borderRadius,pad:c.paddingLeft,fs:c.fontSize,ff:c.fontFamily,ta:c.textAlign};};
+    const st=document.getElementById('goal-stack'),lbl=st.querySelector('.habits-h span'),hd=st.querySelector('.habits-h b');
+    const plan=document.querySelector('#today-plan-cell .today-plan-lbl'),foodH=document.querySelector('.meals-st');
+    const b=e=>e&&e.getBoundingClientRect();
+    return{card:css(st),meals:document.querySelector('.meals-card')&&document.querySelector('.meals-card')!==st?css(document.querySelector('.meals-card')):null,
+      lbl:lbl&&css(lbl),planLbl:plan&&css(plan),hd:hd&&css(hd),
+      left:b(hd)&&b(st)?Math.round(b(hd).left-b(st).left):null,lleft:b(lbl)&&b(st)?Math.round(b(lbl).left-b(st).left):null,hdAbove:b(lbl)&&b(hd)?b(lbl).bottom<=b(hd).top+1:false};}catch(e){return{err:e.message};}});
+  check(!r.err,`habits card: ${r.err}`);
+  if(!r.err){
+    check(r.lbl&&r.planLbl&&r.lbl.fs===r.planLbl.fs&&r.lbl.ff===r.planLbl.ff,`habits card: the label isn't styled like the other cards' labels ${JSON.stringify([r.lbl,r.planLbl])}`);
+    check(r.hd&&parseFloat(r.hd.fs)>=36&&r.hd.ta!=='right',`habits card: no big headline (${r.hd&&r.hd.fs})`);
+    check(r.left!=null&&Math.abs(r.left-r.lleft)<=1&&r.hdAbove,`habits card: the headline isn't left-aligned under the label (${r.left} vs ${r.lleft}, ${r.hdAbove})`);
+    if(r.meals)check(r.card.bg===r.meals.bg&&r.card.r===r.meals.r&&r.card.pad===r.meals.pad,`habits card: not the same shell as the food card ${JSON.stringify([r.card,r.meals])}`);}
+  check(errors.length===0,`habits card: page errors ${errors.join(' | ')}`);
   await ctx.close();
 }
 
@@ -1735,6 +1757,7 @@ async function bundledFonts(browser){
     await foodAfterRun(browser);
     await journeyGhost(browser);
     await goldDay(browser);
+    await habitsCard(browser);
     await planCard(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);

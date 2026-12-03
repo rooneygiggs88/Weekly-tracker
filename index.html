@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="244">
+<meta name="app-version" content="245">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -982,9 +982,10 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .brief-ic{font-size:17px;line-height:1.2;flex-shrink:0;}
 .brief-t{flex:1;}
 .brief-go{color:var(--text3);font-size:18px;line-height:1.1;}
-.habits-h{display:flex;justify-content:space-between;align-items:baseline;padding:2px 4px 10px;}
+.habits-h{display:block;padding:0 0 12px;}
 .habits-h span{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);}
-.habits-h b{font-size:12px;font-weight:800;color:var(--ring-habits);}
+.habits-h span{display:block;}
+.habits-h b{display:block;font-family:var(--display);font-weight:800;font-size:40px;text-transform:uppercase;line-height:0.95;margin-top:3px;letter-spacing:-0.2px;color:var(--ring-habits);}
 .confetti{position:fixed;left:0;right:0;top:38%;height:0;pointer-events:none;z-index:9999;}
 .confetti i{position:absolute;top:0;width:8px;height:12px;border-radius:2px;animation:confetti 1.6s cubic-bezier(.2,.7,.4,1) forwards;}
 @keyframes confetti{0%{transform:translate(0,0) rotate(0);opacity:1;}70%{opacity:1;}100%{transform:translate(var(--dx),calc(var(--dy) * -1.6)) rotate(var(--r));opacity:0;}}
@@ -1868,10 +1869,9 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .goal-chip.done .goal-chip-check svg{stroke:var(--tickink);}
 /* A perfect day (v242): the same gold as the tile bar and its star. Ticks go warm, chips get a gold
    hairline and a wash, the header says so. It washes in as the big tick fades. */
-.habits-h b.perfect{display:inline-flex;align-items:center;gap:5px;text-transform:uppercase;letter-spacing:0.08em;}
-.hb-star-i{width:12px;height:12px;fill:var(--gold);filter:drop-shadow(0 0 3px color-mix(in srgb,var(--gold) 70%,transparent));}
+#goal-stack:empty{display:none;}
 .habits-h b.perfect{color:var(--gold-text);}
-.goal-grid.perfect .goal-chip.done{transition:background .7s,border-color .7s;border-color:var(--gold);box-shadow:inset 0 3px 0 var(--gold),0 0 14px color-mix(in srgb,var(--gold) 22%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 26%,var(--surface)),color-mix(in srgb,var(--gold) 10%,var(--surface)));}
+.goal-grid.perfect .goal-chip.done{transition:background .7s,border-color .7s;border-color:color-mix(in srgb,var(--gold) 45%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 16%,var(--surface)),color-mix(in srgb,var(--gold) 6%,var(--surface)));}
 .goal-grid.perfect .goal-chip.done .goal-chip-check{background:linear-gradient(135deg,var(--gold-hi),var(--gold));border-color:transparent;}
 .goal-grid.perfect .goal-chip.done .goal-chip-check svg{stroke:var(--gold-ink);}
 /* A perfect day (all three track lanes closed): every section that took work from you wears gold */
@@ -2048,7 +2048,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 /* Today design sweep (v229): one label style, one card padding, one gap, real buttons. */
 #page-today .tk-eye,#page-today .rd-eyebrow,#page-today .today-plan-lbl,#page-today .habits-h span,#page-today .brief-h,#page-today .year-goal-head span,#page-today .pl-eye,#page-today .rm-eyebrow,#page-today .tw-eye{font-family:var(--display);font-size:13px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;line-height:1.2;}
 #page-today .rd-eyebrow,#page-today .today-plan-lbl,#page-today .habits-h span,#page-today .brief-h,#page-today .year-goal-head span,#page-today .pl-eye{color:var(--text3);}
-#page-today .habits-h b{font-size:13px;}
 #page-today .brief-h{margin:0 0 6px;}
 .tw-card{background:color-mix(in srgb,var(--green) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--green) 24%,transparent);border-radius:var(--radius);padding:14px 18px;margin-bottom:12px;text-align:left;}
 .tw-eye{color:var(--green);margin-bottom:4px;}
@@ -2099,7 +2098,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
     <div id="readiness-hero"></div>
     <div class="today-plan-cell" id="today-plan-cell"></div>
     <div id="today-meals"></div>
-    <div class="goal-stack" id="goal-stack"></div>
+    <div class="goal-stack chart-card meals-card" id="goal-stack"></div>
     <div id="today-brief"></div>
     <div id="alerts-slot"></div>
     <div id="week-review-wrap"></div>
@@ -2901,7 +2900,7 @@ function _habitsAllDone(grid,fx){
   o.style.setProperty('--od',(wait+Math.min(n,6)*90+250)+'ms');
   o.innerHTML='<i><svg viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></i>';
   grid.appendChild(o);
-  const settle=()=>{if(grid.isConnected)grid.classList.add('perfect');};
+  const settle=()=>{if(grid.isConnected){grid.classList.add('perfect');if(grid.parentElement)grid.parentElement.classList.add('gold-done');}};
   o.addEventListener('animationend',e=>{if(e.target===o){o.remove();settle();}});
   setTimeout(()=>{if(o.isConnected)o.remove();settle();},wait+4000);
 }
@@ -4649,7 +4648,6 @@ const _PL_SUB={Long:'long',B2B:'long',Tempo:'tempo',Intervals:'ints',Sharpener:'
 const _plGymS=t=>({Strength:'Str','Upper body':'Upper',Gym:'Gym',Custom:'Gym'}[t]||t||'Gym');
 const _PL_GYMC={Strength:'var(--c-indigo)',Size:'var(--c-pink)',Pump:'var(--c-violet)',Push:'var(--c-indigo)',Pull:'var(--c-pink)',Legs:'var(--green)',Core:'var(--c-gold)',Custom:'var(--c-purple)','Upper body':'var(--c-teal)',Gym:'var(--c-indigo)'};
 function _plRunLbl(w,s){if(s.type==='Race')return'race';if(s.stretched)return'long';return(w.coach&&_PL_SUB[s.sub])||(s.type||'run').toLowerCase();}
-const _STAR='<svg class="hb-star-i" viewBox="0 0 10 10" aria-hidden="true"><path d="M5 0 6.1 3.9 10 5 6.1 6.1 5 10 3.9 6.1 0 5 3.9 3.9Z"/></svg>';   // the perfect-day star
 const _PL_TICK='<svg class="pt-tick" viewBox="0 0 10 10" role="img" aria-label="done"><path d="M1.5 5.3 4 7.8 8.6 2.4"/></svg>';
 function _plDoneLbl(r){const e=String(r.effort||'');return/long/i.test(e)?'long':/interval/i.test(e)?'ints':/race/i.test(e)?'race':/tempo|threshold/i.test(e)?'tempo':/recov/i.test(e)?'recov':/easy/i.test(e)?'easy':'run';}
 // The gym on a day, as the plan explains it.
@@ -6608,7 +6606,7 @@ function renderToday(){
   // Goal chips - compact 2-col grid instead of a full-width card per goal
   const stack=document.getElementById('goal-stack');
   stack.innerHTML='';
-  {const gs=goalsActiveOn(ds);if(gs.length){const h=document.createElement('div');h.className='habits-h';const n=gs.filter(g=>goalDone(ds,g)).length;h.innerHTML=`<span>${ds===dk(today())?'Today\'s habits':new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</span>${n===gs.length?`<b class="perfect" title="Every habit done: ${n} of ${gs.length}">${_STAR}Perfect day</b>`:`<b>${tickNum('habits-n-'+ds,n)} of ${gs.length}</b>`}`;stack.appendChild(h);}}
+  {const gs=goalsActiveOn(ds);if(gs.length){const h=document.createElement('div');h.className='habits-h';const n=gs.filter(g=>goalDone(ds,g)).length;const track=!!document.querySelector('#today-rings .rings-card.closed');h.innerHTML=`<span class="today-plan-lbl">${ds===dk(today())?'Today\'s habits':new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</span>${n===gs.length?`<b class="perfect" title="Every habit done: ${n} of ${gs.length}">${track&&ds===dk(today())?'Perfect day':'All done'}</b>`:`<b>${tickNum('habits-n-'+ds,n)} of ${gs.length}</b>`}`;stack.appendChild(h);}}
   const grid=document.createElement('div');
   grid.className='goal-grid';
   const hF=ds===dk(today())&&isFolded('habits',true),nDone=goalsActiveOn(ds).filter(g=>goalDone(ds,g)).length;
@@ -6633,7 +6631,7 @@ function renderToday(){
     c.innerHTML=`<div class="goal-chip-body"><div class="goal-chip-name">${hF?`${tickNum('habits-done',nDone)} done ✓ ›`:'Fold the done ones ‹'}</div></div>`;c.onclick=e=>toggleFold('habits',true,e);grid.appendChild(c);}
   // Every habit done: the grid wears the perfect-day look (gold, like the tile bar). Right after the
   // finale it waits for the big tick to fade (_habitsAllDone adds it then).
-  if(nDone&&nDone===goalsActiveOn(ds).length&&!(_habitFx&&_habitFx.all))grid.classList.add('perfect');
+  if(nDone&&nDone===goalsActiveOn(ds).length&&!(_habitFx&&_habitFx.all)){grid.classList.add('perfect');stack.classList.add('gold-done');}else stack.classList.remove('gold-done');
   stack.appendChild(grid);
   // What the habit just ticked asked for: the "done" pill bumps, or the day's last one shimmers
   if(_habitFx&&ds===dk(today())){

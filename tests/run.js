@@ -1386,6 +1386,32 @@ async function tileNumbersLevel(browser){
   await ctx.close();
 }
 
+// The journey ribbon (owner, v241): December's plan is only a few px from you on a ribbon this long,
+// so its marker hangs below the line with a label, and must sit clear of the town labels and the YOU
+// dot; in December the Santa hat is drawn as a picture (not two CSS shapes) clear of the YOU label.
+async function journeyGhost(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(()=>{try{
+    const probe=(ahead)=>{planGhostKm=()=>1347-ahead;document.body.innerHTML='<div class="year-goal-card" style="margin:20px 16px;padding:14px;">'+journeyRibbon(1347,1610)+'</div>';
+      const R=q=>{const e=document.querySelector(q);return e?e.getBoundingClientRect():null;},hit=(a,b)=>a&&b&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+      const g=R('.jr-ghost span'),gi=R('.jr-ghost i'),you=R('.jr-you i'),towns=[...document.querySelectorAll('.jr-t span')].map(e=>e.getBoundingClientRect());
+      return{mark:!!gi,ghost:!!g,onTown:towns.some(t=>hit(g,t)||hit(gi,t)),onYou:hit(g,you)||hit(gi,you),text:document.querySelector('.jr-ghost span')?document.querySelector('.jr-ghost span').textContent:''};};
+    const a=probe(10.3),b=probe(-10.3);
+    document.body.innerHTML='<div style="padding:40px">'+journeyRibbon(1347,1610)+'</div>';
+    const hat=getComputedStyle(document.querySelector('.jr-you'),'::before');
+    return{a,b,hatPic:/svg/.test(getComputedStyle(document.querySelector('.jr-you i'),'::before').backgroundImage)||!document.querySelector('.jr-you.hat'),
+      hatShown:!!document.querySelector('.jr-you.hat')};}catch(e){return{err:e.message};}});
+  check(!r.err,`journey ghost: ${r.err}`);
+  if(!r.err){
+    [['ahead of plan',r.a],['behind plan',r.b]].forEach(([n,x])=>{
+      check(!x.mark||x.text===''||/plan/i.test(x.text),`journey ghost (${n}): a plan marker with the wrong label (${JSON.stringify(x)})`);
+      check(!x.onTown&&!x.onYou,`journey ghost (${n}): the marker overlaps a town label or the YOU dot (${JSON.stringify(x)})`);});
+    check(r.a.ghost&&r.a.mark,`journey ghost: no "Dec plan" marker when you're ahead of plan (it has room)`);
+    check(r.hatPic,`journey: the Santa hat isn't the picture`);}
+  check(errors.length===0,`journey ghost: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // The Train ring is about today, like the other two: today's run against today's plan (half
 // each with gym), and a rest day is a closed ring.
 async function trainRingToday(browser){
@@ -1669,6 +1695,7 @@ async function bundledFonts(browser){
     await runLogReads(browser);
     await tileNumbersLevel(browser);
     await foodAfterRun(browser);
+    await journeyGhost(browser);
     await planCard(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);

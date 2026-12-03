@@ -267,3 +267,10 @@ the km you ran; a planned run only counts too if it's flagged `second` (the even
 day). Before, the done runs and the still-listed plan were added together, so 7 km of easy running
 read as 11+ and got the Gainz. Easy under 11 km: no Gainz, and on a gym day the small post-gym whey
 stays. 11 km or more: Gainz after the run, which replaces the whey. The line is still the owner's (11 km).
+
+**The journey ribbon** (v241): the ribbon spans about 290 km, so December's plan is only a few px
+from you. Its marker (a caret with "Dec plan" to its left) hangs below the line, clear of the YOU
+dot's halo; it's left out when it would land on a town label (the header line says "X km behind
+December's plan" anyway), and the label alone is left out near the ribbon's start. The December
+Santa hat is a small SVG picture (background-image), not CSS triangles, and the YOU label rides
+higher in hat mode.

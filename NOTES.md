@@ -201,6 +201,12 @@ delay `--sd` waits for the unfold), then one big tick in `--ring-habits` (orange
 ring's colour, deliberately not the tick colour) hovers over the whole grid on a wash of the
 same, and fades. The fold state isn't changed: a full day just shows every habit.
 
+The settled state (v242): a full day keeps a perfect-day look, the same gold as the tile bar and its
+star: the header's count becomes a gold star and "Perfect day", the chips get a gold hairline and
+wash, the ticked circles go orange-to-gold with a dark tick. It washes in when the big tick fades
+(`_habitsAllDone` adds `.perfect` to the grid), and is there at once on a reload or with reduced
+motion. It lives inside existing lines, so the page gets no taller.
+
 ## Traps already hit
 
 - **Time of day changes what the app shows**, so tests can pass in the morning and fail

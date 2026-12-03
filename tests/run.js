@@ -547,7 +547,7 @@ async function weekChipsFit(browser){
   const {ctx,page,errors}=await boot(browser);
   await page.evaluate(()=>{showPage('today');});await page.waitForTimeout(300);
   const r=await page.evaluate(()=>{const over=[];if(!document.querySelector('#plan-cal-wrap .pl-wk .pt'))return null;
-    const tryAll=()=>document.querySelectorAll('#plan-cal-wrap .pl-wk .pt small,#plan-cal-wrap .pl-wk .pt .g,#plan-cal-wrap .pl-wk .pt b').forEach(e=>{const tile=e.closest('.pt').clientWidth;if(e.scrollWidth>e.clientWidth+1||Math.max(e.scrollWidth,e.getBoundingClientRect().width)>tile+1)over.push(e.textContent);});
+    const tryAll=()=>document.querySelectorAll('#plan-cal-wrap .pl-wk .pt small,#plan-cal-wrap .pl-wk .pt .g,#plan-cal-wrap .pl-wk .pt b').forEach(e=>{const tile=e.closest('.pt').clientWidth;if(e.scrollWidth>e.clientWidth+1||Math.max(e.scrollWidth,e.getBoundingClientRect().width)>tile+1)over.push(`${e.textContent} ${e.scrollWidth}/${e.clientWidth}/${Math.round(e.getBoundingClientRect().width)} in ${tile} (${getComputedStyle(e).fontFamily.split(',')[0]}, fonts ${document.fonts.status})`);});
     tryAll();
     // Every gym type the coach can put on a day, on its own and under a run.
     const _g=getCalendarWeek;
@@ -1457,9 +1457,26 @@ async function planCard(browser){
   await ctx.close();
 }
 
+// The app's own fonts (Barlow) must actually draw, and draw at the size asked, or every "does
+// it fit" check measures something the phone never shows.
+async function bundledFonts(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(async()=>{await document.fonts.ready;await Promise.allSettled([...document.fonts].map(f=>f.load()));
+    const faces=[...document.fonts].filter(f=>/Barlow/.test(f.family)).map(f=>`${f.weight}${f.style==='italic'?'i':''}:${f.status}`);
+    const c=document.createElement('canvas').getContext('2d');c.font='800 9px "Barlow Condensed"';const a=c.measureText('TEMPO').width;c.font='800 90px "Barlow Condensed"';
+    return{faces,k:a/(c.measureText('TEMPO').width/10)};});
+  check(r.faces.length>=3&&r.faces.every(x=>/:loaded$/.test(x)),`the app's own fonts didn't load: ${r.faces.join(' ')}`);
+  check(r.k>0.95&&r.k<1.05,`small text isn't drawn to scale (9px "TEMPO" is ${r.k.toFixed(2)}x its 90px width / 10): font hinting on?`);
+  check(errors.length===0,`fonts: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 (async()=>{
-  const browser=await chromium.launch();
+  // Text drawn as an iPhone draws it: no Linux font hinting, which snaps small text to whole
+  // pixels and widened 9px tile labels by a third on GitHub's runner (TEMPO 29px, not 22).
+  const browser=await chromium.launch({args:['--allow-file-access-from-files','--font-render-hinting=none']});
   try{
+    await bundledFonts(browser);
     await sweep(browser);
     await planRules(browser,'coach');
     await planRules(browser,'coach+busy',d=>{d.state.availCustom=true;d.state.avail=[0,1,2,3,4,5,6].map(i=>({run:i!==4,long:i>=5,gym:i===0||i===3}));});

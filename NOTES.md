@@ -204,6 +204,16 @@ in another habit (it would take the keyboard away). With reduced motion it's a p
 - iOS sizes native date inputs itself: they need the appearance reset in `.modal-input`.
 - Python edits via string replace must match exactly once (assert it). A stray backtick
   in a template literal breaks the whole script: `node --check` the extracted script.
+- **GitHub's own test run is the one that counts.** Wait for the PR's "Tests" check to go
+  green before merging; a local pass isn't enough. v225–v231 merged past a red check because
+  only the local run was looked at, and the owner got an email per failure. The cause: Linux
+  font hinting on GitHub's runner drew 9px text a third wider (9px "TEMPO" 29px, not 22), so
+  tile labels "overflowed" there but never on a phone. Tests launch Chrome with
+  `--font-render-hinting=none` (text drawn as an iPhone draws it) and `bundledFonts` fails if
+  Barlow doesn't load or small text isn't drawn to scale.
+- **Don't put characters in tight spots that the bundled font lacks.** Barlow has no ✓: the
+  stand-in font's tick is anything from 0.6 to a full letter wide, so "tempo ✓" fitted one
+  machine and clipped on another. The plan tiles draw their tick (`_PL_TICK`).
 - GitHub occasionally refuses a merge with "Base branch was modified" right after
   opening the PR. Check `main` hasn't moved, then retry.
 

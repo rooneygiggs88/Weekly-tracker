@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="231">
+<meta name="app-version" content="232">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1941,7 +1941,9 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .pt b.gy{font-size:16px;line-height:1.1;letter-spacing:0.05em;text-transform:uppercase;}
 .pt small{font-family:var(--display);font-weight:800;font-size:9px;letter-spacing:0.04em;text-transform:uppercase;color:var(--c-easy);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:clip;}
 .pt small.more{color:var(--text3);font-size:8.5px;}
-.pt .g{font-style:normal;margin-top:1px;font-family:var(--display);font-weight:800;font-size:8.5px;line-height:1;letter-spacing:0.01em;text-transform:uppercase;padding:3px 3px;border-radius:5px;background:color-mix(in srgb,var(--gc,var(--c-indigo)) 22%,transparent);color:color-mix(in srgb,var(--gc,var(--c-indigo)) 65%,var(--text));white-space:nowrap;max-width:calc(100% - 4px);overflow:hidden;}
+.pt-tick{display:inline-block;width:0.95em;height:0.95em;margin-left:0.2em;vertical-align:-0.08em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.pt .g .pt-tick{margin:0 0.2em 0 0;}
+.pt .g{font-style:normal;margin-top:1px;font-family:var(--display);font-weight:800;font-size:8.5px;line-height:1;letter-spacing:0.01em;text-transform:uppercase;padding:3px 2px;border-radius:5px;background:color-mix(in srgb,var(--gc,var(--c-indigo)) 22%,transparent);color:color-mix(in srgb,var(--gc,var(--c-indigo)) 65%,var(--text));white-space:nowrap;max-width:calc(100% - 4px);overflow:hidden;}
 .pt .rest{color:var(--text3);font-size:10px;}
 .pt.done{background:color-mix(in srgb,var(--green) 16%,var(--surface2));}
 .pt.done small{color:var(--green);}
@@ -1998,6 +2000,9 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .pl-wh span{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3);}
 .pl-wh b{font-family:var(--display);font-weight:800;font-size:15px;text-transform:uppercase;color:var(--text);}
 
+/* The app is laid out for a phone already: no browser text inflation ("font boosting" in
+   Chrome, landscape in Safari), which made the tile labels 20% wider on GitHub's test run. */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 /* Today design sweep (v229): one label style, one card padding, one gap, real buttons. */
 #page-today .tk-eye,#page-today .rd-eyebrow,#page-today .today-plan-lbl,#page-today .habits-h span,#page-today .brief-h,#page-today .year-goal-head span,#page-today .pl-eye,#page-today .rm-eyebrow,#page-today .tw-eye{font-family:var(--display);font-size:13px;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;line-height:1.2;}
 #page-today .rd-eyebrow,#page-today .today-plan-lbl,#page-today .habits-h span,#page-today .brief-h,#page-today .year-goal-head span,#page-today .pl-eye{color:var(--text3);}
@@ -4573,6 +4578,7 @@ const _PL_SUB={Long:'long',B2B:'long',Tempo:'tempo',Intervals:'ints',Sharpener:'
 const _plGymS=t=>({Strength:'Str','Upper body':'Upper',Gym:'Gym',Custom:'Gym'}[t]||t||'Gym');
 const _PL_GYMC={Strength:'var(--c-indigo)',Size:'var(--c-pink)',Pump:'var(--c-violet)',Push:'var(--c-indigo)',Pull:'var(--c-pink)',Legs:'var(--green)',Core:'var(--c-gold)',Custom:'var(--c-purple)','Upper body':'var(--c-teal)',Gym:'var(--c-indigo)'};
 function _plRunLbl(w,s){if(s.type==='Race')return'race';if(s.stretched)return'long';return(w.coach&&_PL_SUB[s.sub])||(s.type||'run').toLowerCase();}
+const _PL_TICK='<svg class="pt-tick" viewBox="0 0 10 10" role="img" aria-label="done"><path d="M1.5 5.3 4 7.8 8.6 2.4"/></svg>';
 function _plDoneLbl(r){const e=String(r.effort||'');return/long/i.test(e)?'long':/interval/i.test(e)?'ints':/race/i.test(e)?'race':/tempo|threshold/i.test(e)?'tempo':/recov/i.test(e)?'recov':/easy/i.test(e)?'easy':'run';}
 // The gym on a day, as the plan explains it.
 function _pcGymHtml(w,d){
@@ -4602,7 +4608,7 @@ function _plTile(w,d,c){
   // day, with no gaps where a row has nothing in it.
   let big='',sub='',foot='';
   if(d.done.length){const km=d.done.reduce((a,r)=>a+(+r.km||0),0),top=d.done.slice().sort((a,b)=>b.km-a.km)[0];
-    big=`<b>${Math.round(km)}</b>`;sub=`<small>${_plDoneLbl(top)} ✓</small>`;
+    big=`<b>${Math.round(km)}</b>`;sub=`<small>${_plDoneLbl(top)}${_PL_TICK}</small>`;
     const more=runs.filter(x=>x.type!=='Race').reduce((a,x)=>a+x.km,0);if(more)foot=`<small class="more">+${Math.round(more)} to go</small>`;}
   else if(main){big=`<b>${Math.round(runs.reduce((a,x)=>a+(+x.km||0),0))}</b>`;sub=`<small>${runs.length>1?`${runs.length} runs`:_plRunLbl(w,main)}</small>`;}
   else if(mis)big=`<small class="rest">missed</small>`;
@@ -4612,9 +4618,9 @@ function _plTile(w,d,c){
   // "+ Size". The session sits in a pill in its own colour.
   const gT=gDone.length?(gDone[0].type||'Gym'):d.gym,hasRun=!!(d.done.length||main||mis),gymDay=!!gT&&!hasRun&&!c.busy[d.i];
   if(gT){const lbl=gT==='Gym'&&d.isToday&&!gDone.length?_coachGymType():gT,col=_PL_GYMC[lbl]||_PL_GYMC[gT]||'var(--c-indigo)';
-    if(gymDay){big=`<b class="gy" style="color:${col};">Gym</b>`;if(gDone.length)sub='<small>done ✓</small>';}
-    const pill=gymDay?(lbl==='Gym'?'':_plGymS(lbl)):`${gDone.length?'✓':'+'} ${_plGymS(lbl)}`;
-    if(pill)foot=`<i class="g${gDone.length?' done':''}" style="--gc:${col};">${esc(pill)}</i>`;}
+    if(gymDay){big=`<b class="gy" style="color:${col};">Gym</b>`;if(gDone.length)sub=`<small>done${_PL_TICK}</small>`;}
+    const pill=gymDay?(lbl==='Gym'?'':esc(_plGymS(lbl))):`${gDone.length?_PL_TICK:'+ '}${esc(_plGymS(lbl))}`;
+    if(pill)foot=`<i class="g${gDone.length?' done':''}" style="--gc:${col};">${pill}</i>`;}
   // This week's days so far: that morning's readiness (a dot by the day) and how the
   // habits went (the bar along the bottom), as the strip had
   let rd='',hb='';

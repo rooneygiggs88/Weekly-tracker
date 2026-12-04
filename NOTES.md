@@ -332,3 +332,14 @@ dumbbell tag, and a day with nothing is a rest tile, today included (a bare whit
 whether the planned runs cover it ("enough to get there" or "N km short of the line"). Further out it stays
 quiet until 24 December, when the old "final lap" line shows. 100 was the owner's call over a smaller number:
 keep it. `finalPush` covers it.
+
+**Coach's odds are a probability** (v253, owner: "the actual percentage that makes sense based on everything"):
+`oddsFor` -> `_goalOddsModel`. Expected km still to run = the smaller of 1.15x the plan's km left and
+(your capacity x weeks of running left); capacity = the higher of your recent weekly volume (last 8 completed
+weeks, recent weighted more, `_goalCapacity`) and your best month's rate; weeks left are counted in the plan's RUN
+days (`_goalPlanLeft`), so a planned rest day changes nothing while a skipped run costs one. Spread = the larger of
+your weeks' sd and 20% of capacity, over the square root of the weeks. Odds = chance the total reaches what's left
+(normal tail, 1 to 97%). Under 8 days left it still asks whether the plan's runs cover what's left; with fewer
+than 3 completed weeks of history it falls back to the old rate-vs-best heuristic. The line under the ring says
+how far short or clear you'd land at your best rate. It is deliberately honest: it runs low when the goal needs
+more than you've ever sustained. `goalOddsModel` covers it (moves the clock rather than editing the plan).

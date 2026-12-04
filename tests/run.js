@@ -1512,15 +1512,19 @@ async function trophyNudge(browser){
     const grp=l=>{const r=tiers.filter(x=>x.locked===l).map(rank);return r.length>0&&r.every((v,i)=>!i||r[i-1]>=v);};
     return{n:T0.length,ids:new Set(T0.map(t=>t.id)).size,noNeed:T0.filter(t=>!t.need||/NaN|undefined|Infinity/.test(t.need+t.progLbl)).map(t=>t.id),
       onToday,dia:T0.filter(t=>t.tier==='diamond').length,sortedEarned:grp(false),sortedLocked:grp(true),next:!!document.querySelector('#trophy-cabinet .tc-next'),
+      chips:document.querySelectorAll('#trophy-cabinet .tc-chip').length,cats:[...new Set(T0.map(t=>t.cat))].sort().join(','),fun:(()=>{setTrophyCat('Fun');const n=document.querySelectorAll('#trophy-cabinet .tc-grid .tc-medal').length;const want=getTrophies().filter(t=>t.cat==='Fun').length;setTrophyCat('All');return[n,want];})(),times:T0.filter(t=>/^t(5k|10k|half|full)/.test(t.id)).length,
       hat:!!by('rd3').earned,five:{p:by('rd5').prog,need:by('rd5').need},dbl:!!by('dbl1').earned,both:!!by('both1').earned};
   }catch(e){return{err:e.message};}});
   check(!r.err,`trophies: ${r.err}`);
   if(!r.err){
-    check(r.n>=70&&r.ids===r.n,`trophies: expected 70+ unique trophies, got ${r.n} (${r.ids} unique)`);
+    check(r.n>=100&&r.ids===r.n,`trophies: expected 100+ unique trophies, got ${r.n} (${r.ids} unique)`);
     check(r.noNeed.length===0,`trophies: no clear "what you need" on ${r.noNeed.join(', ')}`);
     check(!r.onToday,`trophies: Today shouldn't carry a "within reach" card`);
     check(r.dia>=5,`trophies: expected a diamond tier of the really special ones, got ${r.dia}`);
     check(r.sortedEarned&&r.sortedLocked,`trophies: the cabinet isn't sorted rarest first (earned ${r.sortedEarned}, locked ${r.sortedLocked})`);
+    check(r.chips===9&&r.cats==='Distance,Fun,Habits,Racing,Streaks,Strength,Volume,Wellness',`trophies: categories/chips wrong (${r.chips} chips; ${r.cats})`);
+    check(r.fun[0]===r.fun[1]&&r.fun[0]>0,`trophies: the Fun filter shows ${r.fun[0]} of ${r.fun[1]}`);
+    check(r.times>=12,`trophies: expected time trophies (sub-30 5K and so on), got ${r.times}`);
     check(r.next,`trophies: Next up is missing from the cabinet`);
     check(r.hat&&r.dbl&&r.both,`trophies: three days running ${r.hat}, a double day ${r.dbl} or run plus gym ${r.both} not awarded`);
     check(r.five.p>0.5&&/more/.test(r.five.need),`trophies: a streak in play should show progress and what's left: ${JSON.stringify(r.five)}`);}

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="249">
+<meta name="app-version" content="250">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -422,6 +422,8 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .goal-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 .goal-chip{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;transition:all 0.2s;min-width:0;}
 .goal-chip.done{border-color:rgba(8,132,91,0.25);background:rgba(8,132,91,0.04);}
+/* The habits card is a surface itself, so an unticked tile needs its own fill to read as a tile */
+.goal-stack .goal-chip:not(.done):not(.tick-go){background:color-mix(in srgb,var(--surface2) 55%,var(--surface));border-color:color-mix(in srgb,var(--text) 14%,var(--border));}
 .goal-chip:active{transform:scale(0.97);}
 .goal-chip-body{flex:1;min-width:0;}
 .goal-chip-name{font-size:13px;font-weight:600;color:var(--text);line-height:1.25;}

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="250">
+<meta name="app-version" content="251">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -317,6 +317,18 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .gd-c.race{border-color:var(--c-race);}
 .gd-c.race b{color:var(--c-race);}
 .gd-c.rest{background:transparent;}
+.gd-c u{text-decoration:none;}
+.gd-c.gymday b svg{width:20px;height:20px;display:block;color:var(--text2);}
+.gd-c.gymday.gdone{background:var(--green);border-color:var(--green);}
+.gd-c.gymday.gdone.today{border-color:var(--text);}
+.gd-c.gymday.gdone span{color:rgba(255,255,255,0.8);}
+.gd-c.gymday.gdone b svg{color:#fff;}
+.gd-gm{position:absolute;left:3px;bottom:3px;width:11px;height:11px;color:var(--text3);}
+.gd-gm svg{width:11px;height:11px;display:block;}
+.gd-c.ran .gd-gm{color:#fff;opacity:0.7;}
+.gd-gm.d{color:var(--green);}
+.gd-c.ran .gd-gm.d{color:#fff;opacity:1;}
+.gd-key .k.gym{background:var(--green);}
 .gd-pad{display:block;}
 .year-goal-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
 .year-goal-stats>div{background:var(--surface2);border-radius:10px;padding:8px 10px;}
@@ -13362,6 +13374,13 @@ function _plannedAhead(){
     w.days.forEach(d=>{if(d.ds<td)return;d.planned.forEach(x=>{if(+x.km>0)out.push({ds:d.ds,i:d.i,km:+x.km,x});});});}
   return out;
 }
+// Days from today that still hold a gym session in the plan (a skipped or moved one is read from the plan itself).
+function _gymAhead(){
+  const td=dk(today()),out=new Set();
+  for(let o=0;o<=6;o++){const w=getCalendarWeek(o);if(!w)break;w.days.forEach(d=>{if(d.ds>=td&&d.gym)out.add(d.ds);});}
+  return out;
+}
+const DUMBBELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>';
 // The run that does it: where the plan's runs add up past what's left.
 function finishingRun(remaining){
   if(!(remaining>0))return null;let cum=0;
@@ -13377,17 +13396,21 @@ function renderGoalDecember(p){
   const y=p.year,first=new Date(y,11,1),lead=(first.getDay()+6)%7,td=dk(now);
   const runs=loadRunData(),plan={};_plannedAhead().forEach(r=>{plan[r.ds]=(plan[r.ds]||0)+r.km;});
   const race=ds=>!!_calRaceOn(ds);
+  const gymDone=new Set(loadGymData().map(g=>g.date)),gymAhead=_gymAhead();
   let cells='';for(let k=0;k<lead;k++)cells+='<i class="gd-pad"></i>';
   let ranD=0,kmD=0;
   for(let d=1;d<=31;d++){const ds=dk(new Date(y,11,d)),km=runs.filter(r=>r.date===ds).reduce((a,r)=>a+(parseFloat(r.km)||0),0),pl=plan[ds]||0;
     if(km>0){ranD++;kmD+=km;}
-    const cls=km>0?'ran':ds===td?'today':ds<td?'gone':pl>0?(race(ds)?'race':'plan'):'rest';
+    // A gym session counts too: done is green, planned is a dumbbell, and a day with nothing is a rest day (today included)
+    const gd=gymDone.has(ds),gp=!gd&&gymAhead.has(ds),gt=gd||gp;
+    const cls=km>0?'ran':gd?'gymday gdone'+(ds===td?' today':''):ds===td?(pl>0?'today':gp?'today gymday':'today rest'):ds<td?'gone':pl>0?(race(ds)?'race':'plan'):gp?'gymday':'rest';
     // Advent: a run done opens the day's door, with a little something behind it
     const D=km>0?doorFor(ds,km):null,deco=D?D.deco:d===25?'🎄':'';
-    cells+=`<div class="gd-c ${cls}${D?(D.earned?' earned':' short'):''}${d===25?' xmas':''}"${km>0?` onclick="openDoor('${ds}',event)" role="button" aria-label="Open door ${d}"`:''}><span>${d}</span><b>${km>0?Math.round(km*10)/10:pl>0?Math.round(pl):''}</b>${deco?`<i>${deco}</i>`:''}</div>`;}
+    const mid=km>0?Math.round(km*10)/10:pl>0?Math.round(pl):gt?DUMBBELL:'';
+    cells+=`<div class="gd-c ${cls}${D?(D.earned?' earned':' short'):''}${d===25?' xmas':''}"${km>0?` onclick="openDoor('${ds}',event)" role="button" aria-label="Open door ${d}"`:''}><span>${d}</span><b>${mid}</b>${deco?`<i>${deco}</i>`:''}${gt&&(km>0||pl>0)?`<u class="gd-gm${gd?' d':''}">${DUMBBELL}</u>`:''}</div>`;}
   return`<div class="gd"><div class="gd-h"><span>The December 31</span><em>${Math.round(kmD)} km in ${ranD} run${ranD===1?'':'s'} so far</em></div>
     <div class="gd-w">${['M','T','W','T','F','S','S'].map(x=>`<i>${x}</i>`).join('')}</div><div class="gd-g">${cells}</div>
-    <div class="gd-key"><span><i class="k ran earned"></i>hit the plan</span><span><i class="k ran short"></i>ran, but shorter</span><span>tap a door to open it</span></div></div>`;
+    <div class="gd-key"><span><i class="k ran earned"></i>hit the plan</span><span><i class="k ran short"></i>ran, but shorter</span><span><i class="k gym"></i>gym done</span><span>tap a door to open it</span></div></div>`;
 }
 function renderYearGoalCard(){
   const wrap=document.getElementById('year-goal-wrap');

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="252">
+<meta name="app-version" content="253">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -13093,15 +13093,46 @@ function getYearGoalProgress(){
 }
 // ── YOUR YEAR: units, time on feet, heatmap, records, the coach's odds ──
 function _yearRuns(y){return loadRunData().filter(r=>r.date&&r.date.startsWith(String(y))&&(parseFloat(r.km)||0)>0).sort((a,b)=>a.date.localeCompare(b.date));}
-// The coach's odds of finishing: what the rest of the year needs a week against the best
-// four weeks you've run this year. Nervy on purpose; it moves with every run.
-// Days to run in after today. Counting from tomorrow means today's run only ever adds: the
-// odds go up when you run, rather than dropping because today's run was under the average.
+// The coach's odds of finishing: the chance that what you can run between now and 31 December
+// reaches what's left. "What you can run" comes from the run log (recent weekly volume, your best
+// month, how much your weeks vary) and from the plan (its run days still to come), so a planned
+// rest day changes nothing while a skipped run costs a run day. Counting from tomorrow means
+// today's run only ever adds. It moves with every run.
 function _goalDaysEff(p){return Math.max(1,p.daysLeft-1);}
+function _phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2),pr=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-pr:pr;}
+// Weekly km from the last (up to) 8 completed weeks: weighted mean (recent weeks count more), spread, your best month's rate.
+function _goalCapacity(p){
+  const R=_yearRuns(p.year);if(!R.length)return null;
+  const thisMon=getMonday(today()),first=getMonday(new Date(R[0].date+'T12:00:00')),wk={};
+  R.forEach(r=>{const k=dk(getMonday(new Date(r.date+'T12:00:00')));wk[k]=(wk[k]||0)+(parseFloat(r.km)||0);});
+  const w=[];for(let i=1;i<=8;i++){const m=addDays(thisMon,-7*i);if(m<first)break;w.unshift(wk[dk(m)]||0);}
+  if(w.length<3)return null;
+  const wt=w.map((_,i)=>i+1),mu=w.reduce((a,v,i)=>a+v*wt[i],0)/wt.reduce((a,b)=>a+b,0);
+  const mean=w.reduce((a,b)=>a+b,0)/w.length,sd=Math.sqrt(w.reduce((a,v)=>a+(v-mean)**2,0)/(w.length-1));
+  const best=_goalOddsParts(p).best;
+  return{mu,sd,best,weeks:w.length,cap:Math.max(mu,best)};
+}
+// What the plan has left after today: km, and run days (with how many run days a week it usually asks for).
+function _goalPlanLeft(p){
+  const td=dk(today()),ah=_plannedAhead().filter(r=>r.ds>td),days=new Set(ah.map(r=>r.ds));
+  const win=Math.min(28,Math.max(0,p.daysLeft-1)),lim=dk(addDays(today(),win)),inWin=new Set(ah.filter(r=>r.ds<=lim).map(r=>r.ds)).size;
+  return{km:ah.reduce((a,r)=>a+r.km,0),days:days.size,perWeek:win>=7&&inWin>0?inWin/(win/7):5};
+}
+// The whole estimate, for a given km left and days: expected km still to be run, its spread, the odds.
+function _goalOddsModel(p,rem,days){
+  const C=_goalCapacity(p);if(!C)return null;
+  const PL=_goalPlanLeft(p),w=PL.days?PL.days/PL.perWeek:days/7;
+  const E=PL.km>0?Math.min(1.15*PL.km,C.cap*w):C.cap*w;
+  const SD=Math.max(C.sd,0.2*C.cap,6)*Math.sqrt(Math.max(w,0.5));
+  const odds=Math.round(Math.max(1,Math.min(97,100*(1-_phi((rem-E)/SD)))));
+  return{C,PL,w,E,SD,odds};
+}
 function oddsFor(p,rem,days){
   if(rem<=0)return 100;
   // The last week: whether the plan's runs still to come cover what's left
   if(p.daysLeft<=7){const ah=_plannedAhead().filter(r=>r.ds>dk(today())).reduce((a,r)=>a+r.km,0);return ah>=rem-0.05?95:Math.max(3,Math.round(95*ah/rem));}
+  const M=_goalOddsModel(p,rem,days);if(M)return M.odds;
+  // Too little run history to model: what's needed a week against your best month
   const{best}=_goalOddsParts(p);if(best<=0)return 5;
   const r=(rem/(days/7))/best,short=rem<=best*0.6?0.15:0;
   return Math.round(Math.max(3,Math.min(99,(0.97-(r-0.75)*1.6+short)*100)));
@@ -13120,10 +13151,15 @@ function goalOdds(p){
 }
 function oddsLine(p){
   const o=goalOdds(p);if(o>=100)return'';
-  const{best,need}=_goalOddsParts(p),r=need/best,fk=v=>Math.round(v),shown=p.perWeekNeeded!=null?p.perWeekNeeded:need;
-  const why=r>1.05?`it needs about ${fk(shown)} km a week, more than your best month this year (${fk(best)} a week)`
-    :r>=0.9?`it needs about ${fk(shown)} km a week, about what your best month this year averaged (${fk(best)})`
-    :`it needs about ${fk(shown)} km a week, well inside your best month this year (${fk(best)})`;
+  const{best,need}=_goalOddsParts(p),fk=v=>Math.round(v),shown=p.perWeekNeeded!=null?p.perWeekNeeded:need;
+  const M=p.daysLeft>7?_goalOddsModel(p,p.remaining,_goalDaysEff(p)):null;
+  let why;
+  if(M){const gap=Math.round(p.remaining-M.E);
+    why=`it needs about ${fk(shown)} km a week; your best month was ${fk(best)} a week and your last ${M.C.weeks} weeks averaged ${fk(M.C.mu)}, so at your best rate you'd land about ${Math.abs(gap)} km ${gap>0?'short':'clear'}`;}
+  else{const r=need/best;
+    why=r>1.05?`it needs about ${fk(shown)} km a week, more than your best month this year (${fk(best)} a week)`
+      :r>=0.9?`it needs about ${fk(shown)} km a week, about what your best month this year averaged (${fk(best)})`
+      :`it needs about ${fk(shown)} km a week, well inside your best month this year (${fk(best)})`;}
   return`<b>Coach's odds:</b> <span style="color:${o>=60?'var(--green)':o>=35?'var(--orange)':'var(--red)'};font-weight:800;">${o}%</span> to finish, because ${why}. Updated after every run.`;
 }
 function _fmtFeet(mins){const d=Math.floor(mins/1440),h=Math.floor(mins%1440/60),m=Math.round(mins%60);return d?`${d} day${d===1?'':'s'}, ${h} hour${h===1?'':'s'}`:`${h} hour${h===1?'':'s'}, ${m} min`;}

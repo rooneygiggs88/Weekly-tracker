@@ -1613,6 +1613,42 @@ async function finalPush(browser){
   await ctx.close();
 }
 
+// Coach's odds (owner, v253): a real probability from your recent weeks, your best month and the plan's run days:
+// more left = lower, a planned rest day changes nothing, a skipped run costs, today's run helps.
+async function goalOddsModel(browser){
+  const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
+  const d=makeFixture(),y=new Date().getFullYear();
+  await ctx.addInitScript(d=>{if(localStorage.getItem('__seeded'))return;localStorage.clear();localStorage.setItem('__seeded','1');
+    localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
+    localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));},d);
+  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(new Date(`${y}-11-10T10:00:00`));await page.goto(FILE);await page.waitForTimeout(800);
+  // Tue 10 Nov: eight completed weeks of about 50 km (five runs a week) and a plan of the same five run days a week to the year's end
+  await page.evaluate(()=>{const td0=today(),y=td0.getFullYear(),mon=getMonday(td0);
+    const runs=[];[48,52,50,54,46,50,52,50].forEach((km,i)=>{[0,1,3,4,6].forEach(o=>runs.push({date:dk(addDays(mon,-7*(8-i)+o)),km:String(km/5),time:'1:00:00',effort:'Easy',loggedAt:Date.now()}));});
+    saveRunData(runs);
+    window.__plan=()=>{const out=[],t=dk(today());for(let d=new Date(y,10,1);d.getFullYear()===y;d=addDays(d,1)){if([1,2,4,5,0].includes(d.getDay())&&dk(d)>=t)out.push({ds:dk(d),i:0,km:10,x:{}});}return out;};
+    window.__keep=_plannedAhead;_plannedAhead=window.__plan;});
+  const at=async(day,rem)=>{await page.clock.setFixedTime(new Date(`${y}-11-${day}T10:00:00`));
+    return page.evaluate(rem=>{const y=today().getFullYear(),dl=Math.round((new Date(y,11,31,12)-new Date(dk(today())+'T12:00:00'))/864e5)+1;const p={year:y,remaining:rem,daysLeft:dl,isCurrentYear:true};
+      return{o:oddsFor(p,rem,Math.max(1,dl-1)),line:oddsLine({...p,perWeekNeeded:60})};},rem);};
+  const r=await (async()=>{try{
+    const lo=(await at(10,150)).o,mid=(await at(10,380)).o,hi=(await at(10,450)).o;
+    const tue=(await at(10,400)).o,wed=(await at(11,400)).o,thu=(await at(12,400)).o,fri=(await at(13,400)).o;   // Wed is a planned rest day; Thu a run day nobody ran
+    const withRun=(await at(10,390)).o,line=(await at(10,400)).line;
+    return{lo,mid,hi,tue,wed,thu,fri,withRun,line};}catch(e){return{err:e.message};}})();
+  check(!r.err,`goal odds: ${r.err}`);
+  if(!r.err){
+    check(r.lo>r.mid&&r.mid>r.hi,`goal odds: more km left should mean lower odds (${r.lo}, ${r.mid}, ${r.hi})`);
+    check(r.lo>=90&&r.hi<=5,`goal odds: an easy finish should be near-certain (${r.lo}) and an impossible one near zero (${r.hi})`);
+    check(r.wed===r.tue,`goal odds: a planned rest day going by shouldn't move the odds (${r.tue} -> ${r.wed})`);
+    check(r.fri<r.thu,`goal odds: a planned run day going by unrun should cost something (${r.thu} -> ${r.fri})`);
+    check(r.withRun>r.tue,`goal odds: a 10 km run today should raise them (${r.tue} -> ${r.withRun})`);
+    check(/to finish, because/.test(r.line)&&/(short|clear)/.test(r.line)&&/last 8 weeks/.test(r.line),`goal odds: the explanation doesn't say how far short or clear you'd land: ${r.line}`);}
+  check(errors.length===0,`goal odds: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // The Train ring is about today, like the other two: today's run against today's plan (half
 // each with gym), and a rest day is a closed ring.
 async function trainRingToday(browser){
@@ -1904,6 +1940,7 @@ async function bundledFonts(browser){
     await habitTileFill(browser);
     await decCalendarGym(browser);
     await finalPush(browser);
+    await goalOddsModel(browser);
     await planCard(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);

@@ -1631,12 +1631,12 @@ async function goalOddsModel(browser){
     window.__keep=_plannedAhead;_plannedAhead=window.__plan;});
   const at=async(day,rem)=>{await page.clock.setFixedTime(new Date(`${y}-11-${day}T10:00:00`));
     return page.evaluate(rem=>{const y=today().getFullYear(),dl=Math.round((new Date(y,11,31,12)-new Date(dk(today())+'T12:00:00'))/864e5)+1;const p={year:y,remaining:rem,daysLeft:dl,isCurrentYear:true};
-      return{o:oddsFor(p,rem,Math.max(1,dl-1)),line:oddsLine({...p,perWeekNeeded:60})};},rem);};
+      return{o:oddsFor(p,rem,Math.max(1,dl-1)),line:oddsLine({...p,perWeekNeeded:60}),lever:oddsLever({...p,perWeekNeeded:60})};},rem);};
   const r=await (async()=>{try{
     const lo=(await at(10,150)).o,mid=(await at(10,380)).o,hi=(await at(10,450)).o;
     const tue=(await at(10,400)).o,wed=(await at(11,400)).o,thu=(await at(12,400)).o,fri=(await at(13,400)).o;   // Wed is a planned rest day; Thu a run day nobody ran
-    const withRun=(await at(10,390)).o,line=(await at(10,400)).line;
-    return{lo,mid,hi,tue,wed,thu,fri,withRun,line};}catch(e){return{err:e.message};}})();
+    const withRun=(await at(10,390)).o,line=(await at(10,400)).line,lever=(await at(10,400)).lever,leverEasy=(await at(10,150)).lever,leverFlip=(await at(10,430)).lever;
+    return{lo,mid,hi,tue,wed,thu,fri,withRun,line,lever,leverEasy,leverFlip};}catch(e){return{err:e.message};}})();
   check(!r.err,`goal odds: ${r.err}`);
   if(!r.err){
     check(r.lo>r.mid&&r.mid>r.hi,`goal odds: more km left should mean lower odds (${r.lo}, ${r.mid}, ${r.hi})`);
@@ -1644,7 +1644,10 @@ async function goalOddsModel(browser){
     check(r.wed===r.tue,`goal odds: a planned rest day going by shouldn't move the odds (${r.tue} -> ${r.wed})`);
     check(r.fri<r.thu,`goal odds: a planned run day going by unrun should cost something (${r.thu} -> ${r.fri})`);
     check(r.withRun>r.tue,`goal odds: a 10 km run today should raise them (${r.tue} -> ${r.withRun})`);
-    check(/to finish, because/.test(r.line)&&/(short|clear)/.test(r.line)&&/last 8 weeks/.test(r.line),`goal odds: the explanation doesn't say how far short or clear you'd land: ${r.line}`);}
+    check(/to finish, because/.test(r.line)&&/(short|clear)/.test(r.line)&&/last 8 weeks/.test(r.line),`goal odds: the explanation doesn't say how far short or clear you'd land: ${r.line}`);
+    check(/What moves it/.test(r.lever)&&/\+\d+ points/.test(r.lever),`goal odds: the lever line doesn't say what 10 km is worth: ${r.lever}`);
+    check(/coin-flip needs about \d+ km/.test(r.leverFlip),`goal odds: a long shot should say how many km a coin-flip needs: ${r.leverFlip}`);
+    check(r.leverEasy==='',`goal odds: no lever line once the finish is near-certain: ${r.leverEasy}`);}
   check(errors.length===0,`goal odds: page errors ${errors.join(' | ')}`);
   await ctx.close();
 }

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="253">
+<meta name="app-version" content="254">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -266,6 +266,7 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .gx-gold em{color:#3b2a06!important;font-style:normal;font-size:13px;line-height:1.35;}
 .gx-gold .gx-at{opacity:0.75;margin-top:2px;}
 .gx-why{font-size:12px;line-height:1.4;color:var(--text3);margin-top:6px;}
+.gx-lever b{color:var(--text2);}
 .gd-c.ran{cursor:pointer;}
 .gd-c.ran.earned{box-shadow:inset 0 0 0 1px rgba(212,166,55,0.6),0 0 0 2px #d4a637;}
 .gd-c.ran.short{background:linear-gradient(160deg,#8f4b52,#6e3a40);border-color:#b98b7a;box-shadow:none;}
@@ -13162,6 +13163,14 @@ function oddsLine(p){
       :`it needs about ${fk(shown)} km a week, well inside your best month this year (${fk(best)})`;}
   return`<b>Coach's odds:</b> <span style="color:${o>=60?'var(--green)':o>=35?'var(--orange)':'var(--red)'};font-weight:800;">${o}%</span> to finish, because ${why}. Updated after every run.`;
 }
+// What would move the odds: the km you run on top of the plan are the lever (they come straight off what's left).
+function oddsLever(p){
+  const o=goalOdds(p);if(o>=90||p.remaining<=0)return'';
+  const d=_goalDaysEff(p),at=k=>oddsFor(p,Math.max(0,p.remaining-k),d),o10=at(10);
+  let flip=null;if(o<50)for(let k=5;k<=150;k+=5){if(at(k)>=50){flip=k;break;}}
+  const gain=o10-o;if(gain<1&&flip==null)return'';
+  return`<b>What moves it:</b> 10 km on top of the plan is worth ${gain>=1?`+${gain} points (${o}% to ${o10}%)`:'little right now'}${flip?`, and a coin-flip needs about ${flip} km more than planned`:o>=50?'':''}. Easy km on a rest day or a longer run count in full.`;
+}
 function _fmtFeet(mins){const d=Math.floor(mins/1440),h=Math.floor(mins%1440/60),m=Math.round(mins%60);return d?`${d} day${d===1?'':'s'}, ${h} hour${h===1?'':'s'}`:`${h} hour${h===1?'':'s'}, ${m} min`;}
 function yearRecords(y){
   const R=_yearRuns(y);if(!R.length)return null;
@@ -13523,7 +13532,7 @@ function renderYearGoalCard(){
     </div>
     <div class="year-goal-sub">${fmt1(p.done)} of ${fmt(p.g.targetKm)} km · ${Math.round(p.pct)}%${complete?'':` · ${status}`}</div>
     ${complete?'':journeyRibbon(p.done,p.g.targetKm)}
-    ${complete?'':`<div class="gx-row">${oddsRing(p)}${finishTicket(fr,p.g.targetKm)}</div><div class="gx-why">${oddsLine(p).replace(/^<b>Coach's odds:<\/b>\s*<span[^>]*>\d+%<\/span> to finish, because /,'Odds: ')}</div>`}
+    ${complete?'':`<div class="gx-row">${oddsRing(p)}${finishTicket(fr,p.g.targetKm)}</div><div class="gx-why">${oddsLine(p).replace(/^<b>Coach's odds:<\/b>\s*<span[^>]*>\d+%<\/span> to finish, because /,'Odds: ')}</div>${oddsLever(p)?`<div class="gx-why gx-lever">${oddsLever(p)}</div>`:''}`}
     ${complete?'':renderGoalDecember(p)}
     ${complete?renderYearStoryCard():''}
     ${complete?'':isFolded('goaldetail',true)?`<button class="fold-more" onclick="toggleFold('goaldetail',true,event)">What the goal needs${p.perWeekNeeded!=null?`: ${Math.round(p.perWeekNeeded)} km a week`:''}, and the coach's call ›</button>`:`<button class="fold-more" onclick="toggleFold('goaldetail',true,event)">Fold what the goal needs ‹</button>`}

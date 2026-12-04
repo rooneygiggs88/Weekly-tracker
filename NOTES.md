@@ -320,3 +320,9 @@ and removed: it would sit there for weeks, so don't bring it back. `trophyNudge`
 
 **Habit tiles need their own fill** (v250): the habits card is a surface, so an unticked tile (`.goal-chip`) is
 tinted darker and has a firmer border, or it vanishes into the card (that happened in v245). `habitTileFill`.
+
+**December calendar knows about gym** (v251): `renderGoalDecember` reads the plan fresh on every render
+(`_plannedAhead` for runs, `_gymAhead` for gym), so a gym day moved or skipped shows up straight away. A planned
+session is a dumbbell, a done one (any logged gym session) is a green tile, a run day with gym carries a small
+dumbbell tag, and a day with nothing is a rest tile, today included (a bare white "today" tile read as planned).
+`decCalendarGym` covers it (it pins the clock to December, as `goalFinish` does).

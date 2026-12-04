@@ -1548,6 +1548,45 @@ async function habitTileFill(browser){
   await ctx.close();
 }
 
+// The December calendar knows about gym as well as runs: a planned session is a dumbbell, a done one
+// is green, and a day moved to rest (today too) is a rest tile, not a bare white one.
+async function decCalendarGym(browser){
+  const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
+  const d=makeFixture(),y=new Date().getFullYear();
+  await ctx.addInitScript(d=>{if(localStorage.getItem('__seeded'))return;localStorage.clear();localStorage.setItem('__seeded','1');
+    localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
+    localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));},d);
+  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(new Date(`${y}-12-10T10:00:00`));await page.goto(FILE);await page.waitForTimeout(800);
+  const r=await page.evaluate(()=>{try{
+    const td=dk(today()),tm=dk(addDays(today(),1)),yd=dk(addDays(today(),-1));
+    const g0=getCalendarWeek,keepG=loadGymData(),keepR=loadRunData();
+    let mode='gym';
+    // Nothing on today's calendar but what we put there: a gym session today, then moved to tomorrow, then nothing at all
+    getCalendarWeek=o=>{const w=g0(o);if(!w)return w;return{...w,days:w.days.map(x=>x.ds===td?{...x,planned:[],gym:mode==='gym'?{type:'Legs'}:null}:x.ds===tm?{...x,planned:[],gym:mode==='moved'?{type:'Legs'}:null}:x)};};
+    saveRunData(keepR.filter(x=>x.date!==td&&x.date!==tm));saveGymData(keepG.filter(x=>x.date!==td&&x.date!==yd));
+    const cell=ds=>{const day=+ds.slice(8);const c=[...document.querySelectorAll('.gd-c')][day-1];return c?{cls:c.className,dumb:!!c.querySelector('svg')}:null;};
+    const draw=()=>{renderYearGoalCard();};
+    draw();const planned=cell(td);
+    mode='moved';draw();const moved={today:cell(td),tomorrow:cell(tm)};
+    mode='none';draw();const rest=cell(td);
+    // A session already done yesterday shows as done
+    saveGymData([...loadGymData(),{date:yd,type:'Legs',exercises:[]}]);draw();const done=cell(yd);
+    getCalendarWeek=g0;saveGymData(keepG);saveRunData(keepR);
+    return{planned,moved,rest,done,cells:document.querySelectorAll('.gd-c').length};
+  }catch(e){return{err:e.message};}});
+  check(!r.err,`december gym: ${r.err}`);
+  if(!r.err){
+    check(r.cells===31,`december gym: expected 31 days, got ${r.cells}`);
+    check(r.planned&&/gymday/.test(r.planned.cls)&&r.planned.dumb,`december gym: a planned gym day today has no dumbbell (${r.planned&&r.planned.cls})`);
+    check(r.moved.today&&/ rest/.test(r.moved.today.cls)&&!/gymday/.test(r.moved.today.cls),`december gym: today moved to rest should be a rest tile (${r.moved.today&&r.moved.today.cls})`);
+    check(r.moved.tomorrow&&/gymday/.test(r.moved.tomorrow.cls),`december gym: the moved session should show tomorrow (${r.moved.tomorrow&&r.moved.tomorrow.cls})`);
+    check(r.rest&&/ rest/.test(r.rest.cls)&&!r.rest.dumb,`december gym: a day with nothing is a rest tile (${r.rest&&r.rest.cls})`);
+    check(r.done&&/gdone/.test(r.done.cls),`december gym: a session done yesterday isn't marked done (${r.done&&r.done.cls})`);}
+  check(errors.length===0,`december gym: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // The Train ring is about today, like the other two: today's run against today's plan (half
 // each with gym), and a rest day is a closed ring.
 async function trainRingToday(browser){
@@ -1837,6 +1876,7 @@ async function bundledFonts(browser){
     await renameHabit(browser);
     await trophyNudge(browser);
     await habitTileFill(browser);
+    await decCalendarGym(browser);
     await planCard(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);

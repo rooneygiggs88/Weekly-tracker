@@ -1587,6 +1587,32 @@ async function decCalendarGym(browser){
   await ctx.close();
 }
 
+// The final push (owner, v252): within 100 km of the year goal's finish the banner says so, with a bar
+// for the last 100 km and whether the plan covers it; further out it's quiet until 24 December.
+async function finalPush(browser){
+  const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
+  const d=makeFixture(),y=new Date().getFullYear();
+  await ctx.addInitScript(d=>{if(localStorage.getItem('__seeded'))return;localStorage.clear();localStorage.setItem('__seeded','1');
+    localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
+    localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));},d);
+  const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.setFixedTime(new Date(`${y}-10-15T10:00:00`));await page.goto(FILE);await page.waitForTimeout(800);
+  const r=await page.evaluate(()=>{try{
+    const g=state.yearRunGoal,keep=g.startRemaining,base=getGoalRunKm(g);
+    const at=rem=>{g.startRemaining=base+rem;renderYearGoalCard();const f=document.querySelector('.year-goal-card .fl');return f?{t:f.innerText.replace(/\n/g,' | '),push:f.classList.contains('push'),bar:!!f.querySelector('.fl-bar i')}:null;};
+    const far=at(150),near=at(60),edge=at(100),done=at(0.0);
+    g.startRemaining=keep;renderYearGoalCard();
+    return{far,near,edge,done};}catch(e){return{err:e.message};}});
+  check(!r.err,`final push: ${r.err}`);
+  if(!r.err){
+    check(r.far===null,`final push: 150 km out in October shouldn't show a banner (${JSON.stringify(r.far)})`);
+    check(r.near&&r.near.push&&r.near.bar&&/final push/i.test(r.near.t)&&/60 km to go/.test(r.near.t)&&/planned/.test(r.near.t),`final push: 60 km to go should show the push with a bar and the plan check (${JSON.stringify(r.near)})`);
+    check(r.edge&&r.edge.push,`final push: exactly 100 km to go should count (${JSON.stringify(r.edge)})`);
+    check(r.done===null,`final push: a finished goal shouldn't show it (${JSON.stringify(r.done)})`);}
+  check(errors.length===0,`final push: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // The Train ring is about today, like the other two: today's run against today's plan (half
 // each with gym), and a rest day is a closed ring.
 async function trainRingToday(browser){
@@ -1877,6 +1903,7 @@ async function bundledFonts(browser){
     await trophyNudge(browser);
     await habitTileFill(browser);
     await decCalendarGym(browser);
+    await finalPush(browser);
     await planCard(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);

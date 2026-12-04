@@ -326,3 +326,9 @@ tinted darker and has a firmer border, or it vanishes into the card (that happen
 session is a dumbbell, a done one (any logged gym session) is a green tile, a run day with gym carries a small
 dumbbell tag, and a day with nothing is a rest tile, today included (a bare white "today" tile read as planned).
 `decCalendarGym` covers it (it pins the clock to December, as `goalFinish` does).
+
+**The final push** (v252, owner's idea): when 100 km or less of the year goal is left, the year card's banner
+(`finalLapHtml`, `FINAL_PUSH_KM`) becomes "The final push": km to go, days left, a bar for the last 100 km, and
+whether the planned runs cover it ("enough to get there" or "N km short of the line"). Further out it stays
+quiet until 24 December, when the old "final lap" line shows. 100 was the owner's call over a smaller number:
+keep it. `finalPush` covers it.

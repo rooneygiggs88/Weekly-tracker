@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="251">
+<meta name="app-version" content="252">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -221,6 +221,10 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .fl{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 0 2px;padding:9px 12px;border-radius:10px;background:repeating-linear-gradient(135deg,#b3202c 0 10px,#9a1a25 10px 20px);color:#fff;}
 .fl b{font-family:var(--display);font-weight:800;font-size:15px;letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;}
 .fl span{font-size:12px;font-weight:700;opacity:0.95;text-align:right;}
+.fl.push{flex-wrap:wrap;row-gap:8px;padding:11px 12px 10px;}
+.fl-bar{flex:1 0 100%;height:7px;border-radius:4px;background:rgba(255,255,255,0.25);overflow:hidden;}
+.fl-bar i{display:block;height:100%;border-radius:4px;background:#fff;}
+.fl.push em{flex:1 0 100%;font-style:normal;font-size:12px;font-weight:700;opacity:0.95;}
 .pp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
 .pp{position:relative;border-radius:12px;padding:10px 11px;background:var(--surface2);border:2px dashed var(--border);display:flex;flex-direction:column;gap:2px;opacity:0.75;}
 .pp.got{opacity:1;border:2px solid #b3202c;background:color-mix(in srgb,#b3202c 7%,var(--surface));transform:rotate(-1deg);}
@@ -13294,11 +13298,20 @@ function goalMilestones(p){
   if(n!==G.n||hund!==G.hund||fin!==G.fin){state.goalSeen={n,hund,fin};saveState();}
   if(msg){setTimeout(()=>{celebrate();if(big)setTimeout(celebrate,700);toastMsg(msg,3200);},400);}
 }
-// December 24th on: the last stretch, as a banner
+// The last stretch, as a banner. "The final push" once there are 100 km or less to go (whenever that
+// happens), with a bar for those last 100 km and whether the plan covers them; from 24 December it
+// is "the final lap" however far out you still are.
+const FINAL_PUSH_KM=100;
 function finalLapHtml(p){
-  const now=today();if(now.getMonth()!==11||now.getDate()<24||p.remaining<=0)return'';
-  const ahead=_plannedAhead(),n=ahead.length,km=ahead.reduce((a,r)=>a+r.km,0);
-  return`<div class="fl"><b>The final lap</b><span>${p.daysLeft} day${p.daysLeft===1?'':'s'} · ${n} run${n===1?'':'s'} · ${Math.round(km)} km planned</span></div>`;
+  if(!p.isCurrentYear||p.remaining<=0)return'';
+  const now=today(),ahead=_plannedAhead(),n=ahead.length,km=ahead.reduce((a,r)=>a+r.km,0),days=`${p.daysLeft} day${p.daysLeft===1?'':'s'}`;
+  const rem=Math.ceil(p.remaining);
+  if(rem<=FINAL_PUSH_KM){
+    const gap=Math.round(rem-km),status=n===0?'No runs planned yet':km>=rem-0.5?`${n} run${n===1?'':'s'} planned (${Math.round(km)} km): enough to get there`:`${n} run${n===1?'':'s'} planned (${Math.round(km)} km): ${gap} km short of the line`;
+    return`<div class="fl push"><b>The final push</b><span>${rem} km to go · ${days}</span><div class="fl-bar" role="img" aria-label="${FINAL_PUSH_KM-rem} of the last ${FINAL_PUSH_KM} km done"><i style="width:${Math.max(2,(FINAL_PUSH_KM-rem)/FINAL_PUSH_KM*100).toFixed(0)}%"></i></div><em>${status}</em></div>`;
+  }
+  if(now.getMonth()!==11||now.getDate()<24)return'';
+  return`<div class="fl"><b>The final lap</b><span>${days} · ${n} run${n===1?'':'s'} · ${Math.round(km)} km planned</span></div>`;
 }
 // What time the line is crossed, from your usual start time that day and your easy pace
 function finishClock(fr){

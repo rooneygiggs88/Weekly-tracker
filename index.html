@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="248">
+<meta name="app-version" content="249">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -953,6 +953,11 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .tb-eyebrow{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--c-gold);}
 .tb-text b{font-size:16px;font-weight:800;letter-spacing:-0.3px;margin-top:1px;}
 .tb-text span:last-child{font-size:12px;font-weight:600;color:var(--text2);}
+.tc-chips{display:flex;gap:6px;overflow-x:auto;margin:0 -4px 12px;padding:2px 4px;scrollbar-width:none;}
+.tc-chips::-webkit-scrollbar{display:none;}
+.tc-chip{flex:0 0 auto;font-family:inherit;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;}
+.tc-chip i{font-style:normal;font-weight:600;opacity:0.6;margin-left:5px;}
+.tc-chip.on{background:var(--text);color:var(--surface);border-color:var(--text);}
 .tc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;}
 .tc-medal{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:none;padding:4px 0;font-family:inherit;cursor:pointer;color:var(--text);min-width:0;}
 .tc-ic{width:50px;height:50px;font-size:23px;}
@@ -3264,7 +3269,7 @@ function getTrophies(){
   const wkEnd=m=>{const e=dk(addDays(m,6));return e>dk(today())?dk(today()):e;};
   // Distance this year
   [[100,'bronze'],[250,'bronze'],[500,'silver'],[1000,'gold'],[1500,'gold'],[2000,'diamond']].forEach(([k,t])=>
-    add('Distance',`yr${k}`,`${k>=1000?k/1000+'K':k}|KM`,`${k.toLocaleString('en-GB')} km in ${yr}`,`Run ${k.toLocaleString('en-GB')} km in a calendar year.`,_firstDateReaching(yItems,k,km),yKm/k,`${Math.round(yKm).toLocaleString('en-GB')} / ${k.toLocaleString('en-GB')} km`,t,`${Math.max(1,Math.ceil(k-yKm)).toLocaleString('en-GB')} km to go`));
+    add('Volume',`yr${k}`,`${k>=1000?k/1000+'K':k}|KM`,`${k.toLocaleString('en-GB')} km in ${yr}`,`Run ${k.toLocaleString('en-GB')} km in a calendar year.`,_firstDateReaching(yItems,k,km),yKm/k,`${Math.round(yKm).toLocaleString('en-GB')} / ${k.toLocaleString('en-GB')} km`,t,`${Math.max(1,Math.ceil(k-yKm)).toLocaleString('en-GB')} km to go`));
   // Single-run distances
   const longest=runs.reduce((a,r)=>Math.max(a,km(r)),0);
   const firstOver=k=>{const r=runs.find(x=>km(x)>=k);return r?r.date:null;};
@@ -3289,19 +3294,19 @@ function getTrophies(){
   const runsPerWeek={};runs.forEach(r=>{const k=dk(getMonday(new Date(r.date+'T12:00:00')));runsPerWeek[k]=(runsPerWeek[k]||0)+1;});
   const firstMon=runs.length?getMonday(new Date(runs[0].date+'T12:00:00')):null;const streakHits={};
   if(firstMon)for(let m=new Date(firstMon);m<=today();m=addDays(m,7)){const k=dk(m);if((runsPerWeek[k]||0)>=3){cur++;if(cur>bestRunStreak)bestRunStreak=cur;[4,8,12,26].forEach(n=>{if(cur===n&&!streakHits[n])streakHits[n]=wkEnd(m);});}else if(k!==dk(getMonday(today())))cur=0;}
-  [[4,'bronze'],[8,'silver'],[12,'gold'],[26,'diamond']].forEach(([n,t])=>add('Consistency',`rs${n}`,`${n}|WEEKS`,`${n} weeks of 3+ runs`,`Run at least three times a week, ${n} weeks in a row.`,streakHits[n]||null,cur/n,`${cur} in a row now (best ${bestRunStreak})`,t,`${more(n-cur,'week','weeks')} of 3+ runs in a row`));
+  [[4,'bronze'],[8,'silver'],[12,'gold'],[26,'diamond']].forEach(([n,t])=>add('Streaks',`rs${n}`,`${n}|WEEKS`,`${n} weeks of 3+ runs`,`Run at least three times a week, ${n} weeks in a row.`,streakHits[n]||null,cur/n,`${cur} in a row now (best ${bestRunStreak})`,t,`${more(n-cur,'week','weeks')} of 3+ runs in a row`));
   const rDays=_dayStreaks([...new Set(runs.map(r=>r.date))].sort(),[3,5,7]);
-  [[3,'bronze','Hat-trick'],[5,'silver','Five on the trot'],[7,'gold','Run every day for a week']].forEach(([n,t,nm])=>add('Consistency',`rd${n}`,`${n}|DAYS RUN`,nm,`Run ${n} days in a row.`,rDays.hit[n]||null,rDays.now/n,`${rDays.now} in a row now`,t,rDays.now?`${more(n-rDays.now,'day','days')} in a row, run today or tomorrow`:`Run ${n} days in a row`));
+  [[3,'bronze','Hat-trick'],[5,'silver','Five on the trot'],[7,'gold','Run every day for a week']].forEach(([n,t,nm])=>add('Streaks',`rd${n}`,`${n}|DAYS RUN`,nm,`Run ${n} days in a row.`,rDays.hit[n]||null,rDays.now/n,`${rDays.now} in a row now`,t,rDays.now?`${more(n-rDays.now,'day','days')} in a row, run today or tomorrow`:`Run ${n} days in a row`));
   const perDay={};runs.forEach(r=>{perDay[r.date]=(perDay[r.date]||0)+1;});
   const dbl=Object.keys(perDay).filter(d=>perDay[d]>=2).sort();
-  [[1,'bronze','Two-a-day'],[10,'silver','Two-a-day ×10']].forEach(([n,t,nm])=>add('Consistency',`dbl${n}`,n===1?'2×|ONE DAY':`${n}×|DOUBLES`,nm,`Run twice in one day${n>1?`, ${n} times`:''}.`,dbl[n-1]||null,dbl.length/n,`${dbl.length} / ${n}`,t,n===1?'Log two runs in one day':more(n-dbl.length,'double day','double days')));
+  [[1,'bronze','Two-a-day'],[10,'silver','Two-a-day ×10']].forEach(([n,t,nm])=>add('Fun',`dbl${n}`,n===1?'2×|ONE DAY':`${n}×|DOUBLES`,nm,`Run twice in one day${n>1?`, ${n} times`:''}.`,dbl[n-1]||null,dbl.length/n,`${dbl.length} / ${n}`,t,n===1?'Log two runs in one day':more(n-dbl.length,'double day','double days')));
   const gSet=new Set(gym.map(g=>g.date));const both=Object.keys(perDay).filter(d=>gSet.has(d)).sort();
-  [[1,'bronze','Double duty'],[10,'silver','Double duty ×10']].forEach(([n,t,nm])=>add('Consistency',`both${n}`,n===1?'RUN+|GYM':`${n}×|RUN+GYM`,nm,`Run and lift on the same day${n>1?`, ${n} times`:''}.`,both[n-1]||null,both.length/n,`${both.length} / ${n}`,t,n===1?'A run and a gym session on one day':more(n-both.length,'day','days')));
-  [[7,'bronze'],[30,'silver'],[100,'gold'],[200,'gold'],[365,'diamond']].forEach(([n,t])=>add('Consistency',`ci${n}`,`${n}|MORNINGS`,`${n} morning check-ins`,`Log ${n} readiness check-ins.`,mDates[n-1]||null,mDates.length/n,`${mDates.length} / ${n}`,t,more(n-mDates.length,'check-in','check-ins')));
+  [[1,'bronze','Double duty'],[10,'silver','Double duty ×10']].forEach(([n,t,nm])=>add('Fun',`both${n}`,n===1?'RUN+|GYM':`${n}×|RUN+GYM`,nm,`Run and lift on the same day${n>1?`, ${n} times`:''}.`,both[n-1]||null,both.length/n,`${both.length} / ${n}`,t,n===1?'A run and a gym session on one day':more(n-both.length,'day','days')));
+  [[7,'bronze'],[30,'silver'],[100,'gold'],[200,'gold'],[365,'diamond']].forEach(([n,t])=>add('Habits',`ci${n}`,`${n}|MORNINGS`,`${n} morning check-ins`,`Log ${n} readiness check-ins.`,mDates[n-1]||null,mDates.length/n,`${mDates.length} / ${n}`,t,more(n-mDates.length,'check-in','check-ins')));
   // Early bird / night owl
   const early=runs.filter(r=>r.startTime&&r.startTime<'07:00'),late=runs.filter(r=>r.startTime&&r.startTime>='20:00');
-  [[10,'Early bird','bronze'],[25,'Early bird ×25','silver']].forEach(([n,nm,t])=>add('Consistency',n===10?'early':`early${n}`,`AM|×${n}`,nm,`${n} runs started before 7am.`,early[n-1]?early[n-1].date:null,early.length/n,`${early.length} / ${n}`,t,more(n-early.length,'early run','early runs')));
-  [[10,'Night owl','bronze'],[25,'Night owl ×25','silver']].forEach(([n,nm,t])=>add('Consistency',n===10?'owl':`owl${n}`,`PM|×${n}`,nm,`${n} runs started after 8pm.`,late[n-1]?late[n-1].date:null,late.length/n,`${late.length} / ${n}`,t,more(n-late.length,'late run','late runs')));
+  [[10,'Early bird','bronze'],[25,'Early bird ×25','silver']].forEach(([n,nm,t])=>add('Fun',n===10?'early':`early${n}`,`AM|×${n}`,nm,`${n} runs started before 7am.`,early[n-1]?early[n-1].date:null,early.length/n,`${early.length} / ${n}`,t,more(n-early.length,'early run','early runs')));
+  [[10,'Night owl','bronze'],[25,'Night owl ×25','silver']].forEach(([n,nm,t])=>add('Fun',n===10?'owl':`owl${n}`,`PM|×${n}`,nm,`${n} runs started after 8pm.`,late[n-1]?late[n-1].date:null,late.length/n,`${late.length} / ${n}`,t,more(n-late.length,'late run','late runs')));
   // Strength
   [[5,'bronze'],[10,'bronze'],[25,'silver'],[50,'gold'],[100,'plat']].forEach(([n,t])=>add('Strength',`gym${n}`,`${n}|SESSIONS`,`${n} gym sessions`,`Log ${n} gym sessions.`,gym[n-1]?gym[n-1].date:null,gym.length/n,`${gym.length} / ${n}`,t,more(n-gym.length,'session','sessions')));
   const legs=gym.filter(g=>g.type==='Legs');
@@ -3309,7 +3314,7 @@ function getTrophies(){
   {const gpw={};gym.forEach(g=>{const k=dk(getMonday(new Date(g.date+'T12:00:00')));gpw[k]=(gpw[k]||0)+1;});
     let gCur=0,gBest=0,gHit=null;
     if(gym.length)for(let m=getMonday(new Date(gym[0].date+'T12:00:00'));m<=today();m=addDays(m,7)){const k=dk(m);if((gpw[k]||0)>=2){gCur++;if(gCur>gBest)gBest=gCur;if(gCur===4&&!gHit)gHit=wkEnd(m);}else if(k!==dk(getMonday(today())))gCur=0;}
-    add('Strength','gymwk4','4|LIFTING','4 weeks of 2+ gym sessions','Lift at least twice a week, 4 weeks in a row.',gHit,gCur/4,`${gCur} in a row now`,'silver',`${more(4-gCur,'week','weeks')} with 2+ gym sessions in a row`);}
+    add('Streaks','gymwk4','4|LIFTING','4 weeks of 2+ gym sessions','Lift at least twice a week, 4 weeks in a row.',gHit,gCur/4,`${gCur} in a row now`,'silver',`${more(4-gCur,'week','weeks')} with 2+ gym sessions in a row`);}
   // Wellness
   // Full days only (today's count is still going up), each day's entries added up
   const vape=_vapDays();
@@ -3320,10 +3325,9 @@ function getTrophies(){
     [[25,'silver'],[50,'gold'],[75,'plat']].forEach(([pc,t])=>{const hit=roll.find(x=>x.n>=7&&x.avg<=base*(1-pc/100));const downNow=Math.max(0,Math.round((1-nowAvg/base)*100));
       add('Wellness',`vape${pc}`,`−${pc}%|NICOTINE`,`Nicotine down ${pc}%`,`A 7-day average of puffs ${pc}% below where you started.`,hit?hit.date:null,base>0?(1-nowAvg/base)/(pc/100):0,`now ${downNow}% down`,t,`${Math.max(1,pc-downNow)}% further down (now ${downNow}%)`);});
   }
-  {const vv=_vapDays();let run=0,hit=null;   // a morning's "0 so far" isn't a nicotine-free day
-    const byDay={};vv.forEach(x=>{byDay[x.date]=x.puffs;});
-    Object.keys(byDay).sort().forEach((d,i,arr)=>{const prev=i?arr[i-1]:null;const consec=prev&&Math.round((new Date(d+'T12:00:00')-new Date(prev+'T12:00:00'))/864e5)===1;run=byDay[d]===0?(consec?run+1:1):0;if(run>=7&&!hit)hit=d;});
-    if(vv.length)add('Wellness','nicfree','7 DAYS|NIC-FREE','Nicotine-free week','Seven logged days in a row at zero.',hit,run/7,`${run} of 7 days`,'plat',more(7-run,'nicotine-free day','nicotine-free days'));}
+  {const vv=_vapDays();const z=_dayStreaks(vv.filter(x=>x.puffs===0).map(x=>x.date).sort(),[1,3,7,14,30]);   // full days only: a morning's "0 so far" isn't a nicotine-free day
+    if(vv.length)[[1,'bronze','Zero day'],[3,'silver','Three clear days'],[7,'gold','Nicotine-free week'],[14,'plat','Nicotine-free fortnight'],[30,'diamond','Nicotine-free month']].forEach(([n,t,nm])=>
+      add('Wellness',n===7?'nicfree':`nicfree${n}`,`${n} ${n===1?'DAY':'DAYS'}|NIC-FREE`,nm,`${n===1?'One logged day':n+' logged days in a row'} at zero.`,z.hit[n]||null,z.now/n,`${z.now} of ${n} days`,t,more(n-z.now,'nicotine-free day','nicotine-free days')));}
   const goalW=state.bodyCompGoal&&state.bodyCompGoal.weight;
   const hw=loadHealthData().filter(x=>x.weight).sort((a,b)=>a.date.localeCompare(b.date));
   if(goalW){const hit=hw.find(x=>x.weight<=goalW);const lastW=hw.length?hw[hw.length-1].weight:null;
@@ -3334,7 +3338,40 @@ function getTrophies(){
   for(let d=new Date(Math.min(start,addDays(today(),-200)));d<=today();d=addDays(d,1)){const ds=dk(d),gs=goalsActiveOn(ds);if(gs.length>=3&&gs.every(g=>goalDone(ds,g)))days.push(ds);}
   [[1,'bronze'],[3,'bronze'],[7,'silver'],[14,'silver'],[30,'gold'],[60,'gold'],[100,'diamond']].forEach(([n,t])=>add('Habits',`perfect${n}`,`${n}|PERFECT`,n===1?'Perfect day':`${n} perfect days`,`Tick every habit in a day${n>1?`, ${n} times`:''}.`,days[n-1]||null,days.length/n,`${days.length} / ${n}`,t,n===1?'Tick every habit in one day':more(n-days.length,'perfect day','perfect days')));
   const pStreak=_dayStreaks(days,[3,7]);
-  [[3,'silver'],[7,'gold']].forEach(([n,t])=>add('Habits',`pstreak${n}`,`${n}|IN A ROW`,`${n} perfect days in a row`,`Tick every habit, ${n} days running.`,pStreak.hit[n]||null,pStreak.now/n,`${pStreak.now} in a row now`,t,pStreak.now?`${more(n-pStreak.now,'perfect day','perfect days')} in a row`:`Tick every habit ${n} days running`));
+  [[3,'silver'],[7,'gold']].forEach(([n,t])=>add('Streaks',`pstreak${n}`,`${n}|IN A ROW`,`${n} perfect days in a row`,`Tick every habit, ${n} days running.`,pStreak.hit[n]||null,pStreak.now/n,`${pStreak.now} in a row now`,t,pStreak.now?`${more(n-pStreak.now,'perfect day','perfect days')} in a row`:`Tick every habit ${n} days running`));
+  // Times: a distance inside a time (the PB list only counts runs at or just over the distance)
+  const tl=sc=>{const h=Math.floor(sc/3600),m=Math.round((sc%3600)/60);return sc>=5400?`${h}:${String(m).padStart(2,'0')}`:String(Math.round(sc/60));};
+  const tfull=sc=>fmtDurationFromSecs(sc);
+  [['5k','5K',[[1800,'bronze'],[1620,'silver'],[1500,'gold'],[1320,'plat']]],['10k','10K',[[3600,'bronze'],[3300,'silver'],[3000,'gold'],[2700,'plat']]],
+   ['half','Half',[[8100,'silver'],[7200,'gold'],[6300,'plat']]],['full','Marathon',[[18000,'silver'],[14400,'gold'],[12600,'plat'],[10800,'diamond']]]].forEach(([key,lab,steps])=>{
+    const list=pbs[key]||[],best=list[0];
+    steps.forEach(([sc,t])=>{const hit=list.filter(x=>x.secs<=sc).map(x=>x.run.date).sort()[0]||null;
+      add('Racing',`t${key}${sc}`,`<${tl(sc)}|${lab==='Half'?'HALF':lab==='Marathon'?'FULL':lab}`,`Sub-${tl(sc)} ${lab}`,`Run ${lab==='Half'?'a half marathon':lab==='Marathon'?'a marathon':'a '+lab} in under ${tfull(sc)}.`,hit,best?sc/best.secs:0,best?`best ${tfull(best.secs)}`:'no timed run yet',t,best?`Beat ${tfull(sc)} (your best is ${tfull(best.secs)})`:`Log a timed ${lab} run`);});});
+  // Months and hours
+  const mo={};runs.forEach(r=>{(mo[r.date.slice(0,7)]=mo[r.date.slice(0,7)]||[]).push(r);});
+  const moHit=k=>{for(const m of Object.keys(mo).sort()){let t=0;for(const r of mo[m]){t+=km(r);if(t>=k)return r.date;}}return null;};
+  const bestMo=Math.max(0,...Object.values(mo).map(a=>a.reduce((x,r)=>x+km(r),0)));
+  const thisMo=(mo[dk(today()).slice(0,7)]||[]).reduce((x,r)=>x+km(r),0);
+  [[100,'bronze'],[200,'silver'],[300,'gold'],[400,'plat']].forEach(([k,t])=>add('Volume',`mo${k}`,`${k}|KM MONTH`,`${k} km month`,`Run ${k} km in one calendar month.`,moHit(k),bestMo/k,`best ${Math.round(bestMo)} km`,t,
+    thisMo>0&&thisMo>=bestMo-0.01?`${Math.max(1,Math.ceil(k-thisMo))} km more this month`:`${k} km in one month (best so far ${Math.round(bestMo)})`));
+  const hrs=runs.reduce((a,r)=>a+parseTimeToSecs(r.time),0)/3600;
+  [[24,'silver','A full day on your feet'],[100,'gold','100 hours on the run'],[250,'plat','250 hours on the run']].forEach(([n,t,nm])=>add('Volume',`hrs${n}`,`${n}|HOURS`,nm,`Spend ${n} hours running.`,_firstDateReaching(runs,n*3600,r=>parseTimeToSecs(r.time)),hrs/n,`${Math.round(hrs)} / ${n} h`,t,`${Math.max(1,Math.ceil(n-hrs))} more hours of running`));
+  // Streaks: check-ins in a row
+  const ciS=_dayStreaks(mDates,[7,30,100]);
+  [[7,'bronze'],[30,'silver'],[100,'gold']].forEach(([n,t])=>add('Streaks',`cis${n}`,`${n}|CHECK-IN DAYS`,`${n}-day check-in streak`,`Check in every morning for ${n} days.`,ciS.hit[n]||null,ciS.now/n,`${ciS.now} in a row now`,t,ciS.now?`${more(n-ciS.now,'day','days')} in a row`:`Check in ${n} mornings running`));
+  // Fun
+  const dowKey=r=>new Date(r.date+'T12:00:00');
+  const xmas=runs.find(r=>r.date.slice(5)==='12-25'),ny=runs.find(r=>r.date.slice(5)==='01-01');
+  add('Fun','xmas','25|DEC RUN','Christmas Day run','Run on 25 December.',xmas?xmas.date:null,0,'run on 25 December','silver');
+  add('Fun','newyear','1|JAN RUN',"New Year's Day run",'Run on 1 January.',ny?ny.date:null,0,'run on 1 January','silver');
+  const wkd={};runs.forEach(r=>{const d=dowKey(r).getDay();if(d===6||d===0){const k=dk(getMonday(dowKey(r)));(wkd[k]=wkd[k]||new Set()).add(d);}});
+  const wkends=Object.entries(wkd).filter(([,v])=>v.size===2).map(([k])=>wkEnd(new Date(k+'T12:00:00'))).sort();
+  [[1,'bronze','Weekend warrior'],[10,'silver','Weekend warrior ×10']].forEach(([n,t,nm])=>add('Fun',`wkend${n}`,n===1?'SAT+|SUN':`${n}×|SAT+SUN`,nm,`Run on the Saturday and the Sunday of one weekend${n>1?`, ${n} times`:''}.`,wkends[n-1]||null,wkends.length/n,`${wkends.length} / ${n}`,t,n===1?'Run on a Saturday and the Sunday after':more(n-wkends.length,'weekend','weekends')));
+  const lunch=runs.filter(r=>r.startTime&&r.startTime>='11:00'&&r.startTime<'14:00');
+  add('Fun','lunch','LUNCH|×10','Lunch-hour regular','Ten runs started between 11am and 2pm.',lunch[9]?lunch[9].date:null,lunch.length/10,`${lunch.length} / 10`,'bronze',more(10-lunch.length,'lunchtime run','lunchtime runs'));
+  const rd=[...new Set(runs.map(r=>r.date))].sort();let back=null;
+  for(let i=1;i<rd.length&&!back;i++){if(Math.round((new Date(rd[i]+'T12:00:00')-new Date(rd[i-1]+'T12:00:00'))/864e5)>=14)back=rd[i];}
+  add('Fun','comeback','BACK|AGAIN','Comeback','Run again after two weeks off.',back,0,'after two weeks off','bronze');
   return T;
 }
 function medalFace(ic){const [a,b]=String(ic).split('|');return`<b>${esc(a)}</b>${b?`<i>${esc(b)}</i>`:''}`;}
@@ -3369,18 +3406,24 @@ function showTrophy(id){
   const t=getTrophies().find(x=>x.id===id);if(!t)return;
   toastMsg(t.earned?`${t.name} (${TROPHY_TIER_NAME[t.tier]}): earned ${_pbDate(t.earned)}`:`${t.name} (${TROPHY_TIER_NAME[t.tier]}): ${t.need}`);
 }
+const TROPHY_CATS=['Distance','Volume','Racing','Streaks','Strength','Wellness','Habits','Fun'];
+let _tcCat='All';
+function setTrophyCat(c){_tcCat=c;const el=document.getElementById('trophy-cabinet');if(el)el.outerHTML=renderTrophyCabinet();}
 function renderTrophyCabinet(){
-  const T=getTrophies();const earned=T.filter(t=>t.earned).sort((a,b)=>TROPHY_RANK[b.tier]-TROPHY_RANK[a.tier]||b.earned.localeCompare(a.earned));
+  const All=getTrophies();const T=_tcCat==='All'?All:All.filter(t=>t.cat===_tcCat);
+  const earned=T.filter(t=>t.earned).sort((a,b)=>TROPHY_RANK[b.tier]-TROPHY_RANK[a.tier]||b.earned.localeCompare(a.earned));
   const locked=T.filter(t=>!t.earned).sort((a,b)=>TROPHY_RANK[b.tier]-TROPHY_RANK[a.tier]||b.prog-a.prog);
   const next=T.filter(t=>!t.earned&&t.prog>0).sort((a,b)=>b.prog-a.prog).slice(0,4);
   const medal=t=>`<button class="tc-medal${t.earned?'':' locked'}${t.tier==='diamond'?' dia':''}" style="--tc:${TROPHY_TIER_COL[t.tier]};" onclick="showTrophy('${t.id}')" aria-label="${esc(t.name)}"><span class="tc-ic">${medalFace(t.ic)}</span><span class="tc-n">${esc(t.name)}</span></button>`;
-  const shown=_tcOpen?[...earned,...locked]:earned.slice(0,8);
+  const shown=_tcCat!=='All'||_tcOpen?[...earned,...locked]:earned.slice(0,8);
+  const chip=c=>{const l=c==='All'?All:All.filter(t=>t.cat===c);return`<button class="tc-chip${_tcCat===c?' on':''}" onclick="setTrophyCat('${c}')">${c}<i>${l.filter(t=>t.earned).length}/${l.length}</i></button>`;};
   markTrophiesSeen();
   return`<div class="chart-card" id="trophy-cabinet">
-    <div class="chart-card-header"><span class="chart-card-title">Trophy cabinet</span><span class="chart-card-val">${earned.length} of ${T.length}</span></div>
+    <div class="chart-card-header"><span class="chart-card-title">Trophy cabinet</span><span class="chart-card-val">${All.filter(t=>t.earned).length} of ${All.length}</span></div>
+    <div class="tc-chips">${['All',...TROPHY_CATS].map(chip).join('')}</div>
     ${next.length?`<div class="me-sub-h">Next up</div>${next.map(t=>`<div class="tc-next"><span class="tc-next-ic" style="--tc:${TROPHY_TIER_COL[t.tier]};">${medalFace(t.ic)}</span><div style="flex:1;min-width:0;"><div class="tc-next-top"><b>${esc(t.name)}</b><span>${Math.round(t.prog*100)}%</span></div><div class="tc-need">${esc(t.need)}</div><div class="tc-bar"><div style="width:${(t.prog*100).toFixed(0)}%;background:${TROPHY_TIER_COL[t.tier]};"></div></div></div></div>`).join('')}`:''}
-    ${earned.length?`${next.length?'<div class="me-sub-h">Earned</div>':''}<div class="tc-grid">${shown.map(medal).join('')}</div>`:'<div class="pb-sub">Your first trophies are a run or two away.</div>'}
-    <button class="tl-more" onclick="toggleTrophyCabinet()">${_tcOpen?'Show fewer':`See all ${T.length} trophies`}</button>
+    ${shown.length?`${next.length?'<div class="me-sub-h">'+(_tcCat==='All'&&!_tcOpen?'Earned':_tcCat==='All'?'All trophies':_tcCat)+'</div>':''}<div class="tc-grid">${shown.map(medal).join('')}</div>`:'<div class="pb-sub">Your first trophies are a run or two away.</div>'}
+    ${_tcCat==='All'?`<button class="tl-more" onclick="toggleTrophyCabinet()">${_tcOpen?'Show fewer':`See all ${All.length} trophies`}</button>`:''}
   </div>`;
 }
 

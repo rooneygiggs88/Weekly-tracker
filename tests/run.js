@@ -201,8 +201,9 @@ async function agreements(browser){
        shakeSlot:_mealSlot({timing:'post',name:'Whey',kcal:115},1055),mealSlot:_mealSlot({timing:'post',name:'Meal',kcal:800},1140)};
      // A meal with options alternates by date (never the same two days running), and the
      // shopping list counts the one scheduled each day
-     {const P2=_parseMealPlan(JSON.stringify({dayTypes:{rest:[{timing:'dinner',options:[{name:'Pork',kcal:800,items:[{item:'Pork mince',qty:250,unit:'g'}]},{name:'Chicken',kcal:780,items:[{item:'Chicken breast',qty:250,unit:'g'}]}]}],
-        easy:[{timing:'dinner',options:[{name:'Pork',kcal:800,items:[{item:'Pork mince',qty:250,unit:'g'}]},{name:'Chicken',kcal:780,items:[{item:'Chicken breast',qty:250,unit:'g'}]}]}]}}));
+     // Every day type has the dinner, so the checks don't depend on what kind of day tomorrow is
+     {const _dn=()=>[{timing:'dinner',options:[{name:'Pork',kcal:800,items:[{item:'Pork mince',qty:250,unit:'g'}]},{name:'Chicken',kcal:780,items:[{item:'Chicken breast',qty:250,unit:'g'}]}]}];
+      const P2=_parseMealPlan(JSON.stringify({dayTypes:Object.fromEntries(['rest','easy','gym','long','run_gym','race','tempo'].map(k=>[k,_dn()]))}));
       const keep=state.mealPlan,keepS=[state.mealSkips,state.mealSkipWeekly,state.packSizes];state.mealPlan=P2;state.mealSkips={};state.mealSkipWeekly={};_mealMapMemo=null;
       const dn=P2.dayTypes.rest[0],seq=[0,1,2,3].map(i=>_pickMeal(dn,dk(addDays(today(),i))).name);
       const L2=shoppingList(),pk=(L2.items.find(i=>i.item==='Pork mince')||{}).qty||0,ck=(L2.items.find(i=>i.item==='Chicken breast')||{}).qty||0;
@@ -210,8 +211,10 @@ async function agreements(browser){
       // Skipping: a skipped dinner leaves the shopping list, the next day's leftovers are
       // empty, and the alternation doesn't use a turn (the day after is the other meal)
       const d1=dk(addDays(today(),1)),d2=dk(addDays(today(),2)),d3=dk(addDays(today(),3)),before0=_pickMeal(dn,dk(today())).name;
-      const tot0=L2.items.reduce((a,i)=>a+i.qty,0);toggleMealSkip(d1,'dinner');
-      const L3=shoppingList(),tot1=L3.items.reduce((a,i)=>a+i.qty,0),inShop=d1>=L3.range.start&&d1<=L3.range.end;
+      // Only the dinner's own ingredients: a long-run day's fuelling items shift too, which isn't what's under test
+      const dinnerQty=L=>L.items.filter(i=>i.item==='Pork mince'||i.item==='Chicken breast').reduce((a,i)=>a+i.qty,0);
+      const tot0=dinnerQty(L2);toggleMealSkip(d1,'dinner');
+      const L3=shoppingList(),tot1=dinnerQty(L3),inShop=d1>=L3.range.start&&d1<=L3.range.end;
       const skip={drop:inShop?tot1===tot0-250:tot1===tot0,none:!!_pickMeal(lf,d2).none,step:_pickMeal(dn,d2).name!==before0,flag:mealSkipped(d1,'dinner')};
       toggleMealSkip(d1,'dinner');toggleMealSkipWeekly(d3,'dinner');skip.weekly=mealSkipped(dk(addDays(today(),10)),'dinner')&&!mealSkipped(dk(addDays(today(),9)),'dinner');
       state.packSizes={'pork mince':{qty:500,label:'pack'}};skip.pack=_shopQty({item:'Pork mince',unit:'g',qty:750})==='2 packs (750 g)';
@@ -1512,15 +1515,19 @@ async function trophyNudge(browser){
     const grp=l=>{const r=tiers.filter(x=>x.locked===l).map(rank);return r.length>0&&r.every((v,i)=>!i||r[i-1]>=v);};
     return{n:T0.length,ids:new Set(T0.map(t=>t.id)).size,noNeed:T0.filter(t=>!t.need||/NaN|undefined|Infinity/.test(t.need+t.progLbl)).map(t=>t.id),
       onToday,dia:T0.filter(t=>t.tier==='diamond').length,sortedEarned:grp(false),sortedLocked:grp(true),next:!!document.querySelector('#trophy-cabinet .tc-next'),
+      chips:document.querySelectorAll('#trophy-cabinet .tc-chip').length,cats:[...new Set(T0.map(t=>t.cat))].sort().join(','),fun:(()=>{setTrophyCat('Fun');const n=document.querySelectorAll('#trophy-cabinet .tc-grid .tc-medal').length;const want=getTrophies().filter(t=>t.cat==='Fun').length;setTrophyCat('All');return[n,want];})(),times:T0.filter(t=>/^t(5k|10k|half|full)/.test(t.id)).length,
       hat:!!by('rd3').earned,five:{p:by('rd5').prog,need:by('rd5').need},dbl:!!by('dbl1').earned,both:!!by('both1').earned};
   }catch(e){return{err:e.message};}});
   check(!r.err,`trophies: ${r.err}`);
   if(!r.err){
-    check(r.n>=70&&r.ids===r.n,`trophies: expected 70+ unique trophies, got ${r.n} (${r.ids} unique)`);
+    check(r.n>=100&&r.ids===r.n,`trophies: expected 100+ unique trophies, got ${r.n} (${r.ids} unique)`);
     check(r.noNeed.length===0,`trophies: no clear "what you need" on ${r.noNeed.join(', ')}`);
     check(!r.onToday,`trophies: Today shouldn't carry a "within reach" card`);
     check(r.dia>=5,`trophies: expected a diamond tier of the really special ones, got ${r.dia}`);
     check(r.sortedEarned&&r.sortedLocked,`trophies: the cabinet isn't sorted rarest first (earned ${r.sortedEarned}, locked ${r.sortedLocked})`);
+    check(r.chips===9&&r.cats==='Distance,Fun,Habits,Racing,Streaks,Strength,Volume,Wellness',`trophies: categories/chips wrong (${r.chips} chips; ${r.cats})`);
+    check(r.fun[0]===r.fun[1]&&r.fun[0]>0,`trophies: the Fun filter shows ${r.fun[0]} of ${r.fun[1]}`);
+    check(r.times>=12,`trophies: expected time trophies (sub-30 5K and so on), got ${r.times}`);
     check(r.next,`trophies: Next up is missing from the cabinet`);
     check(r.hat&&r.dbl&&r.both,`trophies: three days running ${r.hat}, a double day ${r.dbl} or run plus gym ${r.both} not awarded`);
     check(r.five.p>0.5&&/more/.test(r.five.need),`trophies: a streak in play should show progress and what's left: ${JSON.stringify(r.five)}`);}

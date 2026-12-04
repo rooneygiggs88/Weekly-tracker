@@ -307,11 +307,13 @@ its streak; now only a date typed in the field changes it. A few places do match
 (the Food habit is found by "food" in its name for the evening wrap), so don't rename "Food logged"
 to something without "food". `renameHabit` covers it.
 
-**Trophies** (v248): about 74, all worked out from logged data (nothing stored but which you've seen). Each
+**Trophies** (v249): about 109, all worked out from logged data (nothing stored but which you've seen). Each
 has a `need` line ("17 more runs", "One run of 30 km"); `getTrophies` takes it as the last argument and falls
-back to the progress label. Streak trophies (weeks of runs, days running, perfect days in a row) use the streak
-in play, not the best ever. Tiers, rarest first: diamond, platinum, gold, silver, bronze (`TROPHY_RANK`); the
-cabinet sorts by tier, then newest (earned) or closest (locked). Diamond is for the really special ones and
-has its own shimmer. The cabinet sits straight after the Me snapshot with Next up above the medals. A
-"Within reach" card on Today was tried and removed: it would sit there for weeks, so don't bring it back.
-`trophyNudge` covers it.
+back to the progress label. Streak trophies (weeks of runs, days running, check-ins, perfect days, nicotine-free
+days) use the streak in play, not the best ever. Five tiers, rarest first: diamond, platinum, gold, silver,
+bronze (`TROPHY_RANK`); the cabinet sorts by tier, then newest (earned) or closest (locked). Diamond is for the
+really special ones and has its own shimmer. Eight categories (`TROPHY_CATS`) show as filter chips on the
+cabinet: Distance (single runs), Volume (year/month/week km, run counts, hours), Racing (races, PBs, finish times
+like sub-30 5K), Streaks, Strength, Wellness, Habits, Fun (early/late runs, two-a-days, Christmas, weekends).
+It sits straight after the Me snapshot with Next up above the medals. A "Within reach" card on Today was tried
+and removed: it would sit there for weeks, so don't bring it back. `trophyNudge` covers it.

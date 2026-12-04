@@ -317,3 +317,6 @@ cabinet: Distance (single runs), Volume (year/month/week km, run counts, hours),
 like sub-30 5K), Streaks, Strength, Wellness, Habits, Fun (early/late runs, two-a-days, Christmas, weekends).
 It sits straight after the Me snapshot with Next up above the medals. A "Within reach" card on Today was tried
 and removed: it would sit there for weeks, so don't bring it back. `trophyNudge` covers it.
+
+**Habit tiles need their own fill** (v250): the habits card is a surface, so an unticked tile (`.goal-chip`) is
+tinted darker and has a firmer border, or it vanishes into the card (that happened in v245). `habitTileFill`.

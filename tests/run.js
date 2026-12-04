@@ -1535,6 +1535,19 @@ async function trophyNudge(browser){
   await ctx.close();
 }
 
+// An unticked habit tile must read as a tile: a fill different from the card it sits in, and a
+// visible border (in v245 both matched the card and the outlines vanished).
+async function habitTileFill(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(()=>{try{const ds=dk(today());goalsActiveOn(ds).forEach(g=>{delete state.data[`${ds}:check:${g.id}`];});state.folds={};saveState();showPage('today');renderToday();
+    const card=document.getElementById('goal-stack'),chip=card&&card.querySelector('.goal-chip:not(.done)');if(!chip)return{none:true};
+    const c=getComputedStyle(card),k=getComputedStyle(chip);return{card:c.backgroundColor,chip:k.backgroundColor,border:k.borderTopColor,borderW:k.borderTopWidth};}catch(e){return{err:e.message};}});
+  check(!r.err,`habit tiles: ${r.err}`);
+  if(!r.err&&!r.none){check(r.card!==r.chip,`habit tiles: an unticked tile has the same fill as its card (${r.chip})`);check(parseFloat(r.borderW)>=1&&!/rgba?\(0, 0, 0, 0\)/.test(r.border),`habit tiles: no visible outline (${r.borderW} ${r.border})`);}
+  check(errors.length===0,`habit tiles: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // The Train ring is about today, like the other two: today's run against today's plan (half
 // each with gym), and a rest day is a closed ring.
 async function trainRingToday(browser){
@@ -1823,6 +1836,7 @@ async function bundledFonts(browser){
     await habitsCard(browser);
     await renameHabit(browser);
     await trophyNudge(browser);
+    await habitTileFill(browser);
     await planCard(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);

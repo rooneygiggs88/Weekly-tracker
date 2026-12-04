@@ -201,8 +201,9 @@ async function agreements(browser){
        shakeSlot:_mealSlot({timing:'post',name:'Whey',kcal:115},1055),mealSlot:_mealSlot({timing:'post',name:'Meal',kcal:800},1140)};
      // A meal with options alternates by date (never the same two days running), and the
      // shopping list counts the one scheduled each day
-     {const P2=_parseMealPlan(JSON.stringify({dayTypes:{rest:[{timing:'dinner',options:[{name:'Pork',kcal:800,items:[{item:'Pork mince',qty:250,unit:'g'}]},{name:'Chicken',kcal:780,items:[{item:'Chicken breast',qty:250,unit:'g'}]}]}],
-        easy:[{timing:'dinner',options:[{name:'Pork',kcal:800,items:[{item:'Pork mince',qty:250,unit:'g'}]},{name:'Chicken',kcal:780,items:[{item:'Chicken breast',qty:250,unit:'g'}]}]}]}}));
+     // Every day type has the dinner, so the checks don't depend on what kind of day tomorrow is
+     {const _dn=()=>[{timing:'dinner',options:[{name:'Pork',kcal:800,items:[{item:'Pork mince',qty:250,unit:'g'}]},{name:'Chicken',kcal:780,items:[{item:'Chicken breast',qty:250,unit:'g'}]}]}];
+      const P2=_parseMealPlan(JSON.stringify({dayTypes:Object.fromEntries(['rest','easy','gym','long','run_gym','race','tempo'].map(k=>[k,_dn()]))}));
       const keep=state.mealPlan,keepS=[state.mealSkips,state.mealSkipWeekly,state.packSizes];state.mealPlan=P2;state.mealSkips={};state.mealSkipWeekly={};_mealMapMemo=null;
       const dn=P2.dayTypes.rest[0],seq=[0,1,2,3].map(i=>_pickMeal(dn,dk(addDays(today(),i))).name);
       const L2=shoppingList(),pk=(L2.items.find(i=>i.item==='Pork mince')||{}).qty||0,ck=(L2.items.find(i=>i.item==='Chicken breast')||{}).qty||0;
@@ -210,8 +211,10 @@ async function agreements(browser){
       // Skipping: a skipped dinner leaves the shopping list, the next day's leftovers are
       // empty, and the alternation doesn't use a turn (the day after is the other meal)
       const d1=dk(addDays(today(),1)),d2=dk(addDays(today(),2)),d3=dk(addDays(today(),3)),before0=_pickMeal(dn,dk(today())).name;
-      const tot0=L2.items.reduce((a,i)=>a+i.qty,0);toggleMealSkip(d1,'dinner');
-      const L3=shoppingList(),tot1=L3.items.reduce((a,i)=>a+i.qty,0),inShop=d1>=L3.range.start&&d1<=L3.range.end;
+      // Only the dinner's own ingredients: a long-run day's fuelling items shift too, which isn't what's under test
+      const dinnerQty=L=>L.items.filter(i=>i.item==='Pork mince'||i.item==='Chicken breast').reduce((a,i)=>a+i.qty,0);
+      const tot0=dinnerQty(L2);toggleMealSkip(d1,'dinner');
+      const L3=shoppingList(),tot1=dinnerQty(L3),inShop=d1>=L3.range.start&&d1<=L3.range.end;
       const skip={drop:inShop?tot1===tot0-250:tot1===tot0,none:!!_pickMeal(lf,d2).none,step:_pickMeal(dn,d2).name!==before0,flag:mealSkipped(d1,'dinner')};
       toggleMealSkip(d1,'dinner');toggleMealSkipWeekly(d3,'dinner');skip.weekly=mealSkipped(dk(addDays(today(),10)),'dinner')&&!mealSkipped(dk(addDays(today(),9)),'dinner');
       state.packSizes={'pork mince':{qty:500,label:'pack'}};skip.pack=_shopQty({item:'Pork mince',unit:'g',qty:750})==='2 packs (750 g)';

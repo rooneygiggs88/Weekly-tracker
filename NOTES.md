@@ -343,3 +343,8 @@ your weeks' sd and 20% of capacity, over the square root of the weeks. Odds = ch
 than 3 completed weeks of history it falls back to the old rate-vs-best heuristic. The line under the ring says
 how far short or clear you'd land at your best rate. It is deliberately honest: it runs low when the goal needs
 more than you've ever sustained. `goalOddsModel` covers it (moves the clock rather than editing the plan).
+
+**"What moves it"** (v254): under the odds explanation, `oddsLever` says what 10 km on top of the plan is worth
+(re-running `oddsFor` with 10 km less left) and, if the odds are under 50%, how many extra km a coin-flip needs. Hidden
+once the odds are 90% or more. The extra km come straight off what's left, which is why bonus runs on rest days
+and longer runs count in full. It never changes the plan.

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="254">
+<meta name="app-version" content="255">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -5749,14 +5749,16 @@ function renderTodayPlanFromCalendar(readiness){
       <div class="tp-acts"><button onclick="openN100(event)">Not 100%?</button></div>${n100Html()}`;
   }
   if(d.done.length)return _todayDoneHtml(d,nxTxt);
-  return`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">Rest</div>
+  const eveRace=getRaces().find(x=>daysUntil(x.date)===1);
+  return`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">${eveRace?'Rest · race eve':'Rest'}</div>
     <div class="today-plan-meta">${(()=>{const C=cw.coach;
       // Why it's a rest day: the day after a race, a day you've marked busy, or just the plan.
       if(C&&C.afterRaceDay===d.ds)return'The day after a race is always a rest day: let the legs recover.';
       if(C&&planMode()==='coach'&&(C.busy||[]).includes(d.i))return/^\d{4}-12-2[4-6]$/.test(d.ds)?'Christmas: you\'re busy, so nothing\'s planned. Rest, you\'ve earned it. 🎄':'You\'re busy today, so nothing\'s planned.';
-      return'Recovery is where the training turns into fitness.';})()} ${nxTxt}</div>
+      if(eveRace)return`Race eve${eveRace.name?`: ${esc(eveRace.name)}`:''}, ${fmtKm(+eveRace.km)} km tomorrow. Today's job is easy: feet up, carbs in, kit laid out, early night. Nothing new.`;
+      return'Recovery is where the training turns into fitness.';})()} ${eveRace?'':nxTxt}</div>
     ${n100Html()}
-    ${adv(rk==='go'?'Fully recovered: enjoy the day off; tomorrow you\'ll be fresh.':rk==='recover'||rk==='pace'?'Good timing for a rest day.':'')}
+    ${adv(eveRace?(rk==='go'?'Fully recovered: you\'re ready to race.':rk==='recover'||rk==='pace'?'Rest is exactly right today: save it all for tomorrow.':''):rk==='go'?'Fully recovered: enjoy the day off; tomorrow you\'ll be fresh.':rk==='recover'||rk==='pace'?'Good timing for a rest day.':'')}
     <button class="today-plan-cta" style="background:var(--surface2);color:var(--text2);box-shadow:none;border:1px solid var(--border);" onclick="openModal('train-picker-modal')">Log something anyway</button>`;
 }
 

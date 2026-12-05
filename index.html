@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="255">
+<meta name="app-version" content="256">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -5347,8 +5347,11 @@ function dayTarget(d,type,R){
   const p=state.profile||{},w=_latestWeight(),h=+p.heightCm||180,age=p.birthYear?today().getFullYear()-p.birthYear:32;
   const bmr=10*w+6.25*h-5*age+(p.sex==='f'?-161:5),base=bmr*1.3,run=(R&&R.km||0)*w*0.95;
   const gym=(type==='gym'||type==='run_gym'||(d&&d.gym))?150:0;
-  const WA=weightAdjust(),adj=WA?WA.kcal:0;
-  return{total:Math.round(base+run+gym+adj),base:Math.round(base),run:Math.round(run),gym,adj,wa:WA};
+  // The eve of a race and race day: never trim calories for a weight trend, fuel the race
+  const dsT=(d&&d.ds)||dk(today()),raceHold=getRaces().some(r=>{const k=Math.round((new Date(r.date+'T00:00:00')-new Date(dsT+'T00:00:00'))/864e5);return k===0||k===1;});
+  let WA=weightAdjust(),held=false;if(WA&&WA.kcal<0&&raceHold){WA={...WA,kcal:0};held=true;}
+  const adj=WA?WA.kcal:0;
+  return{total:Math.round(base+run+gym+adj),base:Math.round(base),run:Math.round(run),gym,adj,wa:WA,held};
 }
 // Today's meals stay as you ate them. Each meal still ahead is remembered as it's shown; once
 // it's past (45 minutes after its time) the remembered one stays, even if logging a run you
@@ -5450,7 +5453,7 @@ function dayFood(d){
     const added=used.flatMap(h=>h.m.adds.map(a=>`${a} ${h.m.recovery?(h.m.late?'as a snack':'as a snack after the run'):`with ${h.slot==='dinner'?'dinner':h.m.timing==='lunch'?'lunch':'breakfast'}`}`));
     if(added.length)topNote=`The day needs about ${T.total.toLocaleString('en-GB')} kcal; the plan gives ${food.toLocaleString('en-GB')}, so: +${added.join(', +')}.`;
   }
-  const wa=T.wa,waNote=wa&&wa.kcal?`Your weight is trending ${wa.slope<0?'down':'up'} ${Math.abs(wa.slope).toFixed(1)} kg a week against ${wa.aim?`the plan's ${Math.abs(wa.aim)} kg a week loss`:'a hold-steady plan'}, so targets are ${Math.abs(wa.kcal)} kcal a day ${wa.kcal>0?'higher':'lower'}${wa.kcal<0&&food>T.total+100?`. The plan gives ${(food-T.total).toLocaleString('en-GB')} more than today needs: a smaller portion somewhere would do it`:''}.`:'';
+  const wa=T.wa,waNote=T.held?'Your weight is creeping up, but not today: no calorie cut around a race, so eat to fuel it.':wa&&wa.kcal?`Your weight is trending ${wa.slope<0?'down':'up'} ${Math.abs(wa.slope).toFixed(1)} kg a week against ${wa.aim?`the plan's ${Math.abs(wa.aim)} kg a week loss`:'a hold-steady plan'}, so targets are ${Math.abs(wa.kcal)} kcal a day ${wa.kcal>0?'higher':'lower'}${wa.kcal<0&&food>T.total+100?`. The plan gives ${(food-T.total).toLocaleString('en-GB')} more than today needs: a smaller portion somewhere would do it`:''}.`:'';
   return{ds,type,M,sess,L,topNote,distNote:[DR.note,waNote].filter(Boolean).join(' '),run:DR.run,target:T,food};
 }
 // What the coach has on for the day, for the food headings: "4 km recovery run, about 18:00

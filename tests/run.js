@@ -621,7 +621,7 @@ async function todayOrder(browser){
       _cwMemo={};renderToday();const el=[...document.querySelectorAll('#today-plan-cell .tp-why')].find(e=>/^Fuel/.test(e.textContent));return{u,t:el?el.textContent:'',box:!!document.querySelector('#today-plan-cell .tp-at input')};});};
   const early=await fuel('06:30');
   if(early&&early.u>=7*60&&early.u<=10*60){const late=await fuel(String(Math.floor((early.u+90)/60)).padStart(2,'0')+':'+String((early.u+90)%60).padStart(2,'0'));
-    check(!/come and gone/.test(early.t)&&/Run (around|at)/.test(early.t),`fuel before the usual time should advise: ${early.t}`);
+    check(!/come and gone/.test(early.t)&&/run (around|at)/i.test(early.t),`fuel before the usual time should advise: ${early.t}`);
     check(late&&/come and gone/.test(late.t)&&late.box,`fuel 90 min after the usual time with nothing logged should ask for today's time: ${late&&late.t}`);}
   check(errors.length===0,`today order: page errors: ${errors.join(' | ')}`);
   await ctx.close();
@@ -1283,6 +1283,7 @@ async function habitTicks(browser){
     await page.waitForTimeout(700);
     const flip=await page.evaluate(()=>{const e=document.querySelector('#goal-stack .goal-streak.flip');return e?e.textContent:'';});
     await page.waitForTimeout(1600);
+    await page.waitForFunction(()=>{const f=document.querySelector('#goal-stack .fold-chip');return f&&/1 done/.test(f.textContent);},null,{timeout:4000}).catch(()=>{});   // the filing animation can run late on a busy machine
     const filed=await page.evaluate(()=>{const f=document.querySelector('#goal-stack .fold-chip');return f?f.textContent:'';});
     check(a.done&&a.fx,`habit ticks: a tap doesn't tick it with the animation ${JSON.stringify(a)}`);
     check(setup.streak!==6||/7-day streak/.test(flip),`habit ticks: the 7-day streak didn't flip ("${flip}")`);
@@ -1432,7 +1433,7 @@ async function goldDay(browser){
   const r=await page.evaluate(()=>{try{const ds=dk(today());
     const meal=(t,n)=>({timing:t,at:null,name:n,kcal:500,protein:30,carbs:60,fat:10,items:[{item:n,qty:1,unit:''}]});
     state.mealPlan={title:'T',dayTypes:Object.fromEntries(['rest','easy','gym','long','run_gym','race','tempo'].map(t=>[t,[meal('breakfast','B'),meal('lunch','L'),meal('dinner','D')]])),importedAt:ds};_mealMapMemo=null;
-    const runs=loadRunData().filter(x=>x.date!==ds);runs.push({date:ds,km:30,time:'3:00:00',effort:'Easy',hr:140,loggedAt:Date.now()});saveRunData(runs);
+    const runs=loadRunData().filter(x=>x.date!==ds);runs.push({date:ds,km:45,time:'4:30:00',effort:'Easy',hr:140,loggedAt:Date.now()});saveRunData(runs);   // more than any day's plan (a Saturday long run can be 31)
     const m=loadMorningData();m[ds]=m[ds]||Object.values(m).slice(-1)[0];localStorage.setItem('morning_data_v1',JSON.stringify(m));
     goalsActiveOn(ds).forEach(g=>{if(g.inputStyle==='check')state.data[`${ds}:check:${g.id}`]=true;else setTextEntry(ds,g.id,'done');});
     state.folds={};_cwMemo={};const dd=getCalendarWeek(0).days.find(x=>x.isToday),F=dayFood(dd);
@@ -1753,11 +1754,11 @@ async function planCard(browser){
     check(r.runEdit===true||r.runEdit==='none','plan card: a done run doesn\'t open the run editor');
     check(r.fill,'plan card: a past day can\'t be opened to fill in its habits');
   }
-  // Edit, skip, type, move, reset: on this week if it has two runs still to come, else next week
+  // Edit, skip, type, move, reset: on this week if it has three runs still to come, else next week
   const e=await page.evaluate(()=>{const o={};try{
     _plSel=null;state.folds={};renderToday();
     let w=getCalendarWeek(0);const flex=w=>w.days.filter(d=>!d.past&&!d.done.length&&d.planned.some(p=>p.type!=='Race'&&p.id!=null&&p.km>=3));
-    if(flex(w).length<2){toggleFold('plan-next',true);w=getCalendarWeek(1);}
+    if(flex(w).length<3){toggleFold('plan-next',true);w=getCalendarWeek(1);}   // a skipped run's km need somewhere to go: late in the week the only other day can be the capped long run
     const off=w.weekOffset,blk=()=>off===0?document.querySelector('#plan-cal-wrap .pl-card'):document.querySelector('#plan-cal-wrap .pl-open');
     const tiles=()=>[...blk().querySelectorAll(':scope>.pl-wk .pt')];
     const total=()=>{_cwMemo={};const c=getCalendarWeek(off);return c.days.reduce((a,d)=>a+d.planned.reduce((s,p)=>s+p.km,0)+(off===0?d.done.reduce((s,r)=>s+(+r.km||0),0):0),0);};

@@ -1484,6 +1484,24 @@ async function raceDoneMeCard(browser){
   await ctx.close();
 }
 
+// Race glory: a race that went brilliantly gets the gold card, stamps and a stopwatch that lands on the real
+// time; a race that missed its goal gets no goal stamp (a first-ever PB can still glow).
+async function raceGlory(browser){
+  const go=async(time,snap)=>{
+    const {ctx,page,errors}=await boot(browser,d=>{const t=new Date(),ds=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+      d.state.race.date=ds;d.state.race.km=21.1;d.state.race.name='Test half';d.state.race.goalTime='1:44:55';d.state.racePredSnap={[ds]:snap};
+      d.run=d.run.filter(r=>r.date!==ds);d.run.push({date:ds,km:21.1,time,effort:'Race',hr:171,loggedAt:Date.now()});});
+    await page.evaluate(()=>{const c=document.querySelector('#race-mode .rm-card');if(c)c.scrollIntoView({block:'start'});});
+    await page.waitForTimeout(2600);
+    const r=await page.evaluate(()=>{const c=document.querySelector('#race-mode .rm-report');return{has:!!c,glory:!!(c&&c.classList.contains('rm-glory')),banner:(c&&c.querySelector('.rg-banner')||{}).textContent||'',chips:c?c.querySelectorAll('.rg-chip').length:0,chipText:c?[...c.querySelectorAll('.rg-chip')].map(x=>x.textContent).join('|'):'',time:(c&&c.querySelector('.rm-plan b')||{}).textContent||''};});
+    await ctx.close();return{r,errors};};
+  const a=await go('1:44:27',6340),b=await go('1:52:10',6340);
+  check(a.r.glory&&/Triple crown|Double whammy|Goal smashed/.test(a.r.banner)&&a.r.chips>=2,`race glory: a goal beaten by a mile has no gold card ${JSON.stringify(a.r)}`);
+  check(a.r.time==='1:44:27',`race glory: the stopwatch didn't land on the real time ${JSON.stringify(a.r)}`);
+  check(b.r.has&&!/Goal beaten|Beat the app/.test(b.r.chipText)&&!/Triple|Double|Goal smashed/.test(b.r.banner),`race glory: a missed goal shouldn't get the goal or beat-the-app stamps ${JSON.stringify(b.r)}`);
+  check(a.errors.length===0&&b.errors.length===0,`race glory: page errors ${a.errors.concat(b.errors).join(' | ')}`);
+}
+
 async function habitsCard(browser){
   const {ctx,page,errors}=await boot(browser);
   const r=await page.evaluate(()=>{try{const ds=dk(today());goalsActiveOn(ds).forEach(g=>{delete state.data[`${ds}:check:${g.id}`];if(g.inputStyle!=='check')setTextEntry(ds,g.id,'');});state.folds={};renderToday();
@@ -1968,6 +1986,7 @@ async function bundledFonts(browser){
     await goldDay(browser);
     await raceFreshForm(browser);
     await raceDoneMeCard(browser);
+    await raceGlory(browser);
     await habitsCard(browser);
     await renameHabit(browser);
     await trophyNudge(browser);

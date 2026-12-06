@@ -1472,6 +1472,18 @@ async function raceFreshForm(browser){
     check(c.t.head==='Detraining',`race fresh form: far from a race it should still say Detraining ${JSON.stringify(c.t)}`);}
 }
 
+// Race day with its result logged: the Me page's race card stops counting down (it's "Race predictions", not "Next race").
+async function raceDoneMeCard(browser){
+  const {ctx,page,errors}=await boot(browser,d=>{const t=new Date();d.state.race.date=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');d.state.race.km=21.1;d.state.race.goalTime='1:45:00';});
+  const r=await page.evaluate(()=>{try{const ds=dk(today()),el=()=>{const e=document.createElement('div');e.innerHTML=renderMeRaceCard();return e.textContent;};
+    const before=el();saveRunData(loadRunData().filter(x=>x.date!==ds||_tlEffortKey(x.effort)!=='Race').concat([{date:ds,km:21.1,time:'1:44:00',effort:'Race',hr:170,loggedAt:Date.now()}]));
+    return{before,after:el()};}catch(e){return{err:e.message};}});
+  check(!r.err,`race done me card: ${r.err}`);
+  if(!r.err){check(/Next race/.test(r.before),`race done me card: race day before the result should still say Next race: ${r.before.slice(0,80)}`);
+    check(!/Next race|days/.test(r.after)&&/Race predictions/.test(r.after),`race done me card: still counting down after the result is logged: ${r.after.slice(0,120)}`);}
+  await ctx.close();
+}
+
 async function habitsCard(browser){
   const {ctx,page,errors}=await boot(browser);
   const r=await page.evaluate(()=>{try{const ds=dk(today());goalsActiveOn(ds).forEach(g=>{delete state.data[`${ds}:check:${g.id}`];if(g.inputStyle!=='check')setTextEntry(ds,g.id,'');});state.folds={};renderToday();
@@ -1955,6 +1967,7 @@ async function bundledFonts(browser){
     await journeyGhost(browser);
     await goldDay(browser);
     await raceFreshForm(browser);
+    await raceDoneMeCard(browser);
     await habitsCard(browser);
     await renameHabit(browser);
     await trophyNudge(browser);

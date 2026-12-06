@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="257">
+<meta name="app-version" content="258">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -9850,7 +9850,7 @@ function renderRacePredictorCard(runs){
     !m.gCal&&!m.rCal?'Not calibrated yet. Log a race, or your Garmin VO2max in Me → Body &amp; settings, to sharpen it.':'',
   ].filter(Boolean).join(' ');
   const r=state.race;let goalHtml='';
-  if(r&&+r.km&&r.goalTime&&parseTimeToSecs(r.goalTime)>0&&daysUntil(r.date)>=0){
+  if(r&&+r.km&&r.goalTime&&parseTimeToSecs(r.goalTime)>0&&daysUntil(r.date)>=0&&!_raceDone(r)){
     const goal=parseTimeToSecs(r.goalTime),pred=Math.round(timeForVdot(m.vdot,+r.km)),gap=pred-goal;
     const need=vdotFromRace(+r.km,goal);
     goalHtml=`<div class="rp2-goal"><div class="rp2-goal-h">Goal · ${esc(r.name||'Race')}</div>
@@ -11591,7 +11591,7 @@ function renderMeSnapshot(){
 }
 function renderMeRaceCard(){
   const fm=getFitnessModel(),r=state.race;
-  const upcoming=r&&r.date&&daysUntil(r.date)>=0;
+  const upcoming=r&&r.date&&daysUntil(r.date)>=0&&!_raceDone(r);   // race day with its result logged is done
   let raceHtml='';
   if(upcoming){
     const d=daysUntil(r.date),proj=getRaceProjection(),goal=r.goalTime?parseTimeToSecs(r.goalTime):0;

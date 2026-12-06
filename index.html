@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="256">
+<meta name="app-version" content="257">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -10966,6 +10966,13 @@ const FFF_ZONES=[
   {key:'overload',min:-Infinity,label:'Overload',col:'var(--st-recover)',blurb:'Fatigue well ahead of fitness. Ease off soon.'},
 ];
 function fffZone(formPct){return FFF_ZONES.find(z=>formPct>=z.min);}
+// Very fresh in the week of a race is the taper working, not detraining (that's about weeks of too
+// little training with nothing to race for). Returns the race (and days to it) when that's the case.
+function _taperFresh(form){
+  if(form==null||form<20)return null;
+  const r=getUpcomingRaces()[0];if(!r)return null;const d=daysUntil(r.date);
+  return d>=0&&d<=7?{race:r,d}:null;
+}
 function _fffStep(s,L){return{fit:s.fit+(L-s.fit)/42,fat:s.fat+(L-s.fat)/7};}
 function _fffForm(s){return s.fit>0?(s.fit-s.fat)/s.fit*100:0;}
 // History up to and including yesterday, so "today" is a start-of-day value.
@@ -11281,7 +11288,7 @@ function renderFitnessFormCard(){
   const now=hist.now||hist.days[hist.days.length-1];
   const ago=hist.days[Math.max(0,hist.days.length-43)];
   const fitChange=ago&&ago.fit>0?Math.round((now.fit/ago.fit-1)*100):null;
-  const zone=fffZone(now.form);
+  const tf=_taperFresh(now.form),zone=tf?{key:'racefresh',label:tf.d===0?'Race ready':'Very fresh',col:'var(--st-go)'}:fffZone(now.form);
   const plan=getRaceTaperPlan(),rec=getRaceRecovery();
   let pts=hist.days.slice(-90),raceIdx=null;
   if(hist.now&&hist.now.afterToday)pts=pts.slice(0,-1).concat([hist.now]);
@@ -11308,17 +11315,18 @@ function renderFitnessFormCard(){
   }
   const FF_ADVICE={
     transition:"You've trained less than usual lately, so you're very rested but starting to lose fitness. Ideal in the days before a race; otherwise it's time to build back up.",
+    racefresh:tf?(tf.d===0?"It's race day. You're very rested, and that's the point of the taper: the fitness is banked, not lost. Go and enjoy it.":`Very rested on purpose: the taper is doing its job. A few easy days don't cost you fitness, they let it show up on race day.`):'',
     fresh:"Rested and sharp. A good time to race or to do a hard session.",
     neutral:"Training and recovery are in balance, so you're holding your fitness steady.",
     building:"You're carrying the good kind of tiredness from training. This is where fitness gets built; just keep an eye on readiness.",
     overload:"Fatigue is well ahead of fitness. Take a few easy days before it turns into injury or illness.",
   };
-  const trendTxt=fitChange==null?'':fitChange>=3?`Fitness is up ${fitChange}% over 6 weeks.`:fitChange<=-3?`Fitness is down ${-fitChange}% over 6 weeks.`:'Fitness has held steady over 6 weeks.';
+  const trendTxt=tf||fitChange==null?'':fitChange>=3?`Fitness is up ${fitChange}% over 6 weeks.`:fitChange<=-3?`Fitness is down ${-fitChange}% over 6 weeks.`:'Fitness has held steady over 6 weeks.';
   return`<div class="chart-card" style="margin-bottom:10px;">
-    <div class="chart-card-header"><span class="chart-card-title">Fitness &amp; form</span><span class="chart-card-val">${plan?`${esc(plan.race.name||'Race')} in ${plan.daysToRace} days`:'today'}</span></div>
+    <div class="chart-card-header"><span class="chart-card-title">Fitness &amp; form</span><span class="chart-card-val">${plan?`${esc(plan.race.name||'Race')} in ${plan.daysToRace} days`:tf&&tf.d===0?`${esc(tf.race.name||'Race')} · today`:'today'}</span></div>
     <div class="ff-zone" style="color:${zone.col};">${zone.label}</div>
     <p class="ff-advice">${FF_ADVICE[zone.key]||zone.blurb} ${trendTxt}</p>
-    ${renderFormGauge(now.form,plan&&!rec?plan.raceMorning.form:null)}
+    ${renderFormGauge(now.form,plan&&!rec?plan.raceMorning.form:null,!!tf)}
     <div class="fff-stats" style="margin-top:14px;">
       <div><span>Fitness</span><strong>${Math.round(now.fit)}</strong><em>${fitChange!=null?`${fitChange>=0?'▲':'▼'} ${Math.abs(fitChange)}% in 6 wks`:'6-week load'}</em></div>
       <div><span>Fatigue</span><strong>${Math.round(now.fat)}</strong><em>${now.afterToday?'incl. today':'recent, weighted'}</em></div>
@@ -11340,11 +11348,11 @@ function renderFitnessFormCard(){
 }
 // Where today's form sits across the five zones, with race morning marked if there's a
 // race coming up. Easier to read at a glance than a form line chart.
-function renderFormGauge(form,raceForm){
+function renderFormGauge(form,raceForm,taperFresh){
   const MIN=-50,MAX=40;const pos=v=>((Math.max(MIN,Math.min(MAX,v))-MIN)/(MAX-MIN)*100);
   const zs=[...FFF_ZONES].reverse();const cur=fffZone(form);
   const segs=zs.map((z,i)=>{const lo=Math.max(z.min,MIN),hi=i<zs.length-1?zs[i+1].min:MAX;
-    return`<div class="ffg-seg${z===cur?' on':''}" style="left:${pos(lo).toFixed(2)}%;width:${(pos(hi)-pos(lo)).toFixed(2)}%;--zc:${z.col};"><span>${z.label}</span></div>`;}).join('');
+    return`<div class="ffg-seg${z===cur?' on':''}" style="left:${pos(lo).toFixed(2)}%;width:${(pos(hi)-pos(lo)).toFixed(2)}%;--zc:${taperFresh&&z.key==='transition'?'var(--st-go)':z.col};"><span>${taperFresh&&z.key==='transition'?'Very fresh':z.label}</span></div>`;}).join('');
   // Past the middle the label sits to the left of its line, so it stays on the card
   const mark=(v,cls,lbl)=>`<div class="ffg-mark ${cls}${pos(v)>60?' flip':''}" style="left:${pos(v).toFixed(2)}%;"><b>${lbl}</b></div>`;
   return`<div class="ffg">${mark(form,'today','Today')}<div class="ffg-track">${segs}</div>${raceForm!=null?mark(raceForm,'race',raceForm>=20?'Race day · very fresh':'Race day'):''}</div>`;
@@ -11574,7 +11582,7 @@ function renderMeSnapshot(){
   else if(log.length){const L=log[log.length-1];tiles.push(tile('VO2max',L.vo2,'from Garmin',null,"meSetTab('body')"));}
   else tiles.push(tile('VO2max','–','log runs with HR',null,"showPage('trends');switchTrendsTab('running')"));
   if(hist&&hist.history){
-    const n=hist.now||hist.days[hist.days.length-1],z=fffZone(n.form);
+    const n=hist.now||hist.days[hist.days.length-1],tfz=_taperFresh(n.form),z=tfz?{label:tfz.d===0?'Race ready':'Very fresh',col:'var(--st-go)'}:fffZone(n.form);
     const ago=hist.days[Math.max(0,hist.days.length-43)],ch=ago&&ago.fit>0?Math.round((n.fit/ago.fit-1)*100):null;
     tiles.push(tile('Form',z.label,`${n.form>=0?'+':''}${Math.round(n.form)}%`,z.col,"showPage('trends');switchTrendsTab('overview')"));
     tiles.push(tile('Fitness',Math.round(n.fit),ch==null?'6-week load':`${ch>=0?'▲':'▼'} ${Math.abs(ch)}% in 6 wks`,null,"showPage('trends');switchTrendsTab('overview')"));

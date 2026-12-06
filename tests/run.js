@@ -573,7 +573,7 @@ async function todayLook(browser){
   await page.evaluate(()=>{showPage('today');});await page.waitForTimeout(400);
   const r=await page.evaluate(()=>{const sel='.tk-eye,.rd-eyebrow,.today-plan-lbl,.habits-h span,.brief-h,.year-goal-head span:first-child,.pl-eye,.rm-eyebrow,.tw-eye';
     const labels=[...document.querySelectorAll('#page-today '+sel)].filter(e=>e.offsetHeight).map(e=>{const s=getComputedStyle(e);return{t:e.textContent.trim().slice(0,20),f:s.fontSize+' '+s.fontWeight+' '+s.fontFamily.split(',')[0]};});
-    const cards=[...document.querySelectorAll('#page-today .rings-card,#page-today .rm-strip,#page-today .rm-card,#page-today .rd-card,#page-today .today-plan-cell,#page-today .goal-stack,#page-today .brief-card,#page-today .anomaly-banner,#page-today .tw-card,#page-today .pl-card,#page-today .year-goal-card')].filter(e=>e.offsetHeight).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
+    const cards=[...document.querySelectorAll('#page-today .rings-card,#page-today .rm-strip,#page-today .rm-card,#page-today .rd-card,#page-today .today-plan-cell,#page-today .goal-stack,#page-today .brief-card,#page-today .anomaly-banner,#page-today .tw-card,#page-today .wr-card,#page-today .pl-card,#page-today .year-goal-card')].filter(e=>e.offsetHeight).sort((a,b)=>a.getBoundingClientRect().top-b.getBoundingClientRect().top);
     const gaps=[];for(let i=1;i<cards.length;i++){const a=cards[i-1].getBoundingClientRect(),b=cards[i].getBoundingClientRect();if(a.bottom<=b.top)gaps.push([cards[i-1].className.split(' ')[0],cards[i].className.split(' ')[0],Math.round(b.top-a.bottom)]);}
     const cell=document.querySelector('#today-plan-cell'),acts=cell&&cell.querySelector('.tp-acts');let fit=null;
     if(acts){const c=cell.getBoundingClientRect(),bs=[...acts.querySelectorAll('button')];
@@ -1456,6 +1456,22 @@ async function goldDay(browser){
 
 // Every card on Today shares one shell, label top-left and a big left-aligned headline: the habits
 // are a card like the food card (owner, v245), not a floating label over a grid.
+// Very rested in the week of a race is the taper working: the Fitness & form card must not call it
+// "Detraining" or say "build back up" (the headline, the advice, the form tile); far from a race it still does.
+async function raceFreshForm(browser){
+  const run=async off=>{
+    const {ctx,page,errors}=await boot(browser,d=>{const t=new Date();t.setDate(t.getDate()+off);d.state.race.date=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');d.state.race.km=21.1;});
+    const t=await page.evaluate(()=>{try{const g=getFffHistory;getFffHistory=()=>{const h=g(),n={...h.now,fit:170,fat:108,form:37};return{...h,now:n,days:h.days.slice(0,-1).concat([n])};};
+      const el=document.createElement('div');el.innerHTML=renderFitnessFormCard();return{head:(el.querySelector('.ff-zone')||{}).textContent,adv:(el.querySelector('.ff-advice')||{}).textContent,tile:el.querySelector('.fff-stats div:last-child em')?el.querySelector('.fff-stats div:last-child em').textContent:''};}catch(e){return{err:e.message};}});
+    await ctx.close();return{t,errors};};
+  const a=await run(0),b=await run(3),c=await run(20);
+  check(!a.t.err&&!b.t.err&&!c.t.err,`race fresh form: ${a.t.err||b.t.err||c.t.err}`);
+  if(!a.t.err&&!b.t.err&&!c.t.err){
+    check(a.t.head==='Race ready'&&!/build back up|lose fitness/i.test(a.t.adv)&&a.t.tile==='Race ready',`race fresh form: race day still reads like detraining ${JSON.stringify(a.t)}`);
+    check(b.t.head==='Very fresh'&&!/build back up|lose fitness/i.test(b.t.adv),`race fresh form: three days out still reads like detraining ${JSON.stringify(b.t)}`);
+    check(c.t.head==='Detraining',`race fresh form: far from a race it should still say Detraining ${JSON.stringify(c.t)}`);}
+}
+
 async function habitsCard(browser){
   const {ctx,page,errors}=await boot(browser);
   const r=await page.evaluate(()=>{try{const ds=dk(today());goalsActiveOn(ds).forEach(g=>{delete state.data[`${ds}:check:${g.id}`];if(g.inputStyle!=='check')setTextEntry(ds,g.id,'');});state.folds={};renderToday();
@@ -1806,7 +1822,7 @@ async function planCard(browser){
   const m=await page.evaluate(()=>{const o={};try{
     _plSel=null;state.folds={};renderToday();
     const row=t=>[...document.querySelectorAll('#plan-cal-wrap .pl-row')].find(x=>x.querySelector('b').textContent===t);
-    const nx=row('Next week');if(nx)nx.click();const op=document.querySelector('#plan-cal-wrap .pl-open');
+    const nx=row('Next week');if(nx&&nx.getAttribute('aria-expanded')!=='true')nx.click();const op=document.querySelector('#plan-cal-wrap .pl-open');   // on a Sunday it's already openconst op=document.querySelector('#plan-cal-wrap .pl-open');
     o.next=!!op&&op.querySelectorAll(':scope>.pl-wk .pt').length===7&&/Locks in on Monday/.test(op.innerText);
     const base=getYearGoalWeek().plan,nAll=base.weeks.length+(base.after||[]).length;
     const al=row('Every week');if(al)al.click();o.all=nAll<=2||document.querySelectorAll('#plan-cal-wrap .pl-wh').length===nAll-2;
@@ -1938,6 +1954,7 @@ async function bundledFonts(browser){
     await foodAfterRun(browser);
     await journeyGhost(browser);
     await goldDay(browser);
+    await raceFreshForm(browser);
     await habitsCard(browser);
     await renameHabit(browser);
     await trophyNudge(browser);

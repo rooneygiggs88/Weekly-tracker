@@ -1069,11 +1069,12 @@ async function calendarAddsUp(browser){
   const ymd=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
   const {ctx,page,errors}=await boot(browser,d=>{const y=new Date();y.setDate(y.getDate()-1);   // a race just run, nothing booked after it
     d.state.race={name:'Past',date:ymd(y),km:21.1,goalTime:'1:40:00',priority:'A'};d.state.extraRaces=[];d.state.yearRunGoal.capMode='goal';});
-  const r=await page.evaluate(()=>{try{const g=state.yearRunGoal;g.startRemaining+=242-getYearGoalProgress().remaining;_cwMemo={};
-    const pl=getYearGoalWeek().plan,cal=getCalendarWeek(1);
-    return{plan:pl.weeks[1]&&pl.weeks[1].target,cal:cal&&cal.target};}catch(e){return{err:e.message};}});
+  const r=await page.evaluate(()=>{try{const g=state.yearRunGoal;g.startRemaining+=242.4-getYearGoalProgress().remaining;_cwMemo={};
+    const pl=getYearGoalWeek().plan,cal=getCalendarWeek(1),fr=finishingRun(getYearGoalProgress().remaining);
+    return{plan:pl.weeks[1]&&pl.weeks[1].target,cal:cal&&cal.target,tix:!!fr};}catch(e){return{err:e.message};}});
   check(!r.err,`calendar adds up: ${r.err}`);
   if(!r.err&&r.plan!=null)check(Math.abs(r.cal-r.plan)<=1,`calendar adds up: next week shows ${r.cal} km but the plan to 31 Dec says ${r.plan}`);
+  if(!r.err)check(r.tix,'calendar adds up: a plan that reaches the goal has no golden ticket (the run that does it)');
   check(errors.length===0,`calendar adds up: page errors: ${errors.join(' | ')}`);
   await ctx.close();
 }

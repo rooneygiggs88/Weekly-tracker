@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="261">
+<meta name="app-version" content="262">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -13558,7 +13558,12 @@ const DUMBBELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strok
 // The run that does it: where the plan's runs add up past what's left.
 function finishingRun(remaining){
   if(!(remaining>0))return null;let cum=0;
-  for(const r of _plannedAhead()){if(cum+r.km>=remaining-0.05){return{...r,into:Math.max(0.1,remaining-cum)};}cum+=r.km;}
+  const ah=_plannedAhead();
+  for(const r of ah){if(cum+r.km>=remaining-0.05){return{...r,into:Math.max(0.1,remaining-cum)};}cum+=r.km;}
+  // The plan's runs are whole km, so a plan that lands on the line can come out a km or two shy
+  // of the exact figure: its last run is still the one that does it, at its last step.
+  const last=ah[ah.length-1];
+  if(last&&cum>=remaining-2)return{...last,into:last.km};
   return null;
 }
 const ADVENT=['⭐','🎁','❄️','🔔','🦌','🍪','🧦','⛄','🕯️','🎀'];

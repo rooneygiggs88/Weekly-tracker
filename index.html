@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="260">
+<meta name="app-version" content="261">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -4980,7 +4980,7 @@ function renderPlanCalendar(){
   const w1=getCalendarWeek(1),Y1=w1?getYearGoalWeek(1):null;
   const gymDays=w=>w.days.filter(d=>d.gym).map(d=>_CAL_DAY[d.i]);
   const nextRow=w1?row('plan-next',today().getDay()!==0,'Next week',`${_PL_KIND[w1.kind]||'Week'} · ${Math.round(w1.target)} km${gymDays(w1).length?` · gym ${gymDays(w1).join(', ')}`:''}`,
-    ()=>`${_plWeek(w1)}<div class="yg-week-left">Locks in on Monday. Every km you log before then makes it smaller.</div>${Y1&&Y1.note?`<div class="yg-guard">${Y1.note}</div>`:''}`):'';
+    ()=>`${_plWeek(w1)}<div class="yg-week-left">Locks in on Monday. Run more than this week's plan and it gets smaller; run less and it grows.</div>${Y1&&Y1.note?`<div class="yg-guard">${Y1.note}</div>`:''}`):'';
   const nAll=base.plan.weeks.length+(base.plan.after||[]).length;
   const allRow=nAll>2?row('plan-all',true,'Every week',(base.plan.after||[]).length?'to your last race':`to 31 Dec · ${nAll-2} more`,()=>{let h='';for(let o=2;o<nAll;o++){const w=getCalendarWeek(o);if(!w)continue;
     h+=`<div class="pl-wh"><span>Week of ${_pbDate(w.mon)}</span><b>${_PL_KIND[w.kind]||'Week'} · ${Math.round(w.target)} km</b></div>${_plWeek(w)}`;}return h;}):'';
@@ -14331,7 +14331,16 @@ function getYearGoalWeek(weekOffset=0){
   const weekRuns=loadRunData().filter(r=>r.loggedAt&&r.loggedAt>=g.startedAt&&r.date>=monStr&&r.date<=sunStr)
     .sort((a,b)=>(a.date+(a.startTime||'')).localeCompare(b.date+(b.startTime||'')));
   const weekKm=weekRuns.reduce((a,r)=>a+goalKm(r),0);
-  const remainingAtStart=Math.max(0,g.startRemaining-getGoalRunKm(g))+weekKm;
+  let remainingAtStart=Math.max(0,g.startRemaining-getGoalRunKm(g))+weekKm;
+  // Next week is planned from what's left once THIS week has been run as planned. (From what's
+  // left today it counted this week's km twice, so the calendar added up to more than the goal.)
+  // Run more than this week's plan and next week shrinks; run less and it grows on Monday.
+  if(weekOffset===1){
+    const m0=getMonday(now),a0=dk(m0),b0=dk(addDays(m0,6));
+    const km0=loadRunData().filter(r=>r.loggedAt&&r.loggedAt>=g.startedAt&&r.date>=a0&&r.date<=b0).reduce((a,r)=>a+goalKm(r),0);
+    const rem0=Math.max(0,g.startRemaining-getGoalRunKm(g))+km0,w0=buildYearPlan(m0,rem0).weeks[0];
+    remainingAtStart=Math.max(0,rem0-Math.max(w0?w0.target:0,km0))+weekKm;
+  }
   const rawTarget=Math.round(remainingAtStart*daysThisWeek/daysLeft);
   // The week's number is this week's slot in the plan to 31 Dec (buildYearPlan), so
   // tapers, race weeks and recovery are planned for rather than caught up afterwards.

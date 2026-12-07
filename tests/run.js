@@ -1045,6 +1045,23 @@ async function youSetMark(browser){
   await ctx.close();
 }
 
+// When a week's runs are all at their limits and part of the target has nowhere to go, the
+// Plan card says so plainly under the Running bar (not only in the notes further down).
+async function noFitLine(browser){
+  if((new Date().getDay())===0)return;   // Sunday: too little week left to build the case
+  const ymd=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+  const {ctx,page,errors}=await boot(browser,d=>{const y=new Date();y.setDate(y.getDate()-1);
+    d.state.race={name:'Past',date:ymd(y),km:21.1,goalTime:'1:40:00',priority:'A'};d.state.extraRaces=[];
+    d.state.yearRunGoal.capMode='goal';d.state.yearRunGoal.startRemaining+=900;});
+  const r=await page.evaluate(()=>{try{state.folds={plan:{ds:dk(today()),open:true}};renderToday();
+    const w=getYearGoalWeek(),el=document.querySelector('#plan-cal-wrap .pl-nofit');
+    return{ov:Math.round(w.overflow||0),txt:el?el.textContent:null};}catch(e){return{err:e.message};}});
+  check(!r.err,`no-fit line: ${r.err}`);
+  if(!r.err&&r.ov>=2)check(r.txt&&r.txt.includes(r.ov+' km')&&/won't fit/.test(r.txt),`no-fit line: missing or wrong with ${r.ov} km over: ${r.txt}`);
+  check(errors.length===0,`no-fit line: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // Race-morning form for a B race: projected from the plan's actual days (a planned rest day
 // carries no run load), no "without the easing" box, and very fresh isn't called detraining.
 async function raceFormCard(browser){
@@ -1968,6 +1985,7 @@ async function bundledFonts(browser){
     await boxesAddUp(browser);
     await bRaceWeeks(browser);
     await youSetMark(browser);
+    await noFitLine(browser);
     await raceFormCard(browser);
     await biggerPicture(browser);
     await nicTodayPartial(browser);

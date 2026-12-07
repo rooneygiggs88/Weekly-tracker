@@ -34,6 +34,9 @@ module.exports=function makeFixture(now=new Date()){
   const race1=addDays(today,9),race2=addDays(today,16);
   const state={
     userName:'Tester',planMode:'coach',wdV2:true,slotIdsV2:true,
+    // Free every day, set by the owner: with no limits at all the coach keeps one rest day a week
+    // (on a Monday, the day after the long run), and some checks need a run planned today.
+    availCustom:true,avail:[0,1,2,3,4,5,6].map(i=>({run:true,long:i>=5,gym:true})),
     yearRunGoal:{year:yr,targetKm:2400,startRemaining:700,startedAt:Date.parse(dk(addDays(today,-60))),runsPerWeek:5,capMode:'safe'},
     race:{name:'Test 10K',date:dk(race1),km:10,goalTime:'44:45',priority:'A'},
     extraRaces:[{name:'Test Half',date:dk(race2),km:21.1,goalTime:'1:40:00',priority:'B'}],

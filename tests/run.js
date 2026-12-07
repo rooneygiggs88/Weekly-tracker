@@ -1062,6 +1062,22 @@ async function noFitLine(browser){
   await ctx.close();
 }
 
+// The calendar's weeks come from one plan: next week's preview used to be planned from
+// everything left today, counting this week's km twice, so the calendar ran past the goal
+// (a 94 km week where the plan said 72, and runs on 31 Dec after the golden ticket's finish).
+async function calendarAddsUp(browser){
+  const ymd=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+  const {ctx,page,errors}=await boot(browser,d=>{const y=new Date();y.setDate(y.getDate()-1);   // a race just run, nothing booked after it
+    d.state.race={name:'Past',date:ymd(y),km:21.1,goalTime:'1:40:00',priority:'A'};d.state.extraRaces=[];d.state.yearRunGoal.capMode='goal';});
+  const r=await page.evaluate(()=>{try{const g=state.yearRunGoal;g.startRemaining+=242-getYearGoalProgress().remaining;_cwMemo={};
+    const pl=getYearGoalWeek().plan,cal=getCalendarWeek(1);
+    return{plan:pl.weeks[1]&&pl.weeks[1].target,cal:cal&&cal.target};}catch(e){return{err:e.message};}});
+  check(!r.err,`calendar adds up: ${r.err}`);
+  if(!r.err&&r.plan!=null)check(Math.abs(r.cal-r.plan)<=1,`calendar adds up: next week shows ${r.cal} km but the plan to 31 Dec says ${r.plan}`);
+  check(errors.length===0,`calendar adds up: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // Race-morning form for a B race: projected from the plan's actual days (a planned rest day
 // carries no run load), no "without the easing" box, and very fresh isn't called detraining.
 async function raceFormCard(browser){
@@ -1986,6 +2002,7 @@ async function bundledFonts(browser){
     await bRaceWeeks(browser);
     await youSetMark(browser);
     await noFitLine(browser);
+    await calendarAddsUp(browser);
     await raceFormCard(browser);
     await biggerPicture(browser);
     await nicTodayPartial(browser);

@@ -1045,20 +1045,31 @@ async function youSetMark(browser){
   await ctx.close();
 }
 
-// When a week's runs are all at their limits and part of the target has nowhere to go, the
-// Plan card says so plainly under the Running bar (not only in the notes further down).
-async function noFitLine(browser){
-  if((new Date().getDay())===0)return;   // Sunday: too little week left to build the case
+// When this week's runs can't hold its target (5 km after a race, the top of your long-run range,
+// distances you set), what doesn't fit really rolls into the weeks after: the week's own target
+// drops by that much, the later weeks pick it up so the plan still adds up to the goal, and the Plan
+// card says so under the Running bar. Forced here by making the first look at the week report 6 km over.
+async function overflowRolls(browser){
   const ymd=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
-  const {ctx,page,errors}=await boot(browser,d=>{const y=new Date();y.setDate(y.getDate()-1);
-    d.state.race={name:'Past',date:ymd(y),km:21.1,goalTime:'1:40:00',priority:'A'};d.state.extraRaces=[];
-    d.state.yearRunGoal.capMode='goal';d.state.yearRunGoal.startRemaining+=900;});
-  const r=await page.evaluate(()=>{try{state.folds={plan:{ds:dk(today()),open:true}};renderToday();
-    const w=getYearGoalWeek(),el=document.querySelector('#plan-cal-wrap .pl-nofit');
-    return{ov:Math.round(w.overflow||0),txt:el?el.textContent:null};}catch(e){return{err:e.message};}});
-  check(!r.err,`no-fit line: ${r.err}`);
-  if(!r.err&&r.ov>=2)check(r.txt&&r.txt.includes(r.ov+' km')&&/won't fit/.test(r.txt),`no-fit line: missing or wrong with ${r.ov} km over: ${r.txt}`);
-  check(errors.length===0,`no-fit line: page errors: ${errors.join(' | ')}`);
+  const {ctx,page,errors}=await boot(browser,d=>{const y=new Date();y.setDate(y.getDate()-1);   // a race just run, nothing booked after it
+    d.state.race={name:'Past',date:ymd(y),km:21.1,goalTime:'1:40:00',priority:'A'};d.state.extraRaces=[];d.state.yearRunGoal.capMode='goal';});
+  const r=await page.evaluate(()=>{try{
+    state.yearRunGoal.startRemaining+=242.4-getYearGoalProgress().remaining;_cwMemo={};
+    const real=_yearGoalWeek;let first=null;
+    _yearGoalWeek=(o,cap0)=>{const w=real(o,cap0);if(o===0&&cap0==null){first=w.target;w.overflow=6;}return w;};
+    _cwMemo={};const w=getYearGoalWeek(0),R=w.plan.R;
+    const out={first,target:w.target,carried:w.carried,sum:w.plan.weeks.reduce((a,x)=>a+x.target,0),R:Math.round(R),
+      later:w.plan.weeks.slice(1).reduce((a,x)=>a+x.target,0)};
+    state.folds={plan:{ds:dk(today()),open:true}};renderToday();
+    const el=document.querySelector('#plan-cal-wrap .pl-nofit');out.txt=el?el.textContent:null;
+    _yearGoalWeek=real;return out;}catch(e){return{err:e.message};}});
+  check(!r.err,`overflow rolls: ${r.err}`);
+  if(!r.err&&r.first>=6){
+    check(r.carried===6&&r.target<=r.first-6+1,`overflow rolls: this week's target didn't drop by the 6 km that don't fit: ${JSON.stringify(r)}`);
+    check(Math.abs(r.sum-r.R)<=2,`overflow rolls: the plan no longer adds up to what's left: ${JSON.stringify(r)}`);
+    check(r.txt&&/6 km didn't fit/.test(r.txt),`overflow rolls: the Plan card doesn't say 6 km moved on: ${r.txt}`);
+  }
+  check(errors.length===0,`overflow rolls: page errors: ${errors.join(' | ')}`);
   await ctx.close();
 }
 
@@ -2002,7 +2013,7 @@ async function bundledFonts(browser){
     await boxesAddUp(browser);
     await bRaceWeeks(browser);
     await youSetMark(browser);
-    await noFitLine(browser);
+    await overflowRolls(browser);
     await calendarAddsUp(browser);
     await raceFormCard(browser);
     await biggerPicture(browser);

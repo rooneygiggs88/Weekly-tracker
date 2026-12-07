@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="262">
+<meta name="app-version" content="263">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -5001,9 +5001,9 @@ function renderPlanCalendar(){
 // When the week's runs are all at their limits and some of the target has nowhere to go,
 // say so plainly under the Running bar (it used to sit only in the notes further down).
 function _noFitHtml(Y,f1){
-  const ov=Math.round(Y.overflow||0);if(ov<2||Y.leftKm<=0)return'';
+  const ov=Math.round(Y.carried||0);if(ov<2||Y.leftKm<=0)return'';
   const room=(Y.active||[]).filter(x=>x.custom&&x.day!=null&&x.hard&&x.left<x.hard-1).map(x=>_CAL_DAY[x.day]);
-  return`<div class="pl-nofit"><b>${ov} km of this week's ${f1(Y.target)} won't fit.</b> Every run is already as long as it safely can be${room.length?` (apart from ${room.join(' and ')}, which you set)`:''}, so those ${ov} km roll into the weeks after.${room.length?` Add km to ${room.join(' or ')} if you'd rather run them this week.`:''}</div>`;
+  return`<div class="pl-nofit"><b>${ov} km didn't fit in this week's runs.</b> Every run is already as long as it safely can be${room.length?` (apart from ${room.join(' and ')}, which you set)`:''}, so those ${ov} km have moved to the weeks after.${room.length?` Add km to ${room.join(' or ')} if you'd rather run them this week.`:''}</div>`;
 }
 // Today's and tomorrow's runs from the calendar, when it has them.
 function getCalendarRunOn(ds){
@@ -14318,7 +14318,19 @@ const YEAR_GOAL_SLOT_PRIORITY=['Long','Easy','Tempo','Easy','Easy','Easy'];
 // week x (days this week / days left in the year). A short week gets a pro-rata target,
 // and a missed week spreads over the weeks that remain. weekOffset=1 previews next week
 // from where you stand now (so it shifts if you log more before Monday).
+// This week's run boxes can only hold so much (5 km after a race, the top of your long-run range,
+// the distances you've set). Whatever doesn't fit really does roll into the weeks after: the week
+// is planned again with its own target cut by that much, so later weeks pick it up and the
+// calendar adds up to the goal. (Before, the note said so but the later weeks never moved.)
 function getYearGoalWeek(weekOffset=0){
+  const w=_yearGoalWeek(weekOffset,null);
+  if(weekOffset===0&&w&&w.overflow>=1&&w.plan&&w.plan.weeks[0]&&!w.plan.weeks[0].fixed){
+    const ov=Math.round(w.overflow),w2=_yearGoalWeek(0,Math.max(0,w.target-ov));
+    if(w2){w2.carried=ov;return w2;}
+  }
+  return w;
+}
+function _yearGoalWeek(weekOffset,cap0){
   const g=state.yearRunGoal;
   if(!g)return null;
   const now=today();
@@ -14343,13 +14355,13 @@ function getYearGoalWeek(weekOffset=0){
   if(weekOffset===1){
     const m0=getMonday(now),a0=dk(m0),b0=dk(addDays(m0,6));
     const km0=loadRunData().filter(r=>r.loggedAt&&r.loggedAt>=g.startedAt&&r.date>=a0&&r.date<=b0).reduce((a,r)=>a+goalKm(r),0);
-    const rem0=Math.max(0,g.startRemaining-getGoalRunKm(g))+km0,w0=buildYearPlan(m0,rem0).weeks[0];
+    const rem0=Math.max(0,g.startRemaining-getGoalRunKm(g))+km0,w0=getYearGoalWeek(0);
     remainingAtStart=Math.max(0,rem0-Math.max(w0?w0.target:0,km0))+weekKm;
   }
   const rawTarget=Math.round(remainingAtStart*daysThisWeek/daysLeft);
   // The week's number is this week's slot in the plan to 31 Dec (buildYearPlan), so
   // tapers, race weeks and recovery are planned for rather than caught up afterwards.
-  const plan=buildYearPlan(mon,remainingAtStart);
+  const plan=buildYearPlan(mon,remainingAtStart,cap0!=null?{cap0}:null);
   const pw=plan.weeks[0]||{target:rawTarget,note:'',race:null,longCap:null};
   const guard={longCap:pw.longCap,base:plan.base};
   let target=pw.target,note=pw.fixed||pw.capped||pw.overridden?pw.note:null,race=pw.race;
@@ -14592,6 +14604,7 @@ function buildYearPlan(startMon,R,opts){
     const ws=goalStart>mon?goalStart:mon,sun=addDays(mon,6),we=sun<yearEnd?sun:yearEnd;
     const n=days(ws,we);if(n<=0)continue;
     let cap=capW*n/7;
+    if(opts&&opts.cap0!=null&&weeks.length===0)cap=Math.min(cap,opts.cap0);   // this week can't hold more: the rest goes to later weeks
     // The current week can only take what fits in the days that are left (about a long
     // day's running each), so changing the plan on a Friday doesn't ask for a 30 km
     // "easy" run on Sunday; the rest moves to later weeks.

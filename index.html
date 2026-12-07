@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="259">
+<meta name="app-version" content="260">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1994,6 +1994,8 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .pl-meta{font-size:12.5px;font-weight:600;color:var(--text2);margin-top:6px;}
 .pl-run{display:flex;justify-content:space-between;align-items:baseline;margin:12px 0 6px;font-size:12.5px;font-weight:700;color:var(--text2);}
 .pl-run b{font-family:var(--display);font-size:17px;color:var(--text);}
+.pl-nofit{margin:2px 0 10px;padding:9px 11px;border-radius:10px;background:var(--surface2);font-size:12.5px;font-weight:600;line-height:1.45;color:var(--text2);}
+.pl-nofit b{color:var(--text);}
 .pl-card .yg-week-bar{margin-bottom:0;}
 .pl-wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px;}
 .pt{position:relative;overflow:hidden;border-radius:10px;background:var(--surface2);padding:7px 1px 9px;display:flex;flex-direction:column;align-items:center;min-height:92px;border:1.5px solid transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0;}
@@ -4989,11 +4991,19 @@ function renderPlanCalendar(){
     <div class="pl-meta">${meta}</div>
     <div class="pl-run"><span>Running${Y.daysThisWeek<7?` (${Y.daysThisWeek} days)`:''}</span><span><b>${tickNum('pl-km',Math.round(doneKm*10)/10,Number.isInteger(Math.round(doneKm*10)/10)?0:1)}</b> / ${f1(tgt)} km</span></div>
     <div class="yg-week-bar"><div style="width:${tgt>0?Math.min(100,doneKm/tgt*100).toFixed(1):0}%;"></div></div>
+    ${_noFitHtml(Y,f1)}
     ${_plWeek(w0)}
     ${renderYearGoalWeek()}
     <div class="pl-rows">${nextRow}${allRow}${howRow}</div>
   </div>`;
   _runTicks(el);
+}
+// When the week's runs are all at their limits and some of the target has nowhere to go,
+// say so plainly under the Running bar (it used to sit only in the notes further down).
+function _noFitHtml(Y,f1){
+  const ov=Math.round(Y.overflow||0);if(ov<2||Y.leftKm<=0)return'';
+  const room=(Y.active||[]).filter(x=>x.custom&&x.day!=null&&x.hard&&x.left<x.hard-1).map(x=>_CAL_DAY[x.day]);
+  return`<div class="pl-nofit"><b>${ov} km of this week's ${f1(Y.target)} won't fit.</b> Every run is already as long as it safely can be${room.length?` (apart from ${room.join(' and ')}, which you set)`:''}, so those ${ov} km roll into the weeks after.${room.length?` Add km to ${room.join(' or ')} if you'd rather run them this week.`:''}</div>`;
 }
 // Today's and tomorrow's runs from the calendar, when it has them.
 function getCalendarRunOn(ds){
@@ -14468,7 +14478,7 @@ function getYearGoalWeek(weekOffset=0){
     if(!weekRuns.some(r=>r.date===td0)){const t=active.filter(x=>x.day===tI&&x.type!=='Race').reduce((a,x)=>a+x.left,0);
       const v=t>=3?{ds:td0,km:Math.round(t)}:null,prev=state.todayPlan||null;
       if((v&&JSON.stringify(v)!==JSON.stringify(prev))||(!v&&prev&&prev.ds===td0)){state.todayPlan=v;saveState();}}}
-  return{plan,active,optional,topUp,longKey,longMax,longSlot,edits:E,mon:monStr,coach:fromPlan&&fromPlan._cw||null,target,rawTarget,note,race,base:guard.base,weekKm,leftKm,slots,open,daysThisWeek,extraRuns:Math.max(0,weekRuns.length-slots.length)};
+  return{plan,active,optional,topUp,longKey,longMax,longSlot,edits:E,mon:monStr,coach:fromPlan&&fromPlan._cw||null,target,rawTarget,note,overflow,race,base:guard.base,weekKm,leftKm,slots,open,daysThisWeek,extraRuns:Math.max(0,weekRuns.length-slots.length)};
 }
 // Two guard rails on the catch-up maths. (1) A ramp cap: no more than ~15% above your
 // average of the last four complete weeks, since big jumps in weekly load are the most

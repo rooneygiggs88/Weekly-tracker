@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="268">
+<meta name="app-version" content="269">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -260,6 +260,38 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
   -webkit-mask:radial-gradient(circle 6px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat;
   mask:radial-gradient(circle 6px at 0 50%,transparent 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 6px at 100% 50%,transparent 98%,#000) right/51% 100% no-repeat;}
 .gx-gold::after{content:'';position:absolute;inset:5px;border:1px dashed rgba(90,60,5,0.45);border-radius:8px;pointer-events:none;}
+/* The final stretch: the next 50 km, zoomed in (stretchHtml) */
+.zs{margin-top:10px;padding:10px 14px 10px;border-radius:12px;background:var(--surface2);cursor:default;}
+.zs-h{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:0.06em;text-transform:uppercase;color:var(--text3);}
+.zs-togo{font-family:inherit;color:var(--text2);}
+.zs-togo b{font-size:15px;color:var(--text);font-variant-numeric:tabular-nums;}
+.zs-line{position:relative;height:4px;border-radius:2px;background:var(--border);margin:60px 6px 30px;}
+.zs-done{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--green);}
+.zs-ghost{position:absolute;top:-1px;height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--green) 55%,transparent) 0 5px,transparent 5px 9px);}
+.zs-m{position:absolute;top:-3px;transform:translateX(-50%);}
+.zs-m i{display:block;width:2px;height:10px;margin:0 auto;border-radius:1px;background:var(--text3);opacity:0.55;transition:background .3s,opacity .3s;}
+.zs-m.ten i{height:14px;margin-top:-2px;width:3px;opacity:0.8;}
+.zs-m span{position:absolute;left:50%;transform:translateX(-50%);top:15px;font-size:10.5px;font-weight:700;color:var(--text3);font-variant-numeric:tabular-nums;transition:color .3s;}
+.zs-m.hit i{background:var(--green);opacity:1;}
+.zs-m.hit span{color:var(--green);}
+.zs-town{position:absolute;bottom:10px;transform:translateX(-50%);text-align:center;}
+.zs-town span{display:block;white-space:nowrap;font-size:11px;font-weight:800;color:var(--text2);margin-bottom:2px;}
+.zs-town span::after{content:'';display:block;width:1px;height:18px;margin:2px auto 0;background:var(--text3);opacity:0.6;}
+.zs-town i{display:block;width:10px;height:10px;margin:0 auto -14px;border-radius:50%;background:var(--surface);border:2px solid var(--text3);}
+.zs-town.hit i{background:var(--green);border-color:var(--green);}
+.zs-town.fin span{color:var(--text);}
+.zs-you{position:absolute;top:-8px;transform:translateX(-50%);z-index:2;}
+.zs-you i{display:block;width:18px;height:18px;border-radius:50%;background:var(--green);border:3px solid var(--surface2);box-shadow:0 0 0 3px color-mix(in srgb,var(--green) 35%,transparent);}
+.zs-you.hat i{position:relative;}
+.zs-you.hat i::before{content:'';position:absolute;left:-7px;top:-17px;width:30px;height:24px;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 26%22%3E%3Cpath d=%22M4 20C5 9 12 3 21 3c4 0 7 2 7 6-2-1-4 0-4 3 0 3 2 6 4 8z%22 fill=%22%23c4202c%22/%3E%3Crect x=%222%22 y=%2218%22 width=%2228%22 height=%227%22 rx=%223.5%22 fill=%22%23fff%22 stroke=%22%23c9c4b8%22 stroke-width=%22.8%22/%3E%3Ccircle cx=%2228%22 cy=%228%22 r=%223.6%22 fill=%22%23fff%22 stroke=%22%23c9c4b8%22 stroke-width=%22.8%22/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(-8deg);}
+.zs.playing .zs-you i{box-shadow:0 0 0 5px color-mix(in srgb,var(--green) 30%,transparent);}
+.zs-town.pop span,.zs-m.pop span{animation:zsPop .6s cubic-bezier(.3,1.6,.5,1);}
+.zs-town.pop i{animation:zsStamp .6s cubic-bezier(.3,1.6,.5,1);}
+@keyframes zsPop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes zsStamp{0%{transform:scale(1)}40%{transform:scale(1.8)}100%{transform:scale(1)}}
+.zs-say{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;font-size:12.5px;line-height:1.4;color:var(--text2);}
+.zs-say b{color:var(--text);}
+.zs-play{flex:none;border:0;border-radius:99px;padding:5px 11px;background:var(--surface);font-family:inherit;font-size:12px;font-weight:800;color:var(--green);cursor:pointer;}
 .gx-gold .gx-l{color:#6b4a07;letter-spacing:0.12em;}
 .gx-gold .gx-sub{font-size:11.5px;font-weight:600;color:#6b4a07;opacity:0.85;}
 .gx-gold b{font-family:var(--display);font-weight:800;font-size:30px;text-transform:uppercase;line-height:1;margin:6px 0 3px;color:#2b1d02;}
@@ -13532,12 +13564,104 @@ function journeyRibbon(done,target){
     <div class="jr-row"><button class="jr-pp" onclick="openPassport(event)">🛂 Passport · ${P.n} of ${P.T.length} stamps ›</button><span class="jr-scene">${sc.e.join(' ')}</span></div>
     <div class="jr-line"><div class="jr-done" style="width:${x(done).toFixed(1)}%;"></div><div class="jr-t past" style="left:0%;"><i></i></div>${dots}${ghost}<div class="jr-you${xm?' hat':''}" style="left:${x(done).toFixed(1)}%;"><i></i><span>You</span></div></div></div>`;
 }
+// ── THE FINAL STRETCH: the next 50 km, zoomed in ──
+// With a couple of hundred km left, one run barely moves the End to End ribbon. This strip
+// shows the next 50 km: a mark every 5 km, "km to go" every 10, the towns, you. Before today's
+// run it says what the run will do (where it takes you, what it does to the coach's odds); once
+// a run is in, it plays once when the card comes into view (Santa slides along by the km run,
+// the marks light up, a town passed gets a stamp, the km-to-go number and the odds ring move)
+// and ↻ Replay plays it again. Owner's request (Dec 2026): motivation for the last stretch.
+const ZS_KM=50;
+function _zsToday(p){
+  const td=dk(today()),g=p.g;
+  const runKm=loadRunData().filter(r=>r.date===td&&r.loggedAt&&r.loggedAt>=g.startedAt).reduce((a,r)=>a+goalKm(r),0);
+  let plan=0;if(!runKm){const cw=getCalendarWeek(0),d=cw&&cw.days.find(x=>x.isToday);if(d)plan=d.planned.filter(x=>x.type!=='Race'&&+x.km>0).reduce((a,x)=>a+(+x.km),0);}
+  return{runKm,plan};
+}
+// What a run from km a to km b passes: towns, and the round tens of "km to go"
+function _zsPassed(a,b,T){
+  const f=T/1610,towns=LEJOG.map(([n,k])=>[n,k*f]).filter(([n,k])=>k>a+1e-6&&k<=b+1e-6&&k<T-0.5).map(([n])=>n);
+  const ten=Math.floor((T-a-1e-6)/10)*10,under=T-b<=ten-1e-6&&ten>0&&ten<T?ten:null;
+  return{towns,under};
+}
+function _zsSay(P){const t=[...(P.towns.length?[`past ${P.towns.join(' and ')}`]:[]),...(P.under!=null?[`under ${P.under} to go`]:[])];return t.length?t.join(', '):'';}
+function stretchHtml(p){
+  if(!p||!p.isCurrentYear||p.remaining<=0)return'';
+  const T=p.g.targetKm,done=p.done,{runKm,plan}=_zsToday(p);
+  const from=done-runKm;   // where today started
+  let a=Math.max(0,from-4),b=a+ZS_KM;if(b>T){b=T;a=Math.max(0,T-ZS_KM);}
+  const x=k=>((k-a)/(b-a)*100).toFixed(2);
+  // Marks every 5 km of "to go", labels every 10
+  let marks='';for(let g=Math.ceil((T-b)/5)*5;g<=T-a;g+=5){const k=T-g;if(k<a-1e-6||k>b+1e-6||g<=0)continue;
+    marks+=`<div class="zs-m${g%10===0?' ten':''}${k<=from+1e-6?' hit':''}" data-k="${k}" style="left:${x(k)}%;"><i></i>${g%10===0?`<span>${g}</span>`:''}</div>`;}
+  const f=T/1610;
+  const towns=LEJOG.map(([n,k])=>[n,k*f]).filter(([n,k])=>k>=a&&k<=b).map(([n,k])=>{const fin=k>=T-0.5;
+    return`<div class="zs-town${fin?' fin':''}${k<=from+1e-6?' hit':''}" data-k="${k}" style="left:${x(k)}%;"><span>${fin?'🏁 ':''}${esc(n)}</span><i></i></div>`;}).join('');
+  const togo=Math.round(p.remaining),xm=today().getMonth()===11;
+  // Today's line: what the run did, or what the planned run will do
+  let line='',play='',ghost='';
+  if(runKm>0){
+    const P=_zsPassed(from,done,T),said=_zsSay(P),o1=goalOdds(p),o0=oddsFor(p,p.remaining+runKm,_goalDaysEff(p));
+    line=`<b>Today: ${fmtKm(runKm)} km closer</b>${said?`, ${said}`:''}. ${o1>o0?`Coach's odds ${o0}% → ${o1}%.`:`Coach's odds holding at ${o1}%.`}`;
+    play=`<button class="zs-play" onclick="stretchPlay(event)" aria-label="Replay today's run">↻ Replay</button>`;
+  }else if(plan>0){
+    const to=Math.min(T,done+plan),P=_zsPassed(done,to,T),said=_zsSay(P),o0=goalOdds(p),o1=oddsFor(p,Math.max(0,p.remaining-plan),_goalDaysEff(p));
+    line=`<b>Today's ${fmtKm(plan)} km</b> takes you ${P.towns.length?`past ${P.towns.map(esc).join(' and ')} and `:''}down to ${Math.max(0,Math.round(p.remaining-plan))} km to go${o1>o0?`, and lifts the coach's odds from ${o0}% to ${o1}%`:''}.`;
+    ghost=`<div class="zs-ghost" style="left:${x(done)}%;width:${(Math.min(b,to)-done)/(b-a)*100}%;"></div>`;
+  }else{
+    const nt=LEJOG.map(([n,k])=>[n,k*f]).find(([n,k])=>k>done+1e-6);
+    line=nt?`Next: <b>${esc(nt[0])}</b> in ${fmtKm(Math.round((nt[1]-done)*10)/10)} km.`:'';
+  }
+  return`<div class="zs" data-from="${from}" data-to="${done}" data-a="${a}" data-b="${b}" data-rem="${p.remaining}" data-run="${runKm}" onclick="event.stopPropagation()">
+    <div class="zs-h"><span>The next ${Math.round(b-a)} km</span><span class="zs-togo"><b>${togo}</b> km to go</span></div>
+    <div class="zs-line"><div class="zs-done" style="width:${x(done)}%;"></div>${ghost}${marks}${towns}<div class="zs-you${xm?' hat':''}" style="left:${x(done)}%;"><i></i></div></div>
+    <div class="zs-say"><span>${line}</span>${play}</div>
+  </div>`;
+}
+// Play today's run along the strip (and on the km-to-go number and the odds ring).
+function stretchPlay(e,root){
+  if(e)e.stopPropagation();
+  const card=(root||document).querySelector('.year-goal-card');const zs=card&&card.querySelector('.zs');if(!zs)return;
+  const from=+zs.dataset.from,to=+zs.dataset.to,a=+zs.dataset.a,b=+zs.dataset.b,rem=+zs.dataset.rem,run=+zs.dataset.run;if(!(run>0))return;
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const x=k=>((k-a)/(b-a)*100),you=zs.querySelector('.zs-you'),dn=zs.querySelector('.zs-done'),ms=2200,t0=performance.now();
+  const items=[...zs.querySelectorAll('.zs-m,.zs-town')].filter(el=>+el.dataset.k>from+1e-6&&+el.dataset.k<=to+1e-6);
+  items.forEach(el=>el.classList.remove('hit','pop'));
+  const tg=zs.querySelector('.zs-togo b'),big=card.querySelector('.year-goal-big .tick');
+  const bigTo=big?+big.dataset.v:null,bigFrom=big?bigTo*(rem+run)/Math.max(rem,1e-6):null,bigDp=big?+big.dataset.dp:0;
+  // The odds ring sweeps from where it would have been without today's run
+  const p=getYearGoalProgress(),o1=goalOdds(p),o0=oddsFor(p,p.remaining+run,_goalDaysEff(p));
+  const arc=card.querySelector('.gx-arc'),pct=card.querySelector('.gx-pct'),C=2*Math.PI*26;
+  zs.classList.add('playing');
+  const step=t=>{if(!zs.isConnected)return;const q=Math.min(1,(t-t0)/ms),e2=q<0.5?2*q*q:1-Math.pow(-2*q+2,2)/2,k=from+(to-from)*e2;
+    you.style.left=x(k).toFixed(2)+'%';dn.style.width=x(k).toFixed(2)+'%';
+    items.forEach(el=>{if(!el.classList.contains('hit')&&+el.dataset.k<=k+1e-6){el.classList.add('hit','pop');}});
+    if(tg)tg.textContent=Math.round(rem+run-(k-from));
+    if(big&&bigFrom!=null)big.textContent=_fmtTick(Math.round((bigFrom+(bigTo-bigFrom)*e2)*10**bigDp)/10**bigDp,bigDp);
+    const o=o0+(o1-o0)*Math.max(0,Math.min(1,(q-0.35)/0.65));
+    if(arc)arc.setAttribute('stroke-dasharray',`${(C*o/100).toFixed(1)} ${C.toFixed(1)}`);if(pct)pct.textContent=Math.round(o)+'%';
+    if(q<1)requestAnimationFrame(step);else{zs.classList.remove('playing');if(big)big.textContent=_fmtTick(bigTo,bigDp);
+      // A town passed is a real milestone: confetti, once per town
+      _zsPassed(from,to,p.g.targetKm).towns.forEach(n=>_celebrateOnce('town-'+p.year+'-'+n));}};
+  requestAnimationFrame(step);
+}
+// Once a day per run logged, when the strip comes into view
+let _zsObs=null;
+function _stretchAuto(wrap){
+  if(_zsObs){_zsObs.disconnect();_zsObs=null;}
+  const zs=wrap&&wrap.querySelector('.zs');if(!zs||!(+zs.dataset.run>0))return;
+  const key='stretch-'+dk(today())+'-'+zs.dataset.run;if(_celebratedOn(key))return;
+  const go=()=>{if(!zs.isConnected||!_markCelebrated(key))return;stretchPlay(null,wrap);};
+  if(!('IntersectionObserver' in window)){go();return;}
+  _zsObs=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){_zsObs.disconnect();_zsObs=null;go();}},{threshold:0.6});
+  _zsObs.observe(zs);
+}
 // Coach's odds as a ring, and the run that does it as a finish-line ticket.
 function oddsRing(p){
   const o=goalOdds(p);if(o>=100)return'';const c=o>=60?'var(--green)':o>=35?'var(--orange)':'var(--red)',C=2*Math.PI*26;
   return`<div class="gx-tile gx-odds"><span class="gx-l">Coach's odds</span>
-    <svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--surface)" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C*o/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>
-    <text x="32" y="37" text-anchor="middle" font-family="var(--display)" font-weight="800" font-size="17" fill="var(--text)">${o}%</text></svg><em>to finish</em></div>`;
+    <svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--surface)" stroke-width="7"/><circle class="gx-arc" cx="32" cy="32" r="26" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C*o/100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/>
+    <text class="gx-pct" x="32" y="37" text-anchor="middle" font-family="var(--display)" font-weight="800" font-size="17" fill="var(--text)">${o}%</text></svg><em>to finish</em></div>`;
 }
 function finishTicket(fr,target){
   if(!fr)return'';const d=new Date(fr.ds+'T12:00:00');
@@ -13673,6 +13797,7 @@ function renderYearGoalCard(){
     </div>
     <div class="year-goal-sub">${fmt1(p.done)} of ${fmt(p.g.targetKm)} km · ${Math.round(p.pct)}%${complete?'':` · ${status}`}</div>
     ${complete?'':journeyRibbon(p.done,p.g.targetKm)}
+    ${complete?'':stretchHtml(p)}
     ${complete?'':`<div class="gx-row">${oddsRing(p)}${finishTicket(fr,p.g.targetKm)}</div><div class="gx-why">${oddsLine(p).replace(/^<b>Coach's odds:<\/b>\s*<span[^>]*>\d+%<\/span> to finish, because /,'Odds: ')}</div>${oddsLever(p)?`<div class="gx-why gx-lever">${oddsLever(p)}</div>`:''}`}
     ${complete?'':renderGoalDecember(p)}
     ${complete?renderYearStoryCard():''}
@@ -13683,7 +13808,7 @@ function renderYearGoalCard(){
       <div><div class="year-goal-stat-val">${p.daysLeft?(p.remaining/p.daysLeft).toFixed(1):'–'}</div><div class="year-goal-stat-lbl">km/day needed</div></div>
     </div>`}
     ${isFolded('goaldetail',true)&&!complete?'':(()=>{const pb=complete?'':renderYearPlanBlock();return pb||(projLine?`<div class="year-goal-proj">${projLine}</div>`:'');})()}
-  </div>`;  _runTicks(wrap);
+  </div>`;  _runTicks(wrap);_stretchAuto(wrap);
 }
 // The plan in words, with the week-by-week breakdown behind a button.
 let _ygPlanOpen=false;

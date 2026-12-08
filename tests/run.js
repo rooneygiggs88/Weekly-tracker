@@ -1136,6 +1136,34 @@ async function foodNeedWorking(browser){
   await ctx.close();
 }
 
+// The final stretch (owner's request, Dec 2026): the next 50 km zoomed in under the End to End
+// ribbon, with marks every 5 km and "km to go" every 10; after a run, a replay slides you along by
+// the km run, lights the marks passed and moves the km-to-go number and the odds ring to where they are now.
+async function finalStretch(browser){
+  const {ctx,page,errors}=await boot(browser,d=>{d.state.yearRunGoal.capMode='goal';});
+  const r=await page.evaluate(async()=>{try{
+    state.yearRunGoal.startRemaining+=242-getYearGoalProgress().remaining;_cwMemo={};renderToday();
+    const zs0=document.querySelector('#year-goal-wrap .zs');if(!zs0)return{none:true};
+    const tens=zs0.querySelectorAll('.zs-m.ten span').length,fit=zs0.scrollWidth<=zs0.clientWidth+1;
+    const rd=loadRunData();rd.push({date:dk(today()),km:12.2,time:'1:05:00',effort:'Easy',startTime:'07:30',loggedAt:Date.now()});saveRunData(rd);_cwMemo={};renderToday();
+    const zs=document.querySelector('#year-goal-wrap .zs'),say=zs.querySelector('.zs-say').textContent,btn=!!zs.querySelector('.zs-play');
+    stretchPlay(null);await new Promise(z=>setTimeout(z,2700));
+    const a=+zs.dataset.a,b=+zs.dataset.b,to=+zs.dataset.to,from=+zs.dataset.from,want=(to-a)/(b-a)*100,left=parseFloat(zs.querySelector('.zs-you').style.left);
+    const unlit=[...zs.querySelectorAll('.zs-m')].filter(m=>+m.dataset.k<=to&&+m.dataset.k>from&&!m.classList.contains('hit')).length;
+    const pct=(document.querySelector('#year-goal-wrap .gx-pct')||{}).textContent,odds=goalOdds(getYearGoalProgress())+'%';
+    return{tens,fit,say,btn,left,want,unlit,pct,odds,from,to,togo:zs.querySelector('.zs-togo b').textContent,rem:Math.round(getYearGoalProgress().remaining)};}catch(e){return{err:e.message};}});
+  check(!r.err,`final stretch: ${r.err}`);
+  check(!r.none,'final stretch: no zoomed-in strip with 242 km to go');
+  if(!r.err&&!r.none){
+    check(r.tens>=4&&r.fit,`final stretch: too few km-to-go labels, or the strip spills out of the card: ${JSON.stringify(r)}`);
+    check(/Today: 12 km closer/.test(r.say)&&r.btn,`final stretch: after a run it doesn't say what the run did, or there's no replay: ${r.say}`);
+    check(Math.abs(r.left-r.want)<0.5&&r.unlit===0&&r.to-r.from===12,`final stretch: the replay didn't end where you are, or left marks unlit: ${JSON.stringify(r)}`);
+    check(r.pct===r.odds&&+r.togo===r.rem,`final stretch: the replay didn't leave the odds ring / km to go at their real values: ${JSON.stringify(r)}`);
+  }
+  check(errors.length===0,`final stretch: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // Race-morning form for a B race: projected from the plan's actual days (a planned rest day
 // carries no run load), no "without the easing" box, and very fresh isn't called detraining.
 async function raceFormCard(browser){
@@ -2060,6 +2088,7 @@ async function bundledFonts(browser){
     await bRaceWeeks(browser);
     await youSetMark(browser);
     await overflowRolls(browser);
+    await finalStretch(browser);
     await foodNeedWorking(browser);
     await nicPlanMixedWeek(browser);
     await calendarAddsUp(browser);

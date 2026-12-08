@@ -728,7 +728,7 @@ async function mealTopUps(browser){
     renderToday();const el=document.querySelector('.meals-card');
     const mp=(name,items)=>{const P=mealParts({name,items:items.map(i=>({item:i,qty:1,unit:''}))});return P.name+'|'+P.side.map(i=>i.item).join(',');};
     const parts=[mp('Pork mince and veg with rice and almonds',['Pork mince','Rice','Almonds']),mp('Cut shake with toast and peanut butter',['Oats','Wholemeal bread','Peanut butter']),
-      mp('Chicken sandwich',['Chicken','Bread']),mp('Dates',['Dates'])];
+      mp('Chicken sandwich',['Chicken','Bread']),mp('Dates',['Dates']),mp('Chicken and veg with rice, plus dates (other half for lunch tomorrow)',['Chicken breast','Mixed veg','Rice','Dates'])];
     // Today's card: big status, "X of about Y kcal" detail, and protein / carbs / fat tiles
     const hd=el&&el.querySelector('.meals-mac3')?el.querySelector('.meals-mac3').innerText.replace(/\n/g,' '):'',st=el&&el.querySelector('.meals-st')?el.querySelector('.meals-st').textContent:'',
       meta=el&&el.querySelector('.today-plan-meta')?el.querySelector('.today-plan-meta').textContent:'';
@@ -745,7 +745,7 @@ async function mealTopUps(browser){
     check(/^(Race day|Carb up|Long run fuel|Session fuel|Run \+ gym fuel|Run day fuel|Recovery day|Gym day|Rest day)$/i.test(r.st.trim())&&/[\d,]+ kcal/.test(r.meta),`meals header: no food-day headline / kcal line: ${JSON.stringify([r.st,r.meta])}`);
     check(/^Needs about [\d,]+ kcal today · the plan('s| gives)/.test(r.gp),`meals: the week view's "needs about … kcal" line is missing: ${JSON.stringify(r.gp)}`);
     // Main vs side: "with rice and almonds" reads as if the almonds are in the dish
-    check(JSON.stringify(r.parts)===JSON.stringify(['Pork mince and veg with rice|Almonds','Cut shake|Wholemeal bread,Peanut butter','Chicken sandwich|','Dates|']),`meal sides split wrong: ${JSON.stringify(r.parts)}`);
+    check(JSON.stringify(r.parts)===JSON.stringify(['Pork mince and veg with rice|Almonds','Cut shake|Wholemeal bread,Peanut butter','Chicken sandwich|','Dates|','Chicken and veg with rice (other half for lunch tomorrow)|Dates']),`meal sides split wrong: ${JSON.stringify(r.parts)}`);
     check(r.sides>0&&r.names.every(n=>!/and (almonds|dates)/.test(n)),`meal sides: today's card still has sides in the name: ${JSON.stringify(r.names)}`);
     // The meal-plan author's rules (Dec 2026)
     const pbN={};r.adds.filter(a=>a.k==='toast').forEach(a=>{pbN[a.ds]=(pbN[a.ds]||0)+1;});

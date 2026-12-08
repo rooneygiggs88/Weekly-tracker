@@ -1111,6 +1111,24 @@ async function nicPlanMixedWeek(browser){
   await ctx.close();
 }
 
+// "588 over what's needed" says what the need is made of: a normal day, the run, gym, and the
+// weight-trend trim, with the day's real numbers, and the headline line says whose need it is.
+async function foodNeedWorking(browser){
+  const meal=(timing,name)=>({timing,at:null,name,kcal:1500,protein:60,carbs:150,fat:40,items:[{item:'Chicken',qty:250,unit:'g'}]});
+  const day=[meal('breakfast','Shake'),meal('lunch','Chicken with rice'),meal('dinner','Chicken and veg with rice')];
+  const {ctx,page,errors}=await boot(browser,d=>{d.state.mealPlan={title:'Test plan',dayTypes:Object.fromEntries(['rest','easy','long','gym','run_gym','race'].map(k=>[k,JSON.parse(JSON.stringify(day))]))};});
+  const r=await page.evaluate(()=>{try{weightAdjust=()=>({slope:0.4,aim:0,kcal:-300});_cwMemo={};
+    const cw=getCalendarWeek(0),d=cw.days.find(x=>x.ds>=dk(today())&&!_calRaceOn(x.ds)&&!getRaces().some(r=>Math.abs((new Date(r.date)-new Date(x.ds))/864e5)<=1));
+    const F=dayFood(d),D=dayMeals(d,false);return{T:F.target,note:F.distNote,kc:D.gap};}catch(e){return{err:e.message};}});
+  check(!r.err,`food need working: ${r.err}`);
+  if(!r.err){
+    check(/Today's need of about [\d,]+ is [\d,]+ for a normal day/.test(r.note)&&/less 300 because your weight is trending up 0\.4 kg a week/.test(r.note),`food need working: the note doesn't show what the need is made of: ${r.note}`);
+    check(/The meals give [\d,]+ more than that/.test(r.note),`food need working: the "over" sentence is missing or unclear: ${r.note}`);
+  }
+  check(errors.length===0,`food need working: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // Race-morning form for a B race: projected from the plan's actual days (a planned rest day
 // carries no run load), no "without the easing" box, and very fresh isn't called detraining.
 async function raceFormCard(browser){
@@ -2035,6 +2053,7 @@ async function bundledFonts(browser){
     await bRaceWeeks(browser);
     await youSetMark(browser);
     await overflowRolls(browser);
+    await foodNeedWorking(browser);
     await nicPlanMixedWeek(browser);
     await calendarAddsUp(browser);
     await raceFormCard(browser);

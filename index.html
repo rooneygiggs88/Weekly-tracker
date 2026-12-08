@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="265">
+<meta name="app-version" content="266">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -5556,7 +5556,10 @@ function dayFood(d){
     const added=used.flatMap(h=>h.m.adds.map(a=>`${a} ${h.m.recovery?(h.m.late?'as a snack':'as a snack after the run'):`with ${h.slot==='dinner'?'dinner':h.m.timing==='lunch'?'lunch':'breakfast'}`}`));
     if(added.length)topNote=`The day needs about ${T.total.toLocaleString('en-GB')} kcal; the plan gives ${food.toLocaleString('en-GB')}, so: +${added.join(', +')}.`;
   }
-  const wa=T.wa,waNote=T.held?'Your weight is creeping up, but not today: no calorie cut around a race, so eat to fuel it.':wa&&wa.kcal?`Your weight is trending ${wa.slope<0?'down':'up'} ${Math.abs(wa.slope).toFixed(1)} kg a week against ${wa.aim?`the plan's ${Math.abs(wa.aim)} kg a week loss`:'a hold-steady plan'}, so targets are ${Math.abs(wa.kcal)} kcal a day ${wa.kcal>0?'higher':'lower'}${wa.kcal<0&&food>T.total+100?`. The plan gives ${(food-T.total).toLocaleString('en-GB')} more than today needs: a smaller portion somewhere would do it`:''}.`:'';
+  const wa=T.wa,fkc=v=>Math.round(v).toLocaleString('en-GB'),
+    // The day's need, shown as its working: a normal day, the run, gym, then the weight-trend trim (or top-up).
+    work=[`${fkc(T.base)} for a normal day`,T.run?`${fkc(T.run)} for the run`:'',T.gym?`${fkc(T.gym)} for gym`:''].filter(Boolean).join(' + '),
+    waNote=T.held?'Your weight is creeping up, but not today: no calorie cut around a race, so eat to fuel it.':wa&&wa.kcal?`Today's need of about ${fkc(T.total)} is ${work}, ${wa.kcal>0?'plus':'less'} ${fkc(Math.abs(wa.kcal))} because your weight is trending ${wa.slope<0?'down':'up'} ${Math.abs(wa.slope).toFixed(1)} kg a week against ${wa.aim?`the plan's ${Math.abs(wa.aim)} kg a week loss`:'a hold-steady plan'}.${wa.kcal<0&&food>T.total+100?` The meals give ${fkc(food-T.total)} more than that: a smaller portion somewhere would close it.`:''}`:'';
   return{ds,type,M,sess,L,topNote,distNote:[DR.note,waNote].filter(Boolean).join(' '),run:DR.run,target:T,food};
 }
 // What the coach has on for the day, for the food headings: "4 km recovery run, about 18:00
@@ -5660,7 +5663,7 @@ function renderTodayMeals(){
   // Carbing up with dinner out: say what to pick
   if(ft.t==='Carb up'&&D.out)ft.why=ft.why.replace('an early, carb-heavy dinner','an early, carb-heavy dinner (if you\'re eating out: pasta, rice or potatoes, and nothing spicy or new)');
   const kc=!D.need?'':D.out?`the plan's meals give ${fk(D.eat)} kcal, plus what you eat out`
-    :Math.abs(diff)<100?`${fk(D.eat)} kcal planned, on target`:`${fk(D.eat)} kcal planned, <b style="color:var(--st-pace);">${fk(Math.abs(diff))} ${diff>0?'over':'short of'}</b> the ~${fk(D.need)} needed`;
+    :Math.abs(diff)<100?`${fk(D.eat)} kcal planned, on target`:`${fk(D.eat)} kcal planned, <b style="color:var(--st-pace);">${fk(Math.abs(diff))} ${diff>0?'over':'short of'}</b> today's need (about ${fk(D.need)})`;
   const st={t:ft.t,c:ft.c};
   const meta=`${ft.why}<span class="meals-sub">${D.training}${kc?` · ${kc}`:''}</span>`;
   el.innerHTML=`<div class="chart-card meals-card">

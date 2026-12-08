@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="263">
+<meta name="app-version" content="264">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -6150,7 +6150,7 @@ function renderNicPlanCard(){
     <div class="np-ladder">${(()=>{const curMon=dk(getMonday(today())),fut=p.weeks.filter(w=>w.mon>curMon).length;let k=0;return p.weeks.map(w=>{
       const now=w.mon===curMon,future=w.mon>curMon;
       const tgtV=w.lock!=null?w.lock:future?p.target*(1-(++k)/(fut+1)):null;
-      const tgt=tgtV==null?'–':(future&&w.lock==null?'~':'')+PF(tgtV);
+      const tgt=tgtV==null?'–':now&&mixed?`${_r1(tgtV)}<small> mg</small>`:(future&&w.lock==null?'~':'')+PF(tgtV);   // this week's box in one unit: its small number is mg when strength changed
       const actV=now?(p.wk?p.wk.avg:null):w.act,act=actV!=null?(now&&mixed?_r1(actV)+' mg':PF(actV)):null;
       const ok=actV!=null&&w.lock!=null&&actV<=w.lock+0.05;
       return`<div class="np-wk${now?' now':''}${future?' fut':''}"><span>${_pbDate(w.mon)}</span><b>${tgt}</b><em style="${act!=null&&!ok?'color:var(--orange);':''}">${act!=null?(ok?'✓ ':'')+act:''}</em></div>`;}).join('');})()}</div>

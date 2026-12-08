@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="269">
+<meta name="app-version" content="270">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -329,6 +329,8 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .pre-fun{display:flex;gap:12px;align-items:center;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--surface2);}
 .pre-fun b{display:block;font-size:13.5px;line-height:1.35;}
 .pre-fun em{display:block;font-style:normal;font-size:12px;color:var(--text2);margin-top:2px;}
+.pre-stage{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--gold-text);margin-bottom:3px;}
+.pre-fun em.pre-pep{font-style:italic;color:var(--text2);margin-top:5px;}
 .pre-door{width:46px;height:52px;border-radius:9px;background:var(--surface);border:2px dashed #d4a637;display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;}
 .pre-door b{font-family:var(--display);font-weight:800;font-size:22px;color:#b3202c;line-height:1;}
 .pre-door em{font-size:9px;font-weight:700;text-transform:uppercase;color:var(--text3);margin:0;}
@@ -5874,7 +5876,7 @@ function renderTodayPlanFromCalendar(readiness){
       ${run.steps&&run.steps.length?`${_tpSteps(run.steps)}${doneTxt?`<div class="today-plan-meta">${doneTxt}</div>`:''}`
         :`<div class="today-plan-meta">${run.desc||''}${paceTxt?` <b>Pace ${paceTxt}.</b>`:''}${doneTxt?` ${doneTxt}`:''}</div>`}
       ${run.why?`<div class="tp-why"><b>Why today:</b> ${run.why}</div>`:''}
-      ${goalPreRunTile(run.km)}
+      ${goalPreRunTile(run.km,rk)}
       ${(()=>{let f=_mealsCoverToday()?'':fuelTimingLine(run,d);if(!f)return'';const T=getSessionTimes(),lg=run.type==='Long'||run.km>=16,u=T?(lg&&T.long!=null?T.long:T.run[d.i]):null;f=_fuelGone(u)||f;return`<div class="tp-why"><b>Fuel:</b> ${f}</div>${trainAtHtml(u)}`;})()}
       <div id="tp-wx"></div>
       ${adv(rTxt)}
@@ -13418,15 +13420,59 @@ function doorFor(ds,km){
 function _yearKmAt(ds,p){return p.done-loadRunData().filter(r=>r.date>ds&&r.date.startsWith(String(p.year))).reduce((a,r)=>a+(parseFloat(r.km)||0),0);}
 function _townsBetween(a,b,target){const f=target/1610;return LEJOG.filter(([,k])=>k*f>a&&k*f<=b&&k>0).map(([n,k])=>[n,k*f]);}
 function _nextTown(km,target){const f=target/1610;return LEJOG.map(([n,k])=>[n,k*f]).find(([,k])=>k>km+0.01);}
+// The final stretch as stages: every run day from the 1st of the month to the run the plan
+// finishes on (or, if the plan's runs fall short, its last run of the year) is a stage of the End
+// to End ("Stage 5 of 25"). Only while that last stage is in this month, so it means "the last
+// month", and only on a day with a run (planned or done).
+function _stage(p){
+  if(!p||!p.isCurrentYear||p.remaining<=0)return null;
+  const td=dk(today()),ah=_plannedAhead().filter(r=>r.ds<=`${p.year}-12-31`),fr=finishingRun(p.remaining);
+  const end=fr?fr.ds:ah.length?ah[ah.length-1].ds:td;if(end.slice(0,7)!==td.slice(0,7))return null;
+  const m1=td.slice(0,8)+'01',runs=loadRunData().filter(r=>goalKm(r)>0);
+  const before=new Set(runs.filter(r=>r.date>=m1&&r.date<td).map(r=>r.date)).size;
+  const ahead=new Set(ah.filter(r=>r.ds<=end).map(r=>r.ds));
+  if(runs.some(r=>r.date===td))ahead.add(td);
+  if(!ahead.has(td))return null;
+  return{n:before+1,of:before+ahead.size,left:ahead.size,last:ahead.size===1};
+}
+// A line to get you out of the door, different each day (it cycles, so no two days running are the
+// same) and the same all day. Dry, and never instead of the numbers: those are in the line above it.
+// Not on a day the readiness says to rest instead.
+const PEP_LINES=[
+  [V=>`${V.after} km to go by tonight. The sofa can wait; it isn't going anywhere.`],
+  [V=>`Shoes on is most of it. The rest is ${V.km} km.`],
+  [V=>`${V.done} km this year. ${V.km} more is a rounding error. Go and round it.`],
+  [V=>V.town?`Next stop ${V.town}. ${V.quip}`:null],
+  [V=>'Nobody has ever regretted a run on the way home. On the way out, constantly.'],
+  [V=>V.st?`${V.st.left} run${V.st.left===1?'':'s'} left in the plan. This is the one in front of you.`:null],
+  [V=>V.dec?'Future you, on New Year\'s Eve, is very grateful. Present you is finding a hat.':null],
+  [V=>`It doesn't have to be fast. It has to be ${V.km} km.`],
+  [V=>V.dec?`Santa does the whole country in one night. You get ${V.days} days, and nobody's asked you to do chimneys.`:null],
+  [V=>V.dec?'Mince pie budget: earned at the door.':null],
+  [V=>`${V.days} day${V.days===1?'':'s'}, ${V.togo} km. The maths works if the legs do.`],
+  [V=>V.dec?'Somewhere in Scotland, someone with a flag is waiting for you. Probably.':null],
+  [V=>'Easy pace, long game. The plan does the worrying; you do the running.'],
+  [V=>`Today turns ${V.togo} into ${V.after}. That's the whole job.`],
+];
+function pepLine(V){
+  if(V.fin)return'This is the one. Bring a phone for the photo at the end.';
+  const d=today(),doy=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5);
+  for(let i=0;i<PEP_LINES.length;i++){const t=PEP_LINES[(doy+i)%PEP_LINES.length][0](V);if(t)return t;}
+  return'';
+}
 // Before: what today's run gets you, and today's door
-function goalPreRunTile(km){
+function goalPreRunTile(km,rk){
   const p=getYearGoalProgress();if(!p||!p.isCurrentYear||p.remaining<=0||!(km>0))return'';
   const fk=v=>Math.round(v).toLocaleString('en-GB'),to=p.done+km,tw=_townsBetween(p.done,to,p.g.targetKm),dec=today().getMonth()===11;
   const o0=goalOdds(p),o1=oddsFor(p,p.remaining-km,_goalDaysEff(p));
-  const fin=to>=p.g.targetKm-0.05;
+  const fin=to>=p.g.targetKm-0.05,st=_stage(p),nt=_nextTown(p.done,p.g.targetKm);
+  const pep=rk==='recover'?'':pepLine({km:Math.round(km*10)/10,togo:fk(p.remaining),after:fk(Math.max(0,p.remaining-km)),done:fk(p.done),days:p.daysLeft,dec,st,fin,
+    town:nt&&nt[1]<p.g.targetKm-0.5?nt[0]:null,quip:nt?LEJOG_QUIPS[nt[0]]||'':''});
   return`<div class="pre-fun">${dec?`<div class="pre-door"><b>${today().getDate()}</b><em>door</em></div>`:''}<div>
+    ${st?`<span class="pre-stage">Stage ${st.n} of ${st.of}${st.last?' · the last one':''}</span>`:''}
     <b>${fin?`Today's ${fk(km)} km finishes it: ${fk(p.g.targetKm)} km for ${p.year}. 🏁`:`Today's ${Math.round(km*10)/10} km takes you to ${fk(to)} km${tw.length?` and past ${tw.map(t=>t[0]).join(' and ')}`:''}.`}</b>
-    ${!fin&&o1>o0?`<em>Do it and the coach's odds go from ${o0}% to ${o1}%.</em>`:''}</div></div>`;
+    ${!fin&&o1>o0?`<em>Do it and the coach's odds go from ${o0}% to ${o1}%.</em>`:''}
+    ${pep?`<em class="pre-pep">${esc(pep)}</em>`:''}</div></div>`;
 }
 // After: the door, any town passed, and how the odds moved, for today's runs
 function goalRunPanels(ds){
@@ -13435,6 +13481,8 @@ function goalRunPanels(ds){
   const after=_yearKmAt(ds,p),before=after-km,T=p.g.targetKm,fk=v=>Math.round(v).toLocaleString('en-GB'),out=[];
   if(ds.slice(5,7)==='12'){const D=doorFor(ds,km),n=+ds.slice(8);
     out.push(`<div class="db-f"><span class="db-door${D.earned?'':' short'}">${D.deco}</span><div><b>Door ${n} opened</b><em>${D.deco==='🏅'?'Race day.':n===25?'Christmas Day.':n===31?'New Year\'s Eve.':!D.known?'The full treat.':D.planned===0?'A bonus run on a rest day: the full treat.':D.earned?`You hit the planned ${fk(D.planned)} km${km>D.planned+0.5?`, +${Math.round((km-D.planned)*10)/10}\u00a0km bonus`:''}, so it's the full treat.`:`Shorter than the planned ${fk(D.planned)} km, so a smaller treat.`}</em></div></div>`);}
+  if(ds===dk(today())&&after<T){const st=_stage(p);
+    if(st)out.push(`<div class="db-f"><span class="db-ic">🚩</span><div><b>Stage ${st.n} of ${st.of} done</b><em>${st.left>1?`${st.left-1} to go. Same again tomorrow, more or less.`:'That was the last one in the plan.'}</em></div></div>`);}
   const tw=_townsBetween(before,after,T),nx=_nextTown(after,T);
   if(tw.length)out.push(`<div class="db-f"><span class="db-ic">📍</span><div><b>${tw.map(t=>t[0]).join(' ✓ ')} ✓</b><em>${fk(after)} km.${nx&&after<T?` ${nx[0]} next, in ${fk(nx[1]-after)} km.`:''}</em></div></div>`);
   if(after<T&&ds===dk(today())){const o1=goalOdds(p),o0=oddsFor(p,p.remaining+km,_goalDaysEff(p));
@@ -13501,15 +13549,24 @@ function planGhostKm(p){
   return km;
 }
 // Confetti and a buzz when a town, a round hundred or the finish line is crossed; the first look just takes note
+// The countdown: going under 250, 200, 150, 100, 75, 50, 25 and 10 km to go is a moment too
+// (once each; under 100, 50 and 10 get the big confetti). Added Dec 2026 for the last stretch.
+const GOAL_UNDER=[250,200,150,100,75,50,25,10];
+function _goalUnder(rem){let u=null;GOAL_UNDER.forEach(t=>{if(rem<t-1e-6)u=t;});return u;}
 function goalMilestones(p){
-  const G=state.goalSeen=state.goalSeen||null,n=_passport(p.done,p.g.targetKm).n,hund=Math.floor(p.done/100),fin=p.remaining<=0;
-  if(!G){state.goalSeen={n,hund,fin};saveState();return;}
-  let msg=null,big=false;
-  if(fin&&!G.fin){msg='🏁 John o\' Groats. You did it.';big=true;}
-  else if(hund>G.hund&&hund>=15)msg=`🎉 ${hund*100} km`;
-  else if(n>G.n){const t=_passport(p.done,p.g.targetKm).T[n-1];msg=`📍 ${t.n} stamped`;}
-  if(n!==G.n||hund!==G.hund||fin!==G.fin){state.goalSeen={n,hund,fin};saveState();}
-  if(msg){setTimeout(()=>{celebrate();if(big)setTimeout(celebrate,700);toastMsg(msg,3200);},400);}
+  const G=state.goalSeen=state.goalSeen||null,n=_passport(p.done,p.g.targetKm).n,hund=Math.floor(p.done/100),fin=p.remaining<=0,u=fin?null:_goalUnder(p.remaining);
+  if(!G){state.goalSeen={n,hund,fin,u};saveState();return;}
+  // Saved before the countdown existed: start it from where you are, quietly
+  if(G.u===undefined){G.u=u;saveState();}
+  const msgs=[];let big=false;
+  if(fin&&!G.fin){msgs.push('🏁 John o\' Groats. You did it.');big=true;}
+  else{
+    if(u!=null&&(G.u==null||u<G.u)){msgs.push(`🎯 Under ${u} km to go`);if(u===100||u===50||u===10)big=true;}
+    if(hund>G.hund&&hund>=15)msgs.push(`🎉 ${hund*100} km`);
+    if(n>G.n){const t=_passport(p.done,p.g.targetKm).T[n-1];msgs.push(`📍 ${t.n} stamped`);}
+  }
+  if(n!==G.n||hund!==G.hund||fin!==G.fin||u!==G.u){state.goalSeen={n,hund,fin,u};saveState();}
+  if(msgs.length){const msg=msgs.join(' · ');setTimeout(()=>{celebrate();if(big)setTimeout(celebrate,700);toastMsg(msg,3600);},400);}
 }
 // The last stretch, as a banner. "The final push" once there are 100 km or less to go (whenever that
 // happens), with a bar for those last 100 km and whether the plan covers them; from 24 December it

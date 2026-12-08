@@ -1111,29 +1111,28 @@ async function nicPlanMixedWeek(browser){
   await ctx.close();
 }
 
-// "588 over what's needed" says what the need is made of: a normal day, the run, gym, and the
-// weight-trend trim, with the day's real numbers, and the headline line says whose need it is.
+// Today's food note: what the day needs and why (a normal day, the run, gym), whether the menu covers it,
+// and when extras are added, where and why. The weight trend only trims the day when it's switched on
+// (owner, Dec 2026: fuelled big weeks first).
 async function foodNeedWorking(browser){
-  const meal=(timing,name)=>({timing,at:null,name,kcal:1500,protein:60,carbs:150,fat:40,items:[{item:'Chicken',qty:250,unit:'g'}]});
-  const day=[meal('breakfast','Shake'),meal('lunch','Chicken with rice'),meal('dinner','Chicken and veg with rice')];
+  const meal=(timing,name,kcal)=>({timing,at:null,name,kcal,protein:60,carbs:150,fat:40,items:[{item:'Chicken',qty:250,unit:'g'}]});
+  const day=[meal('breakfast','Shake',1500),meal('lunch','Chicken with rice',1500),meal('dinner','Chicken and veg with rice',1500)];
   const {ctx,page,errors}=await boot(browser,d=>{d.state.mealPlan={title:'Test plan',dayTypes:Object.fromEntries(['rest','easy','long','gym','run_gym','race'].map(k=>[k,JSON.parse(JSON.stringify(day))]))};});
   const r=await page.evaluate(()=>{try{weightAdjust=()=>({slope:0.4,aim:0,kcal:-300});_cwMemo={};
-    const cw=getCalendarWeek(0),d=cw.days.find(x=>x.ds>=dk(today())&&!_calRaceOn(x.ds)&&!getRaces().some(r=>Math.abs((new Date(r.date)-new Date(x.ds))/864e5)<=1));
-    const F=dayFood(d),D=dayMeals(d,false);return{T:F.target,note:F.distNote,kc:D.gap};}catch(e){return{err:e.message};}});
-  check(!r.err,`food need working: ${r.err}`);
+    const td=dk(today()),days=[...getCalendarWeek(0).days,...getCalendarWeek(1).days];
+    const d=days.find(x=>x.ds>td&&!getRaces().some(r=>Math.abs((new Date(r.date)-new Date(x.ds))/864e5)<=1));
+    const off=dayFood(d);setWeightTrim(true);const on=dayFood(d);const rc=getRaces()[0],raceT=rc?dayTarget({ds:rc.date},'race',{km:0}):null;setWeightTrim(false);
+    Object.values(state.mealPlan.dayTypes).forEach(a=>a.forEach(m=>{m.kcal=600;}));_cwMemo={};const short=dayFood(d);
+    return{off:{adj:off.target.adj,note:off.distNote},on:{adj:on.target.adj,note:on.distNote},short:short.distNote,race:raceT&&{adj:raceT.adj,held:raceT.held}};}catch(e){return{err:e.message};}});
+  check(!r.err,`food note: ${r.err}`);
   if(!r.err){
-    check(/Today's need of about [\d,]+ is [\d,]+ for a normal day/.test(r.note)&&/less 300 because your weight is trending up 0\.4 kg a week/.test(r.note),`food need working: the note doesn't show what the need is made of: ${r.note}`);
-    check(/The meals give [\d,]+ more than that/.test(r.note),`food need working: the "over" sentence is missing or unclear: ${r.note}`);
+    check(r.off.adj===0&&/Today needs about [\d,]+ kcal: [\d,]+ for a normal day/.test(r.off.note)&&!/for your weight trend\./.test(r.off.note),`food note: the weight trend trims the day without being switched on: ${JSON.stringify(r.off)}`);
+    check(/The menu gives [\d,]+ more, which is fine on a big week/.test(r.off.note)&&/Trim for my weight trend/.test(r.off.note),`food note: an over day isn't explained plainly, or there's no way to turn the trim on: ${r.off.note}`);
+    check(r.on.adj===-300&&/less 300 for your weight trend/.test(r.on.note)&&/Stop trimming for my weight/.test(r.on.note),`food note: switching the weight trim on doesn't show it: ${JSON.stringify(r.on)}`);
+    check(!r.race||(r.race.adj===0&&r.race.held),`food note: the weight trim cuts calories on race day: ${JSON.stringify(r.race)}`);
+    check(/The menu alone gives [\d,]+, so .+ gets? a small extra \(in green\) to make up the [\d,]+/.test(r.short),`food note: extras added without saying where and why: ${r.short}`);
   }
-  // Fuel-first: with the trend switched off the day isn't trimmed, and the note says so and offers the way back
-  const r2=await page.evaluate(()=>{try{setFuelFirst(true);const cw=getCalendarWeek(0),d=cw.days.find(x=>x.ds>=dk(today())&&!_calRaceOn(x.ds)&&!getRaces().some(r=>Math.abs((new Date(r.date)-new Date(x.ds))/864e5)<=1));
-    const F=dayFood(d),on=F.distNote;setFuelFirst(false);const off=dayFood(d).distNote;return{adj:F.target.adj,on,off};}catch(e){return{err:e.message};}});
-  check(!r2.err,`fuel first: ${r2.err}`);
-  if(!r2.err){
-    check(r2.adj===0&&/Not trimmed for your weight trend/.test(r2.on)&&!/less 300/.test(r2.on)&&/Trim for my weight again/.test(r2.on),`fuel first: the trim wasn't switched off or the way back is missing: ${r2.adj} ${r2.on}`);
-    check(/Ignore my weight for now/.test(r2.off),`fuel first: no way to switch the trim off from the note: ${r2.off}`);
-  }
-  check(errors.length===0,`food need working: page errors: ${errors.join(' | ')}`);
+  check(errors.length===0,`food note: page errors: ${errors.join(' | ')}`);
   await ctx.close();
 }
 

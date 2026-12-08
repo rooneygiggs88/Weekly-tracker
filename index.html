@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="266">
+<meta name="app-version" content="267">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -5438,6 +5438,9 @@ function _latestWeight(){const h=loadHealthData().filter(x=>+x.weight>0).sort((a
 // weigh-ins (6+), against what the plan aims for (a "cut / deficit / loss" plan about
 // -0.35 kg a week, otherwise hold steady). The gap, at about 7,700 kcal per kg, moves every
 // day's target, capped at 300 kcal a day; under 0.15 kg a week off is treated as noise.
+// Fuel-first: while the weeks are big, getting over the line matters more than the weight trend, so
+// the owner can switch the trend's trim off (state.ignoreWeightTrend) from the note on the food card.
+function setFuelFirst(on){state.ignoreWeightTrend=!!on;_cwMemo={};saveState();haptic('light');refreshActivePage();}
 function weightAdjust(){
   const from=_dsAgo(21),pts=loadHealthData().filter(x=>+x.weight>0&&x.date>=from).map(x=>({t:(new Date(x.date+'T12:00:00')-today())/864e5,w:+x.weight}));
   if(pts.length<6)return null;
@@ -5452,7 +5455,7 @@ function dayTarget(d,type,R){
   const gym=(type==='gym'||type==='run_gym'||(d&&d.gym))?150:0;
   // The eve of a race and race day: never trim calories for a weight trend, fuel the race
   const dsT=(d&&d.ds)||dk(today()),raceHold=getRaces().some(r=>{const k=Math.round((new Date(r.date+'T00:00:00')-new Date(dsT+'T00:00:00'))/864e5);return k===0||k===1;});
-  let WA=weightAdjust(),held=false;if(WA&&WA.kcal<0&&raceHold){WA={...WA,kcal:0};held=true;}
+  let WA=state.ignoreWeightTrend?null:weightAdjust(),held=false;   // fuel-first: the weight trend doesn't trim the dayif(WA&&WA.kcal<0&&raceHold){WA={...WA,kcal:0};held=true;}
   const adj=WA?WA.kcal:0;
   return{total:Math.round(base+run+gym+adj),base:Math.round(base),run:Math.round(run),gym,adj,wa:WA,held};
 }
@@ -5559,7 +5562,8 @@ function dayFood(d){
   const wa=T.wa,fkc=v=>Math.round(v).toLocaleString('en-GB'),
     // The day's need, shown as its working: a normal day, the run, gym, then the weight-trend trim (or top-up).
     work=[`${fkc(T.base)} for a normal day`,T.run?`${fkc(T.run)} for the run`:'',T.gym?`${fkc(T.gym)} for gym`:''].filter(Boolean).join(' + '),
-    waNote=T.held?'Your weight is creeping up, but not today: no calorie cut around a race, so eat to fuel it.':wa&&wa.kcal?`Today's need of about ${fkc(T.total)} is ${work}, ${wa.kcal>0?'plus':'less'} ${fkc(Math.abs(wa.kcal))} because your weight is trending ${wa.slope<0?'down':'up'} ${Math.abs(wa.slope).toFixed(1)} kg a week against ${wa.aim?`the plan's ${Math.abs(wa.aim)} kg a week loss`:'a hold-steady plan'}.${wa.kcal<0&&food>T.total+100?` The meals give ${fkc(food-T.total)} more than that: a smaller portion somewhere would close it.`:''}`:'';
+    wBtn=on=>`<button class="meal-skip" onclick="setFuelFirst(${on})">${on?'Ignore my weight for now':'Trim for my weight again'}</button>`,
+    waNote=T.held?'Your weight is creeping up, but not today: no calorie cut around a race, so eat to fuel it.':state.ignoreWeightTrend?`Today's need of about ${fkc(T.total)} is ${work}. Not trimmed for your weight trend: the big weeks come first.${food>T.total+100?` The meals give ${fkc(food-T.total)} more than that, which suits fuelling a big week.`:''} ${wBtn(false)}`:wa&&wa.kcal?`Today's need of about ${fkc(T.total)} is ${work}, ${wa.kcal>0?'plus':'less'} ${fkc(Math.abs(wa.kcal))} because your weight is trending ${wa.slope<0?'down':'up'} ${Math.abs(wa.slope).toFixed(1)} kg a week against ${wa.aim?`the plan's ${Math.abs(wa.aim)} kg a week loss`:'a hold-steady plan'}.${wa.kcal<0&&food>T.total+100?` The meals give ${fkc(food-T.total)} more than that: a smaller portion somewhere would close it.`:''}${wa.kcal<0?' '+wBtn(true):''}`:'';
   return{ds,type,M,sess,L,topNote,distNote:[DR.note,waNote].filter(Boolean).join(' '),run:DR.run,target:T,food};
 }
 // What the coach has on for the day, for the food headings: "4 km recovery run, about 18:00

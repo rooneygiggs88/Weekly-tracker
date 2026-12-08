@@ -348,3 +348,13 @@ more than you've ever sustained. `goalOddsModel` covers it (moves the clock rath
 (re-running `oddsFor` with 10 km less left) and, if the odds are under 50%, how many extra km a coin-flip needs. Hidden
 once the odds are 90% or more. The extra km come straight off what's left, which is why bonus runs on rest days
 and longer runs count in full. It never changes the plan.
+
+**The final stretch** (v269, owner's request: "I'm dying for motivation"): under the End to End ribbon, a strip zoomed
+to the next 50 km (`stretchHtml`): a mark every 5 km, "km to go" every 10, the towns (names lifted above the Santa hat),
+you. Before today's run it says what the run will do ("takes you past Dornoch and down to 232 km to go, and lifts the
+coach's odds from 1% to 2%", odds via `oddsFor` with today's km off what's left) and draws that stretch dashed. After
+a run it plays once when it comes into view (`_stretchAuto`, keyed by day and km, so a second run plays again) and
+↻ Replay plays it on demand (`stretchPlay`): Santa slides along, marks light up, a passed town pops (confetti once per
+town), the big km-to-go number and the odds ring (`.gx-arc`, `.gx-pct`) move from where they'd be without today's run
+and finish on the real values. `finalStretch` covers it. The food card no longer trims for the weight trend unless the
+owner switches it on (`state.weightTrim`, v268): big weeks come first.

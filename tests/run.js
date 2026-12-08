@@ -1223,6 +1223,7 @@ async function countdownOdds(browser){
     const g=state.yearRunGoal;g.startRemaining+=242-getYearGoalProgress().remaining;_cwMemo={};
     const S242=goalSlackKm(),w=getYearGoalWeek(),plan=w.plan,psum=plan.weeks.reduce((a,x)=>a+x.target,0);
     const card=renderYearPlanBlock().replace(/<[^>]+>/g,'');
+    const decCal=renderGoalDecember(getYearGoalProgress()),cal={tkt:(decCal.match(/gd-c [^"]*\btkt\b/g)||[]).length,spare:(decCal.match(/gd-c [^"]*\bspare\b/g)||[]).length,key:/spare: the cushion/.test(decCal)};{const fr=finishingRun(getYearGoalProgress().remaining);cal.want=fr?_plannedAhead().filter(x=>x.ds>fr.ds&&x.ds<=`${y}-12-31`).length:0;}
     now=at(10,1);_cwMemo={};const Snov=goalSlackKm();now=at(11,8);_cwMemo={};
     // The countdown, on a controlled month: 50 km weeks through October and November, the plan 10 km a day
     // in December, every one run so far
@@ -1245,10 +1246,13 @@ async function countdownOdds(browser){
     now=at(11,11);const o11=odds(rem);
     // A week run to plan from there
     const oWk0=odds(rem);for(let dd=11;dd<=17;dd++){run(dd,10);rem-=10;}now=at(11,18);const oWk1=odds(rem);
+    // The ticket two runs before the end: two spare days on the calendar
+    {const c2=renderGoalDecember({year:y,remaining:planLeft()-35,isCurrentYear:true});cal.tkt2=(c2.match(/gd-c [^"]*\btkt\b/g)||[]).length;cal.spare2=(c2.match(/gd-c [^"]*\bspare\b/g)||[]).length;cal.key2=/spare: the cushion/.test(c2);}
     const line=oddsLine({...P(rem),perWeekNeeded:60}).replace(/<[^>]+>/g,'');
-    today=T0;return{S242,psum,R:plan.R,slack:plan.slack,short:plan.shortfall,card:/km cushion/.test(card),Snov,o8,promise,o8eve,o9,o10skip,o9eve,o11,oWk0,oWk1,line};}catch(e){return{err:e.message+' '+e.stack};}});
+    today=T0;return{cal,S242,psum,R:plan.R,slack:plan.slack,short:plan.shortfall,card:/km cushion/.test(card),Snov,o8,promise,o8eve,o9,o10skip,o9eve,o11,oWk0,oWk1,line};}catch(e){return{err:e.message+' '+e.stack};}});
   check(!r.err,`countdown odds: ${r.err}`);
   if(!r.err){
+    check(r.cal.tkt===1&&r.cal.spare===r.cal.want&&r.cal.key===(r.cal.want>0)&&r.cal.tkt2===1&&r.cal.spare2===2&&r.cal.key2,`countdown odds: December's calendar doesn't mark the golden ticket's day and the spare run(s) after it: ${JSON.stringify(r.cal)}`);
     check(r.S242===12&&r.Snov===0,`countdown odds: the cushion should be 12 km at 242 to go in December and none in November: ${JSON.stringify(r)}`);
     check(Math.abs(r.psum-(r.R+12))<=1&&r.slack>=11&&r.short===0&&r.card,`countdown odds: the plan doesn't carry the cushion, or the year plan doesn't say so: ${JSON.stringify(r)}`);
     check(r.promise>r.o8&&r.o8eve===r.promise,`countdown odds: today's run should lift them, by what the pre-run line promised: ${JSON.stringify(r)}`);
@@ -1260,6 +1264,34 @@ async function countdownOdds(browser){
   }
   check(errors.length===0,`countdown odds: page errors: ${errors.join(' | ')}`);
   await ctx.close();
+}
+
+// One dinner a day (owner, Dec 2026: "wtf has happened to dinner??? Two gainz shake??"). After an evening
+// run the after-the-run Gainz (469 kcal, past 17:00) counted as a dinner-sized meal and took the dinner slot
+// next to the real dinner; eaten meals are kept by slot, so the real dinner was then drawn as a second
+// shake. Now the cooked meal keeps the dinner slot, the shake stays "after the run", and a shake already
+// kept as "dinner" on a phone goes back to its own slot.
+async function oneDinner(browser){
+  const meal=(timing,name,kcal,x)=>({timing,at:null,name,kcal,protein:30,carbs:80,fat:10,items:[{item:name,qty:1,unit:''}],...(x||{})});
+  const day=dn=>[meal('breakfast','Cut shake',900),meal('lunch','Pork mince with rice',1000),meal('post','Gainz shake',469),dn];
+  const out=[];
+  for(const dn of [meal('dinner','Chicken and veg with rice',860),meal('post','Chicken and veg with rice',860,{main:true})]){
+    const {ctx,page,errors}=await boot(browser,d=>{d.state.mealPlan={title:'Test plan',dayTypes:Object.fromEntries(['rest','easy','long','gym','run_gym','race'].map(k=>[k,JSON.parse(JSON.stringify(day(dn)))]))};});
+    const r=await page.evaluate(()=>{try{const td=dk(today());
+      const rd=loadRunData().filter(x=>x.date!==td);rd.push({date:td,km:'12',time:'1:15:00',effort:'Easy',startTime:'18:30',loggedAt:Date.now()});saveRunData(rd);_cwMemo={};
+      const d=getCalendarWeek(0).days.find(x=>x.isToday),see=()=>dayFood(d).L.filter(x=>x.m.timing!=='during').map(x=>`${x.slot}:${x.m.name}`);
+      const fresh=see();
+      // The phone's state: the shake kept as tonight's "dinner", and dinner ticked
+      state.mealSnap={ds:td,since:0,slots:{dinner:{m:{timing:'post',at:null,name:'Gainz shake',kcal:469,protein:30,carbs:81,fat:4,items:[]},t:20*60+15}}};
+      state.mealEaten={ds:td,slots:{dinner:20*60+20}};
+      const held=see();return{fresh,held};}catch(e){return{err:e.message};}});
+    out.push(r);check(!r.err,`one dinner: ${r.err}`);
+    if(!r.err)for(const [k,L] of [['fresh',r.fresh],['held',r.held]]){
+      const din=L.filter(x=>x.startsWith('dinner:')),shakes=L.filter(x=>/Gainz/.test(x));
+      check(din.length===1&&/Chicken/.test(din[0])&&shakes.length===1&&!/^dinner:/.test(shakes[0]),`one dinner (${k}, dinner timed ${dn.timing}): ${JSON.stringify(L)}`);}
+    check(errors.length===0,`one dinner: page errors: ${errors.join(' | ')}`);
+    await ctx.close();
+  }
 }
 
 // Race-morning form for a B race: projected from the plan's actual days (a planned rest day
@@ -2189,6 +2221,7 @@ async function bundledFonts(browser){
     await finalStretch(browser);
     await preRunPep(browser);
     await countdownOdds(browser);
+    await oneDinner(browser);
     await foodNeedWorking(browser);
     await nicPlanMixedWeek(browser);
     await calendarAddsUp(browser);

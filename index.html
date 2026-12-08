@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="271">
+<meta name="app-version" content="272">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -307,6 +307,10 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .gd-key span{display:flex;align-items:center;gap:5px;}
 .gd-key .k{display:inline-block;width:14px;height:14px;border-radius:4px;}
 .gd-key .k.ran.earned{background:linear-gradient(160deg,#b3202c,#8a1620);box-shadow:0 0 0 2px #d4a637;}
+.gd-c.tkt{border:2px dashed #d4a637;box-shadow:0 0 10px rgba(212,166,55,0.35);}
+.gd-c.spare{opacity:0.55;border-style:dashed;}
+.gd-key .k.tkt{border:2px dashed #d4a637;}
+.gd-key .k.spare{border:1px dashed var(--text3);opacity:0.7;}
 .gd-key .k.ran.short{background:linear-gradient(160deg,#8f4b52,#6e3a40);}
 .dr-top{display:flex;gap:14px;align-items:center;margin-top:2px;}
 .dr-door{width:72px;height:72px;border-radius:14px;background:linear-gradient(160deg,#b3202c,#8a1620);box-shadow:0 0 0 2px #d4a637;position:relative;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
@@ -5267,6 +5271,8 @@ function _prevDs(ds){return dk(addDays(new Date(ds+'T12:00:00'),-1));}
 // Which meal it is for skipping: anything timed "dinner", the alternating main meal even when
 // it's the post-run meal, or a proper post-session meal (400 kcal+) in the evening. A shake
 // after an evening gym session isn't dinner.
+// A cooked main meal (the day's dinner, or the run day's after-the-run dinner) against a shake or snack
+function _isMainMeal(m){return!!m&&(m.timing==='dinner'||(m.options&&!m.leftover)||!!m.main);}
 function _mealSlot(m,t){if(m.timing==='dinner')return'dinner';if(m.timing==='post'&&((m.options&&!m.leftover)||m.main||(t!=null&&t>=17*60&&(m.kcal||0)>=400)))return'dinner';return m.timing;}
 function _skipWeekly(ds,slot){const w=((state.mealSkipWeekly||{})[_wdOf(ds)]||{})[slot];return!!w&&ds>=w;}
 function mealSkipped(ds,slot){const e=((state.mealSkips||{})[ds]||{})[slot];return e!==undefined?!!e:_skipWeekly(ds,slot);}
@@ -5513,6 +5519,10 @@ function _holdEatenMeals(ds,L,runWait){
   const n=new Date(),now=n.getHours()*60+n.getMinutes(),clock=t=>t!=null&&t+45<now&&!(runWait!=null&&t>=runWait),gone=(k,t)=>mealEaten(ds,k)||clock(t);
   if(!state.mealSnap||state.mealSnap.ds!==ds)state.mealSnap={ds,since:now,slots:{}};
   const M=state.mealSnap,S=M.slots,before=JSON.stringify(M);
+  // A remembered meal belongs to its own kind of meal: one kept under the wrong slot (the Gainz kept as
+  // "dinner" before the fix above) goes back to its own, so it can't stand in for the real dinner
+  Object.entries(S).forEach(([k,v])=>{const inL=L.filter(x=>x.slot===k);
+    if(v&&v.m&&inL.length&&!inL.some(x=>_isMainMeal(x.m)===_isMainMeal(v.m))){const home=v.m.timing;if(home&&home!==k&&L.some(x=>x.slot===home)&&!S[home])S[home]=v;delete S[k];}});
   for(let i=L.length-1;i>=0;i--){const x=L[i];if(x.m.timing==='during'||x.m.none)continue;const k=x.slot,v=S[k];
     if(v&&gone(k,x.t)){x.m=v.m;if(!mealEaten(ds,k))x.t=v.t;} // eaten: as it was shown
     // An eaten meal is never later than when you ticked it (or, for an old tick, than it was first shown):
@@ -5540,7 +5550,12 @@ function dayFood(d){
   if(sess&&type!=='gym'&&type!=='rest'){const r=type==='race'&&_calRaceOn(ds);const F=runFuel(sess.E-sess.S,{race:type==='race',km:r?+r.km:0});
     if(F)meals=[...meals,{timing:'during',name:`${F.gels} ${F.G.name} gel${F.gels>1?'s':''}`,kcal:F.carbs*4,protein:0,carbs:F.carbs,fat:0,items:[],fuel:F}];}
   const L=mealTimes(meals,sess,type);
-  L.forEach(x=>{x.slot=_mealSlot(x.m,x.t);x.skip=x.m.timing!=='during'&&!x.m.none&&mealSkipped(ds,x.slot);});
+  L.forEach(x=>{x.slot=_mealSlot(x.m,x.t);});
+  // One dinner a day. A big after-the-run meal stands in as dinner only when the day has no dinner of its
+  // own: after an evening run the Gainz (469 kcal, past 17:00) took the dinner slot alongside the real
+  // dinner, and since eaten meals are kept by slot, the real dinner was then drawn as a second shake (Dec 2026).
+  {const dn=L.filter(x=>x.slot==='dinner');if(dn.length>1){const keep=dn.find(x=>_isMainMeal(x.m))||dn.slice().sort((a,b)=>(b.m.kcal||0)-(a.m.kcal||0))[0];dn.forEach(x=>{if(x!==keep)x.slot=x.m.timing==='post'&&x.slot==='dinner'?'post':x.m.timing;});}}
+  L.forEach(x=>{x.skip=x.m.timing!=='during'&&!x.m.none&&mealSkipped(ds,x.slot);});
   // A run planned today and not logged yet: meals timed after it wait for it, rather than
   // going past on the clock (a run later than usual leaves breakfast to come, not eaten).
   const runWait=ds===dk(today())&&d&&sess&&sess.S!=null&&d.planned.some(p=>p.type!=='Race')&&!(d.done||[]).length?sess.S:null;
@@ -13828,6 +13843,8 @@ function renderGoalDecember(p){
   const gymDone=new Set(loadGymData().map(g=>g.date)),gymAhead=_gymAhead();
   let cells='';for(let k=0;k<lead;k++)cells+='<i class="gd-pad"></i>';
   let ranD=0,kmD=0;
+  // The golden ticket's day, and the cushion's runs after it: spare (they're there in case one goes missing)
+  const fr=p.remaining>0?finishingRun(p.remaining):null;let spares=0;
   for(let d=1;d<=31;d++){const ds=dk(new Date(y,11,d)),km=runs.filter(r=>r.date===ds).reduce((a,r)=>a+(parseFloat(r.km)||0),0),pl=plan[ds]||0;
     if(km>0){ranD++;kmD+=km;}
     // A gym session counts too: done is green, planned is a dumbbell, and a day with nothing is a rest day (today included)
@@ -13836,10 +13853,11 @@ function renderGoalDecember(p){
     // Advent: a run done opens the day's door, with a little something behind it
     const D=km>0?doorFor(ds,km):null,deco=D?D.deco:d===25?'🎄':'';
     const mid=km>0?Math.round(km*10)/10:pl>0?Math.round(pl):gt?DUMBBELL:'';
-    cells+=`<div class="gd-c ${cls}${D?(D.earned?' earned':' short'):''}${d===25?' xmas':''}"${km>0?` onclick="openDoor('${ds}',event)" role="button" aria-label="Open door ${d}"`:''}><span>${d}</span><b>${mid}</b>${deco?`<i>${deco}</i>`:''}${gt&&(km>0||pl>0)?`<u class="gd-gm${gd?' d':''}">${DUMBBELL}</u>`:''}</div>`;}
+    const tk=fr&&ds===fr.ds&&!(km>0),sp=fr&&ds>fr.ds&&pl>0&&!(km>0);if(sp)spares++;
+    cells+=`<div class="gd-c ${cls}${D?(D.earned?' earned':' short'):''}${d===25?' xmas':''}${tk?' tkt':''}${sp?' spare':''}"${km>0?` onclick="openDoor('${ds}',event)" role="button" aria-label="Open door ${d}"`:''}><span>${d}</span><b>${mid}</b>${deco?`<i>${deco}</i>`:''}${gt&&(km>0||pl>0)?`<u class="gd-gm${gd?' d':''}">${DUMBBELL}</u>`:''}</div>`;}
   return`<div class="gd"><div class="gd-h"><span>The December 31</span><em>${Math.round(kmD)} km in ${ranD} run${ranD===1?'':'s'} so far</em></div>
     <div class="gd-w">${['M','T','W','T','F','S','S'].map(x=>`<i>${x}</i>`).join('')}</div><div class="gd-g">${cells}</div>
-    <div class="gd-key"><span><i class="k ran earned"></i>hit the plan</span><span><i class="k ran short"></i>ran, but shorter</span><span><i class="k gym"></i>gym done</span><span>tap a door to open it</span></div></div>`;
+    <div class="gd-key"><span><i class="k ran earned"></i>hit the plan</span><span><i class="k ran short"></i>ran, but shorter</span><span><i class="k gym"></i>gym done</span>${fr?'<span><i class="k tkt"></i>golden ticket</span>':''}${spares?`<span><i class="k spare"></i>spare: the cushion</span>`:''}<span>tap a door to open it</span></div></div>`;
 }
 function renderYearGoalCard(){
   const wrap=document.getElementById('year-goal-wrap');

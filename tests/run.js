@@ -1125,6 +1125,14 @@ async function foodNeedWorking(browser){
     check(/Today's need of about [\d,]+ is [\d,]+ for a normal day/.test(r.note)&&/less 300 because your weight is trending up 0\.4 kg a week/.test(r.note),`food need working: the note doesn't show what the need is made of: ${r.note}`);
     check(/The meals give [\d,]+ more than that/.test(r.note),`food need working: the "over" sentence is missing or unclear: ${r.note}`);
   }
+  // Fuel-first: with the trend switched off the day isn't trimmed, and the note says so and offers the way back
+  const r2=await page.evaluate(()=>{try{setFuelFirst(true);const cw=getCalendarWeek(0),d=cw.days.find(x=>x.ds>=dk(today())&&!_calRaceOn(x.ds)&&!getRaces().some(r=>Math.abs((new Date(r.date)-new Date(x.ds))/864e5)<=1));
+    const F=dayFood(d),on=F.distNote;setFuelFirst(false);const off=dayFood(d).distNote;return{adj:F.target.adj,on,off};}catch(e){return{err:e.message};}});
+  check(!r2.err,`fuel first: ${r2.err}`);
+  if(!r2.err){
+    check(r2.adj===0&&/Not trimmed for your weight trend/.test(r2.on)&&!/less 300/.test(r2.on)&&/Trim for my weight again/.test(r2.on),`fuel first: the trim wasn't switched off or the way back is missing: ${r2.adj} ${r2.on}`);
+    check(/Ignore my weight for now/.test(r2.off),`fuel first: no way to switch the trim off from the note: ${r2.off}`);
+  }
   check(errors.length===0,`food need working: page errors: ${errors.join(' | ')}`);
   await ctx.close();
 }

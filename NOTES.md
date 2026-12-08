@@ -396,3 +396,19 @@ month?" and "I don't want to just fool myself". The old odds model capped you at
   and a cushion that doesn't fit isn't a shortfall. `plan.slack` is the cushion actually planned.
   The golden ticket lands before the last run; the header's "finishes" date uses the ticket's day.
   The year plan block says "Includes a N km cushion".
+
+## One dinner a day; the ticket and the spare on the calendar (v272)
+- **Bug** (owner: "Two gainz shake??"). `_mealSlot` gives a `post` meal of 400+ kcal after 17:00 the
+  dinner slot. After an evening run the Gainz (469 kcal) qualified next to the real dinner, and
+  `_holdEatenMeals` keeps eaten meals by slot, so the real dinner was drawn as a copy of the shake.
+  On the owner's menu the run-day dinner is itself `timing:'post'` (with options), so telling the
+  meals apart by timing isn't enough.
+- **Fix:**
+  - `dayFood` keeps one dinner, the main meal (`_isMainMeal`); the other meal goes back to its own
+    slot (`post`, shown as "After the run").
+  - `_holdEatenMeals` first moves a remembered meal of the wrong kind (main vs not) back to its own
+    slot.
+  - Test: `oneDinner`, for both dinner timings, fresh and with the phone's broken state.
+- **Calendar.** December's calendar marks the golden ticket's day (gold dashed) and the cushion's
+  runs after it as "spare: the cushion" (dimmed), so a run after the ticket doesn't look like a
+  mistake.

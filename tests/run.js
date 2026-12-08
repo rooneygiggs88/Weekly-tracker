@@ -1051,7 +1051,7 @@ async function youSetMark(browser){
 // card says so under the Running bar. Forced here by making the first look at the week report 6 km over.
 async function overflowRolls(browser){
   const ymd=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
-  const {ctx,page,errors}=await boot(browser,d=>{const y=new Date();y.setDate(y.getDate()-1);   // a race just run, nothing booked after it
+  const {ctx,page,errors}=await boot(browser,d=>{const y=new Date();y.setDate(y.getDate()-((y.getDay()+6)%7)-1);   // last Sunday: a race just run, nothing booked after it
     d.state.race={name:'Past',date:ymd(y),km:21.1,goalTime:'1:40:00',priority:'A'};d.state.extraRaces=[];d.state.yearRunGoal.capMode='goal';});
   const r=await page.evaluate(()=>{try{
     state.yearRunGoal.startRemaining+=242.4-getYearGoalProgress().remaining;_cwMemo={};
@@ -1078,7 +1078,7 @@ async function overflowRolls(browser){
 // (a 94 km week where the plan said 72, and runs on 31 Dec after the golden ticket's finish).
 async function calendarAddsUp(browser){
   const ymd=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
-  const {ctx,page,errors}=await boot(browser,d=>{const y=new Date();y.setDate(y.getDate()-1);   // a race just run, nothing booked after it
+  const {ctx,page,errors}=await boot(browser,d=>{const y=new Date();y.setDate(y.getDate()-((y.getDay()+6)%7)-1);   // last Sunday: a race just run, nothing booked after it
     d.state.race={name:'Past',date:ymd(y),km:21.1,goalTime:'1:40:00',priority:'A'};d.state.extraRaces=[];d.state.yearRunGoal.capMode='goal';});
   const r=await page.evaluate(()=>{try{const g=state.yearRunGoal;g.startRemaining+=242.4-getYearGoalProgress().remaining;_cwMemo={};
     const pl=getYearGoalWeek().plan,cal=getCalendarWeek(1),fr=finishingRun(getYearGoalProgress().remaining);
@@ -1087,6 +1087,27 @@ async function calendarAddsUp(browser){
   if(!r.err&&r.plan!=null)check(Math.abs(r.cal-r.plan)<=1,`calendar adds up: next week shows ${r.cal} km but the plan to 31 Dec says ${r.plan}`);
   if(!r.err)check(r.tix,'calendar adds up: a plan that reaches the goal has no golden ticket (the run that does it)');
   check(errors.length===0,`calendar adds up: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
+// A week where the vape strength changed is shown in mg (puffs at two strengths can't be summed),
+// and the plan's box for that week must say so on both its numbers, not a target in puffs over an
+// actual in mg.
+async function nicPlanMixedWeek(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(()=>{try{
+    const iso=n=>dk(addDays(today(),n));
+    state.nicPlan={start:iso(-14),quit:iso(42),startDose:11,startMg:6,costPerWeek:0,locks:{}};
+    const v=loadVapingData().filter(x=>x.date<dk(getMonday(today())));
+    v.push({date:dk(today()),puffs:100,mg:9,ts:Date.now()-5},{date:dk(today()),puffs:50,mg:6,ts:Date.now()});
+    saveVapingData(v);
+    const d=document.createElement('div');d.innerHTML=renderNicPlanCard();
+    const tile=d.querySelector('.np-wk.now b');return{tile:tile?tile.textContent:null};}catch(e){return{err:e.message};}});
+  check(!r.err,`nicotine plan, mixed strengths: ${r.err}`);
+  if(!r.err){
+    check(r.tile&&/mg/.test(r.tile),`nicotine plan: this week's box shows its target in puffs while the week is in mg: ${JSON.stringify(r)}`);
+  }
+  check(errors.length===0,`nicotine plan: page errors: ${errors.join(' | ')}`);
   await ctx.close();
 }
 
@@ -2014,6 +2035,7 @@ async function bundledFonts(browser){
     await bRaceWeeks(browser);
     await youSetMark(browser);
     await overflowRolls(browser);
+    await nicPlanMixedWeek(browser);
     await calendarAddsUp(browser);
     await raceFormCard(browser);
     await biggerPicture(browser);

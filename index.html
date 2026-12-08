@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="270">
+<meta name="app-version" content="271">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -13298,8 +13298,51 @@ function _goalOddsModel(p,rem,days){
   const odds=Math.round(Math.max(1,Math.min(97,100*(1-_phi((rem-E)/SD)))));
   return{C,PL,w,E,SD,odds};
 }
+// ── THE COUNTDOWN ODDS: the last four weeks ──
+// Owner (Dec 2026): "it's not about the months, it's about the final countdown: can I get it over
+// the line this month?" Weeks out, your year is the best guide; in the last 28 days the plan is laid
+// out run by run, so the question becomes "will you run what's on it?". The evidence is how much of
+// what the plan asked for you've run this month (each day's plan as it stood that morning, the
+// doors' record; race days aside; km beyond a day's plan don't raise the rate, they're already off
+// what's left). Until there's enough of the month in, it leans on your year: the prior is your
+// best rate against the rate the plan asks, worth about four runs (COUNTDOWN_PRIOR_KM), so one
+// run either way moves it but doesn't swing it.
+// Expected km = that rate × the plan's km still to come (cushion included), plus a little make-up
+// (COUNTDOWN_MAKEUP: missed km move to the days after and some of them get run). The spread is
+// how sure the rate is, so it narrows with every planned run. Every planned run done moves the odds
+// up, a skipped one down, a rest day not at all.
+const COUNTDOWN_DAYS=28,COUNTDOWN_PRIOR_KM=40,COUNTDOWN_MAKEUP=0.05;
+// rem: the km left in the case being asked about. extraOnly: the difference from now is km on top
+// of the plan (the lever), not today's run.
+function _countdownModel(p,rem,extraOnly){
+  if(!p||!p.isCurrentYear||p.daysLeft>COUNTDOWN_DAYS||p.daysLeft<1)return null;
+  const td=dk(today()),ye=`${p.year}-12-31`,m1=td.slice(0,8)+'01',runs=loadRunData();
+  const kmOn=ds=>runs.filter(r=>r.date===ds).reduce((a,r)=>a+goalKm(r),0);
+  const planOn=ds=>{const v=(state.decPlan||{})[ds];return v!=null?v:_planAsOf(ds);};
+  const d=p.remaining-rem,L=kmOn(td),Th=extraOnly?L:Math.max(0,L+d);
+  const tp=+planOn(td)||0;
+  const AH=_plannedAhead().filter(r=>r.ds>td&&r.ds<=ye),ahead=AH.reduce((a,r)=>a+r.km,0);
+  const PR=ahead+Math.max(0,tp-Th),nDays=new Set(AH.map(r=>r.ds)).size+(tp-Th>0.5?1:0);
+  // This month's record: planned km against what was run, day by day
+  let P=0,A=0,n=0;
+  for(let x=new Date(m1+'T12:00:00');dk(x)<td;x=addDays(x,1)){const ds=dk(x);if(_calRaceOn(ds))continue;
+    const pl=+planOn(ds)||0;if(pl>0){P+=pl;A+=Math.min(kmOn(ds),pl);n++;}}
+  if(tp>0&&Th>0&&!_calRaceOn(td)){P+=tp;A+=Math.min(Th,tp);n++;}
+  // The prior: your year's best weekly rate against what the plan asks a week from here: km per run
+  // day still to come × the goal's run days a week, so a day going by, run or rest, doesn't move it
+  // on its own (a rolling window did: a rest day leaving it read as the plan getting harder)
+  const rdw=Math.max(1,Math.min(7,(state.yearRunGoal||{}).runsPerWeek||getAvail().filter(a=>a.run).length));
+  const C=_goalCapacity(p),rate=nDays?PR/nDays*rdw:0;
+  const c0=C&&rate>0?Math.max(0.5,Math.min(1,C.cap/rate)):0.85;
+  const c=(c0*COUNTDOWN_PRIOR_KM+A)/(COUNTDOWN_PRIOR_KM+P);
+  const nEff=(COUNTDOWN_PRIOR_KM+P)/10,sdc=Math.max(0.03,Math.sqrt(c*(1-c)/(nEff+1)));
+  const E=c*PR*(1+COUNTDOWN_MAKEUP),SD=Math.max(1.5,sdc*PR*(1+COUNTDOWN_MAKEUP));
+  const odds=rem<=0?100:PR<=0?1:Math.round(Math.max(1,Math.min(97,100*(1-_phi((rem-E)/SD)))));
+  return{odds,c,c0,P,A,n,PR,E,SD,rate,C,tp,slack:Math.max(0,Math.round(PR-rem))};
+}
 function oddsFor(p,rem,days){
   if(rem<=0)return 100;
+  const CD=_countdownModel(p,rem,false);if(CD)return CD.odds;
   // The last week: whether the plan's runs still to come cover what's left
   if(p.daysLeft<=7){const ah=_plannedAhead().filter(r=>r.ds>dk(today())).reduce((a,r)=>a+r.km,0);return ah>=rem-0.05?95:Math.max(3,Math.round(95*ah/rem));}
   const M=_goalOddsModel(p,rem,days);if(M)return M.odds;
@@ -13322,6 +13365,12 @@ function goalOdds(p){
 }
 function oddsLine(p){
   const o=goalOdds(p);if(o>=100)return'';
+  const CD=_countdownModel(p,p.remaining,false);
+  if(CD){const fk=v=>Math.round(v),col=o>=60?'var(--green)':o>=35?'var(--orange)':'var(--red)';
+    const cush=CD.PR-p.remaining,plan=`The plan has ${fk(CD.PR)} km of runs left for your ${fk(p.remaining)}${cush>=0.5?` (${fk(cush)} km of cushion)`:cush<=-0.5?`, ${fk(-cush)} km short`:''}.`;
+    const rec=CD.P>0?`This month you've run ${fk(CD.A/CD.P*100)}% of what it asked (${fk(CD.A)} of ${fk(CD.P)} km)`:`None of this month's planned runs have come round yet`;
+    const lean=CD.P<60&&CD.C?`; with ${CD.n<=1?'so little':'only '+CD.n+' runs'} in, the coach still leans on your year (best ${fk(CD.C.cap)} km a week against the ${fk(CD.rate)} it asks now)`:'';
+    return`<b>Coach's odds:</b> <span style="color:${col};font-weight:800;">${o}%</span> to finish. ${plan} ${rec}${lean}. Every planned run you do moves it up; a skipped one moves it down.`;}
   const{best,need}=_goalOddsParts(p),fk=v=>Math.round(v),shown=p.perWeekNeeded!=null?p.perWeekNeeded:need;
   const M=p.daysLeft>7?_goalOddsModel(p,p.remaining,_goalDaysEff(p)):null;
   let why;
@@ -13336,7 +13385,7 @@ function oddsLine(p){
 // What would move the odds: the km you run on top of the plan are the lever (they come straight off what's left).
 function oddsLever(p){
   const o=goalOdds(p);if(o>=90||p.remaining<=0)return'';
-  const d=_goalDaysEff(p),at=k=>oddsFor(p,Math.max(0,p.remaining-k),d),o10=at(10);
+  const d=_goalDaysEff(p),cd=!!_countdownModel(p,p.remaining,false),at=k=>cd?(_countdownModel(p,Math.max(0,p.remaining-k),true)||{odds:100}).odds:oddsFor(p,Math.max(0,p.remaining-k),d),o10=at(10);
   let flip=null;if(o<50)for(let k=5;k<=150;k+=5){if(at(k)>=50){flip=k;break;}}
   const gain=o10-o;if(gain<1&&flip==null)return'';
   return`<b>What moves it:</b> 10 km on top of the plan is worth ${gain>=1?`+${gain} points (${o}% to ${o10}%)`:'little right now'}${flip?`, and a coin-flip needs about ${flip} km more than planned`:o>=50?'':''}. Easy km on a rest day or a longer run count in full.`;
@@ -13825,7 +13874,7 @@ function renderYearGoalCard(){
   const complete=p.remaining<=0;
   const ahead=p.vsPace>=0;
   // On the plan, not "behind even pace": the plan already gets you there.
-  const yw=getYearGoalWeek(),YP=yw&&yw.plan,fin=YP&&YP.finish;
+  const yw=getYearGoalWeek(),YP=yw&&yw.plan,frH=p.remaining>0?finishingRun(p.remaining):null,fin=frH&&YP&&YP.shortfall<=1?frH.ds:YP&&YP.finish;   // the golden ticket's day, when there is one
   const status=YP&&YP.shortfall<=1&&fin?`<span style="color:var(--green);font-weight:800;">On plan ✓ · finishes ${new Date(fin+'T12:00:00').getDate()} ${MONTHS[new Date(fin+'T12:00:00').getMonth()]}</span>`
     :YP&&YP.shortfall>1?`<span style="color:var(--orange);font-weight:800;">${fmt(YP.shortfall)} km short on the plan</span>`
     :`<span style="color:${ahead?'var(--green)':'var(--orange)'};font-weight:800;">${fmt(Math.abs(p.vsPace))}km ${ahead?'ahead of':'behind'} even pace</span>`;
@@ -13950,6 +13999,7 @@ function renderYearPlanBlock(){
   }else{
     summary=`Even with every build week at the safe cap of ${P.cap} km, the plan reaches about <b>${(g.targetKm-P.shortfall).toLocaleString('en-GB')} km</b>, ${P.shortfall} km short. Closing that would mean weeks bigger than your body is used to, so it's worth deciding now: push the cap a little, or settle for a strong ${(g.targetKm-P.shortfall).toLocaleString('en-GB')}.`;
   }
+  const cush=!(P.slack>0&&P.shortfall<=1)?'':`<div class="yp-hint">Includes a <b>${P.slack} km cushion</b> on top of what's left (about a run's worth), so one missed or short run doesn't leave you short. It shrinks as the km do.</div>`;
   const tag={race:'Race',taper:'Taper',recovery:'Recovery',build:'Build'};
   const rows=P.weeks.map((x,i)=>`<div class="yp-row${i===0?' now':''}"><span class="yp-wk">${fmtD(x.mon)}${i===0?' · now':''}</span><span class="yp-tag ${x.kind}">${tag[x.kind]||'Build'}</span><span class="yp-km">${x.target}</span><span class="yp-note">${x.note}</span></div>`).join('');
   const upRaces=getUpcomingRaces().filter(r=>r.date<=`${g.year}-12-31`);
@@ -13973,7 +14023,7 @@ function renderYearPlanBlock(){
     }
   }
   return`<div class="yp" onclick="event.stopPropagation()">
-    <div class="yp-sum">${summary.split('<div class="yp-risk">')[0]}</div>
+    <div class="yp-sum">${summary.split('<div class="yp-risk">')[0]}${cush}</div>
     ${reality}
     <button class="yg-next-btn" onclick="toggleYpSettings(event)" aria-expanded="${_ypSet}"><span>Plan settings</span><span>build limit · races · ${P.weeks.length} weeks <span class="yg-next-chev${_ypSet?' open':''}">▾</span></span></button>
     ${_ypSet?`${controls}
@@ -14563,7 +14613,8 @@ function _yearGoalWeek(weekOffset,cap0){
   const rawTarget=Math.round(remainingAtStart*daysThisWeek/daysLeft);
   // The week's number is this week's slot in the plan to 31 Dec (buildYearPlan), so
   // tapers, race weeks and recovery are planned for rather than caught up afterwards.
-  const plan=buildYearPlan(mon,remainingAtStart,cap0!=null?{cap0}:null);
+  // In the last weeks the plan carries a cushion on top (goalSlackKm).
+  const plan=buildYearPlan(mon,remainingAtStart,{cap0:cap0!=null?cap0:null,slack:goalSlackKm()});
   const pw=plan.weeks[0]||{target:rawTarget,note:'',race:null,longCap:null};
   const guard={longCap:pw.longCap,base:plan.base};
   let target=pw.target,note=pw.fixed||pw.capped||pw.overridden?pw.note:null,race=pw.race;
@@ -14790,8 +14841,20 @@ function weekRaceInfo(mon,base){
 // needed are then spread over the other weeks by days, but never above the safe cap
 // (~15% over your last four weeks) - any week that hits the cap passes the rest on.
 // If it still doesn't fit, the shortfall is reported rather than hidden.
+// The cushion (owner, Dec 2026: "add the slack"). The plan's runs add up to exactly what's left,
+// so one missed run puts you short. In the last five weeks it plans about 5% more (12 km at most,
+// about a run's worth) so a missed or short run is already covered. It shrinks with the km left,
+// and the plan's finish (the golden ticket) is where the real line is crossed, a day or two
+// before its last run. A cushion that doesn't fit under the build limit is simply left out.
+const GOAL_SLACK_PCT=0.05,GOAL_SLACK_MAX=12;
+function goalSlackKm(){
+  const g=state.yearRunGoal;if(!g)return 0;const now=today();if(now.getFullYear()!==g.year)return 0;
+  const dl=Math.round((new Date(g.year,11,31,12)-new Date(dk(now)+'T12:00:00'))/864e5)+1;if(dl>35||dl<1)return 0;
+  const rem=Math.max(0,g.startRemaining-getGoalRunKm(g));
+  return rem>0?Math.min(GOAL_SLACK_MAX,Math.round(rem*GOAL_SLACK_PCT)):0;
+}
 function buildYearPlan(startMon,R,opts){
-  const g=state.yearRunGoal;
+  const g=state.yearRunGoal,S=opts&&opts.slack>0?opts.slack:0;
   const thisMon=getMonday(today());
   const base=_weekKmBefore(thisMon,4);
   // 'goal' lifts the limit: build weeks take whatever the goal needs, and the card says
@@ -14831,17 +14894,19 @@ function buildYearPlan(startMon,R,opts){
       if(rf.race&&rf.race.pri==='B'){w.cap=Math.min(w.cap,Math.max(w.recMin,base*1.25*n/7));w.afterB=true;}}
     weeks.push(w);
   }
-  let left=Math.max(0,R-weeks.filter(w=>w.fixed).reduce((a,w)=>a+w.target,0));
+  let left=Math.max(0,R+S-weeks.filter(w=>w.fixed).reduce((a,w)=>a+w.target,0));
   let open=weeks.filter(w=>!w.fixed);
   for(let guard=0;guard<20&&open.length&&left>0.01;guard++){
     const dsum=open.reduce((a,w)=>a+(w.share??w.days)*(w.wt||1),0);const next=[];let spill=0;
     open.forEach(w=>{const share=left*(w.share??w.days)*(w.wt||1)/dsum;if(w.target+share>=w.cap){spill+=w.target+share-w.cap;w.target=w.cap;w.capped=true;}else{w.target+=share;next.push(w);}});
     left=spill;open=next;
   }
-  const shortfall=Math.max(0,R-weeks.reduce((a,w)=>a+w.target,0));
+  // Short of the line is what's reported; the cushion not fitting isn't a shortfall
+  const tot0=weeks.reduce((a,w)=>a+w.target,0),shortfall=Math.max(0,R-tot0),shortP=Math.max(0,R+S-tot0);
   weeks.forEach(w=>{w.target=Math.round(w.target);});
   // Rounding each week can leave the total a km or two off; the last open week absorbs it.
-  if(shortfall<=1){const drift=Math.round(R)-weeks.reduce((a,w)=>a+w.target,0);const lastOpen=[...weeks].reverse().find(w=>!w.fixed);if(lastOpen&&drift)lastOpen.target=Math.max(0,lastOpen.target+drift);}
+  // (With a cushion that only partly fits, it only tops the total up to the line.)
+  if(shortP<=1||shortfall<=1){const sum=weeks.reduce((a,w)=>a+w.target,0),drift=shortP<=1?Math.round(R+S)-sum:Math.max(S?0:-Infinity,Math.round(R)-sum);const lastOpen=[...weeks].reverse().find(w=>!w.fixed);if(lastOpen&&drift)lastOpen.target=Math.max(0,lastOpen.target+drift);}
   weeks.forEach(w=>{
     if(w.wt)w.note=w.target>w.recMin+1?`${w.note} Carrying ${Math.round(w.target)} km for the year goal: all easy, nothing hard, and short and gentle for the first ${w.afterB?'three':'two'} days.`:w.note;
     else if(!w.fixed&&w.overridden)w.note=`Training through: a full week instead of the ${w.shaped} the plan had.`;
@@ -14868,7 +14933,7 @@ function buildYearPlan(startMon,R,opts){
       after.push({mon:dk(mon),days:7,cap:capW,kind:rf?rf.kind:(cut?'recovery':'build'),note:rf?rf.note:cut?'An easier week to absorb the build.':'Building steadily towards your next race.',race:rf?rf.race:null,longCap:rf?rf.longCap:null,fixed:true,target:Math.round(tgt),next:true});
     }
   }
-  return{weeks,after,base:Math.round(base),cap:isFinite(capW)?Math.round(capW):null,capMode:g.capMode==='stretch'||g.capMode==='goal'?g.capMode:'safe',shortfall:Math.round(shortfall),finish,R};
+  return{weeks,after,base:Math.round(base),cap:isFinite(capW)?Math.round(capW):null,capMode:g.capMode==='stretch'||g.capMode==='goal'?g.capMode:'safe',shortfall:Math.round(shortfall),finish,R,slack:Math.max(0,Math.round(weeks.reduce((a,w)=>a+w.target,0)-R))};
 }// Next week's projection sits behind a button showing its km, so you can watch it shrink
 // as you log runs this week. Opens by default on Sundays (planning night).
 // ── EDITING A WEEK'S RUNS ──

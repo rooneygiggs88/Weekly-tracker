@@ -373,3 +373,26 @@ Owner: "add some motivation for before each run… every day from now until the 
   to go (`GOAL_UNDER`), once each, stored as `state.goalSeen.u`. A saved `goalSeen` without `u` starts
   the countdown quietly from where you are. Under 100, 50 and 10 get the double confetti. Messages that
   land on the same run are joined into one toast.
+
+## The countdown odds and the cushion (v271, Dec 2026)
+Owner: "it's not about the months, it's about the final countdown… can I get it over the line this
+month?" and "I don't want to just fool myself". The old odds model capped you at your best month
+(56 km/wk) and only came round in the last week (1% → 4% for a full 68 km week).
+- **Countdown model** (`_countdownModel`, last 28 days, `oddsFor` uses it first; the old model
+  still runs further out, `goalOddsModel` test unchanged). Rate `c` = how much of what the plan asked
+  you've run this month: day-by-day snapshots from `state.decPlan`/`_planAsOf` (the doors' record),
+  race days aside, each day capped at its plan. The prior is your best weekly rate against the plan's
+  ask (km per run day × `runsPerWeek`), worth 40 km. Expected = c × plan km still to come (cushion
+  included) × 1.05 make-up. The SD comes from how sure c is.
+- **Behaviour (tested):**
+  - Today's run lifts the odds, by exactly what the pre-run line promised.
+  - A night or a planned rest day going by doesn't move them. A rolling-window run-days count did
+    move them, so it was replaced by `runsPerWeek`.
+  - A skipped run costs a lot.
+  - A week run to plan lifts them a lot.
+- **Owner's real numbers on 8 Dec:** 31% today, 35% after today's 10, about 64% after a full week.
+- **Cushion** (`goalSlackKm`): in the last 35 days the plan carries 5% of what's left on top (12 km
+  max). `buildYearPlan(…,{slack})` spreads R+S. Shortfall and finish are measured against the real R,
+  and a cushion that doesn't fit isn't a shortfall. `plan.slack` is the cushion actually planned.
+  The golden ticket lands before the last run; the header's "finishes" date uses the ticket's day.
+  The year plan block says "Includes a N km cushion".

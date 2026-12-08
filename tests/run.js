@@ -1059,14 +1059,15 @@ async function overflowRolls(browser){
     _yearGoalWeek=(o,cap0)=>{const w=real(o,cap0);if(o===0&&cap0==null){first=w.target;w.overflow=6;}return w;};
     _cwMemo={};const w=getYearGoalWeek(0),R=w.plan.R;
     const out={first,target:w.target,carried:w.carried,sum:w.plan.weeks.reduce((a,x)=>a+x.target,0),R:Math.round(R),
-      later:w.plan.weeks.slice(1).reduce((a,x)=>a+x.target,0)};
+      later:w.plan.weeks.slice(1).reduce((a,x)=>a+x.target,0),slack:w.plan.slack,S:goalSlackKm()};
     state.folds={plan:{ds:dk(today()),open:true}};renderToday();
     const el=document.querySelector('#plan-cal-wrap .pl-nofit');out.txt=el?el.textContent:null;
     _yearGoalWeek=real;return out;}catch(e){return{err:e.message};}});
   check(!r.err,`overflow rolls: ${r.err}`);
   if(!r.err&&r.first>=6){
     check(r.carried===6&&r.target<=r.first-6+1,`overflow rolls: this week's target didn't drop by the 6 km that don't fit: ${JSON.stringify(r)}`);
-    check(Math.abs(r.sum-r.R)<=2,`overflow rolls: the plan no longer adds up to what's left: ${JSON.stringify(r)}`);
+    // What's left plus the end-of-year cushion (v271), and the cushion is the one asked for
+    check(Math.abs(r.sum-(r.R+r.S))<=2&&Math.abs(r.slack-r.S)<=1,`overflow rolls: the plan no longer adds up to what's left (plus its cushion): ${JSON.stringify(r)}`);
     check(r.txt&&/6 km didn't fit/.test(r.txt),`overflow rolls: the Plan card doesn't say 6 km moved on: ${r.txt}`);
   }
   check(errors.length===0,`overflow rolls: page errors: ${errors.join(' | ')}`);
@@ -1204,6 +1205,60 @@ async function preRunPep(browser){
     check(r.m1.length===1&&/Under 200 km to go/.test(r.m1[0])&&r.again===0,`pre-run pep: going under 200 km to go wasn't celebrated exactly once: ${JSON.stringify(r)}`);
   }
   check(errors.length===0,`pre-run pep: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
+// The countdown (owner, Dec 2026: "it's about the final countdown, can I get it over the line this
+// month?"). In the last 28 days the odds come from how much of the plan you've run this month and
+// what the plan still holds, so they move with every run, not only in the last week: today's run
+// lifts them (and the "do it and the odds go to…" promise is what you then get), a day going by
+// doesn't move them on its own, a skipped run costs, and a week run to plan lifts them a lot.
+// And the plan carries a cushion in the last five weeks: about 5% of what's left, 12 km at most.
+async function countdownOdds(browser){
+  const {ctx,page,errors}=await boot(browser,d=>{d.state.yearRunGoal.capMode='goal';});
+  const r=await page.evaluate(()=>{try{
+    const T0=today,y=T0().getFullYear(),at=(m,dd)=>new Date(y,m,dd,10);let now=at(11,8);today=()=>new Date(now);
+    state.race={...state.race,date:'2000-01-01'};state.extraRaces=[];
+    // Slack, on the real plan
+    const g=state.yearRunGoal;g.startRemaining+=242-getYearGoalProgress().remaining;_cwMemo={};
+    const S242=goalSlackKm(),w=getYearGoalWeek(),plan=w.plan,psum=plan.weeks.reduce((a,x)=>a+x.target,0);
+    const card=renderYearPlanBlock().replace(/<[^>]+>/g,'');
+    now=at(10,1);_cwMemo={};const Snov=goalSlackKm();now=at(11,8);_cwMemo={};
+    // The countdown, on a controlled month: 50 km weeks through October and November, the plan 10 km a day
+    // in December, every one run so far
+    const runs=[];for(let d=at(9,5);d<at(11,1);d=addDays(d,1))if(d.getDay()%3!==0)runs.push({date:dk(d),km:'10',time:'1:00:00',effort:'Easy',loggedAt:1});
+    g.runsPerWeek=7;state.decPlan={};for(let dd=1;dd<=31;dd++)state.decPlan[dk(at(11,dd))]=10;
+    for(let dd=1;dd<8;dd++)runs.push({date:dk(at(11,dd)),km:'10',time:'1:00:00',effort:'Easy',loggedAt:1});
+    saveRunData(runs);
+    const rest=new Set();_plannedAhead=()=>{const out=[],td=dk(today());for(let dd=1;dd<=31;dd++){const ds=dk(at(11,dd));if(ds>=td&&!rest.has(ds))out.push({ds,i:0,km:10,x:{}});}if(out.length)out[out.length-1].km+=10*rest.size;return out;};   // a rest day's km move to the end, as the plan would
+    const P=(rem)=>({year:y,remaining:rem,daysLeft:Math.round((at(11,31)-new Date(dk(today())+'T10:00:00'))/864e5)+1,isCurrentYear:true});
+    const odds=(rem,ask)=>oddsFor(P(rem),ask==null?rem:ask,1);
+    const run=(dd,km)=>{const rd=loadRunData();rd.push({date:dk(at(11,dd)),km:String(km),time:'1:00:00',effort:'Easy',loggedAt:1});saveRunData(rd);};
+    const planLeft=()=>_plannedAhead().reduce((a,x)=>a+x.km,0);
+    // 8 Dec: 24 days, 240 planned, 236 to go
+    let rem=planLeft()-4;const o8=odds(rem),promise=odds(rem,rem-10);run(8,10);rem-=10;const o8eve=odds(rem);
+    now=at(11,9);const o9=odds(rem);
+    // 9 Dec skipped: the morning after
+    now=at(11,10);const o10skip=odds(rem);
+    // Instead, 9 Dec run, and 10 Dec a rest day (the plan has nothing on it)
+    now=at(11,9);rest.add(dk(at(11,10)));state.decPlan[dk(at(11,10))]=0;run(9,10);rem-=10;const o9eve=odds(rem);
+    now=at(11,11);const o11=odds(rem);
+    // A week run to plan from there
+    const oWk0=odds(rem);for(let dd=11;dd<=17;dd++){run(dd,10);rem-=10;}now=at(11,18);const oWk1=odds(rem);
+    const line=oddsLine({...P(rem),perWeekNeeded:60}).replace(/<[^>]+>/g,'');
+    today=T0;return{S242,psum,R:plan.R,slack:plan.slack,short:plan.shortfall,card:/km cushion/.test(card),Snov,o8,promise,o8eve,o9,o10skip,o9eve,o11,oWk0,oWk1,line};}catch(e){return{err:e.message+' '+e.stack};}});
+  check(!r.err,`countdown odds: ${r.err}`);
+  if(!r.err){
+    check(r.S242===12&&r.Snov===0,`countdown odds: the cushion should be 12 km at 242 to go in December and none in November: ${JSON.stringify(r)}`);
+    check(Math.abs(r.psum-(r.R+12))<=1&&r.slack>=11&&r.short===0&&r.card,`countdown odds: the plan doesn't carry the cushion, or the year plan doesn't say so: ${JSON.stringify(r)}`);
+    check(r.promise>r.o8&&r.o8eve===r.promise,`countdown odds: today's run should lift them, by what the pre-run line promised: ${JSON.stringify(r)}`);
+    check(Math.abs(r.o9-r.o8eve)<=1,`countdown odds: the night going by moved them on its own: ${JSON.stringify(r)}`);
+    check(r.o10skip<r.o9-3,`countdown odds: a skipped run should cost: ${JSON.stringify(r)}`);
+    check(Math.abs(r.o11-r.o9eve)<=1,`countdown odds: a planned rest day moved them: ${JSON.stringify(r)}`);
+    check(r.oWk1>=r.oWk0+10,`countdown odds: a week run to plan should lift them a lot, not wait for the last week: ${JSON.stringify(r)}`);
+    check(/of what it asked/.test(r.line)&&/cushion/.test(r.line),`countdown odds: the explanation doesn't say what the plan asked and what you ran: ${r.line}`);
+  }
+  check(errors.length===0,`countdown odds: page errors: ${errors.join(' | ')}`);
   await ctx.close();
 }
 
@@ -2133,6 +2188,7 @@ async function bundledFonts(browser){
     await overflowRolls(browser);
     await finalStretch(browser);
     await preRunPep(browser);
+    await countdownOdds(browser);
     await foodNeedWorking(browser);
     await nicPlanMixedWeek(browser);
     await calendarAddsUp(browser);

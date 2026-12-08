@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="264">
+<meta name="app-version" content="265">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -5576,14 +5576,14 @@ function dayTrainingLabel(d,sess){
 // A meal's main and what's eaten on the side. Plans write "pork mince and veg with rice and
 // almonds" or "cut shake with toast and peanut butter", which reads as if the almonds or
 // toast were in the dish. A side is a snack-type item (nuts, dates and dried fruit, toast,
-// peanut butter, jam, honey) that the name tacks on with "and"/"with"; it comes out of the
+// peanut butter, jam, honey) that the name tacks on with "and"/"with"/", plus"; it comes out of the
 // name and the ingredients and shows as "On the side". Top-up extras (baseN on) are separate.
 const _SIDES=[[/almond|walnut|cashew|\bnuts?\b/i,'almonds|walnuts|cashews|nuts'],[/\bdates?\b/i,'dates'],[/raisin|sultana|dried fruit/i,'raisins|sultanas|dried fruit'],
   [/wholemeal bread|\btoast\b|\bbread\b/i,'(?:wholemeal )?toast|bread'],[/peanut butter/i,'peanut butter'],[/\bjam\b/i,'jam'],[/honey/i,'honey']];
 function mealParts(m){
   const base=(m.items||[]).slice(0,m.baseN!=null?m.baseN:undefined);let name=m.name||'';const side=[],main=[];
   base.forEach(i=>{const S=_SIDES.find(([re])=>re.test(i.item||''));
-    const rx=S&&new RegExp(`\\s+(?:and|with)\\s+(?:${S[1]})\\b`,'i');
+    const rx=S&&new RegExp(`,?\\s+(?:and|with|plus)\\s+(?:${S[1]})\\b`,'i');
     if(S&&rx.test(name)){side.push(i);name=name.replace(rx,'');}else if(S&&side.some(x=>_SIDES.find(([re])=>re.test(x.item))===S))side.push(i);else main.push(i);});
   // Never leave a meal with nothing but sides
   if(!main.length)return{name:m.name||'',main:base,side:[]};

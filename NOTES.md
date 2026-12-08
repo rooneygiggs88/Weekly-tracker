@@ -358,3 +358,18 @@ a run it plays once when it comes into view (`_stretchAuto`, keyed by day and km
 town), the big km-to-go number and the odds ring (`.gx-arc`, `.gx-pct`) move from where they'd be without today's run
 and finish on the real values. `finalStretch` covers it. The food card no longer trims for the weight trend unless the
 owner switches it on (`state.weightTrim`, v268): big weeks come first.
+
+## Before each run in the last month (v270, Dec 2026)
+Owner: "add some motivation for before each run… every day from now until the end of the month."
+- **Stages.** `_stage(p)`: every run day from the 1st of the month up to the run the plan finishes on
+  (or its last run of the year if the plan falls short) is a stage: "Stage 5 of 25" in gold on the
+  pre-run tile, and "Stage 5 of 25 done" in the after-run panels. Shown only while that last stage is
+  in the current month, and only on a run day.
+- **Pep line.** `PEP_LINES` and `pepLine(V)`: dry, chosen by day of year so it's the same all day and
+  changes tomorrow, cycling without repeating on consecutive days. Lines that can't fill (no town, not
+  December) are skipped. It never replaces the numbers above it, and is left out when readiness says
+  `recover` (we don't goad a rest day).
+- **Countdown confetti.** `goalMilestones` also celebrates going under 250/200/150/100/75/50/25/10 km
+  to go (`GOAL_UNDER`), once each, stored as `state.goalSeen.u`. A saved `goalSeen` without `u` starts
+  the countdown quietly from where you are. Under 100, 50 and 10 get the double confetti. Messages that
+  land on the same run are joined into one toast.

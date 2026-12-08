@@ -1164,6 +1164,49 @@ async function finalStretch(browser){
   await ctx.close();
 }
 
+// Before each run in the last month: the run as a stage of the End to End ("Stage 5 of 25", every
+// run day this month up to the run the plan finishes on), a pep line that's the same all day and
+// different tomorrow (and absent when the readiness says rest), and the countdown confetti
+// ("Under 200 km to go") once per threshold.
+async function preRunPep(browser){
+  const {ctx,page,errors}=await boot(browser,d=>{d.state.yearRunGoal.capMode='goal';});
+  const r=await page.evaluate(async()=>{try{
+    state.yearRunGoal.startRemaining+=242-getYearGoalProgress().remaining;_cwMemo={};renderToday();
+    const p=getYearGoalProgress(),td=dk(today()),fr=finishingRun(p.remaining);
+    const ah=_plannedAhead().filter(x=>x.ds<=`${p.year}-12-31`),end=fr?fr.ds:ah.length?ah[ah.length-1].ds:td,inMonth=end.slice(0,7)===td.slice(0,7);
+    const before=new Set(loadRunData().filter(x=>x.date>=td.slice(0,8)+'01'&&x.date<td&&Math.floor(+x.km)>0).map(x=>x.date)).size;
+    const ahead=new Set(ah.filter(x=>x.ds<=end).map(x=>x.ds)).size;
+    const want=inMonth?`Stage ${before+1} of ${before+ahead}`:null;
+    const pre=document.querySelector('.pre-fun'),stEl=pre&&pre.querySelector('.pre-stage'),stage=stEl?stEl.textContent.trim():null;
+    const pep1=(pre&&pre.querySelector('.pre-pep')||{}).textContent;renderToday();
+    const pep2=(document.querySelector('.pre-fun .pre-pep')||{}).textContent;
+    const T0=today;today=()=>{const d=T0();d.setDate(d.getDate()+1);return d;};_cwMemo={};
+    const tmp=document.createElement('div');tmp.innerHTML=goalPreRunTile(10);const pepTom=(tmp.querySelector('.pre-pep')||{}).textContent;today=T0;_cwMemo={};
+    const rest=/pre-pep/.test(goalPreRunTile(10,'recover'));
+    // Countdown (after any toast the renders above queued)
+    await new Promise(z=>setTimeout(z,700));
+    const msgs=[];let fired=0;const _c=celebrate,_t=toastMsg;celebrate=()=>{fired++;};toastMsg=m=>msgs.push(m);
+    const P=_passport(p.done,p.g.targetKm);
+    state.goalSeen={n:P.n,hund:Math.floor(p.done/100),fin:false};goalMilestones(p);await new Promise(z=>setTimeout(z,500));
+    const quietUpgrade=msgs.length===0&&state.goalSeen.u===250;
+    state.yearRunGoal.startRemaining-=47;const p2=getYearGoalProgress();
+    state.goalSeen.n=_passport(p2.done,p2.g.targetKm).n;state.goalSeen.hund=Math.floor(p2.done/100);
+    goalMilestones(p2);await new Promise(z=>setTimeout(z,500));const m1=msgs.slice();
+    goalMilestones(p2);await new Promise(z=>setTimeout(z,500));const again=msgs.length-m1.length;
+    celebrate=_c;toastMsg=_t;
+    return{want,stage,pep1,pep2,pepTom,rest,quietUpgrade,m1,again,fired,rem2:p2.remaining};}catch(e){return{err:e.message+' '+e.stack};}});
+  check(!r.err,`pre-run pep: ${r.err}`);
+  if(!r.err){
+    check(r.stage===r.want,`pre-run pep: wrong stage on Today's plan: ${JSON.stringify(r)}`);
+    check(!!r.pep1&&r.pep1===r.pep2&&!!r.pepTom&&r.pepTom!==r.pep1,`pre-run pep: no pep line, or it changes between renders / doesn't change tomorrow: ${JSON.stringify(r)}`);
+    check(!r.rest,'pre-run pep: a pep line on a day the readiness says rest');
+    check(r.quietUpgrade,`pre-run pep: the countdown fired on its first look instead of starting quietly: ${JSON.stringify(r)}`);
+    check(r.m1.length===1&&/Under 200 km to go/.test(r.m1[0])&&r.again===0,`pre-run pep: going under 200 km to go wasn't celebrated exactly once: ${JSON.stringify(r)}`);
+  }
+  check(errors.length===0,`pre-run pep: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // Race-morning form for a B race: projected from the plan's actual days (a planned rest day
 // carries no run load), no "without the easing" box, and very fresh isn't called detraining.
 async function raceFormCard(browser){
@@ -2089,6 +2132,7 @@ async function bundledFonts(browser){
     await youSetMark(browser);
     await overflowRolls(browser);
     await finalStretch(browser);
+    await preRunPep(browser);
     await foodNeedWorking(browser);
     await nicPlanMixedWeek(browser);
     await calendarAddsUp(browser);

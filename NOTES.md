@@ -453,3 +453,32 @@ month?" and "I don't want to just fool myself". The old odds model capped you at
   (`closeModal('day-modal')`, a tap outside) `_dayModalClosed` puts Today back. Browsing back a week, the
   card still follows the day, as the week strip always did. `sheetLeavesToday` takes the real path.
 - Tests: `dataSafety`, `todayHolds`, `swCache`, `sheetLeavesToday`.
+
+## The coach around races and missed runs (v276, owner's go-ahead, Dec 2026)
+
+From the sweep's three coach questions (C1–C3); the owner said "do them, as long as they make sense".
+All in `_coachWeek`; each keeps a rule the coach already had, closing the gap it slipped through.
+
+- **A race early next week shapes this one (C1).** Weeks are planned one at a time, so a Monday race
+  was invisible to the Sunday before it (a 13 km long run the day before an A 10K). `rI` is the race
+  to plan around: this week's (`raceI`), else the first race in next Monday–Thursday (`rI` 7–10;
+  `DN(7)` is "next Monday"). The proximity rules use `rI`: no hard session in the 4 days before, no
+  long run within a day of it, a shakeout the day before, no gym the day before, recovery two days
+  out. The race itself, and the days after it, still come from this week's own race only.
+- **A half marathon or longer is the long run (C2).** `raceIsLong`: no separate long run in a week
+  with a half or longer in it, or the week before one on Monday/Tuesday; nor the week before an A
+  race on Monday/Tuesday (that week is its race week). Race weeks already had no long run; this
+  holds when another race's taper or recovery decides the week's kind (a B half in an A race's
+  recovery week got a long run two days before it). With your own week, your long-run day turns
+  into a shakeout (the day before) or an easy run.
+- **Missed km aren't crammed (C3).** Behind = more free days gone by without a run than your usual
+  runs a week leave spare (`_runStats().perWk`, runs of 3 km+ over 4 weeks), or a planned day
+  missed with your own week. Then easy runs don't stretch past their normal size and the long
+  run stays within your longest lately; the rest rolls forward (`getYearGoalWeek`'s overflow).
+  Two missed runs used to make the weekend 28 km easy + 31 km long; now 18 + 26, 15 km carried.
+  A runner with few free days who isn't behind still gets the "your call" stretch, as before.
+- **Nothing stretches in the 4 days before a race**: a dropped long run's km don't pile onto the
+  taper.
+- Test: `coachEdges` (each case, plus a week on track still adding up). The fixture's runs are
+  logged ~200 days back, before the goal started, so none count towards the goal: a coach test
+  about this week's km must stamp `loggedAt` (as `coachEdges` does).

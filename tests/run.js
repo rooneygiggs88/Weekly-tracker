@@ -1807,6 +1807,62 @@ async function habitsCard(browser){
 
 // Filling in a past day from its sheet (owner, v273): the habits were read-only rows, so a day forgotten
 // before midnight couldn't be amended and never got its gold. Tapping ticks, a full day goes gold.
+// The coach around races and missed runs (owner's go-ahead, Dec 2026):
+// C1 a race early next week shapes the end of this one (it was invisible: a long run the day
+// before a Monday race); C2 a half marathon or longer is the week's long run, even when another
+// race's taper or recovery decides the week; C3 missed km aren't crammed into the days left.
+async function coachEdges(browser){
+  const at=s=>new Date(s+'T09:00:00');
+  const setup=(races,{limits=false,manual=false,skip=[]}={})=>d=>{
+    d.state.race=races[0]||null;d.state.extraRaces=races.slice(1);
+    if(!limits){delete d.state.availCustom;delete d.state.avail;}
+    if(manual){d.state.planMode='manual';d.state.weekPlan=['Rest','Run','Run','Run','Rest','Run','Run'];d.state.weekPlanRunType=[null,'Tempo','Easy','Easy','Easy','Easy','Long'];}
+    // Runs count towards the goal from when they're logged: stamp them as logged that morning.
+    d.run.forEach(r=>{r.loggedAt=Date.parse(r.date+'T08:30:00');});
+    d.run=d.run.filter(r=>!skip.includes(r.date));
+  };
+  const week=async page=>page.evaluate(()=>{const w=getCalendarWeek(0),yw=getYearGoalWeek(0);
+    const S=w.coach.sessions.filter(s=>!s.done&&!s.past);
+    return{target:w.target,carried:yw&&yw.carried||0,done:w.days.reduce((a,d)=>a+d.done.reduce((b,r)=>b+goalKm(r),0),0),
+      subs:S.map(s=>[s.day,s.sub]),km:w.days.map(d=>d.planned.filter(p=>p.type!=='Race').reduce((a,p)=>a+p.km,0)),
+      stretched:w.days.some(d=>d.planned.some(p=>p.stretched)),gym:(w.coach.gym||[]).map(g=>g.day),
+      txt:[...S.map(s=>s.why||''),...(w.coach.notes||[])].join(' | '),longest:_runStats().longest};});
+  const hard=/Tempo|Intervals|Sharpener/;
+  const cases=[
+    ['A 10K next Monday',at('2026-12-12'),setup([{name:'Mon 10K',date:'2026-12-14',km:10,priority:'A'}]),w=>{
+      check(!w.subs.some(([,t])=>t==='Long'),`coach edges: a long run the weekend before a Monday A race: ${JSON.stringify(w.subs)}`);
+      check(w.subs.some(([d,t])=>d===6&&t==='Shakeout'),`coach edges: no shakeout the Sunday before a Monday race: ${JSON.stringify(w.subs)}`);
+      check(!w.gym.includes(6),`coach edges: gym the day before a Monday race: ${w.gym}`);}],
+    ['B 10K next Monday',at('2026-12-09'),setup([{name:'Mon 10K',date:'2026-12-14',km:10,priority:'B'}]),w=>{
+      check(!w.subs.some(([d,t])=>d===6&&t==='Long'),`coach edges: a long run the day before a Monday race: ${JSON.stringify(w.subs)}`);
+      check(!w.subs.some(([d,t])=>d>=3&&hard.test(t)),`coach edges: a hard session in the four days before a Monday race: ${JSON.stringify(w.subs)}`);
+      check(w.subs.some(([d,t])=>d===6&&t==='Shakeout'),`coach edges: no shakeout the Sunday before a Monday race: ${JSON.stringify(w.subs)}`);}],
+    ['B half next Tuesday',at('2026-12-10'),setup([{name:'Tue Half',date:'2026-12-15',km:21.1,priority:'B'}]),w=>{
+      check(!w.subs.some(([,t])=>t==='Long'),`coach edges: a long run two days before a half (it's the long run): ${JSON.stringify(w.subs)}`);}],
+    ['B half on a Sunday in a recovery week',at('2026-12-21'),setup([{name:'A 10K',date:'2026-12-16',km:10,priority:'A',goalTime:'44:45'},{name:'Sun Half',date:'2026-12-27',km:21.1,priority:'B'}]),w=>{
+      check(!w.subs.some(([,t])=>t==='Long'),`coach edges: a long run in the week of a half marathon: ${JSON.stringify(w.subs)}`);
+      check(w.subs.some(([d,t])=>d===6&&t==='Race'),`coach edges: the half isn't on the plan: ${JSON.stringify(w.subs)}`);}],
+    ['your long-run day before a Monday race',at('2026-12-09'),setup([{name:'Mon 10K',date:'2026-12-14',km:10,priority:'B'}],{manual:true}),w=>{
+      check(w.subs.some(([d,t])=>d===6&&t==='Shakeout'),`coach edges: your usual Sunday long run stays long the day before a Monday race: ${JSON.stringify(w.subs)}`);}],
+    ['two missed runs',at('2026-12-12'),setup([],{skip:['2026-12-09','2026-12-10']}),w=>{
+      check(!w.stretched&&w.km[5]<=20,`coach edges: missed km crammed into Saturday: ${w.km.map(Math.round)}`);
+      check(w.km[6]<=w.longest+0.5,`coach edges: missed km push Sunday's long run past your longest lately (${w.longest} km): ${w.km.map(Math.round)}`);
+      check(w.carried>=5,`coach edges: the km that don't fit don't roll into the weeks after (carried ${w.carried})`);}],
+    ['two missed runs, your own week',at('2026-12-12'),setup([],{manual:true,skip:['2026-12-09','2026-12-10']}),w=>{
+      check(!w.stretched&&w.km[5]<=20&&w.km[6]<=w.longest+0.5,`coach edges: missed km crammed into the weekend (your own week): ${w.km.map(Math.round)}`);}],
+    ['a normal week',at('2026-12-12'),setup([]),w=>{
+      const left=w.km.reduce((a,b)=>a+b,0);
+      check(Math.abs(left-(w.target-w.done))<=1.5&&w.carried===0,`coach edges: a week on track no longer adds up (${Math.round(left)} km planned, ${Math.round(w.target-w.done)} left, ${w.carried} carried)`);}],
+  ];
+  for(const [label,when,mutate,fn] of cases){
+    const {ctx,page,errors}=await boot(browser,mutate,when);
+    let w=null;try{w=await week(page);}catch(e){check(false,`coach edges, ${label}: ${e.message}`);}
+    if(w){fn(w);check(!/undefined|NaN/.test(w.txt),`coach edges, ${label}: broken text: ${w.txt.slice(0,200)}`);}
+    check(errors.length===0,`coach edges, ${label}: page errors: ${errors.join(' | ')}`);
+    await ctx.close();
+  }
+}
+
 async function fillPastDay(browser){
   const {ctx,page,errors}=await boot(browser);
   const ds=await page.evaluate(()=>{const d=dk(addDays(today(),-1));goalsActiveOn(d).forEach(g=>{delete state.data[`${d}:check:${g.id}`];if(g.inputStyle!=='check')setTextEntry(d,g.id,'');});saveState();
@@ -2429,6 +2485,7 @@ async function bundledFonts(browser){
     if(want('raceGlory'))await raceGlory(browser);
     if(want('habitsCard'))await habitsCard(browser);
     if(want('fillPastDay'))await fillPastDay(browser);
+    if(want('coachEdges'))await coachEdges(browser);
     if(want('sheetLeavesToday'))await sheetLeavesToday(browser);
     if(want('dataSafety'))await dataSafety(browser);
     if(want('todayHolds'))await todayHolds(browser);

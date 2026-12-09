@@ -14214,7 +14214,7 @@ function _runStats(){
   const r28=runs.filter(r=>r.date>=from28&&+r.km>=3).map(r=>+r.km);
   const avg=r28.length?r28.reduce((a,b)=>a+b,0)/r28.length:8;
   const longest=Math.max(0,...runs.filter(r=>r.date>=from42).map(r=>+r.km||0));
-  const v={avg,longest,base:_weekKmBefore(getMonday(today()),4)};
+  const v={avg,longest,base:_weekKmBefore(getMonday(today()),4),perWk:r28.length/4};
   _rsMemo={t:Date.now(),v};return v;
 }
 let _cwMemo={};
@@ -14226,7 +14226,7 @@ function coachWeek(o){
 }
 function _coachWeek(o,mode,monK,td){
   const wk=o.weekOffset,mon=o.mon;
-  const ds=i=>dk(addDays(mon,i)),inR=i=>ds(i)>=o.from&&ds(i)<=o.to,DN=i=>_CW_DAY[i];
+  const ds=i=>dk(addDays(mon,i)),inR=i=>ds(i)>=o.from&&ds(i)<=o.to,DN=i=>i>6?'next '+_CW_DAY[i-7]:_CW_DAY[i];
   const runs=loadRunData().filter(r=>r.date>=monK&&r.date<=ds(6));
   const byDay=i=>runs.filter(r=>r.date===ds(i));
   const A=mode==='coach'?weekAvail(monK):null;
@@ -14240,6 +14240,18 @@ function _coachWeek(o,mode,monK,td){
   const raceDone=raceI!=null&&ds(raceI)<td;
   const afterRaceDay=prevRace?dk(addDays(new Date(prevRace.date+'T12:00:00'),1)):raceI!=null?ds(raceI+1):null;
   const postRace=!!prevRace||raceDone;
+  // A race early next week shapes the end of this one, just as a race this week would: the
+  // weeks are planned one at a time, so a Monday race was invisible to the Sunday before it
+  // (a long run the day before, a tempo two days out). rI is the race to plan around: this
+  // week's, or else one in the first four days of next week (day 7 = next Monday).
+  const nxR=raceI==null?getRaces().filter(r=>r.date>ds(6)&&r.date<=ds(10)).sort((a,b)=>a.date.localeCompare(b.date))[0]:null;
+  const rI=raceI!=null?raceI:nxR?7+_dowOf(nxR.date):null;
+  const rRace=raceI!=null?{name:o.race.name,km:+o.race.km,pri:o.race.pri==='B'?'B':'A'}:nxR?{name:nxR.name,km:+nxR.km,pri:nxR.priority==='B'?'B':'A'}:null;
+  // No separate long run around a half marathon or longer: the race is the long run (this
+  // week, or next Monday/Tuesday). Nor before an A race on Monday/Tuesday: this week is its
+  // race week. (A race week already had none; this holds even when another race's taper or
+  // recovery decides what kind of week it is.)
+  const raceIsLong=!!rRace&&(rI<=6?rRace.km>=21:rI<=8&&(rRace.km>=21||rRace.pri==='A'));
   // This morning
   let rk=null;const tdI=wk===0?(today().getDay()+6)%7:-1;
   if(wk===0){try{const r=computeReadiness();rk=r&&r.state?r.state.key:null;}catch(e){}}
@@ -14286,7 +14298,7 @@ function _coachWeek(o,mode,monK,td){
   const nIn=[0,1,2,3,4,5,6].filter(i=>inR(i)).length||7,normal=_weekKmBefore(getMonday(today()),6);
   const volPct=normal>=20&&(kind==='build'||kind==='recovery')?(o.target*7/nIn)/normal-1:0;
   const volume=volPct>=0.3;
-  const needLong=!doneLong&&kind!=='race'&&R>=8&&!lowAny;
+  const needLong=!doneLong&&kind!=='race'&&R>=8&&!lowAny&&!raceIsLong;
   const weekNo=Math.floor((mon-new Date(mon.getFullYear(),0,1))/(7*864e5));
   const PH=kind==='build'?weekPhase(monK):null;
   let qSub=kind==='taper'||kind==='race'?'Sharpener':(weekNo%2&&stats.base>=25&&!retAny?'Intervals':'Tempo');
@@ -14306,7 +14318,7 @@ function _coachWeek(o,mode,monK,td){
     else[5,6].forEach(j=>{const d=dk(addDays(pm,j));
       if(d<td){if(allRuns.some(r=>r.date===d&&(goalKm(r)>=14||['Long Run','Tempo','Intervals','Race'].includes(r.effort))))prevKey.push(j-7);}
       else if(mode==='coach'?(getAvail()[j].long&&(j===6||!getAvail()[6].long)):(Array.isArray(state.weekPlan)&&state.weekPlan[j]==='Run'&&getWeekPlanRunType(j)==='Long'))prevKey.push(j-7);});}
-  const keyDays=()=>[...prevKey,...S.filter(s=>['Long','Tempo','Intervals','Race'].includes(s.sub)&&!s.past).map(s=>s.day),...[...chosen.values()].filter(c=>['Long','B2B','Tempo','Intervals','Sharpener'].includes(c.sub)).map(c=>c.day)];
+  const keyDays=()=>[...prevKey,...(rI!=null&&rI>6?[rI]:[]),...S.filter(s=>['Long','Tempo','Intervals','Race'].includes(s.sub)&&!s.past).map(s=>s.day),...[...chosen.values()].filter(c=>['Long','B2B','Tempo','Intervals','Sharpener'].includes(c.sub)).map(c=>c.day)];
   const gapTo=(i,arr)=>arr.length?Math.min(...arr.map(j=>Math.abs(i-j))):9;
   if(mode==='manual'){
     // Your days, your types; "coach picks" days take whatever the week still needs.
@@ -14318,15 +14330,17 @@ function _coachWeek(o,mode,monK,td){
       else if((sub==='Tempo'||sub==='Intervals')&&(postRace||kind==='recovery')){sub='Easy';why=postRace?'Your quality day, run easy: no hard sessions the week after a race.':'Your quality day, run easy: it\'s a recovery week.';}
       else if((sub==='Tempo'||sub==='Intervals')&&(kind==='taper'||kind==='race')){sub='Sharpener';why='Your quality day becomes race-pace reps: sharp, not tiring, before the race.';}
       // Nothing hard in the two days before a race, even on your usual quality day.
-      if(['Tempo','Intervals','Sharpener'].includes(sub)&&raceI!=null&&raceI>=i&&raceI-i<5){sub='Easy';why=`Your quality day, run easy: it's ${raceI-i===1?'the day before':`${['','','two','three','four'][raceI-i]} days before`} the race.`;}
+      if(['Tempo','Intervals','Sharpener'].includes(sub)&&rI!=null&&rI>=i&&rI-i<5){sub='Easy';why=`Your quality day, run easy: it's ${rI-i===1?'the day before':`${['','','two','three','four'][rI-i]} days before`} the race.`;}
+      // Your long-run day the day before or after a race, or in a week whose race is the long run.
+      if(sub==='Long'&&rI!=null&&(raceIsLong||Math.abs(i-rI)<=1)){sub=rI-i===1?'Shakeout':'Easy';why=rI-i===1?'Your long-run day, but the race is tomorrow: a short shakeout instead.':raceIsLong&&rRace.km>=21?`Your long-run day, run easy: the race ${i<rI?'coming up':'this week'} is the long run.`:i<rI?'Your long-run day, run easy: the race is close, so no long run this week.':'Your long-run day, run easy: it\'s the day after the race.';}
       const l=low(i);if(l&&l.phase==='low'&&sub!=='Easy'){sub='Easy';why=`Easy only while you're ${(_LOW[l.reason]||_LOW.tired).lbl}.`;}
       if(i===tdI&&rk==='recover'&&sub!=='Easy'){sub='Recovery';why='Readiness says recover: run it very easy, or rest.';}
       set(i,sub,why);
     });
     const hasL=[...chosen.values()].some(c=>c.sub==='Long')||doneLong,hasQ=[...chosen.values()].some(c=>['Tempo','Intervals','Sharpener'].includes(c.sub))||doneQ;
     auto.sort((a,b)=>b-a);
-    if(needLong&&!hasL){const i=auto.find(i=>!(raceI!=null&&Math.abs(i-raceI)<=1)&&!(i===tdI&&rk==='recover'));if(i!=null){set(i,'Long',`Coach's pick: the week's long run, on your latest free day.`);auto.splice(auto.indexOf(i),1);}}
-    if(needQ&&!hasQ){const c=auto.filter(i=>gapTo(i,keyDays())>=2&&!(raceI!=null&&raceI-i<3&&raceI>=i)&&!(i===tdI&&rk==='recover')).sort((a,b)=>gapTo(b,keyDays())-gapTo(a,keyDays()));if(c.length){set(c[0],qSub,`Coach's pick: the week's ${qSub==='Sharpener'?'race-pace session':qSub.toLowerCase()}, with two clear days either side.`);auto.splice(auto.indexOf(c[0]),1);}}
+    if(needLong&&!hasL){const i=auto.find(i=>!(rI!=null&&Math.abs(i-rI)<=1)&&!(i===tdI&&rk==='recover'));if(i!=null){set(i,'Long',`Coach's pick: the week's long run, on your latest free day.`);auto.splice(auto.indexOf(i),1);}}
+    if(needQ&&!hasQ){const c=auto.filter(i=>gapTo(i,keyDays())>=2&&!(rI!=null&&rI-i<5&&rI>=i)&&!(i===tdI&&rk==='recover')).sort((a,b)=>gapTo(b,keyDays())-gapTo(a,keyDays()));if(c.length){set(c[0],qSub,`Coach's pick: the week's ${qSub==='Sharpener'?'race-pace session':qSub.toLowerCase()}, with two clear days either side.`);auto.splice(auto.indexOf(c[0]),1);}}
     auto.forEach(i=>set(i,'Easy','Coach\'s pick: easy, to spread the km.'));
   }else{
     // How many runs: the km left at your normal run length, at least enough for the long
@@ -14352,31 +14366,31 @@ function _coachWeek(o,mode,monK,td){
       const wsum=16+(needQ?10:0)+9*Math.max(0,n-1-(needQ?1:0));
       const longEst=R*16/wsum,cap=Math.max(18,stats.longest*1.1);
       if(longEst>cap*1.05||(PH&&PH.ultra&&PH.phase==='peak'&&longEst>=16)){
-        for(let i=6;i>=1;i--){if(F.includes(i)&&F.includes(i-1)&&longOK(i)&&longOK(i-1)&&!(raceI!=null&&Math.abs(i-raceI)<=2)){b2b=[i-1,i];break;}}
+        for(let i=6;i>=1;i--){if(F.includes(i)&&F.includes(i-1)&&longOK(i)&&longOK(i-1)&&!(rI!=null&&Math.abs(i-rI)<=2)){b2b=[i-1,i];break;}}
       }
       if(b2b){set(b2b[0],'Long',`${DN(b2b[0])}: day one of a back-to-back. One ${Math.round(longEst)} km run would be well past your recent longest (${Math.round(stats.longest)} km), so it's split over two days.`);
         set(b2b[1],'B2B',`${DN(b2b[1])}: day two, on tired legs. That's the ultra-specific bit: time on feet when you're already fatigued.`);n=Math.max(n,(needQ?1:0)+2);n=Math.min(n,F.length);}
     }
     if(needLong&&!b2b){
-      const ok=i=>!(raceI!=null&&Math.abs(i-raceI)<=1)&&!(i===tdI&&rk==='recover')&&!(low(i)&&low(i).phase==='low');
+      const ok=i=>!(rI!=null&&Math.abs(i-rI)<=1)&&!(i===tdI&&rk==='recover')&&!(low(i)&&low(i).phase==='low');
       let c=F.filter(i=>longOK(i)&&ok(i));let fb=false;
       if(!c.length){c=F.filter(ok);fb=true;}
-      if(c.length){const i=Math.max(...c);set(i,'Long',fb?`${DN(i)}: none of your long-run days is free this week, so it goes on the latest free day.`:`${DN(i)}: your long-run day${F.filter(x=>longOK(x)).length>1?', the latest one free':''}${raceI!=null?`, clear of the race`:''}.`);}
+      if(c.length){const i=Math.max(...c);set(i,'Long',fb?`${DN(i)}: none of your long-run days is free this week, so it goes on the latest free day.`:`${DN(i)}: your long-run day${F.filter(x=>longOK(x)).length>1?', the latest one free':''}${rI!=null?`, clear of the race`:''}.`);}
       else notes.push('No free day suits a long run this week.');
     }
     if(needQ){
       const kd=keyDays();
-      const ok=i=>!chosen.has(i)&&!(i===tdI&&(rk==='recover'))&&!(low(i))&&gapTo(i,kd)>=2&&!(raceI!=null&&raceI>=i&&raceI-i<5);   // mini-taper: nothing hard in the last 4 days
+      const ok=i=>!chosen.has(i)&&!(i===tdI&&(rk==='recover'))&&!(low(i))&&gapTo(i,kd)>=2&&!(rI!=null&&rI>=i&&rI-i<5);   // mini-taper: nothing hard in the last 4 days
       const c=F.filter(ok).sort((a,b)=>gapTo(b,kd)-gapTo(a,kd)||Math.abs(a-2)-Math.abs(b-2));
       if(c.length){const i=c[0],L=kd.length?kd.reduce((a,j)=>Math.abs(j-i)<Math.abs(a-i)?j:a):null;
         const lbl=qSub==='Sharpener'?'race-pace reps':qSub==='Intervals'?'intervals':'tempo';
-        set(i,qSub,`${DN(i)}: the ${lbl}${L!=null?`, ${Math.abs(L-i)} days ${L>i?'before':'after'} ${L<0?'last '+_CW_DAY[L+7]:DN(L)}'s ${L===raceI?'race':'long run'}`:''}, so you start it fresh.${i===tdI&&rk==='go'?' Readiness is high today, good timing.':''}`);}
+        set(i,qSub,`${DN(i)}: the ${lbl}${L!=null?`, ${Math.abs(L-i)} days ${L>i?'before':'after'} ${L<0?'last '+_CW_DAY[L+7]:DN(L)}'s ${L===rI?'race':'long run'}`:''}, so you start it fresh.${i===tdI&&rk==='go'?' Readiness is high today, good timing.':''}`);}
       else if(F.length>chosen.size)notes.push(`No room for a quality session without stacking hard days, so it's easy running this week.`);
     }
     // The day before a race: a shakeout, not a rest day.
-    if(raceI!=null&&F.includes(raceI-1)&&!chosen.has(raceI-1)){set(raceI-1,'Shakeout',`${DN(raceI-1)}: the day before the race. 15–20 minutes easy and 4 strides wakes the legs up without tiring them.`);n=Math.min(nMax,n+1);}
+    if(rI!=null&&F.includes(rI-1)&&!chosen.has(rI-1)){set(rI-1,'Shakeout',`${DN(rI-1)}: the day before the race. 15–20 minutes easy and 4 strides wakes the legs up without tiring them.`);n=Math.min(nMax,n+1);}
     // Busy the day before: two days out instead, so the legs aren't idle for days before it.
-    else if(raceI!=null&&raceI>=2&&!F.includes(raceI-1)&&F.includes(raceI-2)&&!chosen.has(raceI-2)){set(raceI-2,'Shakeout',`${DN(raceI-2)}: you're busy the day before the race, so the shakeout comes two days out. 15–20 minutes easy and 4 strides keeps the legs ticking over.`);n=Math.min(nMax,n+1);}
+    else if(rI!=null&&rI>=2&&rI<=7&&!F.includes(rI-1)&&F.includes(rI-2)&&!chosen.has(rI-2)){set(rI-2,'Shakeout',`${DN(rI-2)}: you're busy the day before the race, so the shakeout comes two days out. 15–20 minutes easy and 4 strides keeps the legs ticking over.`);n=Math.min(nMax,n+1);}
     const typeOn0=j=>{const c=chosen.get(j);if(c)return c.sub;const x=S.find(s=>s.day===j&&!s.past);return x?x.sub:null;};
     // Easy runs: spread out so two runs land back to back as little as possible.
     let k=n-chosen.size;
@@ -14384,7 +14398,7 @@ function _coachWeek(o,mode,monK,td){
     while(k>0&&pool.length){
       const rd=allRunDays();
       const afterLong=i=>/Long|B2B/.test(typeOn0(i-1)||'')||(i===0&&prevKey.includes(-1));
-      const sc=i=>gapTo(i,rd)-(i===tdI&&rk==='recover'?1.5:0)-(low(i)?0.3:0)-(afterLong(i)?(state.availCustom?0.6:2.5):0)-(raceI!=null&&i===raceI-2?2:0);
+      const sc=i=>gapTo(i,rd)-(i===tdI&&rk==='recover'?1.5:0)-(low(i)?0.3:0)-(afterLong(i)?(state.availCustom?0.6:2.5):0)-(rI!=null&&i===rI-2?2:0);
       pool.sort((a,b)=>sc(b)-sc(a)||a-b);
       const i=pool.shift();set(i,'Easy','');k--;
     }
@@ -14401,8 +14415,8 @@ function _coachWeek(o,mode,monK,td){
     const l=low(c.day);
     if(firstAfter&&!S.some(s=>s.done&&s.day<c.day&&s.sub!=='Race')){c.sub='Recovery';c.why=`First run after the race: very easy, legs first and watch second.`;firstAfter=false;return;}
     if(['Long','B2B','Race'].includes(typeOn(c.day-1))&&[...chosen.values()].filter(x=>!['Race','Shakeout'].includes(x.sub)).length>=2){c.sub='Recovery';c.why=`The day after the ${typeOn(c.day-1)==='Race'?'race':'long run'}: short and very easy, to get the legs moving.`;return;}
-    if(raceI!=null&&raceI-c.day===1){c.sub='Shakeout';c.why='The day before the race: a short shakeout with a few strides keeps the legs ticking over.';return;}
-    if(raceI!=null&&raceI-c.day===2){c.sub='Recovery';c.why='Two days before the race: short and very easy, nothing that tires the legs.';return;}
+    if(rI!=null&&rI-c.day===1){c.sub='Shakeout';c.why='The day before the race: a short shakeout with a few strides keeps the legs ticking over.';return;}
+    if(rI!=null&&rI-c.day===2){c.sub='Recovery';c.why='Two days before the race: short and very easy, nothing that tires the legs.';return;}
     if(l&&l.phase==='low'){c.why=`Easy only while you're ${(_LOW[l.reason]||_LOW.tired).lbl}: cut it short if you need to.`;return;}
     if(c.day===tdI&&rk==='recover'){c.sub='Recovery';c.why='Readiness says recover: very easy, or swap it for rest.';return;}
     if(kind==='build'&&!strides&&!/Long|B2B|Tempo|Intervals|Race/.test(typeOn(c.day+1)||'')&&!/Tempo|Intervals/.test(typeOn(c.day-1)||'')){c.sub='Strides';strides=true;c.why='Easy, with strides at the end: keeps some speed in the legs without a hard session.';return;}
@@ -14429,7 +14443,7 @@ function _coachWeek(o,mode,monK,td){
     const restC=[0,1,2,3,4,5,6].filter(i=>inR(i)&&ds(i)>=td&&!runOn(i));
     const hadRest=[0,1,2,3,4,5,6].some(i=>inR(i)&&ds(i)<td&&!byDay(i).length&&!loggedGym.has(ds(i)));
     const restDay=auto&&!hadRest&&restC.length?restC.sort((a,b)=>((/Long|B2B|Race/.test(typeOn(b-1)||'')||(b===0&&prevKey.includes(-1)))?1:0)-((/Long|B2B|Race/.test(typeOn(a-1)||'')||(a===0&&prevKey.includes(-1)))?1:0))[0]:null;
-    const cand=[0,1,2,3,4,5,6].filter(i=>inR(i)&&ds(i)>=td&&A[i].gym&&!(state.gymSkip||{})[ds(i)]&&i!==restDay&&!loggedGym.has(ds(i))&&!key.has(i)&&ds(i)!==afterRaceDay&&!(raceI!=null&&(i===raceI||i===raceI-1)));
+    const cand=[0,1,2,3,4,5,6].filter(i=>inR(i)&&ds(i)>=td&&A[i].gym&&!(state.gymSkip||{})[ds(i)]&&i!==restDay&&!loggedGym.has(ds(i))&&!key.has(i)&&ds(i)!==afterRaceDay&&!(rI!=null&&(i===rI||i===rI-1)));
     if(restDay!=null)rest.push(restDay);
     const upperOn=i=>kind==='taper'||kind==='race'||key.has(i+1);
     // Full-body sessions on consecutive days hit the same muscles twice in 24 hours: avoided
@@ -14470,6 +14484,21 @@ function _coachWeek(o,mode,monK,td){
   {const rr=prevRace||(raceDone&&o.race?o.race:null);
    if(rr&&+rr.km>10.5)sessions.forEach(s=>{if(s.done||s.sub==='Race')return;const dd=Math.round((new Date(ds(s.day)+'T12:00:00')-new Date(rr.date+'T12:00:00'))/864e5);
      if(dd>=1&&dd<=3){s.cap=Math.min(s.cap??5,5);s.hard=Math.min(s.hard??5,5);}});}
+  // Behind this week: more free days have gone by without a run than your usual number of runs
+  // a week leaves spare (a planned day missed, with your own week). The missed km aren't
+  // crammed into the days left. Easy runs stay their
+  // normal size, the long run stays within your longest lately, and the rest rolls into the
+  // weeks after. (Two missed runs used to make Saturday and Sunday 28 km and 31 km.)
+  {const gone=[0,1,2,3,4,5,6].filter(i=>inR(i)&&ds(i)<td&&!byDay(i).length);
+   const free=[0,1,2,3,4,5,6].filter(i=>inR(i)&&canRun(i)).length,spare=Math.max(0,free-Math.round(stats.perWk||0));
+   const missed=mode==='manual'?S.filter(s=>s.past).length:gone.filter(i=>canRun(i)).length-spare;
+   if(missed>0){const lc=Math.round(Math.min(capOf.Long,Math.max(16,stats.longest)));
+     sessions.forEach(s=>{if(s.done||s.cap==null)return;
+       if(['Easy','Strides'].includes(s.sub))s.hard=s.cap;
+       else if(s.sub==='Long'){s.cap=Math.min(s.cap,lc);s.hard=Math.min(s.hard,lc);}});}}
+  // The four days before a race: runs stay their normal size. What doesn't fit rolls into the
+  // weeks after instead of piling onto the taper.
+  if(rI!=null)sessions.forEach(s=>{if(!s.done&&s.hard!=null&&s.cap!=null&&s.day<rI&&rI-s.day<=4)s.hard=Math.min(s.hard,s.cap);});
   const fut=sessions.filter(s=>!s.done&&!s.past);
   const free=mode==='coach'?[0,1,2,3,4,5,6].filter(i=>inR(i)&&ds(i)>=td&&A[i].run).length:null;
   const keyTxt=fut.filter(s=>['Long','B2B','Tempo','Intervals','Sharpener'].includes(s.sub)).map(s=>`${s.sub==='B2B'?'back-to-back':s.sub==='Sharpener'?'race-pace reps':s.sub.toLowerCase()} ${_CAL_DAY[s.day]}`).join(', ');

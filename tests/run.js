@@ -1771,6 +1771,36 @@ async function habitsCard(browser){
   await ctx.close();
 }
 
+// Filling in a past day from its sheet (owner, v273): the habits were read-only rows, so a day forgotten
+// before midnight couldn't be amended and never got its gold. Tapping ticks, a full day goes gold.
+async function fillPastDay(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const ds=await page.evaluate(()=>{const d=dk(addDays(today(),-1));goalsActiveOn(d).forEach(g=>{delete state.data[`${d}:check:${g.id}`];if(g.inputStyle!=='check')setTextEntry(d,g.id,'');});saveState();return d;});
+  await page.evaluate(d=>openDayModal(d),ds);
+  const n=await page.evaluate(d=>goalsActiveOn(d).length,ds);
+  const before=await page.evaluate(()=>({chips:document.querySelectorAll('#day-modal .goal-chip').length,gold:document.querySelector('#day-modal .modal').classList.contains('dm-gold')}));
+  check(before.chips===n&&!before.gold,`fill past day: the sheet doesn't show ${n} tappable habits (${JSON.stringify(before)})`);
+  // tick one by hand, as a finger would
+  await page.evaluate(()=>document.querySelector('#day-modal .goal-chip:not(.done)').click());
+  await page.waitForTimeout(900);
+  const one=await page.evaluate(d=>({done:goalsActiveOn(d).filter(g=>goalDone(d,g)).length,chips:document.querySelectorAll('#day-modal .goal-chip.done').length,score:document.querySelector('#day-modal-content div[style*="font-size:64px"]').textContent}),ds);
+  check(one.done>=1&&one.chips===one.done,`fill past day: a tap didn't tick the habit (${JSON.stringify(one)})`);
+  // the rest, ending on the day's last one
+  for(let i=0;i<n;i++){
+    const left=await page.evaluate(()=>{const c=document.querySelector('#day-modal .goal-chip:not(.done)');if(!c)return 0;const inp=c.querySelector('input');if(inp){inp.value='done';inp.dispatchEvent(new Event('input'));inp.dispatchEvent(new Event('change'));}else c.click();return 1;});
+    if(!left)break;await page.waitForTimeout(900);}
+  await page.waitForTimeout(1500);
+  const all=await page.evaluate(d=>({n:goalsActiveOn(d).filter(g=>goalDone(d,g)).length,gold:document.querySelector('#day-modal .modal').classList.contains('dm-gold'),perfect:!!document.querySelector('#day-modal .goal-grid.perfect'),score:getDayScore(d),label:/Perfect day/.test(document.getElementById('day-modal-content').textContent)}),ds);
+  check(all.n===n&&all.score===100&&all.gold&&all.perfect&&all.label,`fill past day: a full day doesn't go gold ${JSON.stringify(all)}`);
+  // untick one: quiet, and the gold goes
+  await page.evaluate(()=>document.querySelector('#day-modal .goal-chip.done .goal-chip-check').closest('.goal-chip').click());
+  await page.waitForTimeout(600);
+  const off=await page.evaluate(()=>({gold:document.querySelector('#day-modal .modal').classList.contains('dm-gold'),perfect:!!document.querySelector('#day-modal .goal-grid.perfect')}));
+  check(!off.gold&&!off.perfect,`fill past day: unticking didn't take the gold off ${JSON.stringify(off)}`);
+  check(errors.length===0,`fill past day: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
 // Renaming a habit (owner, v246): its ticks and streak belong to its id, not its name, and editing one
 // that has no start date mustn't stamp today on it (that hid its past days and cut its streak).
 async function renameHabit(browser){
@@ -2245,6 +2275,7 @@ async function bundledFonts(browser){
     await raceDoneMeCard(browser);
     await raceGlory(browser);
     await habitsCard(browser);
+    await fillPastDay(browser);
     await renameHabit(browser);
     await trophyNudge(browser);
     await habitTileFill(browser);

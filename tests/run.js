@@ -7,19 +7,39 @@ const path=require('path');
 const {chromium,devices}=require('playwright');
 const makeFixture=require('./fixture');
 
+// One "today" for the whole run (v274). The suite used to run on the real date, so what it checked
+// changed with the weekday (the sample races landed on different days, some tests skipped themselves)
+// and checks went red with no change to the code. Every run now sees Monday 7 December 2026, 09:00,
+// here and in the browser (each context's clock is installed at it; time still moves). Try another
+// day with TEST_DATE=2026-12-10 npm test. planWeekdays checks the coach's rules on every day of a week.
+// ONLY=planRules,fillPastDay npm test runs just those tests.
+// The pinned Date is this file's own: Playwright runs in this process, and swapping the global Date
+// threw its clock off (the page kept the real date while the test data was built around the pinned one).
+const _RealDate=globalThis.Date;
+const TEST_NOW=new _RealDate(`${process.env.TEST_DATE||'2026-12-07'}T09:00:00`);
+const _shift=TEST_NOW.getTime()-_RealDate.now();
+const Date=class extends _RealDate{constructor(...a){super(...(a.length?a:[_RealDate.now()+_shift]));}static now(){return _RealDate.now()+_shift;}};
+const ONLY=process.env.ONLY?new Set(process.env.ONLY.split(',')):null;
+const want=name=>!ONLY||ONLY.has(name);
+
 const FILE='file://'+path.resolve(__dirname,'..','index.html');
 const failures=[];let checks=0;
 const check=(ok,msg)=>{checks++;if(!ok)failures.push(msg);};
 
-async function boot(browser,mutate){
+async function boot(browser,mutate,at){
   const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
-  const d=makeFixture();if(mutate)mutate(d);
+  if(at)await ctx.clock.setSystemTime(at);
+  const d=makeFixture(at||new Date());if(mutate)mutate(d);
   await ctx.addInitScript(d=>{if(sessionStorage.getItem('seeded'))return;sessionStorage.setItem('seeded','1');localStorage.clear();
     localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
     localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));localStorage.setItem('vaping_data_v1',JSON.stringify(d.vaping));localStorage.setItem('morning_data_v1',JSON.stringify(d.morning));},d);
   const page=await ctx.newPage();const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(FILE);await page.waitForTimeout(700);
+  // The page and the test data must agree on today, or every check below is testing a mismatch
+  const want=(at||new Date()),wantDs=`${want.getFullYear()}-${String(want.getMonth()+1).padStart(2,'0')}-${String(want.getDate()).padStart(2,'0')}`;
+  const pageDs=await page.evaluate(()=>dk(today()));
+  check(pageDs===wantDs,`the page's today (${pageDs}) isn't the test's (${wantDs})`);
   return{ctx,page,errors};
 }
 
@@ -53,10 +73,14 @@ async function sweep(browser){
 }
 
 // The coach's rules, checked on the weeks it plans.
-async function planRules(browser,label,mutate){
-  const {ctx,page,errors}=await boot(browser,mutate);
+// With no limits set (the owner hasn't said which days they're free), the coach keeps a full rest day
+// every week. Marking every day free is a limit: then a rest day isn't promised (the fixture does that
+// so a run is planned today), so the 'coach' runs below take the limits away again.
+const noLimits=d=>{delete d.state.availCustom;delete d.state.avail;};
+async function planRules(browser,label,mutate,at){
+  const {ctx,page,errors}=await boot(browser,mutate,at);
   const res=await page.evaluate(()=>{
-    const out=[];
+    const out=[];const free=!state.availCustom;
     for(let o=0;o<6;o++){
       const w=getCalendarWeek(o);if(!w||!w.coach)continue;
       const S=w.coach.sessions.filter(s=>!s.done&&!s.past);
@@ -65,7 +89,7 @@ async function planRules(browser,label,mutate){
       const caps=Object.fromEntries(S.map(s=>[s.day,s.hard||s.cap||99]));
       out.push({o,kind:w.kind,mode:w.coach.mode,days,subs:S.map(s=>s.day+':'+s.sub),raceDay:(S.find(s=>s.sub==='Race')||{}).day,
         plannedKm,caps,rest:w.coach.rest||[],gym:(w.coach.gym||[]).map(g=>g.day),summary:w.coach.summary,vol:(w.coach.notes||[]).some(n=>/^Volume week/.test(n)),
-        restFull:w.days.filter(d=>!d.past&&!d.planned.length&&!d.gym&&!d.done.length).length,busyN:(w.coach.busy||[]).length,anyPastEmpty:w.days.some(d=>d.past&&!d.done.length)});
+        restFull:w.days.filter(d=>!d.past&&!d.planned.length&&!d.gym&&!d.done.length).length,busyN:(w.coach.busy||[]).length,anyPastEmpty:w.days.some(d=>d.past&&!d.done.length),noLimits:free});
     }
     return out;
   });
@@ -80,14 +104,24 @@ async function planRules(browser,label,mutate){
     w.plannedKm.forEach(p=>check(p.km<=(w.caps[p.day]||99)+1,`${tag}: ${p.km} km on day ${p.day} is over its ceiling ${w.caps[p.day]}`));
     check(!!w.summary,`${tag}: no summary`);
     // Busy only when you've said so: with no limits set, no day is busy
-    if(label==='coach'||label==='coach+goal')check(w.busyN===0,`${tag}: ${w.busyN} day(s) called busy with no limits set`);
+    if(/^coach(\+goal)?( |$)/.test(label))check(w.busyN===0,`${tag}: ${w.busyN} day(s) called busy with no limits set`);
     // Volume weeks (well above normal, e.g. chasing a year goal) are all easy
     if(w.vol)check(!w.subs.some(x=>/Tempo|Intervals/.test(x)),`${tag}: hard session in a volume week ${w.subs}`);
-    if(w.mode==='coach'&&!w.anyPastEmpty&&w.o>0)check(w.restFull>=1,`${tag}: no full rest day ${w.subs} gym ${w.gym}`);
+    if(w.mode==='coach'&&w.noLimits&&!w.anyPastEmpty&&w.o>0)check(w.restFull>=1,`${tag}: no full rest day ${w.subs} gym ${w.gym}`);
   }
   check(errors.length===0,`${label}: page errors: ${errors.join(' | ')}`);
   await ctx.close();
   return res.filter(w=>w.vol).length;
+}
+
+// The coach's rules on every day of a week: where the sample races and the week boundary fall
+// changes the plan, and a rule broken only on a Thursday used to show up only on Thursdays.
+async function planWeekdays(browser){
+  for(let k=1;k<7;k++){
+    const at=new Date(TEST_NOW.getTime()+k*864e5),day=at.toLocaleDateString('en-GB',{weekday:'short'});
+    await planRules(browser,`coach ${day}`,noLimits,at);
+    await planRules(browser,`coach+free ${day}`,null,at);
+  }
 }
 
 // Agreements between features that have drifted apart before.
@@ -766,7 +800,7 @@ async function mealTopUps(browser){
 // recovery snack after the run and on dinner.
 async function spontaneousRunFood(browser){
   const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
-  const d=makeFixture(),now=new Date(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,td=iso(now);
+  const d=makeFixture(new Date()),now=new Date(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,td=iso(now);
   const meal=(timing,name,items)=>({timing,at:null,name,kcal:350,protein:25,carbs:40,fat:8,items});
   const day=[meal('breakfast','Shake',[{item:'Oats',qty:50,unit:'g'}]),meal('lunch','Chicken wrap',[{item:'Chicken',qty:150,unit:'g'}]),meal('dinner','Pasta',[{item:'Pasta',qty:100,unit:'g'}])];
   d.state.mealPlan={title:'T',dayTypes:Object.fromEntries(['rest','easy','long','gym','run_gym','race'].map(k=>[k,JSON.parse(JSON.stringify(day))]))};
@@ -793,7 +827,7 @@ async function spontaneousRunFood(browser){
 // card still shows the rest-day breakfast you ate; dinner (still ahead) follows the run day.
 async function eatenMealsHold(browser){
   const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
-  const d=makeFixture(),now=new Date(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,td=iso(now),ti=(now.getDay()+6)%7;
+  const d=makeFixture(new Date()),now=new Date(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,td=iso(now),ti=(now.getDay()+6)%7;
   const meal=(timing,name)=>({timing,at:null,name,kcal:500,protein:30,carbs:60,fat:10,items:[{item:name,qty:1,unit:''}]});
   const plan=(b,dn)=>[meal('breakfast',b),meal('lunch','Wrap'),meal('dinner',dn)];
   d.state.mealPlan={title:'T',dayTypes:{rest:plan('Rest shake','Rest pasta'),easy:plan('Run porridge','Run curry'),gym:plan('Rest shake','Rest pasta'),long:plan('Run porridge','Run curry'),run_gym:plan('Run porridge','Run curry'),race:plan('Run porridge','Run curry')}};
@@ -864,7 +898,7 @@ async function foodAfterRun(browser){
 // unticked, it's open again. Today only.
 async function mealEatenTick(browser){
   const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
-  const d=makeFixture(),now=new Date(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,td=iso(now);
+  const d=makeFixture(new Date()),now=new Date(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,td=iso(now);
   const meal=(timing,name)=>({timing,at:null,name,kcal:350,protein:25,carbs:40,fat:8,items:[{item:name,qty:1,unit:''}]});
   const day=[meal('breakfast','Shake'),meal('lunch','Wrap'),meal('dinner','Pasta')];
   d.state.mealPlan={title:'T',dayTypes:Object.fromEntries(['rest','easy','long','gym','run_gym','race'].map(k=>[k,JSON.parse(JSON.stringify(day))]))};
@@ -900,7 +934,7 @@ async function mealEatenTick(browser){
 // once did at 14:15 for a run done at 08:30).
 async function morningRunHold(browser){
   const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
-  const d=makeFixture(),now=new Date(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,td=iso(now);
+  const d=makeFixture(new Date()),now=new Date(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,td=iso(now);
   const meal=(timing,name)=>({timing,at:null,name,kcal:350,protein:25,carbs:40,fat:8,items:[{item:name,qty:1,unit:''}]});
   const day=[meal('breakfast','Shake'),meal('lunch','Wrap'),meal('dinner','Pasta')];
   d.state.mealPlan={title:'T',dayTypes:Object.fromEntries(['rest','easy','long','gym','run_gym','race'].map(k=>[k,JSON.parse(JSON.stringify(day))]))};
@@ -927,7 +961,7 @@ async function morningRunHold(browser){
 // instead of going past on the clock; logged, breakfast moves after the run and takes extras.
 async function lateRunBreakfast(browser){
   const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
-  const d=makeFixture(),now=new Date(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,td=iso(now);
+  const d=makeFixture(new Date()),now=new Date(),iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`,td=iso(now);
   const meal=(timing,name)=>({timing,at:null,name,kcal:350,protein:25,carbs:40,fat:8,items:[{item:name,qty:1,unit:''}]});
   const day=[meal('breakfast','Shake'),meal('lunch','Wrap'),meal('dinner','Pasta')];
   d.state.mealPlan={title:'T',dayTypes:Object.fromEntries(['rest','easy','long','gym','run_gym','race'].map(k=>[k,JSON.parse(JSON.stringify(day))]))};
@@ -1363,7 +1397,7 @@ async function nicTodayPartial(browser){
 // instead of "behind even pace", the run that does it, and round-number shout-outs.
 async function goalFinish(browser){
   const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
-  const d=makeFixture(),y=new Date().getFullYear();
+  const d=makeFixture(new Date()),y=new Date().getFullYear();
   await ctx.addInitScript(d=>{if(localStorage.getItem('__seeded'))return;localStorage.clear();localStorage.setItem('__seeded','1');
     localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
     localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));},d);
@@ -1883,7 +1917,7 @@ async function habitTileFill(browser){
 // is green, and a day moved to rest (today too) is a rest tile, not a bare white one.
 async function decCalendarGym(browser){
   const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
-  const d=makeFixture(),y=new Date().getFullYear();
+  const d=makeFixture(new Date()),y=new Date().getFullYear();
   await ctx.addInitScript(d=>{if(localStorage.getItem('__seeded'))return;localStorage.clear();localStorage.setItem('__seeded','1');
     localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
     localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));},d);
@@ -1922,7 +1956,7 @@ async function decCalendarGym(browser){
 // for the last 100 km and whether the plan covers it; further out it's quiet until 24 December.
 async function finalPush(browser){
   const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
-  const d=makeFixture(),y=new Date().getFullYear();
+  const d=makeFixture(new Date()),y=new Date().getFullYear();
   await ctx.addInitScript(d=>{if(localStorage.getItem('__seeded'))return;localStorage.clear();localStorage.setItem('__seeded','1');
     localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
     localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));},d);
@@ -1948,7 +1982,7 @@ async function finalPush(browser){
 // more left = lower, a planned rest day changes nothing, a skipped run costs, today's run helps.
 async function goalOddsModel(browser){
   const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
-  const d=makeFixture(),y=new Date().getFullYear();
+  const d=makeFixture(new Date()),y=new Date().getFullYear();
   await ctx.addInitScript(d=>{if(localStorage.getItem('__seeded'))return;localStorage.clear();localStorage.setItem('__seeded','1');
     localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
     localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));},d);
@@ -2007,7 +2041,7 @@ async function trainRingToday(browser){
 // milestones fire once, the final lap banner appears from 24 December, and the finish clock.
 async function goalWhimsy(browser){
   const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});
-  const d=makeFixture(),y=new Date().getFullYear();
+  const d=makeFixture(new Date()),y=new Date().getFullYear();
   await ctx.addInitScript(d=>{if(localStorage.getItem('__seeded'))return;localStorage.clear();localStorage.setItem('__seeded','1');
     localStorage.setItem('wt_v3',JSON.stringify(d.state));localStorage.setItem('gym_data_v1',JSON.stringify(d.gym));localStorage.setItem('run_data_v2',JSON.stringify(d.run));
     localStorage.setItem('health_data_v1',JSON.stringify(d.health));localStorage.setItem('gym_prog_v1',JSON.stringify(d.prog));},d);
@@ -2220,74 +2254,77 @@ async function bundledFonts(browser){
   // Text drawn as an iPhone draws it: no Linux font hinting, which snaps small text to whole
   // pixels and widened 9px tile labels by a third on GitHub's runner (TEMPO 29px, not 22).
   const browser=await chromium.launch({args:['--allow-file-access-from-files','--font-render-hinting=none']});
+  {const nc=browser.newContext.bind(browser);browser.newContext=async(...a)=>{const c=await nc(...a);await c.clock.install({time:new Date()});return c;};}
   try{
-    await bundledFonts(browser);
-    await sweep(browser);
-    await planRules(browser,'coach');
-    await planRules(browser,'coach+busy',d=>{d.state.availCustom=true;d.state.avail=[0,1,2,3,4,5,6].map(i=>({run:i!==4,long:i>=5,gym:i===0||i===3}));});
+    if(want('bundledFonts'))await bundledFonts(browser);
+    if(want('sweep'))await sweep(browser);
+    if(want('planRules'))await planRules(browser,'coach',noLimits);
+    if(want('planRules'))await planRules(browser,'coach+free');
+    if(want('planWeekdays'))await planWeekdays(browser);
+    if(want('planRules'))await planRules(browser,'coach+busy',d=>{d.state.availCustom=true;d.state.avail=[0,1,2,3,4,5,6].map(i=>({run:i!==4,long:i>=5,gym:i===0||i===3}));});
     // Meeting a big year goal: weeks far above normal turn into all-easy volume weeks
-    {const vol=await planRules(browser,'coach+goal',d=>{d.state.yearRunGoal.capMode='goal';d.state.yearRunGoal.startRemaining+=400;});
+    if(want('planRules')){const vol=await planRules(browser,'coach+goal',d=>{noLimits(d);d.state.yearRunGoal.capMode='goal';d.state.yearRunGoal.startRemaining+=400;});
      check(vol>0,'coach+goal: no volume week found where the goal needs far more km than normal');}
-    await planRules(browser,'manual',d=>{d.state.planMode='manual';d.state.weekPlan=['Rest','Run','Run','Run','Rest','Run','Run'];d.state.weekPlanRunType=[null,'Tempo','Easy','Auto','Easy','Easy','Long'];d.state.weekPlanGym=['Push',null,null,'Pull',null,null,null];});
-    await agreements(browser);
-    await gymLive(browser);
-    await programme(browser);
-    await nextYear(browser);
-    await raceWeekDebrief(browser);
-    await raceWeekLeftovers(browser);
-    await stepsFromRuns(browser);
-    await weekChipsFit(browser);
-    await todayLook(browser);
-    await todayOrder(browser);
-    await tileHabitBar(browser);
-    await trainingTimeToday(browser);
-    await raceCardEdit(browser);
-    await mealTopUps(browser);
-    await spontaneousRunFood(browser);
-    await eatenMealsHold(browser);
-    await mealEatenTick(browser);
-    await morningRunHold(browser);
-    await lateRunBreakfast(browser);
-    await raceWeekBusyEve(browser);
-    await boxesAddUp(browser);
-    await bRaceWeeks(browser);
-    await youSetMark(browser);
-    await overflowRolls(browser);
-    await finalStretch(browser);
-    await preRunPep(browser);
-    await countdownOdds(browser);
-    await oneDinner(browser);
-    await foodNeedWorking(browser);
-    await nicPlanMixedWeek(browser);
-    await calendarAddsUp(browser);
-    await raceFormCard(browser);
-    await biggerPicture(browser);
-    await nicTodayPartial(browser);
-    await goalFinish(browser);
-    await weeksAddUp(browser);
-    await foldingCards(browser);
-    await trainRingToday(browser);
-    await goalWhimsy(browser);
-    await frontWhimsy(browser);
-    await habitTicks(browser);
-    await habitsAllDone(browser);
-    await runLogReads(browser);
-    await tileNumbersLevel(browser);
-    await foodAfterRun(browser);
-    await journeyGhost(browser);
-    await goldDay(browser);
-    await raceFreshForm(browser);
-    await raceDoneMeCard(browser);
-    await raceGlory(browser);
-    await habitsCard(browser);
-    await fillPastDay(browser);
-    await renameHabit(browser);
-    await trophyNudge(browser);
-    await habitTileFill(browser);
-    await decCalendarGym(browser);
-    await finalPush(browser);
-    await goalOddsModel(browser);
-    await planCard(browser);
+    if(want('planRules'))await planRules(browser,'manual',d=>{d.state.planMode='manual';d.state.weekPlan=['Rest','Run','Run','Run','Rest','Run','Run'];d.state.weekPlanRunType=[null,'Tempo','Easy','Auto','Easy','Easy','Long'];d.state.weekPlanGym=['Push',null,null,'Pull',null,null,null];});
+    if(want('agreements'))await agreements(browser);
+    if(want('gymLive'))await gymLive(browser);
+    if(want('programme'))await programme(browser);
+    if(want('nextYear'))await nextYear(browser);
+    if(want('raceWeekDebrief'))await raceWeekDebrief(browser);
+    if(want('raceWeekLeftovers'))await raceWeekLeftovers(browser);
+    if(want('stepsFromRuns'))await stepsFromRuns(browser);
+    if(want('weekChipsFit'))await weekChipsFit(browser);
+    if(want('todayLook'))await todayLook(browser);
+    if(want('todayOrder'))await todayOrder(browser);
+    if(want('tileHabitBar'))await tileHabitBar(browser);
+    if(want('trainingTimeToday'))await trainingTimeToday(browser);
+    if(want('raceCardEdit'))await raceCardEdit(browser);
+    if(want('mealTopUps'))await mealTopUps(browser);
+    if(want('spontaneousRunFood'))await spontaneousRunFood(browser);
+    if(want('eatenMealsHold'))await eatenMealsHold(browser);
+    if(want('mealEatenTick'))await mealEatenTick(browser);
+    if(want('morningRunHold'))await morningRunHold(browser);
+    if(want('lateRunBreakfast'))await lateRunBreakfast(browser);
+    if(want('raceWeekBusyEve'))await raceWeekBusyEve(browser);
+    if(want('boxesAddUp'))await boxesAddUp(browser);
+    if(want('bRaceWeeks'))await bRaceWeeks(browser);
+    if(want('youSetMark'))await youSetMark(browser);
+    if(want('overflowRolls'))await overflowRolls(browser);
+    if(want('finalStretch'))await finalStretch(browser);
+    if(want('preRunPep'))await preRunPep(browser);
+    if(want('countdownOdds'))await countdownOdds(browser);
+    if(want('oneDinner'))await oneDinner(browser);
+    if(want('foodNeedWorking'))await foodNeedWorking(browser);
+    if(want('nicPlanMixedWeek'))await nicPlanMixedWeek(browser);
+    if(want('calendarAddsUp'))await calendarAddsUp(browser);
+    if(want('raceFormCard'))await raceFormCard(browser);
+    if(want('biggerPicture'))await biggerPicture(browser);
+    if(want('nicTodayPartial'))await nicTodayPartial(browser);
+    if(want('goalFinish'))await goalFinish(browser);
+    if(want('weeksAddUp'))await weeksAddUp(browser);
+    if(want('foldingCards'))await foldingCards(browser);
+    if(want('trainRingToday'))await trainRingToday(browser);
+    if(want('goalWhimsy'))await goalWhimsy(browser);
+    if(want('frontWhimsy'))await frontWhimsy(browser);
+    if(want('habitTicks'))await habitTicks(browser);
+    if(want('habitsAllDone'))await habitsAllDone(browser);
+    if(want('runLogReads'))await runLogReads(browser);
+    if(want('tileNumbersLevel'))await tileNumbersLevel(browser);
+    if(want('foodAfterRun'))await foodAfterRun(browser);
+    if(want('journeyGhost'))await journeyGhost(browser);
+    if(want('goldDay'))await goldDay(browser);
+    if(want('raceFreshForm'))await raceFreshForm(browser);
+    if(want('raceDoneMeCard'))await raceDoneMeCard(browser);
+    if(want('raceGlory'))await raceGlory(browser);
+    if(want('habitsCard'))await habitsCard(browser);
+    if(want('fillPastDay'))await fillPastDay(browser);
+    if(want('renameHabit'))await renameHabit(browser);
+    if(want('trophyNudge'))await trophyNudge(browser);
+    if(want('habitTileFill'))await habitTileFill(browser);
+    if(want('decCalendarGym'))await decCalendarGym(browser);
+    if(want('finalPush'))await finalPush(browser);
+    if(want('goalOddsModel'))await goalOddsModel(browser);
+    if(want('planCard'))await planCard(browser);
   }finally{await browser.close();}
   console.log(`${checks-failures.length}/${checks} checks passed`);
   if(failures.length){console.log('\nFAILURES:\n- '+failures.join('\n- '));process.exit(1);}

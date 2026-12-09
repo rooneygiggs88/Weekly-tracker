@@ -209,6 +209,17 @@ motion. It lives inside existing lines, so the page gets no taller.
 
 ## Traps already hit
 
+- **The suite runs on one pinned day** (Mon 7 Dec 2026, 09:00; v274). It used to run on the
+  real date, so what it tested changed with the weekday and checks went red with no code
+  change (the sample races land on different weekdays; some tests skip themselves on some
+  days). `TEST_NOW` in `tests/run.js` is the pin; `TEST_DATE=2026-12-10 npm test` tries
+  another day; `planWeekdays` checks the coach's rules on all seven days; `boot()` fails if
+  the page's today isn't the test's. `ONLY=planRules,fillPastDay npm test` runs a few tests.
+  Don't swap the global `Date` in the test process: Playwright runs in it and its clock
+  then ignores the pin (the page kept the real date). The pinned `Date` is local to run.js.
+- **The rest-day check is for the runner with no limits set.** Marking every day free is a
+  limit (the fixture does it so a run is planned today), and then no rest day is promised;
+  the 'coach' plan-rule runs take the limits off again (`noLimits`).
 - **Time of day changes what the app shows**, so tests can pass in the morning and fail
   in the evening (meals fold once eaten; "today" extras only go on meals still ahead).
   Freeze the clock with `page.clock.setFixedTime(...)` in anything time-sensitive, and

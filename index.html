@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="273">
+<meta name="app-version" content="274">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2882,16 +2882,33 @@ function loadState(){
       if(!p.profilePic)p.profilePic=null;
       return p;
     }
-  }catch(e){const ok=confirm('Your data could not be loaded. Reset?');if(ok)localStorage.removeItem('wt_v3');}
+  }catch(e){
+    // Unreadable: keep a copy first, so starting empty (and saving over it) can't lose it
+    try{const raw=localStorage.getItem('wt_v3');if(raw)localStorage.setItem('wt_v3_unreadable_'+Date.now(),raw);}catch(e2){}
+    const ok=confirm('Your data could not be loaded. A copy has been kept. Start fresh?');if(ok)localStorage.removeItem('wt_v3');}
   return{customGoals:[],data:{},builtinTargets:{},archivedWeeks:{},race:null,userName:'',runTarget:0,weekPlan:null,weekPlanRunType:new Array(7).fill(null),weekPlanGym:new Array(7).fill(null),dismissedAlerts:[],bodyCompGoal:null,profilePic:null};
 }
 let state=loadState();
 let _saveTimer=null;
-function saveState(){clearTimeout(_saveTimer);_saveTimer=setTimeout(()=>localStorage.setItem('wt_v3',JSON.stringify(state)),400);}
-window.addEventListener('beforeunload',()=>{clearTimeout(_saveTimer);localStorage.setItem('wt_v3',JSON.stringify(state));});
+// Once a backup is restored or the data wiped, what's in memory is out of date: nothing may write
+// it back (the unload save used to put the old state straight back over a restored one).
+let _noSave=false;
+function _stopSaving(){_noSave=true;clearTimeout(_saveTimer);}
+function _flushState(){clearTimeout(_saveTimer);if(_noSave)return;try{localStorage.setItem('wt_v3',JSON.stringify(state));}catch(e){}}
+function saveState(){if(_noSave)return;clearTimeout(_saveTimer);_saveTimer=setTimeout(_flushState,400);}
+// An iPhone home-screen app is often swiped away without an unload event: save as it goes to the background
+window.addEventListener('beforeunload',_flushState);
+window.addEventListener('pagehide',_flushState);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')_flushState();});
 function loadGymData(){try{const d=JSON.parse(localStorage.getItem('gym_data_v1')||'[]');return d.sort((a,b)=>(a.date||'').localeCompare(b.date||''));}catch(e){return[];}}
 function saveGymData(d){localStorage.setItem('gym_data_v1',JSON.stringify(d));}
-function loadRunData(){try{return JSON.parse(localStorage.getItem('run_data_v2')||'[]');}catch(e){return[];}}
+// The run log is read thousands of times in one Today redraw (the coach's odds rebuild the plan
+// again and again), and parsing all of it each time made a redraw take most of a second with two
+// years of runs. Parsed once per change to what's stored; each caller still gets its own copy.
+let _runRaw=null,_runArr=[];
+function loadRunData(){const s=localStorage.getItem('run_data_v2')||'[]';
+  if(s!==_runRaw){try{const a=JSON.parse(s);_runArr=Array.isArray(a)?a:[];}catch(e){_runArr=[];}_runRaw=s;}
+  return _runArr.map(r=>r&&typeof r==='object'?{...r}:r);}
 function saveRunData(d){localStorage.setItem('run_data_v2',JSON.stringify(d));}
 function loadGymProg(){try{return JSON.parse(localStorage.getItem('gym_prog_v1')||'{}');}catch(e){return{};}}
 function saveGymProg(d){localStorage.setItem('gym_prog_v1',JSON.stringify(d));}
@@ -4979,7 +4996,7 @@ function _plDay(w,d,c){
   }
   // A day that's been: open it to fill in what you missed, as tapping the old strip did
   if(d.past||d.isToday){const gs=goalsActiveOn(d.ds);if(gs.length){const n=gs.filter(g=>goalDone(d.ds,g)).length;
-    acts.push(`<button class="yg-link pl-fill" onclick="event.stopPropagation();renderDayGoals('${d.ds}');openDayModal('${d.ds}')">Habits ${n} of ${gs.length} · ${n<gs.length&&d.past?'fill in the day':'open the day'} ›</button>`);}}
+    acts.push(`<button class="yg-link pl-fill" onclick="event.stopPropagation();openDayModal('${d.ds}')">Habits ${n} of ${gs.length} · ${n<gs.length&&d.past?'fill in the day':'open the day'} ›</button>`);}}
   return`<div class="pc-day pl-day${d.isToday?' today':''}${d.past?' past':''}" onclick="event.stopPropagation()"><div class="pl-dh"><b>${head}</b><span></span><button class="pl-x" onclick="plTap('${w.mon}',${d.i},event)" aria-label="Close">✕</button></div>
     <div class="pc-items">${done}${missedH}${plan}${opt}${gym}${rest}</div>${acts.length?`<div class="pl-acts">${acts.join('')}</div>`:''}</div>`;
 }
@@ -6603,12 +6620,16 @@ function todayHeadline(readiness,_n,pick){
   if(tod===2&&hl.length)return`Rest day. ${habitsLeft}.`;
   return pick([`Rest day${_n}. Doing nothing, properly.`,`Rest day. Legs off duty.`,`Rest day${_n}. The sofa's expecting you.`]);
 }
+// One card failing mustn't take the rest of Today with it (the habits are drawn last): each card is
+// drawn on its own, and the error is still reported (reportError), so it reaches the console and the
+// tests' page-error checks.
+function _card(fn){try{return fn();}catch(e){if(typeof reportError==='function')reportError(e);else setTimeout(()=>{throw e;},0);return null;}}
 function renderToday(){
-  normalizeRaces();
-  renderGymResume();
-  renderAvatar();
-  renderYearGoalCard();
-  renderWeekReviewCard();
+  _card(normalizeRaces);
+  _card(renderGymResume);
+  _card(renderAvatar);
+  _card(renderYearGoalCard);
+  _card(renderWeekReviewCard);
   const now=today();
   const baseMonday=addDays(getMonday(now),weekOffset*7);
   const viewingToday=weekOffset===0;
@@ -6624,21 +6645,21 @@ function renderToday(){
 
   // About "right now", not whatever day is being browsed in the week strip - only show
   // when actually viewing today.
-  if(viewingToday){renderStoryCard();}
+  if(viewingToday){_card(renderStoryCard);}
   else{const e=document.getElementById('story-card');if(e)e.innerHTML='';}
   const habitScore=getTodayScore();
   const habitsEl=document.getElementById('today-habits');
-  const readiness=viewingToday?computeReadiness():null;
-  renderReadinessHero(readiness,baseMonday);
-  if(viewingToday){renderTodayRings(readiness);renderTrophyBanner();renderRaceMode();renderTodayBrief();renderPlanCalendar();renderTodayMeals();}
+  const readiness=viewingToday?_card(computeReadiness):null;
+  _card(()=>renderReadinessHero(readiness,baseMonday));
+  if(viewingToday){_card(()=>renderTodayRings(readiness));_card(renderTrophyBanner);_card(renderRaceMode);_card(renderTodayBrief);_card(renderPlanCalendar);_card(renderTodayMeals);}
   else{['today-rings','today-brief','trophy-banner','race-mode','plan-cal-wrap','today-meals'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML='';});}
   const alertsEl=document.getElementById('alerts-slot');
-  if(alertsEl)alertsEl.innerHTML=viewingToday?renderAnomalyAlerts():'';
+  if(alertsEl)alertsEl.innerHTML=viewingToday?(_card(renderAnomalyAlerts)||''):'';
   const nudgeEl=document.getElementById('rest-day-nudge');
   if(nudgeEl){
     // Only the sustained-high-load deload flag lives here now. Week-on-week load is a
     // readiness signal, so a separate "running high" nudge would just repeat it.
-    const deload=viewingToday?getDeloadFlag():null;
+    const deload=viewingToday?_card(getDeloadFlag):null;
     nudgeEl.innerHTML=deload?`<div class="today-nudge">Training load has run high for two weeks straight (${Math.round(deload.now.avg7)} a day against a usual ${Math.round(deload.now.avg28)}). A lighter week would help.</div>`:'';
   }
   const _n=state.userName?`, ${esc(state.userName)}`:'';
@@ -6679,7 +6700,7 @@ function renderToday(){
   }else{
     // What's actually in the day first; with no plan to go on, the older lines by readiness
     // (a Recover / Pace yourself morning isn't one for "get going") and the habit score.
-    let msg=todayHeadline(readiness,_n,pickMsg);
+    let msg=_card(()=>todayHeadline(readiness,_n,pickMsg));
     const rk=readiness&&readiness.state?readiness.state.key:null;
     if(!msg&&(rk==='recover'||rk==='pace')&&habitScore<50)msg=pickMsg(rk==='recover'?[
       `Easy does it today${_n}.`,`Recovery day${_n}. Doing less is the job.`,`Go gently today${_n}.`,`Rest is part of the plan${_n}.`]:[
@@ -6695,6 +6716,7 @@ function renderToday(){
   nextBtn.style.opacity=weekOffset===0?'0.2':'1';
   nextBtn.style.pointerEvents=weekOffset===0?'none':'auto';
 
+  _card(()=>{   // the week strip and today's plan, drawn on their own (see _card)
   // Week strip
   const stripEl=document.getElementById('week-strip');
   stripEl.innerHTML='';
@@ -6720,7 +6742,7 @@ function renderToday(){
     const rdDot=rdDay&&rdDay.state?`<span class="week-day-rd" style="background:${rdDay.state.col};" title="${rdDay.state.label} ${rdDay.score}"></span>`:'';
     el.innerHTML=`${rdDot}<div class="week-day-label">${lbl}</div><div class="week-day-num">${d.getDate()}</div><div class="week-day-bar" style="background:${planColor||'var(--border)'};opacity:${barOpacity};"></div>`;
     // tap a day to view it and open day modal
-    if(!isFuture){el.onclick=()=>{renderDayGoals(dds);openDayModal(dds);};}
+    if(!isFuture){el.onclick=()=>openDayModal(dds);}
     stripEl.appendChild(el);
   });
   // This week, the Plan card's tiles are the strip (tap a day there to fill it in). Browsing
@@ -6891,6 +6913,7 @@ function renderToday(){
     const calCell=renderTodayPlanFromCalendar(readiness);if(calCell)planCell.innerHTML=calCell;
   }else{wrap.innerHTML='';raceWrap.innerHTML='';planCell.innerHTML='';}
 
+  });   // end of the week strip and plan card: a failure there still leaves the habits
   // Goal chips - compact 2-col grid instead of a full-width card per goal
   const stack=document.getElementById('goal-stack');
   stack.innerHTML='';
@@ -12600,7 +12623,9 @@ let editingGoalId=null;
 let goalTypeState='check';
 
 function openModal(id){document.getElementById(id).classList.add('open');}
-function closeModal(id){document.getElementById(id).classList.remove('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');if(id==='day-modal')_dayModalClosed();}
+// However the day's sheet closes, Today is about today again
+function _dayModalClosed(){if(weekOffset===0&&_selectedDs&&_selectedDs!==dk(today())){_selectedDs=null;renderToday();}}
 
 function openGoalModal(id){
   editingGoalId=id||null;
@@ -12911,6 +12936,7 @@ function importData(evt){
   reader.onload=e=>{
     try{
       const d=JSON.parse(e.target.result);
+      _stopSaving();
       // Detect v1 export (has gymData / healthData / vapingData keys)
       const isV1=!!(d.gymData||d.healthData||d.vapingData);
       if(isV1){
@@ -13041,7 +13067,7 @@ function importV1Format(d){
 }
 function clearAllData(){
   if(!confirm('Delete ALL data? This cannot be undone.'))return;
-  clearTimeout(_saveTimer);
+  _stopSaving();
   ['wt_v3','gym_data_v1','run_data_v2','health_data_v1','gym_prog_v1','vaping_data_v1','morning_data_v1'].forEach(k=>localStorage.removeItem(k));
   toastMsg('Data cleared — reloading…');setTimeout(()=>location.reload(),1200);
 }
@@ -16470,7 +16496,7 @@ function editRunTargetInline(){
     renderTrends();
   };
   inp.addEventListener('blur',commit);
-  inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur();if(e.key==='Escape'){inp.removeEventListener('blur',commit);renderTrendsPage();}});
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur();if(e.key==='Escape'){inp.removeEventListener('blur',commit);renderTrends();}});
 }
 
 // ── COPY LAST SESSION ──
@@ -16630,8 +16656,11 @@ function dmTextDone(inp,ds,id){
   chip.classList.add('tick-go');
   setTimeout(()=>_dmRedo(ds,fin?{finale:true,last:id}:null),480);
 }
+// A day's sheet. On this week it leaves Today's habits card alone (it used to switch it to the
+// day and leave it there, so the next tick on Today went on that day); browsing back a week, the
+// card follows the day as the week strip always did.
 function openDayModal(ds){
-  renderDayGoals(ds);
+  if(weekOffset!==0)renderDayGoals(ds);
   const content=renderDayModalContent(ds);
   document.getElementById('day-modal-content').innerHTML=content;
   openModal('day-modal');
@@ -17481,7 +17510,7 @@ function planGymSession(type){
   }
   // Room to spare: a set back on the main lifts first, then another of your usual lifts.
   if(!taper&&k!=='recover'){
-    guard=0;
+    let guard=0;
     while(mins()<budget-6&&guard++<12){
       const r=rows.filter(x=>x.sets<(x.max||4)&&!x.eased&&!x.intro).sort((a,b)=>a.sets-b.sets||b.w-a.w)[0];
       const spare=prog?null:order.map(kk=>freq[kk]).find(x=>fits(x.name)&&!rows.some(r2=>r2.name.toLowerCase()===x.name.toLowerCase()));
@@ -17768,7 +17797,6 @@ function _runSpk(r){const s=parseTimeToSecs(r.time);return r.km>0&&s>0?s/r.km:nu
 function _fmtSpk(spk){return fmtPace(1/spk);}
 // Metres covered per heartbeat: the same pace for fewer beats is aerobic fitness improving.
 function _runEff(r){const spk=_runSpk(r);return spk&&r.hr>0?60000/(spk*r.hr):null;}
-function _median(a){const v=[...a].sort((x,y)=>x-y),m=Math.floor(v.length/2);return v.length%2?v[m]:(v[m-1]+v[m])/2;}
 // Expected average pace for the run type off your goal pace. Tempo and intervals are logged
 // as one average including warm-up and cool-down, so their target is the blended average
 // of the 10 / 20 / 10 minute session the plan prescribes.
@@ -18713,7 +18741,7 @@ function updateTrainSubhead(){
 
 // close modals on overlay click
 document.querySelectorAll('.modal-overlay').forEach(overlay=>{
-  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.classList.remove('open');});
+  overlay.addEventListener('click',e=>{if(e.target===overlay){if(overlay.id)closeModal(overlay.id);else overlay.classList.remove('open');}});
 });
 
 // ── MUSCLE TAG MIGRATION ──

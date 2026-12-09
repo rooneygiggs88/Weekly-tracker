@@ -1840,6 +1840,113 @@ async function fillPastDay(browser){
   await ctx.close();
 }
 
+// Filling in a past day leaves Today on today (v274). Opening Monday's sheet used to switch Today's
+// habits card to Monday and leave it there after the sheet closed, so the next tick on Today went on
+// Monday. The real path: the Plan card's tile, "fill in the day", closed by tapping outside the sheet.
+async function sheetLeavesToday(browser){
+  const {ctx,page,errors}=await boot(browser,null,new Date(TEST_NOW.getTime()+864e5));   // a Tuesday, so Monday is a past day this week
+  const lbl=()=>page.evaluate(()=>((document.querySelector('#goal-stack .habits-h span')||{}).textContent||'').trim());
+  const r=await page.evaluate(()=>{const w=getCalendarWeek(0),pd=w.days.find(x=>x.past);_plSel=null;state.folds={};renderToday();
+    [...document.querySelectorAll('#plan-cal-wrap .pl-card>.pl-wk .pt')][pd.i].click();const f=document.querySelector('.pl-day .pl-fill');if(f)f.click();
+    return{pd:pd.ds,fill:!!f,open:document.getElementById('day-modal').classList.contains('open')};});
+  const during=await lbl();
+  await page.evaluate(()=>{const o=document.getElementById('day-modal');o.dispatchEvent(new MouseEvent('click',{bubbles:true}));});   // a tap outside the sheet
+  await page.waitForTimeout(300);
+  const after=await lbl();
+  const ticked=await page.evaluate(()=>{const before=new Set(Object.keys(state.data));const c=document.querySelector('#goal-stack .goal-chip:not(.fold-chip):not(.done)');if(c)c.click();
+    return Object.keys(state.data).filter(k=>!before.has(k)&&/:check:/.test(k)).map(k=>k.slice(0,10));});
+  await page.waitForTimeout(900);
+  const td=await page.evaluate(()=>dk(today()));
+  check(r.fill&&r.open,`sheet: "fill in the day" didn't open the day ${JSON.stringify(r)}`);
+  check(during==="Today's habits"&&after==="Today's habits",`sheet: Today's habits card moved to the past day ("${during}", then "${after}")`);
+  check(ticked.length===1&&ticked[0]===td,`sheet: a tick on Today after filling in ${r.pd} went on ${ticked} instead of ${td}`);
+  check(errors.length===0,`sheet: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
+// Your data is safe (v274 sweep). Restoring a backup used to restore the runs but not the main data:
+// the unload save wrote the old state straight back over it. "Delete all" was undone the same way.
+// A change is saved as the app goes to the background (iPhone home-screen apps are often closed
+// without an unload). Unreadable saved data is copied aside before anything can save over it.
+async function dataSafety(browser){
+  const fs=require('fs'),os=require('os');
+  const {ctx,page,errors}=await boot(browser);
+  // Restore a backup from "another phone": a different name and an extra habit
+  const bk=await page.evaluate(()=>({state:{...state,userName:'Restored',customGoals:[...state.customGoals,{id:'g9',name:'Stretch',type:'daily',inputStyle:'check'}]},run:[{date:'2026-12-01',km:5,time:'30:00',effort:'Easy'}],gym:[],health:[],vaping:[],morning:{}}));
+  const f=path.join(os.tmpdir(),`wt-restore-${process.pid}.json`);fs.writeFileSync(f,JSON.stringify(bk));
+  await page.evaluate(()=>{state.userName='Before';saveState();});   // a save still waiting when the restore lands
+  await page.setInputFiles('input[type=file][onchange*="importData"]',f);
+  await page.waitForTimeout(3000);
+  const r=await page.evaluate(()=>({name:state.userName,goals:state.customGoals.map(g=>g.name),runs:loadRunData().length}));
+  check(r.name==='Restored'&&r.goals.includes('Stretch')&&r.runs===1,`restore: the backup's main data didn't come back ${JSON.stringify(r)}`);
+  fs.unlinkSync(f);
+  // Saved the moment the app goes to the background, not 0.4 s later
+  const hid=await page.evaluate(()=>{state.userName='Swiped';saveState();
+    Object.defineProperty(document,'visibilityState',{value:'hidden',configurable:true});document.dispatchEvent(new Event('visibilitychange'));
+    const v=JSON.parse(localStorage.getItem('wt_v3')).userName;delete document.visibilityState;return v;});
+  check(hid==='Swiped',`save: a change wasn't saved as the app went to the background (stored "${hid}")`);
+  // Delete all really deletes
+  page.once('dialog',d=>d.accept());
+  await page.evaluate(()=>clearAllData());await page.waitForTimeout(2500);
+  const wiped=await page.evaluate(()=>({name:state.userName,goals:state.customGoals.length,runs:loadRunData().length}));
+  check(wiped.name===''&&wiped.goals===0&&wiped.runs===0,`delete all: data came back after the wipe ${JSON.stringify(wiped)}`);
+  // Unreadable saved data: a copy is kept even if you don't start fresh
+  page.once('dialog',d=>d.dismiss());
+  // corrupt at rest: saving stopped, so nothing writes over it on the way out
+  await page.evaluate(()=>{if(window._stopSaving)_stopSaving();localStorage.setItem('wt_v3','{"broken":');});
+  await page.reload();await page.waitForTimeout(800);
+  const kept=await page.evaluate(()=>Object.keys(localStorage).filter(k=>/^wt_v3_unreadable_/.test(k)).map(k=>localStorage.getItem(k)));
+  check(kept.length===1&&kept[0]==='{"broken":',`unreadable data: no copy kept ${JSON.stringify(kept)}`);
+  check(errors.length===0,`data safety: page errors ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
+// One card failing doesn't blank the rest of Today (the habits are drawn last), and the run log hands
+// out copies: changing one doesn't change what the next caller reads.
+async function todayHolds(browser){
+  const {ctx,page,errors}=await boot(browser);
+  const r=await page.evaluate(()=>{const keep=renderYearGoalCard;let threw=false;
+    renderYearGoalCard=()=>{throw new Error('card boom');};
+    try{_cwMemo={};renderToday();}catch(e){threw=true;}finally{renderYearGoalCard=keep;}
+    const a=loadRunData(),b=loadRunData();a[0].km=999;a.push({date:'x'});
+    const c=loadRunData();
+    return{threw,habits:document.querySelectorAll('#goal-stack .goal-chip').length,plan:!!document.querySelector('#plan-cal-wrap .pl-card'),
+      copies:a!==b&&a[0]!==b[0]&&c[0].km!==999&&c.length===b.length};});
+  await page.waitForTimeout(100);
+  check(!r.threw&&r.habits>0&&r.plan,`today holds: one card failing took the page with it ${JSON.stringify(r)}`);
+  check(errors.some(e=>/card boom/.test(e)),'today holds: the failing card\'s error was swallowed (it should still be reported)');
+  check(r.copies,'run log: callers share one copy, so one caller\'s change leaks into the next');
+  const rest=errors.filter(e=>!/card boom/.test(e));
+  check(rest.length===0,`today holds: page errors ${rest.join(' | ')}`);
+  await ctx.close();
+}
+
+// The service worker keeps the app's own files only. The update check (?check=…) used to be stored, a
+// full copy of the app each time, and the weather was answered from the cache first. Offline, the app
+// still opens.
+async function swCache(browser){
+  const http=require('http'),fs=require('fs');
+  const root=path.resolve(__dirname,'..'),types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.png':'image/png','.woff2':'font/woff2'};
+  const srv=http.createServer((q,res)=>{let u=decodeURIComponent(q.url.split('?')[0]).replace(/^\/Weekly-tracker/,'');if(u.endsWith('/'))u+='index.html';
+    fs.readFile(path.join(root,u),(e,b)=>{if(e){res.writeHead(404);res.end();return;}res.writeHead(200,{'content-type':types[path.extname(u)]||'application/octet-stream'});res.end(b);});});
+  await new Promise(z=>srv.listen(0,z));const base=`http://localhost:${srv.address().port}/Weekly-tracker/`;
+  const ctx=await browser.newContext({...devices['iPhone 13'],colorScheme:'dark'});const page=await ctx.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+    await page.goto(base);await page.waitForFunction(()=>navigator.serviceWorker&&navigator.serviceWorker.controller||new Promise(z=>navigator.serviceWorker.addEventListener('controllerchange',()=>z(true))),null,{timeout:10000}).catch(()=>{});
+    await page.reload();await page.waitForTimeout(800);
+    const controlled=await page.evaluate(()=>!!navigator.serviceWorker.controller);
+    for(let i=0;i<3;i++){await page.evaluate(()=>checkForUpdate(true));await page.waitForTimeout(300);}
+    const urls=await page.evaluate(async()=>{const out=[];for(const k of await caches.keys())for(const r of await (await caches.open(k)).keys())out.push(r.url);return out;});
+    check(controlled,'service worker: never took control of the page');
+    check(!urls.some(u=>/[?&]check=/.test(u)),`service worker: update checks are stored (${urls.filter(u=>/check=/.test(u)).length} copies)`);
+    await ctx.setOffline(true);await page.reload();await page.waitForTimeout(800);
+    const off=await page.evaluate(()=>!!document.getElementById('goal-stack')&&typeof renderToday==='function');
+    check(off,'service worker: the app doesn\'t open offline');
+    await ctx.setOffline(false);
+  }finally{await ctx.close();srv.close();}
+  check(errors.length===0,`service worker: page errors ${errors.join(' | ')}`);
+}
+
 // Renaming a habit (owner, v246): its ticks and streak belong to its id, not its name, and editing one
 // that has no start date mustn't stamp today on it (that hid its past days and cut its streak).
 async function renameHabit(browser){
@@ -2318,6 +2425,10 @@ async function bundledFonts(browser){
     if(want('raceGlory'))await raceGlory(browser);
     if(want('habitsCard'))await habitsCard(browser);
     if(want('fillPastDay'))await fillPastDay(browser);
+    if(want('sheetLeavesToday'))await sheetLeavesToday(browser);
+    if(want('dataSafety'))await dataSafety(browser);
+    if(want('todayHolds'))await todayHolds(browser);
+    if(want('swCache'))await swCache(browser);
     if(want('renameHabit'))await renameHabit(browser);
     if(want('trophyNudge'))await trophyNudge(browser);
     if(want('habitTileFill'))await habitTileFill(browser);

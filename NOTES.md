@@ -423,3 +423,27 @@ month?" and "I don't want to just fool myself". The old odds model capped you at
 - **Calendar.** December's calendar marks the golden ticket's day (gold dashed) and the cushion's
   runs after it as "spare: the cushion" (dimmed), so a run after the ticket doesn't look like a
   mistake.
+
+## The overnight sweep's fixes (v274, Dec 2026)
+- **Restoring a backup restores everything.** It used to bring back the runs but not the main data:
+  the unload save wrote the old in-memory state straight back over the restored one. "Delete all"
+  was undone the same way. Both now call `_stopSaving()` before writing; `saveState` and the unload
+  save do nothing after that. Anything new that writes storage and reloads must do the same.
+- **Saved as the app goes to the background** (`visibilitychange` hidden, `pagehide`), not only on
+  `beforeunload`, which an iPhone home-screen app often never gets.
+- **Unreadable saved data is copied aside** (`wt_v3_unreadable_<time>`) before anything can save over it.
+- **The service worker keeps the app's own files only.** Every update check (`?check=…`) used to be
+  stored, a full 1.4 MB copy of the app each time, until the next version; and the weather was answered
+  from the cache first, so it could be a day old. Cross-origin requests go straight to the network; the
+  page is stored once, whatever is after the `?`. `swCache` tests it over http, offline included.
+- **One card failing doesn't blank Today.** `renderToday` draws each card through `_card()`, which reports
+  the error (`reportError`, so the tests still see it) and carries on; the habits are drawn last.
+- **The run log is parsed once per change** (`loadRunData` keeps the parsed copy against the stored
+  string and hands each caller its own copies). A Today redraw with two years of runs went from about
+  0.7 s to 0.27 s. Run records are flat, so a shallow copy is a full one; keep them flat or deepen the copy.
+- **Filling in a past day leaves Today on today.** Opening a day's sheet used to switch Today's habits card
+  to that day (`renderDayGoals`) and leave it there after the sheet closed, so the next tick on Today went
+  on that day. On this week the sheet leaves the card alone, and however the sheet closes
+  (`closeModal('day-modal')`, a tap outside) `_dayModalClosed` puts Today back. Browsing back a week, the
+  card still follows the day, as the week strip always did. `sheetLeavesToday` takes the real path.
+- Tests: `dataSafety`, `todayHolds`, `swCache`, `sheetLeavesToday`.

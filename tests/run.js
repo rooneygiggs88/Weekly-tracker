@@ -1775,7 +1775,9 @@ async function habitsCard(browser){
 // before midnight couldn't be amended and never got its gold. Tapping ticks, a full day goes gold.
 async function fillPastDay(browser){
   const {ctx,page,errors}=await boot(browser);
-  const ds=await page.evaluate(()=>{const d=dk(addDays(today(),-1));goalsActiveOn(d).forEach(g=>{delete state.data[`${d}:check:${g.id}`];if(g.inputStyle!=='check')setTextEntry(d,g.id,'');});saveState();return d;});
+  const ds=await page.evaluate(()=>{const d=dk(addDays(today(),-1));goalsActiveOn(d).forEach(g=>{delete state.data[`${d}:check:${g.id}`];if(g.inputStyle!=='check')setTextEntry(d,g.id,'');});saveState();
+    // a run logged and a morning check-in that day, so all three lanes of the day's track can close
+    saveRunData([...loadRunData().filter(r=>r.date!==d),{date:d,km:5,time:'30:00',effort:'Easy'}]);const m=loadMorningData();m[d]=m[d]||{sleep:7,energy:3};saveMorningData(m);return d;});
   await page.evaluate(d=>openDayModal(d),ds);
   const n=await page.evaluate(d=>goalsActiveOn(d).length,ds);
   const before=await page.evaluate(()=>({chips:document.querySelectorAll('#day-modal .goal-chip').length,gold:document.querySelector('#day-modal .modal').classList.contains('dm-gold')}));
@@ -1789,9 +1791,12 @@ async function fillPastDay(browser){
   for(let i=0;i<n;i++){
     const left=await page.evaluate(()=>{const c=document.querySelector('#day-modal .goal-chip:not(.done)');if(!c)return 0;const inp=c.querySelector('input');if(inp){inp.value='done';inp.dispatchEvent(new Event('input'));inp.dispatchEvent(new Event('change'));}else c.click();return 1;});
     if(!left)break;await page.waitForTimeout(900);}
-  await page.waitForTimeout(4800);   // the big tick fades, then the gold settles
-  const all=await page.evaluate(d=>({n:goalsActiveOn(d).filter(g=>goalDone(d,g)).length,gold:document.querySelector('#day-modal .modal').classList.contains('dm-gold'),perfect:!!document.querySelector('#day-modal .goal-grid.perfect'),score:getDayScore(d),label:/Perfect day/.test(document.getElementById('day-modal-content').textContent)}),ds);
-  check(all.n===n&&all.score===100&&all.gold&&all.perfect&&all.label,`fill past day: a full day doesn't go gold ${JSON.stringify(all)}`);
+  await page.waitForTimeout(1700);   // the habits lane has closed: the lap of honour is on
+  const lap=await page.evaluate(()=>({runner:!!document.querySelector('#dm-track .tk-runner'),closed:document.getElementById('dm-track').classList.contains('closed')}));
+  check(lap.runner&&lap.closed,`fill past day: no lap of honour when all three lanes close ${JSON.stringify(lap)}`);
+  await page.waitForTimeout(3100);   // the big tick fades, then the gold settles
+  const all=await page.evaluate(d=>({n:goalsActiveOn(d).filter(g=>goalDone(d,g)).length,gold:document.querySelector('#day-modal .modal').classList.contains('dm-gold'),perfect:!!document.querySelector('#day-modal .goal-grid.perfect'),score:getDayScore(d),label:/Perfect day/.test(document.getElementById('day-modal-content').textContent),flag:document.getElementById('dm-track').classList.contains('closed'),runner:!!document.querySelector('#dm-track .tk-runner')}),ds);
+  check(all.n===n&&all.score===100&&all.gold&&all.perfect&&all.label&&all.flag&&!all.runner,`fill past day: a full day doesn't go gold ${JSON.stringify(all)}`);
   // untick one: quiet, and the gold goes
   await page.evaluate(()=>document.querySelector('#day-modal .goal-chip.done .goal-chip-check').closest('.goal-chip').click());
   await page.waitForTimeout(600);

@@ -1114,6 +1114,11 @@ i.tl-gym{display:inline-block;border-radius:3px;}
 /* MODAL */
 .dm-grid{grid-template-columns:1fr;margin-bottom:16px;}
 .dm-wrap{position:relative;}
+.dm-trk{width:120px;height:76px;margin:16px 6px 0 0;}
+.dm-trk svg{width:120px;height:76px;}
+.dm-trk.closed .tk-flag{opacity:1;}
+.dm-trk.lap .tk-flag{animation:flagUp .35s 1.5s cubic-bezier(.3,1.6,.5,1) both;transform-box:view-box;transform-origin:48px 2px;}
+.dm-trk.lap .tk-cloth{animation:flagWave .3s 1.75s 5 alternate ease-in-out;transform-box:view-box;transform-origin:48px -13px;}
 .dm-perfect{color:var(--gold-text);font-weight:800;}
 .modal.dm-gold{border-color:color-mix(in srgb,var(--gold) 85%,transparent);box-shadow:inset 0 5px 0 var(--gold),0 0 30px color-mix(in srgb,var(--gold) 26%,transparent);transition:transform 0.35s cubic-bezier(0.34,1.2,0.64,1),box-shadow .6s,border-color .6s;}
 .dm-grid .goal-chip:not(.done):not(.tick-go){background:color-mix(in srgb,var(--surface2) 55%,var(--surface));border-color:color-mix(in srgb,var(--text) 14%,var(--border));}
@@ -16562,8 +16567,39 @@ function _dmRedo(ds,fx){
     _habitsAllDone(grid,{unfold:false,last:fx.last});
     const mod=document.querySelector('#day-modal .modal');
     setTimeout(()=>{if(mod&&mod.isConnected)mod.classList.add('dm-gold');},900);
-    _celebrateOnce('perfect-'+ds);
+    const L=_dayLanes(ds);
+    if(L[0]&&L[1])setTimeout(_dmLap,900);else _celebrateOnce('perfect-'+ds);
   }
+}
+// The day's track, as Today's: Train (a run or gym logged, or a rest day), Check-in (that morning's
+// readiness check-in), Habits. All three closed and the day's last habit just ticked: a lap of honour.
+function _dayLanes(ds){
+  let train=false;
+  try{train=getSessionDone(ds,'run')||getSessionDone(ds,'gym');if(!train)train=!(_planAsOf(ds)>0);}catch(e){}
+  return[train,!!loadMorningData()[ds]];
+}
+function _dmTrackHtml(ds,fx){
+  const L=_dayLanes(ds),gs=goalsActiveOn(ds),hp=gs.length?gs.filter(g=>goalDone(ds,g)).length/gs.length:0;
+  const pcts=[L[0]?1:0,L[1]?1:0,hp],cols=['var(--ring-train)','var(--ring-recover)','var(--ring-habits)'];
+  const all=pcts.every(x=>x>=0.999),fin=!!(fx&&fx.finale);
+  const lanes=pcts.map((pc,i)=>{const [lx,ly,w,h]=TRACK_LANES[i],c=2*(w-h)+Math.PI*h,off=c*(1-pc),from=fin&&i===2?c:off,os=Math.max(0,off-c*0.05);
+    return`<rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="${h/2}" fill="none" stroke="${cols[i]}" stroke-opacity="0.18" stroke-width="9"/>
+      <rect class="ring-arc${fin&&i===2?'':' still'}" x="${lx}" y="${ly}" width="${w}" height="${h}" rx="${h/2}" fill="none" stroke="${cols[i]}" stroke-width="9" stroke-linecap="round"${pc<0.005?' stroke-opacity="0"':''} stroke-dasharray="${c.toFixed(1)}" style="--from:${from.toFixed(1)};--os:${os.toFixed(1)};--off:${off.toFixed(1)};stroke-dashoffset:${off.toFixed(1)};"/>`;}).join('');
+  const chequer=[0,1,2,3,4,5,6,7].map(j=>`<rect x="${j%2?48:44}" y="${1+j*4}" width="4" height="4" fill="#fff"/><rect x="${j%2?44:48}" y="${1+j*4}" width="4" height="4" fill="#151515"/>`).join('');
+  const flag=`<g class="tk-flag"><line x1="48" y1="2" x2="48" y2="-17" stroke="var(--text)" stroke-width="1.5" stroke-linecap="round"/><g class="tk-cloth">${[0,1,2].map(cx=>[0,1].map(cy=>`<rect x="${48.5+cx*4}" y="${-17+cy*4}" width="4" height="4" fill="${(cx+cy)%2?'#151515':'#fff'}"/>`).join('')).join('')}</g></g>`;
+  return`<div class="tk-obj dm-trk${all&&!fin?' closed':''}" id="dm-track"><svg viewBox="0 0 152 96" aria-hidden="true"><rect x="34" y="34" width="84" height="28" rx="14" fill="color-mix(in srgb,var(--green) 22%,transparent)"/>${lanes}${chequer}${flag}</svg></div>`;
+}
+function _dmLap(){
+  const t=document.getElementById('dm-track'),svg=t&&t.querySelector('svg');if(!svg)return;
+  t.classList.add('closed');
+  if(_calm())return;
+  const run=document.createElementNS('http://www.w3.org/2000/svg','g');run.setAttribute('class','tk-runner');
+  run.innerHTML=`<circle r="5.5" fill="var(--text)" stroke="var(--surface)" stroke-width="2"/><animateMotion dur="1.7s" begin="indefinite" fill="freeze" path="${TRACK_LAP}" calcMode="spline" keyTimes="0;1" keyPoints="0;1" keySplines="0.45 0 0.25 1"/>`;
+  svg.appendChild(run);t.classList.add('lap');
+  try{run.querySelector('animateMotion').beginElement();}catch(e){}
+  setTimeout(celebrate,1700);
+  setTimeout(()=>run.classList.add('gone'),2600);
+  setTimeout(()=>{run.remove();t.classList.remove('lap');},3400);
 }
 function _dmFinished(ds,id,was){const gs=goalsActiveOn(ds);return!was&&gs.length>0&&gs.every(g=>goalDone(ds,g));}
 function dmTick(ds,id,chip){
@@ -16617,6 +16653,7 @@ function renderDayModalContent(ds,fx){
       <div style="font-size:64px;font-weight:800;line-height:1;letter-spacing:-3px;color:${scoreColor};">${dayScore}</div>
       <div style="font-size:13px;color:var(--text2);font-weight:600;">/ 100 points${perfect?' <b class="dm-perfect">· Perfect day</b>':''}</div>
     </div>
+    ${_dmTrackHtml(ds,fx)}
   </div>`;
 
   // Habits: tap one to tick or untick it, so a day forgotten before midnight can still be filled in

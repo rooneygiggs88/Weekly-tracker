@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="272">
+<meta name="app-version" content="273">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1112,6 +1112,16 @@ i.tl-gym{display:inline-block;border-radius:3px;}
 .btn-ghost{background:none;border:none;color:var(--text3);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:10px;}
 
 /* MODAL */
+.dm-grid{grid-template-columns:1fr;margin-bottom:16px;}
+.dm-wrap{position:relative;}
+.dm-trk{width:120px;height:76px;margin:16px 6px 0 0;}
+.dm-trk svg{width:120px;height:76px;}
+.dm-trk.closed .tk-flag{opacity:1;}
+.dm-trk.lap .tk-flag{animation:flagUp .35s 1.5s cubic-bezier(.3,1.6,.5,1) both;transform-box:view-box;transform-origin:48px 2px;}
+.dm-trk.lap .tk-cloth{animation:flagWave .3s 1.75s 5 alternate ease-in-out;transform-box:view-box;transform-origin:48px -13px;}
+.dm-perfect{color:var(--gold-text);font-weight:800;}
+.modal.dm-gold{border-color:color-mix(in srgb,var(--gold) 85%,transparent);box-shadow:inset 0 5px 0 var(--gold),0 0 30px color-mix(in srgb,var(--gold) 26%,transparent);transition:transform 0.35s cubic-bezier(0.34,1.2,0.64,1),box-shadow .6s,border-color .6s;}
+.dm-grid .goal-chip:not(.done):not(.tick-go){background:color-mix(in srgb,var(--surface2) 55%,var(--surface));border-color:color-mix(in srgb,var(--text) 14%,var(--border));}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity 0.25s;backdrop-filter:blur(4px);}
 .modal-overlay.open{opacity:1;pointer-events:all;}
 .modal{background:var(--surface);border-radius:28px 28px 0 0;border:1px solid var(--border);border-bottom:none;padding:8px 24px 48px;width:100%;transform:translateY(100%);transition:transform 0.35s cubic-bezier(0.34,1.2,0.64,1);max-height:90vh;overflow-y:auto;}
@@ -16544,41 +16554,118 @@ function copyLastSameSession(){
 }
 
 // ── DAY POPUP MODAL ──
+// ── Filling in a day from the sheet (v273) ──
+// Same tick as Today's habits (pop, stroke, ripple); a day's last habit shimmers, the big tick
+// hovers, and the sheet goes gold. The page underneath is redrawn so the tile's bar and star follow.
+function _dmRedo(ds,fx){
+  const box=document.getElementById('day-modal-content');if(!box)return;
+  box.innerHTML=renderDayModalContent(ds,fx);
+  if(weekOffset===0)renderToday();else renderDayGoals(ds);
+  if(fx&&fx.finale){
+    const grid=document.querySelector('#dm-habits .goal-grid');if(!grid)return;
+    grid.classList.add('shimmer');grid.querySelectorAll('.goal-chip.done').forEach((c,i)=>c.style.setProperty('--i',i));
+    _habitsAllDone(grid,{unfold:false,last:fx.last});
+    const mod=document.querySelector('#day-modal .modal');
+    setTimeout(()=>{if(mod&&mod.isConnected)mod.classList.add('dm-gold');},900);
+    const L=_dayLanes(ds);
+    if(L[0]&&L[1])setTimeout(_dmLap,900);else _celebrateOnce('perfect-'+ds);
+  }
+}
+// The day's track, as Today's: Train (a run or gym logged, or a rest day), Check-in (that morning's
+// readiness check-in), Habits. All three closed and the day's last habit just ticked: a lap of honour.
+function _dayLanes(ds){
+  let train=false;
+  try{train=getSessionDone(ds,'run')||getSessionDone(ds,'gym');if(!train)train=!(_planAsOf(ds)>0);}catch(e){}
+  return[train,!!loadMorningData()[ds]];
+}
+function _dmTrackHtml(ds,fx){
+  const L=_dayLanes(ds),gs=goalsActiveOn(ds),hp=gs.length?gs.filter(g=>goalDone(ds,g)).length/gs.length:0;
+  const pcts=[L[0]?1:0,L[1]?1:0,hp],cols=['var(--ring-train)','var(--ring-recover)','var(--ring-habits)'];
+  const all=pcts.every(x=>x>=0.999),fin=!!(fx&&fx.finale);
+  const lanes=pcts.map((pc,i)=>{const [lx,ly,w,h]=TRACK_LANES[i],c=2*(w-h)+Math.PI*h,off=c*(1-pc),from=fin&&i===2?c:off,os=Math.max(0,off-c*0.05);
+    return`<rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="${h/2}" fill="none" stroke="${cols[i]}" stroke-opacity="0.18" stroke-width="9"/>
+      <rect class="ring-arc${fin&&i===2?'':' still'}" x="${lx}" y="${ly}" width="${w}" height="${h}" rx="${h/2}" fill="none" stroke="${cols[i]}" stroke-width="9" stroke-linecap="round"${pc<0.005?' stroke-opacity="0"':''} stroke-dasharray="${c.toFixed(1)}" style="--from:${from.toFixed(1)};--os:${os.toFixed(1)};--off:${off.toFixed(1)};stroke-dashoffset:${off.toFixed(1)};"/>`;}).join('');
+  const chequer=[0,1,2,3,4,5,6,7].map(j=>`<rect x="${j%2?48:44}" y="${1+j*4}" width="4" height="4" fill="#fff"/><rect x="${j%2?44:48}" y="${1+j*4}" width="4" height="4" fill="#151515"/>`).join('');
+  const flag=`<g class="tk-flag"><line x1="48" y1="2" x2="48" y2="-17" stroke="var(--text)" stroke-width="1.5" stroke-linecap="round"/><g class="tk-cloth">${[0,1,2].map(cx=>[0,1].map(cy=>`<rect x="${48.5+cx*4}" y="${-17+cy*4}" width="4" height="4" fill="${(cx+cy)%2?'#151515':'#fff'}"/>`).join('')).join('')}</g></g>`;
+  return`<div class="tk-obj dm-trk${all&&!fin?' closed':''}" id="dm-track"><svg viewBox="0 0 152 96" aria-hidden="true"><rect x="34" y="34" width="84" height="28" rx="14" fill="color-mix(in srgb,var(--green) 22%,transparent)"/>${lanes}${chequer}${flag}</svg></div>`;
+}
+function _dmLap(){
+  const t=document.getElementById('dm-track'),svg=t&&t.querySelector('svg');if(!svg)return;
+  t.classList.add('closed');
+  if(_calm())return;
+  const run=document.createElementNS('http://www.w3.org/2000/svg','g');run.setAttribute('class','tk-runner');
+  run.innerHTML=`<circle r="5.5" fill="var(--text)" stroke="var(--surface)" stroke-width="2"/><animateMotion dur="1.7s" begin="indefinite" fill="freeze" path="${TRACK_LAP}" calcMode="spline" keyTimes="0;1" keyPoints="0;1" keySplines="0.45 0 0.25 1"/>`;
+  svg.appendChild(run);t.classList.add('lap');
+  try{run.querySelector('animateMotion').beginElement();}catch(e){}
+  setTimeout(celebrate,1700);
+  setTimeout(()=>run.classList.add('gone'),2600);
+  setTimeout(()=>{run.remove();t.classList.remove('lap');},3400);
+}
+function _dmFinished(ds,id,was){const gs=goalsActiveOn(ds);return!was&&gs.length>0&&gs.every(g=>goalDone(ds,g));}
+function dmTick(ds,id,chip){
+  if(chip&&chip.dataset.fx)return;
+  const k=`${ds}:check:${id}`,was=!!state.data[k];
+  state.data[k]=!was;saveState();haptic('light');
+  if(chip)chip.dataset.fx='1';
+  const fin=_dmFinished(ds,id,was);
+  if(was){if(chip&&!_calm()){chip.classList.add('unticking');setTimeout(()=>_dmRedo(ds),160);}else _dmRedo(ds);return;}
+  if(!chip||_calm()){_dmRedo(ds,fin?{finale:false,last:id}:null);return;}
+  const chk=chip.querySelector('.goal-chip-check');
+  if(chk)chk.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  chip.classList.add('tick-go');
+  setTimeout(()=>_dmRedo(ds,fin?{finale:true,last:id}:null),480);
+}
+// A typed habit (Floss): counts when you finish typing into an empty one; emptied, it unticks
+function dmTextFocus(inp,ds,id){inp.dataset.was=getTextEntry(ds,id).trim()?'1':'';}
+function dmTextDone(inp,ds,id){
+  const now=!!inp.value.trim(),was=inp.dataset.was==='1';inp.dataset.was=now?'1':'';
+  if(now===was)return;
+  const chip=inp.closest('.goal-chip');
+  if(!now){_dmRedo(ds);return;}
+  haptic('light');
+  const fin=_dmFinished(ds,id,false);
+  if(!chip||_calm()){_dmRedo(ds,fin?{finale:false,last:id}:null);return;}
+  const chk=chip.querySelector('.goal-chip-check');
+  if(chk)chk.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  chip.classList.add('tick-go');
+  setTimeout(()=>_dmRedo(ds,fin?{finale:true,last:id}:null),480);
+}
 function openDayModal(ds){
   renderDayGoals(ds);
   const content=renderDayModalContent(ds);
   document.getElementById('day-modal-content').innerHTML=content;
   openModal('day-modal');
 }
-function renderDayModalContent(ds){
+function renderDayModalContent(ds,fx){
   const d=new Date(ds);
   const dayScore=getDayScore(ds);
   const gym=loadGymData().filter(s=>s.date===ds);
   const runs=loadRunData().filter(r=>r.date===ds);
   const allRuns=loadRunData();
-  const goals=goalsActiveOn(ds).filter(g=>g.type==='daily'||g.inputStyle==='check');
-  const scoreColor=dayScore>=80?'var(--green)':dayScore>=50?'var(--accent2)':'var(--text3)';
+  const goals=goalsActiveOn(ds);
+  const perfect=goals.length>0&&goals.every(g=>goalDone(ds,g));
+  const scoreColor=perfect?'var(--gold-text)':dayScore>=80?'var(--green)':dayScore>=50?'var(--accent2)':'var(--text3)';
+  const mod=document.querySelector('#day-modal .modal');if(mod)mod.classList.toggle('dm-gold',perfect&&!(fx&&fx.finale));
 
   let html=`<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
     <div>
       <div style="font-size:13px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;">${d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'})}</div>
       <div style="font-size:64px;font-weight:800;line-height:1;letter-spacing:-3px;color:${scoreColor};">${dayScore}</div>
-      <div style="font-size:13px;color:var(--text2);font-weight:600;">/ 100 points</div>
+      <div style="font-size:13px;color:var(--text2);font-weight:600;">/ 100 points${perfect?' <b class="dm-perfect">· Perfect day</b>':''}</div>
     </div>
+    ${_dmTrackHtml(ds,fx)}
   </div>`;
 
-  // Habits
+  // Habits: tap one to tick or untick it, so a day forgotten before midnight can still be filled in
   if(goals.length){
-    html+=`<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+    html+=`<div id="dm-habits" class="dm-wrap"><div class="goal-grid dm-grid${perfect&&!(fx&&fx.finale)?' perfect':''}">
       ${goals.map(g=>{
         const done=goalDone(ds,g);
-        return`<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:${done?'rgba(8,132,91,0.07)':'var(--surface2)'};border:1px solid ${done?'rgba(8,132,91,0.25)':'var(--border)'};">
-          ${goalAvatarInline(g.name,28)}
-          <span style="flex:1;font-size:14px;font-weight:700;">${esc(g.name)}</span>
-          <span style="color:${done?'var(--green)':'var(--text3)'};display:flex;">${done?svgIcon('check',16):'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'}</span>
-        </div>`;
+        const tick=done?'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>':'';
+        const body=g.inputStyle==='check'?'':`<input class="goal-text-input" placeholder="Type entry…" value="${esc(getTextEntry(ds,g.id))}" onclick="event.stopPropagation()" onfocus="dmTextFocus(this,'${ds}','${g.id}')" oninput="setTextEntry('${ds}','${g.id}',this.value)" onchange="dmTextDone(this,'${ds}','${g.id}')" onkeydown="if(event.key==='Enter')this.blur()">`;
+        return`<div class="goal-chip${done?' done':''}" data-gid="${g.id}" ${g.inputStyle==='check'?`onclick="dmTick('${ds}','${g.id}',this)"`:''}><div class="goal-chip-check">${tick}</div><div class="goal-chip-body"><div class="goal-chip-name">${esc(g.name)}</div>${body}</div></div>`;
       }).join('')}
-    </div>`;
+    </div></div>`;
   }
 
   // Gym sessions

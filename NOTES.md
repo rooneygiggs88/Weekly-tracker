@@ -217,6 +217,12 @@ motion. It lives inside existing lines, so the page gets no taller.
   the page's today isn't the test's. `ONLY=planRules,fillPastDay npm test` runs a few tests.
   Don't swap the global `Date` in the test process: Playwright runs in it and its clock
   then ignores the pin (the page kept the real date). The pinned `Date` is local to run.js.
+- **Under the test clock, an error inside a timer is only a console message.** Playwright's
+  clock catches anything thrown in a `setTimeout`, `setInterval` or animation frame and logs
+  it with `console.error`, so `pageerror` never hears of it. `main()` hands those back as page
+  errors for every context; if you make a context some other way, do the same. (Proved by
+  planting a throwing timer: two red checks with it, none without.) The app's own code
+  should report a caught error with `reportError(e)`, which reaches `pageerror` either way.
 - **The rest-day check is for the runner with no limits set.** Marking every day free is a
   limit (the fixture does it so a run is planned today), and then no rest day is promised;
   the 'coach' plan-rule runs take the limits off again (`noLimits`).

@@ -2361,7 +2361,11 @@ async function bundledFonts(browser){
   // Text drawn as an iPhone draws it: no Linux font hinting, which snaps small text to whole
   // pixels and widened 9px tile labels by a third on GitHub's runner (TEMPO 29px, not 22).
   const browser=await chromium.launch({args:['--allow-file-access-from-files','--font-render-hinting=none']});
-  {const nc=browser.newContext.bind(browser);browser.newContext=async(...a)=>{const c=await nc(...a);await c.clock.install({time:new Date()});return c;};}
+  // Under an installed clock, an error thrown inside a timer (setTimeout, setInterval, a frame) never
+  // reaches 'pageerror': the clock catches it and logs it with console.error. Hand those back as page
+  // errors, or every check that "nothing threw" is blind to anything the app does later.
+  {const nc=browser.newContext.bind(browser);browser.newContext=async(...a)=>{const c=await nc(...a);await c.clock.install({time:new Date()});
+    c.on('page',pg=>pg.on('console',m=>{if(m.type()==='error'&&/^\w*Error\b/.test(m.text()))pg.emit('pageerror',new Error(m.text().split('\n')[0]));}));return c;};}
   try{
     if(want('bundledFonts'))await bundledFonts(browser);
     if(want('sweep'))await sweep(browser);

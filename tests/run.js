@@ -1789,7 +1789,7 @@ async function fillPastDay(browser){
   for(let i=0;i<n;i++){
     const left=await page.evaluate(()=>{const c=document.querySelector('#day-modal .goal-chip:not(.done)');if(!c)return 0;const inp=c.querySelector('input');if(inp){inp.value='done';inp.dispatchEvent(new Event('input'));inp.dispatchEvent(new Event('change'));}else c.click();return 1;});
     if(!left)break;await page.waitForTimeout(900);}
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(4800);   // the big tick fades, then the gold settles
   const all=await page.evaluate(d=>({n:goalsActiveOn(d).filter(g=>goalDone(d,g)).length,gold:document.querySelector('#day-modal .modal').classList.contains('dm-gold'),perfect:!!document.querySelector('#day-modal .goal-grid.perfect'),score:getDayScore(d),label:/Perfect day/.test(document.getElementById('day-modal-content').textContent)}),ds);
   check(all.n===n&&all.score===100&&all.gold&&all.perfect&&all.label,`fill past day: a full day doesn't go gold ${JSON.stringify(all)}`);
   // untick one: quiet, and the gold goes

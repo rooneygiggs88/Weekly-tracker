@@ -4996,7 +4996,7 @@ function _plDay(w,d,c){
   }
   // A day that's been: open it to fill in what you missed, as tapping the old strip did
   if(d.past||d.isToday){const gs=goalsActiveOn(d.ds);if(gs.length){const n=gs.filter(g=>goalDone(d.ds,g)).length;
-    acts.push(`<button class="yg-link pl-fill" onclick="event.stopPropagation();renderDayGoals('${d.ds}');openDayModal('${d.ds}')">Habits ${n} of ${gs.length} · ${n<gs.length&&d.past?'fill in the day':'open the day'} ›</button>`);}}
+    acts.push(`<button class="yg-link pl-fill" onclick="event.stopPropagation();openDayModal('${d.ds}')">Habits ${n} of ${gs.length} · ${n<gs.length&&d.past?'fill in the day':'open the day'} ›</button>`);}}
   return`<div class="pc-day pl-day${d.isToday?' today':''}${d.past?' past':''}" onclick="event.stopPropagation()"><div class="pl-dh"><b>${head}</b><span></span><button class="pl-x" onclick="plTap('${w.mon}',${d.i},event)" aria-label="Close">✕</button></div>
     <div class="pc-items">${done}${missedH}${plan}${opt}${gym}${rest}</div>${acts.length?`<div class="pl-acts">${acts.join('')}</div>`:''}</div>`;
 }
@@ -6742,7 +6742,7 @@ function renderToday(){
     const rdDot=rdDay&&rdDay.state?`<span class="week-day-rd" style="background:${rdDay.state.col};" title="${rdDay.state.label} ${rdDay.score}"></span>`:'';
     el.innerHTML=`${rdDot}<div class="week-day-label">${lbl}</div><div class="week-day-num">${d.getDate()}</div><div class="week-day-bar" style="background:${planColor||'var(--border)'};opacity:${barOpacity};"></div>`;
     // tap a day to view it and open day modal
-    if(!isFuture){el.onclick=()=>{renderDayGoals(dds);openDayModal(dds);};}
+    if(!isFuture){el.onclick=()=>openDayModal(dds);}
     stripEl.appendChild(el);
   });
   // This week, the Plan card's tiles are the strip (tap a day there to fill it in). Browsing
@@ -12623,7 +12623,9 @@ let editingGoalId=null;
 let goalTypeState='check';
 
 function openModal(id){document.getElementById(id).classList.add('open');}
-function closeModal(id){document.getElementById(id).classList.remove('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');if(id==='day-modal')_dayModalClosed();}
+// However the day's sheet closes, Today is about today again
+function _dayModalClosed(){if(weekOffset===0&&_selectedDs&&_selectedDs!==dk(today())){_selectedDs=null;renderToday();}}
 
 function openGoalModal(id){
   editingGoalId=id||null;
@@ -16654,8 +16656,11 @@ function dmTextDone(inp,ds,id){
   chip.classList.add('tick-go');
   setTimeout(()=>_dmRedo(ds,fin?{finale:true,last:id}:null),480);
 }
+// A day's sheet. On this week it leaves Today's habits card alone (it used to switch it to the
+// day and leave it there, so the next tick on Today went on that day); browsing back a week, the
+// card follows the day as the week strip always did.
 function openDayModal(ds){
-  renderDayGoals(ds);
+  if(weekOffset!==0)renderDayGoals(ds);
   const content=renderDayModalContent(ds);
   document.getElementById('day-modal-content').innerHTML=content;
   openModal('day-modal');
@@ -18736,7 +18741,7 @@ function updateTrainSubhead(){
 
 // close modals on overlay click
 document.querySelectorAll('.modal-overlay').forEach(overlay=>{
-  overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.classList.remove('open');});
+  overlay.addEventListener('click',e=>{if(e.target===overlay){if(overlay.id)closeModal(overlay.id);else overlay.classList.remove('open');}});
 });
 
 // ── MUSCLE TAG MIGRATION ──

@@ -441,4 +441,9 @@ month?" and "I don't want to just fool myself". The old odds model capped you at
 - **The run log is parsed once per change** (`loadRunData` keeps the parsed copy against the stored
   string and hands each caller its own copies). A Today redraw with two years of runs went from about
   0.7 s to 0.27 s. Run records are flat, so a shallow copy is a full one; keep them flat or deepen the copy.
-- Tests: `dataSafety`, `todayHolds`, `swCache`.
+- **Filling in a past day leaves Today on today.** Opening a day's sheet used to switch Today's habits card
+  to that day (`renderDayGoals`) and leave it there after the sheet closed, so the next tick on Today went
+  on that day. On this week the sheet leaves the card alone, and however the sheet closes
+  (`closeModal('day-modal')`, a tap outside) `_dayModalClosed` puts Today back. Browsing back a week, the
+  card still follows the day, as the week strip always did. `sheetLeavesToday` takes the real path.
+- Tests: `dataSafety`, `todayHolds`, `swCache`, `sheetLeavesToday`.

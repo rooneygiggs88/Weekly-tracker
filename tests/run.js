@@ -1220,7 +1220,7 @@ async function preRunPep(browser){
     const rest=/pre-pep/.test(goalPreRunTile(10,'recover'));
     // Countdown (after any toast the renders above queued)
     await new Promise(z=>setTimeout(z,700));
-    const msgs=[];let fired=0;const _c=celebrate,_t=toastMsg;celebrate=()=>{fired++;};toastMsg=m=>msgs.push(m);
+    const msgs=[];let fired=0;const _c=celebrate,_t=toastMsg,_g=_gfxPlay;celebrate=()=>{fired++;};toastMsg=m=>msgs.push(m);_gfxPlay=e=>{msgs.push(...e.map(x=>x.label));return true;};
     const P=_passport(p.done,p.g.targetKm);
     state.goalSeen={n:P.n,hund:Math.floor(p.done/100),fin:false};goalMilestones(p);await new Promise(z=>setTimeout(z,500));
     const quietUpgrade=msgs.length===0&&state.goalSeen.u===250;
@@ -1228,7 +1228,7 @@ async function preRunPep(browser){
     state.goalSeen.n=_passport(p2.done,p2.g.targetKm).n;state.goalSeen.hund=Math.floor(p2.done/100);
     goalMilestones(p2);await new Promise(z=>setTimeout(z,500));const m1=msgs.slice();
     goalMilestones(p2);await new Promise(z=>setTimeout(z,500));const again=msgs.length-m1.length;
-    celebrate=_c;toastMsg=_t;
+    celebrate=_c;toastMsg=_t;_gfxPlay=_g;
     return{want,stage,pep1,pep2,pepTom,rest,quietUpgrade,m1,again,fired,rem2:p2.remaining};}catch(e){return{err:e.message+' '+e.stack};}});
   check(!r.err,`pre-run pep: ${r.err}`);
   if(!r.err){
@@ -1239,6 +1239,64 @@ async function preRunPep(browser){
     check(r.m1.length===1&&/Under 200 km to go/.test(r.m1[0])&&r.again===0,`pre-run pep: going under 200 km to go wasn't celebrated exactly once: ${JSON.stringify(r)}`);
   }
   check(errors.length===0,`pre-run pep: page errors: ${errors.join(' | ')}`);
+  await ctx.close();
+}
+
+// Going big on the countdown (owner, Dec 2026: "how could we go bigger?"): going under 250/200/150/75/25 is
+// fireworks with the number counting down, under 100/50/10 is the slam, each town is a passport stamp and the
+// finish line is a card. One at a time (a queue), tap to close, waits for an open sheet, nothing with reduced motion.
+async function goalFx(browser){
+  const {ctx,page,errors}=await boot(browser,d=>{d.state.yearRunGoal.capMode='goal';});
+  const r=await page.evaluate(async()=>{try{
+    const wait=ms=>new Promise(z=>setTimeout(z,ms)),out={};
+    const ev=[{k:'fire',u:200,from:210,to:199,next:'Helmsdale next · 22 km',label:'Under 200 km to go'},{k:'slam',u:100,from:104,to:99,next:'',label:'Under 100 km to go'},{k:'stamp',town:'Fort Augustus',km:1400,n:20,total:29,prev:'Fort William',next:'Inverness next · 60 km',quip:'Loch Ness is out there.',label:'Fort Augustus stamped'}];
+    // Each kind plays on its own screen, one at a time, and a tap moves to the next
+    out.played=_gfxPlay(ev);await wait(300);
+    out.first=document.querySelectorAll('.gfx').length+':'+(document.querySelector('.gfx')||{className:''}).className;
+    out.tick=!!document.querySelector('.gfx-tick');
+    await wait(2800);out.under=(document.querySelector('.gfx-under')||{className:''}).className;out.tickEnd=(document.querySelector('.gfx-tick')||{}).textContent;
+    document.querySelector('.gfx').click();await wait(900);
+    out.second=(document.querySelector('.gfx')||{className:''}).className;out.slamNum=(document.querySelector('.gfx-big')||{}).textContent;
+    document.querySelector('.gfx').click();await wait(900);
+    out.third=(document.querySelector('.gfx')||{className:''}).className;out.stampText=(document.querySelector('.gfx-seal')||{}).textContent;out.quip=(document.querySelector('.gfx-sub')||{}).textContent;
+    document.querySelector('.gfx').click();await wait(900);out.none=document.querySelectorAll('.gfx').length;
+    // The finish card has a share button, and a tap on the card itself doesn't close it
+    _gfxPlay([{k:'finish',year:2026,km:1610,label:'You did it'}]);await wait(400);
+    out.card=!!document.querySelector('.gfx-card .gfx-share');document.querySelector('.gfx-card').click();await wait(200);out.stays=document.querySelectorAll('.gfx').length;
+    document.querySelector('.gfx').click();await wait(900);out.none2=document.querySelectorAll('.gfx').length;
+    // A sheet that's open is waited for, not covered
+    openYearGoalModal();_gfxPlay([ev[1]]);await wait(300);out.covered=document.querySelectorAll('.gfx').length;
+    closeModal('year-goal-modal');await wait(1400);out.afterSheet=document.querySelectorAll('.gfx').length;
+    document.querySelector('.gfx')&&document.querySelector('.gfx').click();await wait(900);
+    // goalMilestones asks for the right moments: a stamp, then the rung, then the finish
+    const evs=[];const _g=_gfxPlay;_gfxPlay=e=>{evs.push(...e);return true;};
+    const set=rem=>{state.yearRunGoal.startRemaining+=rem-getYearGoalProgress().remaining;};
+    set(105);let p=getYearGoalProgress(),P=_passport(p.done,p.g.targetKm);
+    state.goalSeen={n:P.n-1,hund:Math.floor(p.done/100),fin:false,u:_goalUnder(p.remaining)};goalMilestones(p);await wait(600);
+    out.stampEv=evs.map(x=>x.k+':'+(x.town||x.u));evs.length=0;
+    set(95);p=getYearGoalProgress();P=_passport(p.done,p.g.targetKm);state.goalSeen.n=P.n;state.goalSeen.hund=Math.floor(p.done/100);goalMilestones(p);await wait(600);
+    out.slamEv=evs.map(x=>x.k+':'+x.u+':'+(x.from>=x.to?'ok':'bad'));evs.length=0;
+    set(0.4);p=getYearGoalProgress();set(-1);p=getYearGoalProgress();state.goalSeen.fin=false;goalMilestones(p);await wait(600);
+    out.finEv=evs.map(x=>x.k);evs.length=0;_gfxPlay=_g;
+    return out;}catch(e){return{err:e.message+' '+e.stack};}});
+  check(!r.err,`goal fx: ${r.err}`);
+  if(!r.err){
+    check(r.played===true&&/^1:gfx gfx-fire/.test(r.first)&&r.tick,`goal fx: the first moment isn't the fireworks, or more than one is on screen: ${JSON.stringify(r)}`);
+    check(/on/.test(r.under)&&+r.tickEnd===199,`goal fx: the countdown doesn't end on the real number with "Under 200" lit: ${JSON.stringify([r.under,r.tickEnd])}`);
+    check(/gfx-slam/.test(r.second)&&r.slamNum==='100',`goal fx: tapping doesn't bring up the slam: ${JSON.stringify([r.second,r.slamNum])}`);
+    check(/gfx-stamp/.test(r.third)&&!!r.stampText&&/Fort Augustus/.test(r.stampText)&&/Loch Ness/.test(r.quip),`goal fx: the passport stamp is missing its town or quip: ${JSON.stringify([r.third,r.stampText,r.quip])}`);
+    check(r.none===0,'goal fx: the last tap leaves a celebration on screen');
+    check(r.card&&r.stays===1&&r.none2===0,`goal fx: the finish card has no share button, or a tap on it closes the screen: ${JSON.stringify([r.card,r.stays,r.none2])}`);
+    check(r.covered===0&&r.afterSheet===1,`goal fx: it landed on top of an open sheet, or never came back after: ${JSON.stringify([r.covered,r.afterSheet])}`);
+    check(r.stampEv&&r.stampEv.length===1&&/^stamp:/.test(r.stampEv[0]),`goal fx: crossing a town didn't ask for a stamp: ${JSON.stringify(r.stampEv)}`);
+    check(r.slamEv&&r.slamEv.length===1&&r.slamEv[0]==='slam:100:ok',`goal fx: going under 100 wasn't the slam: ${JSON.stringify(r.slamEv)}`);
+    check(r.finEv&&r.finEv[0]==='finish',`goal fx: the finish line didn't ask for the card: ${JSON.stringify(r.finEv)}`);
+  }
+  // Reduced motion: nothing plays (the toast does the job)
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const calm=await page.evaluate(()=>({ret:_gfxPlay([{k:'slam',u:100,from:104,to:99}]),n:document.querySelectorAll('.gfx').length}));
+  check(calm.ret===false&&calm.n===0,`goal fx: it played with reduced motion on: ${JSON.stringify(calm)}`);
+  check(errors.length===0,`goal fx: page errors: ${errors.join(' | ')}`);
   await ctx.close();
 }
 
@@ -2459,6 +2517,7 @@ async function bundledFonts(browser){
     if(want('overflowRolls'))await overflowRolls(browser);
     if(want('finalStretch'))await finalStretch(browser);
     if(want('preRunPep'))await preRunPep(browser);
+    if(want('goalFx'))await goalFx(browser);
     if(want('countdownOdds'))await countdownOdds(browser);
     if(want('oneDinner'))await oneDinner(browser);
     if(want('foodNeedWorking'))await foodNeedWorking(browser);

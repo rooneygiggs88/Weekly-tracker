@@ -391,6 +391,22 @@ Owner: "add some motivation for before each run… every day from now until the 
   the countdown quietly from where you are. Under 100, 50 and 10 get the double confetti. Messages that
   land on the same run are joined into one toast.
 
+## Going big on the countdown (v277, Dec 2026)
+Owner: "how could we go bigger?", then "go with the full plan". `goalMilestones` now asks `_gfxPlay` for a full-screen
+moment instead of a toast (`goalFx` covers it):
+- **Fireworks + countdown** (`fire`): going under 250, 200, 150, 75 and 25 km to go. The km-to-go number ticks down
+  from where today's run started to where it ended, "Under N" lights as it crosses, fireworks.
+- **The slam** (`slam`, `GFX_SLAM`): going under 100, 50 and 10. Giant number, screen shake, confetti from three sides.
+- **Passport stamp** (`stamp`): every town passed (the last two if several land at once), with the town's quip and
+  what's next.
+- **Finish card** (`finish`): John o' Groats. A lime card with a Share button (`navigator.share`, else a toast).
+- One at a time (queue of at most 3), tap to close, closes itself (the finish card after 15 s). It waits for any open
+  sheet (`.modal-overlay.open`) to close rather than landing on top. Reduced motion plays nothing and falls back to
+  the old toast. A round-hundred message rides along as a line on the first screen.
+- Trap: the overlay's own class is `gfx-<kind>`, so no inner element may be called `gfx-stamp`/`gfx-slam`/etc.
+  (the stamp ring is `gfx-seal` for that reason). `navigator.vibrate` doesn't exist on iPhone Safari, so the
+  haptics only buzz on Android; it's a harmless no-op on the owner's phone.
+
 ## The countdown odds and the cushion (v271, Dec 2026)
 Owner: "it's not about the months, it's about the final countdown… can I get it over the line this
 month?" and "I don't want to just fool myself". The old odds model capped you at your best month

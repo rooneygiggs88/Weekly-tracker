@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="276">
+<meta name="app-version" content="277">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1054,6 +1054,46 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .confetti{position:fixed;left:0;right:0;top:38%;height:0;pointer-events:none;z-index:9999;}
 .confetti i{position:absolute;top:0;width:8px;height:12px;border-radius:2px;animation:confetti 1.6s cubic-bezier(.2,.7,.4,1) forwards;}
 @keyframes confetti{0%{transform:translate(0,0) rotate(0);opacity:1;}70%{opacity:1;}100%{transform:translate(var(--dx),calc(var(--dy) * -1.6)) rotate(var(--r));opacity:0;}}
+/* GOAL CELEBRATIONS (goalFx): fireworks + countdown, the slam, the passport stamp, the finish card */
+.gfx{position:fixed;inset:0;z-index:250;background:#050504;color:#f5f2ea;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;animation:gfxIn .25s both;-webkit-tap-highlight-color:transparent;overflow:hidden;}
+.gfx.out{animation:gfxOut .3s both;}
+@keyframes gfxIn{from{opacity:0}to{opacity:1}}
+@keyframes gfxOut{to{opacity:0}}
+.gfx canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.gfx-x{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;font-size:12px;color:#8a8a82;z-index:2;}
+.gfx-in{position:relative;display:flex;flex-direction:column;align-items:center;max-width:100%;}
+.gfx-d{font-family:var(--display);text-transform:uppercase;letter-spacing:.02em;font-weight:800;}
+.gfx-lbl{font-size:22px;letter-spacing:.14em;}
+.gfx-big{font-size:min(44vw,210px);line-height:.9;color:#d4ff3a;text-shadow:0 0 40px rgba(212,255,58,.4);}
+.gfx-sub{color:#cfcfc6;font-size:15px;font-weight:700;margin-top:10px;max-width:300px;}
+.gfx-extra{color:#d4ff3a;font-size:13px;font-weight:800;margin-top:8px;}
+.gfx-slam .gfx-big{animation:gfxSlam .55s cubic-bezier(.2,1.6,.3,1) both;}
+.gfx-slam .gfx-in{animation:gfxShake .4s .35s;}
+.gfx .fi{animation:gfxFade .6s .7s both;}
+@keyframes gfxSlam{0%{transform:scale(3.2);opacity:0}60%{opacity:1}100%{transform:scale(1)}}
+@keyframes gfxShake{0%,100%{transform:translate(0)}20%{transform:translate(-9px,5px)}40%{transform:translate(8px,-6px)}60%{transform:translate(-6px,-4px)}80%{transform:translate(5px,4px)}}
+@keyframes gfxFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.gfx-tick{font-size:min(40vw,200px);line-height:1;color:#d4ff3a;font-variant-numeric:tabular-nums;}
+.gfx-under{opacity:0;font-size:22px;letter-spacing:.14em;margin-top:4px;transition:opacity .3s;}
+.gfx-under.on{opacity:1;}
+.gfx-pp{width:min(86vw,340px);aspect-ratio:3/4;background:#f3ecd9;border-radius:6px;position:relative;box-shadow:0 20px 50px #000;color:#3b3224;overflow:hidden;text-align:left;}
+.gfx-row{display:flex;justify-content:space-between;gap:8px;padding:12px 16px;border-bottom:1px dashed #cdbf9d;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
+.gfx-row.dim{opacity:.45;}
+.gfx-seal{position:absolute;left:50%;top:52%;width:230px;height:230px;margin:-115px 0 0 -115px;border:7px solid #b3202c;border-radius:50%;color:#b3202c;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-14deg);animation:gfxStamp .5s .4s cubic-bezier(.3,1.8,.4,1) both;mix-blend-mode:multiply;}
+.gfx-seal::before{content:"";position:absolute;inset:8px;border:2px solid #b3202c;border-radius:50%;}
+.gfx-seal b{font-family:var(--display);text-transform:uppercase;line-height:1;white-space:nowrap;font-weight:800;}
+.gfx-seal i{font-style:normal;font-family:var(--display);font-size:16px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;}
+@keyframes gfxStamp{0%{transform:rotate(-14deg) scale(4);opacity:0}70%{opacity:1}100%{transform:rotate(-14deg) scale(1);opacity:.92}}
+.gfx-ink{position:absolute;left:50%;top:52%;width:20px;height:20px;margin:-10px;border-radius:50%;background:rgba(179,32,44,.25);animation:gfxInk .7s .7s ease-out both;}
+@keyframes gfxInk{to{transform:scale(22);opacity:0}}
+.gfx-card{width:min(86vw,340px);border-radius:18px;padding:22px 20px;background:linear-gradient(160deg,#d4ff3a,#8fd13a);color:#0c0c0b;box-shadow:0 20px 60px rgba(212,255,58,.25);animation:gfxRise .7s both;text-align:center;}
+@keyframes gfxRise{from{transform:translateY(60px) rotate(3deg);opacity:0}to{transform:none;opacity:1}}
+.gfx-card .k{font-size:13px;font-weight:800;letter-spacing:.1em;}
+.gfx-card .n{font-size:104px;line-height:1;}
+.gfx-bar{height:12px;border-radius:6px;background:rgba(0,0,0,.18);overflow:hidden;margin:12px 0 8px;}
+.gfx-bar i{display:block;height:100%;width:0;background:#0c0c0b;border-radius:6px;animation:gfxFill 1.4s .5s ease-out forwards;}
+@keyframes gfxFill{to{width:100%}}
+.gfx-share{margin-top:16px;background:#0c0c0b;color:#d4ff3a;font-family:var(--display);font-weight:800;font-size:18px;letter-spacing:.06em;text-transform:uppercase;padding:10px 20px;border-radius:10px;border:none;cursor:pointer;}
 /* PERSONAL BESTS */
 .pb-banner{border-color:color-mix(in srgb,var(--c-gold) 45%,var(--border));background:linear-gradient(180deg,color-mix(in srgb,var(--c-gold) 12%,var(--surface)),var(--surface));}
 .pb-eyebrow{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--c-gold);}
@@ -13650,23 +13690,90 @@ function planGhostKm(p){
 }
 // Confetti and a buzz when a town, a round hundred or the finish line is crossed; the first look just takes note
 // The countdown: going under 250, 200, 150, 100, 75, 50, 25 and 10 km to go is a moment too
-// (once each; under 100, 50 and 10 get the big confetti). Added Dec 2026 for the last stretch.
+// (once each). Under 100, 50 and 10 are the slam; the others are fireworks with the number counting
+// down; each town passed is a passport stamp and the finish line is a card. Added Dec 2026 (goalFx).
 const GOAL_UNDER=[250,200,150,100,75,50,25,10];
+const GFX_SLAM=[100,50,10];
 function _goalUnder(rem){let u=null;GOAL_UNDER.forEach(t=>{if(rem<t-1e-6)u=t;});return u;}
 function goalMilestones(p){
-  const G=state.goalSeen=state.goalSeen||null,n=_passport(p.done,p.g.targetKm).n,hund=Math.floor(p.done/100),fin=p.remaining<=0,u=fin?null:_goalUnder(p.remaining);
+  const G=state.goalSeen=state.goalSeen||null,PP=_passport(p.done,p.g.targetKm),n=PP.n,hund=Math.floor(p.done/100),fin=p.remaining<=0,u=fin?null:_goalUnder(p.remaining);
   if(!G){state.goalSeen={n,hund,fin,u};saveState();return;}
   // Saved before the countdown existed: start it from where you are, quietly
   if(G.u===undefined){G.u=u;saveState();}
-  const msgs=[];let big=false;
-  if(fin&&!G.fin){msgs.push('🏁 John o\' Groats. You did it.');big=true;}
+  const msgs=[],fx=[];let big=false,extra='';
+  const nx=PP.T.find(t=>t.km>p.done+0.01),next=nx?`${nx.n} next · ${Math.round(nx.km-p.done)} km`:'';
+  if(fin&&!G.fin){msgs.push('🏁 John o\' Groats. You did it.');big=true;
+    fx.push({k:'finish',year:p.year,km:p.g.targetKm,label:'You did it'});}
   else{
-    if(u!=null&&(G.u==null||u<G.u)){msgs.push(`🎯 Under ${u} km to go`);if(u===100||u===50||u===10)big=true;}
-    if(hund>G.hund&&hund>=15)msgs.push(`🎉 ${hund*100} km`);
-    if(n>G.n){const t=_passport(p.done,p.g.targetKm).T[n-1];msgs.push(`📍 ${t.n} stamped`);}
+    // Stamps first (the last two if several came at once), then the countdown rung
+    if(n>G.n){const t=PP.T[n-1];msgs.push(`📍 ${t.n} stamped`);
+      for(let i=Math.max(G.n,n-2);i<n;i++){const T=PP.T[i];fx.push({k:'stamp',i:i,town:T.n,km:Math.round(T.km),n:i+1,total:PP.T.length,prev:i>0?PP.T[i-1].n:'',next,quip:LEJOG_QUIPS[T.n]||'',label:`${T.n} stamped`});}}
+    if(u!=null&&(G.u==null||u<G.u)){msgs.unshift(`🎯 Under ${u} km to go`);if(GFX_SLAM.includes(u))big=true;
+      const to=Math.round(p.remaining),run=_zsToday(p).runKm,from=Math.max(to+Math.min(40,Math.max(6,Math.round(run))),u+2);
+      fx.push({k:GFX_SLAM.includes(u)?'slam':'fire',u,from,to,next,label:`Under ${u} km to go`});}
+    if(hund>G.hund&&hund>=15){extra=`🎉 ${hund*100} km`;msgs.push(extra);}
   }
   if(n!==G.n||hund!==G.hund||fin!==G.fin||u!==G.u){state.goalSeen={n,hund,fin,u};saveState();}
-  if(msgs.length){const msg=msgs.join(' · ');setTimeout(()=>{celebrate();if(big)setTimeout(celebrate,700);toastMsg(msg,3600);},400);}
+  if(msgs.length){setTimeout(()=>{
+    if(fx.length){fx[0].extra=extra;if(_gfxPlay(fx))return;}   // reduced motion: the toast below instead
+    celebrate();if(big)setTimeout(celebrate,700);toastMsg(msgs.join(' · '),3600);},400);}
+}
+// ── GOAL CELEBRATIONS: the countdown and the passport go big ──
+// One full-screen moment at a time (a queue of at most three), tap to close, closes itself. Waits for any
+// open sheet to be closed first. Nothing plays with reduced motion (the toast does the job).
+let _gfxQ=[],_gfxOn=null,_gfxWait=0;
+const _GFX_COL=['#d4ff3a','#ffffff','#e01278','#4fd18b','#e0b43a'];
+function _gfxPlay(evs){
+  if((window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)||!evs||!evs.length)return false;
+  _gfxQ.push(...evs.slice(0,3));if(!_gfxOn)_gfxNext();return true;
+}
+function _gfxBuzz(pat){try{if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(pat);}catch(e){}}
+function _gfxHtml(ev){
+  const f=v=>Math.round(v).toLocaleString('en-GB'),sub=ev.next?`<div class="gfx-sub fi">${esc(ev.next)}</div>`:'',xtra=ev.extra?`<div class="gfx-extra fi">${esc(ev.extra)}</div>`:'';
+  if(ev.k==='slam')return`<div class="gfx-d gfx-lbl fi">Under</div><div class="gfx-d gfx-big">${ev.u}</div><div class="gfx-d gfx-lbl fi">km to go</div>${sub}${xtra}`;
+  if(ev.k==='fire')return`<div class="gfx-d gfx-lbl" style="letter-spacing:.14em;font-size:13px;margin-bottom:4px;">km to go</div><div class="gfx-d gfx-tick">${ev.from}</div><div class="gfx-d gfx-under">Under ${ev.u}</div>${sub}${xtra}`;
+  if(ev.k==='stamp'){const sz=Math.round(Math.max(24,Math.min(60,360/Math.max(ev.town.length,5))));
+    return`<div class="gfx-pp"><div class="gfx-row"><span>End to End passport</span><span>${ev.n} / ${ev.total}</span></div>${ev.prev?`<div class="gfx-row dim"><span>${esc(ev.prev)}</span><span>stamped</span></div>`:''}${ev.next?`<div class="gfx-row dim" style="position:absolute;left:0;right:0;bottom:0;border-bottom:none;border-top:1px dashed #cdbf9d;"><span>Next</span><span>${esc(ev.next.replace(' next',''))}</span></div>`:''}<div class="gfx-ink"></div><div class="gfx-seal"><i>Stamped</i><b style="font-size:${sz}px">${esc(ev.town)}</b><i>${f(ev.km)} km</i></div></div>${ev.quip?`<div class="gfx-sub fi">${esc(ev.quip)}</div>`:''}${xtra}`;}
+  return`<div class="gfx-card" onclick="event.stopPropagation()"><div class="k gfx-d">${ev.year} running goal · complete</div><div class="n gfx-d">${f(ev.km)}</div><div class="gfx-d" style="font-size:24px;margin-top:-4px;">km</div><div class="gfx-bar"><i></i></div><div style="font-size:14px;font-weight:800;">Land's End to John o' Groats 🏁</div><button class="gfx-share" onclick="gfxShare(event)">Share this</button></div>`;
+}
+function gfxShare(e){
+  if(e)e.stopPropagation();const ev=_gfxOn&&_gfxOn.ev;if(!ev)return;
+  const text=`${Math.round(ev.km).toLocaleString('en-GB')} km in ${ev.year}: Land's End to John o' Groats, on foot. 🏁`;
+  if(navigator.share){navigator.share({text}).catch(()=>{});}else toastMsg('Screenshot this and send it round');
+}
+function _gfxNext(){
+  if(_gfxOn||!_gfxQ.length)return;
+  // Don't land on top of a sheet someone is using
+  if(document.querySelector('.modal-overlay.open')){clearTimeout(_gfxWait);_gfxWait=setTimeout(_gfxNext,800);return;}
+  const ev=_gfxQ.shift(),el=document.createElement('div');
+  el.className='gfx gfx-'+ev.k;el.setAttribute('role','dialog');el.setAttribute('aria-label',ev.label||'Milestone');
+  el.innerHTML=`<canvas></canvas><span class="gfx-x">tap to close</span><div class="gfx-in">${_gfxHtml(ev)}</div>`;
+  el.addEventListener('click',()=>_gfxClose());document.body.appendChild(el);
+  const cv=el.querySelector('canvas'),dpr=window.devicePixelRatio||1,W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;
+  const cx=cv.getContext('2d');cx.setTransform(dpr,0,0,dpr,0,0);
+  const S={ev,el,cx,W,H,parts:[],timers:[],raf:0};_gfxOn=S;
+  const later=(f,t)=>S.timers.push(setTimeout(f,t));
+  const conf=(x,y,c,sp)=>{for(let i=0;i<c;i++){const a=Math.random()*Math.PI*2,s=Math.random()*(sp||9)+2;S.parts.push({k:'c',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-4,r:Math.random()*6.28,w:4+Math.random()*6,h:6+Math.random()*8,c:_GFX_COL[(Math.random()*_GFX_COL.length)|0],l:110+Math.random()*60});}};
+  const burst=(x,y,col)=>{for(let i=0;i<70;i++){const a=Math.random()*Math.PI*2,s=Math.random()*6+1;S.parts.push({k:'s',x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,c:col,l:60+Math.random()*30});}};
+  const loop=()=>{cx.clearRect(0,0,W,H);S.parts=S.parts.filter(q=>q.l-->0&&q.y<H+20);
+    for(const q of S.parts){q.x+=q.vx;q.y+=q.vy;q.vy+=q.k==='c'?.22:.06;q.vx*=.99;cx.globalAlpha=Math.min(1,q.l/40);cx.fillStyle=q.c;
+      if(q.k==='c'){q.r+=.12;cx.save();cx.translate(q.x,q.y);cx.rotate(q.r);cx.fillRect(-q.w/2,-q.h/2,q.w,q.h);cx.restore();}else cx.fillRect(q.x,q.y,2.5,2.5);}
+    cx.globalAlpha=1;S.raf=requestAnimationFrame(loop);};
+  S.raf=requestAnimationFrame(loop);
+  let life=3800;
+  if(ev.k==='slam'){later(()=>{conf(W/2,H*.45,160,12);_gfxBuzz([40,30,80]);},350);later(()=>conf(W*.15,H*.7,70),700);later(()=>conf(W*.85,H*.7,70),850);}
+  else if(ev.k==='fire'){
+    const tk=el.querySelector('.gfx-tick'),un=el.querySelector('.gfx-under'),span=Math.max(1,ev.from-ev.to),gap=Math.max(40,Math.min(170,1800/span));let v=ev.from,went=false;
+    const go=()=>{if(went)return;went=true;un.classList.add('on');[[.3,.35],[.7,.3],[.5,.5],[.2,.55],[.8,.5]].forEach((q,i)=>later(()=>{burst(W*q[0],H*q[1],_GFX_COL[i%3]);_gfxBuzz(20);},i*320));};
+    const iv=setInterval(()=>{v--;tk.textContent=v;_gfxBuzz(8);if(v<=ev.u)go();if(v<=ev.to){clearInterval(iv);go();}},gap);S.timers.push(iv);life=5200;
+  }
+  else if(ev.k==='stamp'){later(()=>{_gfxBuzz([60,20,30]);conf(W/2,H/2,70,6);},900);life=3600;}
+  else{life=15000;later(()=>{conf(W/2,H*.3,120,10);burst(W*.25,H*.3,'#d4ff3a');_gfxBuzz([80,60,80,60,120]);},400);[[.7,.25],[.5,.45],[.2,.5],[.8,.5]].forEach((q,i)=>later(()=>burst(W*q[0],H*q[1],_GFX_COL[i%4]),900+i*400));}
+  later(()=>_gfxClose(),life);
+}
+function _gfxClose(){
+  const S=_gfxOn;if(!S)return;_gfxOn=null;cancelAnimationFrame(S.raf);S.timers.forEach(t=>{clearTimeout(t);clearInterval(t);});
+  S.el.classList.add('out');setTimeout(()=>S.el.remove(),300);setTimeout(_gfxNext,380);
 }
 // The last stretch, as a banner. "The final push" once there are 100 km or less to go (whenever that
 // happens), with a bar for those last 100 km and whether the plan covers them; from 24 December it

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="311">
+<meta name="app-version" content="312">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -648,6 +648,18 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .tr-tile-v{font-size:22px;font-weight:800;letter-spacing:-0.6px;font-variant-numeric:tabular-nums;margin-top:2px;}
 .tr-tile-v span{font-size:12px;font-weight:700;color:var(--text3);margin-left:2px;letter-spacing:0;}
 .tr-tile-d{font-size:11.5px;font-weight:700;margin-top:2px;line-height:1.3;}
+/* The Trends tile card (owner, Dec 2026): label, value, a 12-week sparkline, one change line */
+button.tr-tile{width:100%;border:0;text-align:left;color:var(--text);font:inherit;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;}
+.tt-go::after{content:'›';position:absolute;top:8px;right:11px;color:var(--text3);font-weight:800;font-size:16px;}
+.tt-spark{display:block;width:100%;height:auto;margin:6px 0 2px;overflow:visible;}
+.tt-spark path{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke;}
+.tt-spark .tt-old{stroke:var(--text3);stroke-opacity:0.55;}
+.tt-spark .tt-now{stroke:var(--accent);}
+.hz-head,.hz-row{display:grid;grid-template-columns:72px 1fr 92px;gap:10px;align-items:center;}
+.hz-head{font-size:11px;font-weight:700;color:var(--text3);margin:14px 0 6px;}
+.hz-row{margin-bottom:8px;}.hz-row .run-field{margin:0;}
+.hz-z{font-weight:800;font-size:14px;}.hz-app{font-size:13px;font-weight:700;color:var(--text3);text-align:right;font-variant-numeric:tabular-nums;}
+.tt-spark circle{fill:var(--accent);stroke:var(--surface2);stroke-width:2;vector-effect:non-scaling-stroke;}
 .tr-key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:11px;font-weight:700;color:var(--text3);}
 .tr-key span{display:flex;align-items:center;gap:5px;}
 .tr-key i{display:inline-block;width:14px;height:3px;border-radius:2px;}
@@ -1949,6 +1961,8 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 /* Numerals: scoreboard */
 .m-val,.tr-tile-v,.pb-val,.ring-v,.me-stats b,.me-snap b,.rm-count b,.rm-name,.year-goal-big,.ff-zone,.fff-stats strong,.rp2-t,.me-race-days b,.me-name,.rm-split b,.yg-seg-km,.me-preds b,.week-day-num,.ql-h,.ql-tile b,.tb-text b,.today-plan-type,.rd-verb,.rd-ring-num,.rd-mini-score,.tl-tot b,.tc-next-top b,.me-race-name,.habits-h b,.rings-done{font-family:var(--display);font-weight:800;letter-spacing:0;font-variant-numeric:tabular-nums;}
 .tr-tile-v{font-size:34px;line-height:1;}
+.tt .tr-tile-v{font-size:27px;}
+.tt .tr-tile-v span{font-size:13px;}
 .tr-tile-v span{font-family:-apple-system,sans-serif;}
 .pb-val{font-size:30px;line-height:1;}
 .ring-v{font-size:26px;}
@@ -2612,8 +2626,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
     <h3 id="vaping-modal-title">Log Nicotine</h3>
     <label class="modal-label">Puffs today</label>
     <input class="modal-input" id="vaping-puffs-input" type="number" inputmode="numeric" placeholder="e.g. 40">
-    <label class="modal-label">Nicotine (mg, optional)</label>
-    <input class="modal-input" id="vaping-mg-input" type="number" inputmode="decimal" step="0.1" placeholder="e.g. 3.0">
+    <label class="modal-label">Strength (mg, optional)</label>
+    <input class="modal-input" id="vaping-mg-input" type="number" inputmode="decimal" step="0.1" placeholder="e.g. 6" oninput="_vapMgAsked=null;document.getElementById('vaping-mg-check').hidden=true;">
+    <div class="np-foot" id="vaping-mg-check" hidden style="margin:-4px 0 10px;color:var(--orange);font-weight:700;"></div>
     <label class="modal-label">Note (optional)</label>
     <input class="modal-input" id="vaping-note-input" placeholder="e.g. Stressful day…">
     <button class="btn-primary" onclick="saveVaping()" style="margin-bottom:10px;">Save</button>
@@ -2692,25 +2707,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 </div>
 
 <!-- SETTINGS MODAL -->
-<!-- GARMIN -->
-<div class="modal-overlay" id="gm-settings" onclick="if(event.target===this)closeModal('gm-settings')">
-  <div class="modal">
-    <div class="modal-handle"></div>
-    <h3>Garmin</h3>
-    <p class="gm-p">Runs, gym heart rate, walks and steps, through your Worker. Garmin fills things in; you still tap Save.</p>
-    <button class="btn-ghost" style="width:100%;" onclick="closeModal('gm-settings');openCloudSettings()">Worker address and Sync key ›</button>
-    <div class="gm-status" id="gm-status"></div>
-    <label class="modal-label" style="margin-top:16px;">Garmin in the app</label>
-    <div class="seg-track" id="gm-onoff" style="margin-bottom:8px;">
-      <button class="seg-tab" data-on="1" onclick="setGarminOn(true)">On</button>
-      <button class="seg-tab" data-on="0" onclick="setGarminOn(false)">Off</button>
-    </div>
-    <p class="gm-foot">Off puts the app back exactly as it was before Garmin.</p>
-    <button class="btn-ghost" style="width:100%;margin-top:8px;" id="gm-merge-btn" hidden onclick="closeModal('gm-settings');openGarminMerge()">Bring in your 2026 history</button>
-    <button class="btn-ghost" style="width:100%;margin-top:8px;" onclick="closeModal('gm-settings');openGarminEra()">What's new with Garmin</button>
-    <button class="btn-ghost" style="width:100%;margin-top:8px;" onclick="closeModal('gm-settings')">Done</button>
-  </div>
-</div>
 <div class="modal-overlay" id="cloud-settings" onclick="if(event.target===this)closeModal('cloud-settings')">
   <div class="modal">
     <div class="modal-handle"></div>
@@ -2727,6 +2723,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
     <div class="cl-btns"><button class="btn-ghost" onclick="cloudBackupNow()">Back up now</button><button class="btn-ghost" onclick="cloudRestoreNow()">Restore from cloud</button></div>
     <label class="modal-label" style="margin-top:16px;">Notifications</label>
     <div id="cl-push"></div>
+    <label class="modal-label" style="margin-top:16px;">Garmin</label>
+    <p class="gm-p">Runs, gym heart rate, walks and steps, through your Worker. Garmin fills things in; you still tap Save.</p>
+    <div class="gm-status" id="gm-status"></div>
+    <div class="seg-track" id="gm-onoff" style="margin-bottom:8px;">
+      <button class="seg-tab" data-on="1" onclick="setGarminOn(true)">On</button>
+      <button class="seg-tab" data-on="0" onclick="setGarminOn(false)">Off</button>
+    </div>
+    <p class="gm-foot" style="margin-top:0;">Off puts the app back exactly as it was before Garmin.</p>
     <p class="gm-foot">The address and Sync key stay on this phone only; they're never in a backup. Keep them in your password manager: if iPhone ever clears the app, typing them in again brings everything back.</p>
     <button class="btn-ghost" style="width:100%;margin-top:8px;" onclick="closeModal('cloud-settings')">Done</button>
   </div>
@@ -2772,6 +2776,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
         <div><div class="settings-row-label">Energy gels</div><div class="settings-row-meta">Carbs per gel, for long-run and race fuel</div></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
+      <div class="settings-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openHrZoneSettings()">
+        <div><div class="settings-row-label">Heart-rate zones</div><div class="settings-row-meta" id="hrz-meta">Type in your watch's zones</div></div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
       <div class="settings-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openMealPlanSettings()">
         <div><div class="settings-row-label">Meal plan</div><div class="settings-row-meta">Import from your nutrition chat</div></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
@@ -2781,11 +2789,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
       <div class="settings-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openCloudSettings()">
-        <div><div class="settings-row-label">Sync</div><div class="settings-row-meta" id="cloud-meta">Cloud backup and notifications, through your Worker</div></div>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
-      </div>
-      <div class="settings-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openGarminSettings()">
-        <div><div class="settings-row-label">Garmin</div><div class="settings-row-meta" id="garmin-meta">Not set up</div></div>
+        <div><div class="settings-row-label">Sync</div><div class="settings-row-meta" id="cloud-meta">Cloud backup, notifications and Garmin, through your Worker</div></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
       <div class="settings-row" style="padding:16px 20px;" onclick="copyCoachSummary()">
@@ -4803,21 +4807,21 @@ function getWellnessPageCoach(){
   if(sl)out.push({ic:'moon',t:sl});
   else if(w.sleep7!=null&&w.sleep28!=null){
     const d=Math.round(w.sleep7-w.sleep28);
-    out.push({ic:'moon',t:d>=3?`<b>Sleep is averaging ${Math.round(w.sleep7)} this week</b>, ${d} above your usual. Whatever you've changed, keep it.`
-      :d<=-3?`<b>Sleep is averaging ${Math.round(w.sleep7)} this week</b>, ${-d} below your usual. The quickest fix is the same bedtime every night, even at weekends.`
-      :`<b>Sleep is steady</b> at ${Math.round(w.sleep7)}, in line with your usual.`});
+    // Only a worse week calls for something; better and steady show in the Recovery tiles
+    if(d<=-3)out.push({ic:'moon',t:`<b>Sleep is averaging ${Math.round(w.sleep7)} this week</b>, ${-d} below your usual. The quickest fix is the same bedtime every night, even at weekends.`});
   }
   // Nicotine: today's target, then the week.
   const nic=getWellnessCoachLines().filter(l=>l.ic==='wind');
   nic.forEach(l=>out.push(l));
   const v=loadVapingData().filter(x=>x.date&&+x.puffs>=0);
-  if(v.length>=7&&!getNicPlan()){
-    const byWeek={};v.forEach(x=>{const k=dk(getMonday(new Date(x.date+'T12:00:00')));(byWeek[k]=byWeek[k]||[]).push(+x.puffs);});
-    const avgs=Object.entries(byWeek).filter(([k,a])=>a.length>=4&&k<dk(getMonday(today()))).map(([k,a])=>({k,v:a.reduce((s,y)=>s+y,0)/a.length})).sort((a,b)=>a.v-b.v);
-    if(avgs.length>=2){const best=avgs[0],recent=Object.entries(byWeek).sort((a,b)=>b[0].localeCompare(a[0]))[0];
-      const target=Math.round(Math.min(best.v,recent[1].reduce((s,y)=>s+y,0)/recent[1].length*0.9)/5)*5;
-      const bestTxt=`${Math.round(best.v)} a day, week of ${_pbDate(best.k)}`;
-      out.push({ic:'wind',t:`<b>This week's nicotine goal: average under ${target} a day.</b> ${target<best.v-2?`That would beat your best week so far (${bestTxt}).`:`That matches your best week so far (${bestTxt}).`}`});}
+  if(v.length>=7&&!getNicPlan()&&_nicLatestMg()){
+    // Whole weeks with 4+ days logged, in mg a day (owner, Dec 2026)
+    const mon0=dk(getMonday(today())),mons=[...new Set(v.map(x=>dk(getMonday(new Date(x.date+'T12:00:00')))))].sort();
+    const wk=mons.map(k=>{const a=_nicDoseAvg(k,dk(addDays(new Date(k+'T12:00:00'),6)));return a?{k,v:a.avg,n:a.n}:null;}).filter(Boolean);
+    const avgs=wk.filter(x=>x.n>=4&&x.k<mon0).sort((a,b)=>a.v-b.v),recent=wk[wk.length-1];
+    if(avgs.length>=2&&recent){const best=avgs[0],target=_r1(Math.min(best.v,recent.v*0.9)),pf=_nicPuffs(target,false);
+      const bestTxt=`${_r1(best.v)} mg a day, week of ${_pbDate(best.k)}`;
+      out.push({ic:'wind',t:`<b>This week's nicotine goal: under ${target} mg a day${pf?` (${pf})`:''}.</b> ${target<best.v-0.1?`That would beat your best week so far (${bestTxt}).`:`That matches your best week so far (${bestTxt}).`}`});}
   }
   // Weight: what the goal needs at a pace that fits with heavy running.
   const wl=getWellnessCoachLines().filter(l=>l.ic==='scale');
@@ -6428,38 +6432,45 @@ function renderNextWeekHandover(){
 }
 
 // ── TRENDS > RUN: coach ──
+// Only lines that call for something (owner, Dec 2026: "not sure what it's actually adding"):
+// too little easy running, a dip in race fitness, a race goal out of reach, tempo pace
+// stalled, long runs too big a share; then "almost all easy" as the gentlest nudge. Most
+// important first, two at most, and no card at all when there's nothing to act on. Good news
+// ("race fitness is up", "steady", "right where it should be") lives in the tiles now.
+const EASY_HIGH=90;
 function renderRunTrendsCoach(runs){
   const lines=[];
   const since=_dsAgo(27),recent=runs.filter(r=>r.date>=since);
   // Intensity balance (by km): most top runners keep ~80% easy.
   const ES=_easyShare(runs,since),rTxt=ES.races?` (your ${ES.races===1?'race':`${ES.races} races`} aside)`:'';
+  let allEasy='';
   if(ES.trainKm>=40){
     const pct=ES.pct;
-    lines.push(pct>=EASY_OK?`<b>${pct}% of your running over the last 4 weeks was easy${rTxt}</b>, right where it should be: easy volume builds the engine, the hard 20% sharpens it.`
-      :`<b>Only ${pct}% of your running over the last 4 weeks was easy${rTxt}.</b> Most good runners sit around 80%. Make more runs genuinely easy and save the effort for one or two sessions a week.`);
+    if(pct<EASY_OK)lines.push(`<b>Only ${pct}% of your running over the last 4 weeks was easy${rTxt}.</b> Most good runners sit around 80%. Make more runs genuinely easy and save the effort for one or two sessions a week.`);
+    // 75-90% says nothing: that's where it should be. Over 90% is fine after racing, but
+    // nothing is sharpening you.
+    else if(pct>EASY_HIGH)allEasy=`<b>Almost all easy</b>: ${ES.races?`fine while you recover from the ${ES.races===1?'race':'races'}; when`:'when'} you're ready, add one quality session a week.`;
   }
-  // Fitness direction.
+  // A dip in race fitness
   const fm=getFitnessModel();
-  if(fm&&fm.vdotAgo!=null){
-    const d=fm.vdot-fm.vdotAgo;
-    lines.push(Math.abs(d)<0.3?`<b>Race fitness is steady</b> at ${fm.vdot.toFixed(1)} over 4 weeks.`
-      :d>0?`<b>Race fitness is up ${d.toFixed(1)}</b> in 4 weeks (now ${fm.vdot.toFixed(1)}): what you're doing is working.`
-      :`<b>Race fitness has dipped ${(-d).toFixed(1)}</b> in 4 weeks. Usually less volume or a niggle; it comes back quickly once training is consistent again.`);
-  }
-  // Race goal: how far the fitness has to move.
+  if(fm&&fm.vdotAgo!=null&&fm.vdot-fm.vdotAgo<=-0.3)
+    lines.push(`<b>Race fitness has dipped ${(fm.vdotAgo-fm.vdot).toFixed(1)}</b> in 4 weeks. Usually less volume or a niggle; it comes back quickly once training is consistent again.`);
+  // Race goal out of reach at today's fitness
   const r=state.race;
   if(fm&&r&&r.goalTime&&+r.km>0&&daysUntil(r.date)>=0&&!_raceDone(r)){
     const need=vdotFromRace(+r.km,parseTimeToSecs(r.goalTime)),gap=need-fm.vdot;
-    lines.push(gap<=0.15?`<b>${esc(r.name||'The race')} goal (${esc(r.goalTime)}) is within reach</b> at your current fitness. Pace it evenly and it's there.`
-      :`<b>${esc(r.name||'The race')} at ${esc(r.goalTime)} needs about ${gap.toFixed(1)} more race fitness.</b> ${gap<=1?'Close: a good day and even pacing could do it.':'That is more than one taper can find; a realistic target is '+fmtDurationFromSecs(timeForVdot(fm.vdot,+r.km))+', and the goal for the next block.'}`);
+    if(gap>0.15)lines.push(`<b>${esc(r.name||'The race')} at ${esc(r.goalTime)} needs about ${gap.toFixed(1)} more race fitness.</b> ${gap<=1?'Close: a good day and even pacing could do it.':'That is more than one taper can find; a realistic target is '+fmtDurationFromSecs(timeForVdot(fm.vdot,+r.km))+', and the goal for the next block.'}`);
   }
   // Quality pace stalled.
   const q=runs.filter(x=>_runGroup(x.effort)==='quality'&&_tlEffortKey(x.effort)!=='Race'&&_runPaceSecs(x)).map(x=>({ds:x.date,v:_runPaceSecs(x)}));
   const qNow=windowMedian(q,dk(today()),56,3),qThen=windowMedian(q,_dsAgo(84),56,3);
-  if(qNow&&qThen&&Math.abs(qNow-qThen)<4)lines.push(`<b>Tempo pace has barely moved in 12 weeks</b> (${fmtMS(qNow)}/km). After the races, one weekly threshold session (e.g. 3 × 10 minutes at ${fm?fmtMS(_paceAtPct(fm.tvdot,0.88)):'tempo'}/km) is the usual way to move it.`);
+  const stalled=qNow&&qThen&&Math.abs(qNow-qThen)<4;
+  if(stalled)lines.push(`<b>Tempo pace has barely moved in 12 weeks</b> (${fmtMS(qNow)}/km). After the races, one weekly threshold session (e.g. 3 × 10 minutes at ${fm?fmtMS(_paceAtPct(fm.tvdot,0.88)):'tempo'}/km) is the usual way to move it.`);
   // Long run share.
   const longest=recent.reduce((a,x)=>Math.max(a,parseFloat(x.km)||0),0),wkAvg=normalWeekKm();
   if(wkAvg>=20&&longest>wkAvg*0.5)lines.push(`<b>Your longest recent run (${fmtKm(longest)} km) is over half your normal week.</b> Fine for an ultra runner, but spreading it over the week is easier to recover from.`);
+  // The tempo line already asks for a quality session
+  if(allEasy&&!stalled)lines.push(allEasy);
   if(!lines.length)return'';
   return`<div class="brief-card"><div class="brief-h">Coach</div>${lines.slice(0,2).map(_coachShort).map(l=>`<div class="brief-line" style="cursor:default;"><span class="brief-ic">${svgIcon('run',18)}</span><span class="brief-t">${l}</span></div>`).join('')}</div>`;
 }
@@ -6477,8 +6488,9 @@ function renderGymTrendsCoach(){
   const lines=[];
   const since=_dsAgo(27),prev=_dsAgo(55);
   const g4=gym.filter(g=>g.date>=since),g8=gym.filter(g=>g.date>=prev&&g.date<since);
-  lines.push(g4.length===0?`<b>No gym sessions in 4 weeks</b> (${g8.length} in the 4 before). Strength fades slowly at first; two short sessions a week gets it back.`
-    :`<b>${(g4.length/4).toFixed(1)} sessions a week</b> over the last 4 weeks${g8.length?`, against ${(g8.length/4).toFixed(1)} before`:''}.${g4.length<4?' Two a week is the sweet spot alongside this much running.':''}`);
+  // Only what calls for something (owner, Dec 2026): how often you go is in the tiles above
+  if(g4.length===0)lines.push(`<b>No gym sessions in 4 weeks</b> (${g8.length} in the 4 before). Strength fades slowly at first; two short sessions a week gets it back.`);
+  else if(g4.length<4)lines.push(`<b>${g4.length} gym session${g4.length===1?'':'s'} in 4 weeks</b>: two a week is the sweet spot alongside this much running.`);
   // Sets per muscle per week (last 4 weeks) against the targets the session coach uses.
   const sets={};
   ALL_MUSCLE_GROUPS.forEach(m=>sets[m]=0);g4.forEach(s=>(s.exercises||[]).forEach(e=>_tallySets(sets,e.name,(e.sets||[]).filter(x=>!x.warmup).length)));
@@ -6489,14 +6501,16 @@ function renderGymTrendsCoach(){
   // Legs, the running-relevant gap.
   const legs=gym.filter(g=>g.type==='Legs'),lastLegs=legs.length?legs[legs.length-1].date:null;
   const legGap=lastLegs?Math.round((new Date(dk(today())+'T12:00:00')-new Date(lastLegs+'T12:00:00'))/864e5):null;
-  if(legsByRunning())lines.push(`<b>Legs are covered by your running</b> (${Math.round(loadRunData().filter(r=>r.date>=_dsAgo(27)).reduce((a,r)=>a+(parseFloat(r.km)||0),0))} km in 4 weeks), so the gym stays Push / Pull. If you ever want a strength block for running economy, set a Legs day under "I set the days" and the app will plan around it.`);
-  else if(legGap==null||legGap>=28)lines.push(`<b>Legs: ${legs.length} session${legs.length===1?'':'s'} all year${legGap!=null?`, the last ${legGap} days ago`:''}.</b> Single-leg work (split squats, single-leg RDLs, calf raises) once a week makes runners more injury-resistant; put it 48 hours away from key runs.`);
+  // Legs covered by your running is nothing to do, so it isn't said (it was, every visit)
+  if(!legsByRunning()&&(legGap==null||legGap>=28))lines.push(`<b>Legs: ${legs.length} session${legs.length===1?'':'s'} all year${legGap!=null?`, the last ${legGap} days ago`:''}.</b> Single-leg work (split squats, single-leg RDLs, calf raises) once a week makes runners more injury-resistant; put it 48 hours away from key runs.`);
   // Strength direction on the main lifts.
   const e1=(w,r)=>w*(1+r/30);
   const lifts={};
   gym.filter(g=>g.date>=_dsAgo(90)).forEach(g=>(g.exercises||[]).forEach(e=>{(e.sets||[]).filter(x=>!x.warmup&&parseFloat(x.weight)>0&&+x.reps>0).forEach(x=>{(lifts[e.name]=lifts[e.name]||[]).push({ds:g.date,v:e1(parseFloat(x.weight),+x.reps)});});}));
   const main=Object.entries(lifts).filter(([,a])=>a.length>=6).map(([n,a])=>{const best=(lo,hi)=>Math.max(0,...a.filter(x=>x.ds>=lo&&x.ds<hi).map(x=>x.v));const now=best(_dsAgo(41),'9999'),then=best(_dsAgo(90),_dsAgo(41));return{n,now,then,top:Math.max(...a.map(x=>x.v))};}).filter(x=>x.now&&x.then).sort((a,b)=>b.top-a.top).slice(0,3);
-  if(main.length)lines.push(`<b>Main lifts, last 6 weeks vs the 6 before:</b> ${main.map(x=>{const p=Math.round((x.now/x.then-1)*100);return`${esc(x.n)} ${p>0?'+':''}${p}%`;}).join(', ')}.${main.every(x=>x.now<x.then*0.97)?' A dip during heavy running blocks is normal; hold weights rather than chase them.':''}`);
+  // Main lifts: only when they're all down, which asks you to hold weights rather than chase them
+  if(main.length&&main.every(x=>x.now<x.then*0.97))lines.push(`<b>Main lifts are down on the 6 weeks before</b> (${main.map(x=>`${esc(x.n)} ${Math.round((x.now/x.then-1)*100)}%`).join(', ')}): normal in a heavy running block, so hold weights rather than chase them.`);
+  if(!lines.length)return'';
   return`<div class="brief-card"><div class="brief-h">Coach</div>${lines.slice(0,2).map(_coachShort).map(l=>`<div class="brief-line" style="cursor:default;"><span class="brief-ic">${svgIcon('dumbbell',18)}</span><span class="brief-t">${l}</span></div>`).join('')}</div>`;
 }
 
@@ -6533,6 +6547,18 @@ function _nicAvg(from,to){to=_nicTo(to);const D={};loadVapingData().filter(x=>x.
   const v=Object.values(D);return v.length?{avg:v.reduce((a,b)=>a+b,0)/v.length,n:v.length}:null;}
 function _nicLatestMg(){const v=loadVapingData().filter(x=>+x.mg>0).sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0));return v.length?+v[v.length-1].mg:null;}
 const _r1=v=>Math.round(v*10)/10;
+// Nicotine is counted in mg a day (owner, Dec 2026), and every target is also given as puffs
+// at the strength you're on, plus any other strength you've logged in the last 30 days
+// ("about 315 puffs at 6mg (or 210 at 9mg)"). Log a new strength and the puffs follow it.
+function _nicStrengths(){
+  const v=loadVapingData().filter(x=>x.date>=_dsAgo(30)&&+x.mg>0).sort((a,b)=>b.date.localeCompare(a.date)||(b.ts||0)-(a.ts||0));
+  const s=[...new Set(v.map(x=>+x.mg))];if(s.length)return s;const l=_nicLatestMg();return l?[l]:[];
+}
+const _nicPuffsAt=(mgDay,m)=>Math.round(mgDay/(m*_NIC_K)/5)*5;
+function _nicPuffs(mgDay,others=true){
+  const S=_nicStrengths();if(mgDay==null||!S.length)return'';
+  return`about ${_nicPuffsAt(mgDay,S[0])} puffs at ${S[0]}mg${others&&S.length>1?` (or ${S.slice(1,3).map(m=>`${_nicPuffsAt(mgDay,m)} at ${m}mg`).join(', ')})`:''}`;
+}
 function getNicPlan(){
   const P=state.nicPlan;if(!P||!P.start||!P.quit)return null;
   const td=dk(today()),mon=dk(getMonday(today())),q=new Date(P.quit+'T12:00:00');
@@ -6583,8 +6609,8 @@ function startNicPlan(weeks){
 }
 function moveNicQuit(ds){if(!state.nicPlan)return;state.nicPlan.quit=ds;saveState();haptic('light');refreshActivePage();}
 function endNicPlan(){if(!confirm('End the nicotine plan?'))return;state.nicPlan=null;saveState();refreshActivePage();}
-// Today's target as puffs at your current strength (for the coach), or null.
-function getNicPlanTarget(){const p=getNicPlan();return p&&!p.done&&p.mg?p.puffsAt(p.mg):null;}
+// Today's target in mg of nicotine (for the coach), or null.
+function getNicPlanTarget(){const p=getNicPlan();return p&&!p.done?p.target:null;}
 function renderNicPlanCard(){
   const p=getNicPlan();
   if(!p){
@@ -6603,15 +6629,9 @@ function renderNicPlanCard(){
   const on=p.wk?p.wk.avg<=p.target+0.05:null;
   const pct=p.wk&&p.target>0?Math.min(100,p.wk.avg/p.target*100):p.wk?100:0;
   const weeksLeft=Math.max(1,Math.ceil((new Date(p.quit+'T12:00:00')-getMonday(today()))/(7*864e5)));
-  // Everything in puffs at your current strength, which is what you can actually count.
-  const PF=v=>p.mg?Math.round(v/(p.mg*_NIC_K)/5)*5:_r1(v);
-  // A week where you changed strength can't be summed as puffs at one strength (three days
-  // at 6 mg would show as double at 3 mg), so this week's progress is shown in mg instead.
-  const curMon=dk(getMonday(today()));
-  const mixed=new Set(loadVapingData().filter(x=>x.date>=curMon&&+x.mg>0).map(x=>+x.mg)).size>1;
-  const PW=v=>mixed?`${_r1(v)}<small> mg</small>`:PF(v);
-  const puffLine=p.mg?`That's ${p.target} mg of nicotine${p.mg>3?`, or about ${p.puffsAt(p.mg/2)} puffs if you switch to ${p.mg/2} mg`:''}.`:'Log your strength with your puffs to see this as puffs.';
-  const step=p.mg&&p.mg>3&&p.wkPuffs?`<b>Easiest win:</b> dropping to ${p.mg/2} mg at your current ${Math.round(p.wkPuffs.avg)} puffs would take you to about ${_r1(p.wkPuffs.avg*(p.mg/2)*_NIC_K)} mg a day, without changing the habit at all.`:'';
+  // Everything in mg of nicotine a day; targets also as puffs at your strength (owner, Dec 2026)
+  const PF=v=>_r1(v),PW=v=>`${_r1(v)}<small> mg</small>`,S=_nicStrengths(),half=S[0]&&S[0]>3?S[0]/2:null;
+  const step=half&&p.wkPuffs?`<b>Easiest win:</b> dropping to ${half} mg at your current ${Math.round(p.wkPuffs.avg)} puffs would take you to about ${_r1(p.wkPuffs.avg*half*_NIC_K)} mg a day, without changing the habit at all.`:'';
   let projTxt='';
   if(p.proj){
     const diff=Math.round((new Date(p.quit+'T12:00:00')-new Date(p.proj+'T12:00:00'))/(7*864e5));
@@ -6622,22 +6642,22 @@ function renderNicPlanCard(){
   }
   return`<div class="chart-card np-card">
     <div class="chart-card-header"><span class="chart-card-title">Nicotine plan</span><span class="chart-card-val">${weeksLeft} week${weeksLeft===1?'':'s'} to ${_pbDate(p.quit)}</span></div>
-    ${p.mg?`<div class="np-big"><b>${p.puffsAt(p.mg)}</b><span>puffs a day this week, at ${p.mg} mg</span></div>`:`<div class="np-big"><b>${p.target}</b><span>mg of nicotine a day this week</span></div>`}
-    ${p.wk?(()=>{const mx=Math.max(p.wk.avg,p.target)*1.15||1;const tdP=loadVapingData().filter(x=>x.date===dk(today())).reduce((a,x)=>a+(+x.puffs||0),0);
-      return`<div class="np-vs"><span>This week so far <b style="color:${on?'var(--green)':'var(--orange)'};">${PW(p.wk.avg)}</b>${tdP?` <em style="font-style:normal;color:var(--text3);">· today so far ${tdP}</em>`:''}</span><span>target <b>${PW(p.target)}</b></span></div>${mixed?`<div class="np-foot" style="margin-top:4px;">You changed strength this week, so this week is shown as nicotine (mg). Puff targets are at ${p.mg} mg from here.</div>`:''}
+    <div class="np-big"><b>${p.target}</b><span>mg a day this week${S.length?` · ${_nicPuffs(p.target)}`:''}</span></div>
+    ${p.wk?(()=>{const mx=Math.max(p.wk.avg,p.target)*1.15||1;const tdP=loadVapingData().filter(x=>x.date===dk(today())).reduce((a,x)=>a+(+x.puffs||0),0),tdMg=tdP?_nicDayDose(dk(today())):null;
+      return`<div class="np-vs"><span>This week so far <b style="color:${on?'var(--green)':'var(--orange)'};">${PW(p.wk.avg)}</b>${tdP?` <em style="font-style:normal;color:var(--text3);">· today so far ${_r1(tdMg)} mg (${tdP} puffs)</em>`:''}</span><span>target <b>${PW(p.target)}</b></span></div>
     <div class="np-bar" style="position:relative;"><div style="width:${(p.wk.avg/mx*100).toFixed(0)}%;background:${on?'var(--green)':'var(--orange)'};"></div><i style="left:${(p.target/mx*100).toFixed(0)}%;"></i></div>`;})():''}
-    <p class="np-p">${puffLine} ${p.wk?(on?'You\'re under this week\'s target.':mixed?`You're ${_r1(p.wk.avg-p.target)} mg a day over this week's target.`:`You're about ${PF(p.wk.avg-p.target)} puffs a day over this week's target.`):'Log today\'s puffs and strength to start the week.'} Each Monday the next target is set from what you actually averaged the week before, so the closer you get this week, the lower the next step.</p>
+    <p class="np-p">${S.length?'':'Log your strength with your puffs to see the targets as puffs. '}${p.wk?(on?'You\'re under this week\'s target.':`You're ${_r1(p.wk.avg-p.target)} mg a day over this week's target${S.length?`, about ${_nicPuffsAt(p.wk.avg-p.target,S[0])} puffs a day at ${S[0]}mg`:''}.`):'Log today\'s puffs and strength to start the week.'} Each Monday the next target is set from what you actually averaged the week before, so the closer you get this week, the lower the next step.</p>
     ${step?`<p class="np-p">${step}</p>`:''}
     ${projTxt?`<p class="np-p">${projTxt}</p>`:''}
     ${p.costPerWeek>0?`<p class="np-p">Saved so far: <b>£${p.saved.toFixed(0)}</b>, against £${p.costPerWeek.toFixed(0)} a week at the start.</p>`:''}
     <div class="np-ladder">${(()=>{const curMon=dk(getMonday(today())),fut=p.weeks.filter(w=>w.mon>curMon).length;let k=0;return p.weeks.map(w=>{
       const now=w.mon===curMon,future=w.mon>curMon;
       const tgtV=w.lock!=null?w.lock:future?p.target*(1-(++k)/(fut+1)):null;
-      const tgt=tgtV==null?'–':now&&mixed?`${_r1(tgtV)}<small> mg</small>`:(future&&w.lock==null?'~':'')+PF(tgtV);   // this week's box in one unit: its small number is mg when strength changed
-      const actV=now?(p.wk?p.wk.avg:null):w.act,act=actV!=null?(now&&mixed?_r1(actV)+' mg':PF(actV)):null;
+      const tgt=tgtV==null?'–':now?PW(tgtV):(future&&w.lock==null?'~':'')+PF(tgtV);   // this week's box carries its unit   // this week's box in one unit: its small number is mg when strength changed
+      const actV=now?(p.wk?p.wk.avg:null):w.act,act=actV!=null?PF(actV):null;
       const ok=actV!=null&&w.lock!=null&&actV<=w.lock+0.05;
       return`<div class="np-wk${now?' now':''}${future?' fut':''}"><span>${_pbDate(w.mon)}</span><b>${tgt}</b><em style="${act!=null&&!ok?'color:var(--orange);':''}">${act!=null?(ok?'✓ ':'')+act:''}</em></div>`;}).join('');})()}</div>
-    <div class="np-foot">${p.mg?`Puffs a day at ${p.mg} mg`:'mg a day'}. Big number: the target. Small number: what you actually averaged. Weeks ahead (~) are a guide from here to zero; each is fixed on its Monday from the week before. Started at ${p.startDose} mg${p.startMg?` on ${p.startMg} mg strength`:''}.</div>
+    <div class="np-foot">mg of nicotine a day. Big number: the target. Small number: what you actually averaged. Weeks ahead (~) are a guide from here to zero; each is fixed on its Monday from the week before. Started at ${p.startDose} mg${p.startMg?` on ${p.startMg} mg strength`:''}.</div>
     <button class="tl-more" onclick="endNicPlan()">End plan</button>
   </div>`;
 }
@@ -6694,16 +6714,19 @@ function getSleepCoachLine(){
 function getWellnessCoachLines(){
   const out=[],td=dk(today()),w=getWellnessSnapshot();
   const next=getUpcomingRaces()[0],dNext=next?daysUntil(next.date):null;
-  // Nicotine: a concrete target for today, 10% under the recent average.
-  const v=loadVapingData().filter(x=>x.date&&+x.puffs>=0).sort((a,b)=>a.date.localeCompare(b.date));
-  if(v.length){
-    const n=w.nic,todayLog=v.filter(x=>x.date===td).reduce((a,x)=>a+ +x.puffs,0);
-    const last7=v.filter(x=>x.date>=_dsAgo(7)&&x.date<td).map(x=>+x.puffs),avg7=last7.length?last7.reduce((a,b)=>a+b,0)/last7.length:(n&&n.recent)||null;
+  // Nicotine: a concrete target for today in mg (owner, Dec 2026), 10% under the recent
+  // average, with the puffs that makes at your strength
+  // (no strength ever logged: there's no mg to count, so no line)
+  const v=loadVapingData().filter(x=>x.date&&+x.puffs>=0);
+  if(v.length&&_nicLatestMg()){
+    const n=w.nic,todayMg=v.some(x=>x.date===td)?_nicDayDose(td):null,todayP=v.filter(x=>x.date===td).reduce((a,x)=>a+ +x.puffs,0);
+    const a7=_nicDoseAvg(_dsAgo(7),_dsAgo(1)),avg7=a7?a7.avg:(n&&n.recentMg)||null;
     const planT=getNicPlanTarget();
-    const target=planT!=null?planT:avg7?Math.round(avg7*0.9/5)*5:null;
-    if(n&&n.lastGap>=2)out.push({ic:'wind',t:`<b>Nicotine not logged for ${n.lastGap} days.</b> Your last fortnight averaged ${Math.round(n.recent)} puffs a day${target?`; log today and aim for under ${target}`:''}. What gets counted comes down.`});
-    else if(todayLog&&target)out.push({ic:'wind',t:todayLog<=target?`<b>${todayLog} puffs so far, under today's ${target} target.</b>${n&&n.trendPct<0?` Down ${-n.trendPct}% on the week before.`:''}`:`<b>${todayLog} puffs today, over the ${target} target.</b> No drama: tomorrow's target resets from your average.`});
-    else if(target)out.push({ic:'wind',t:`<b>Today's nicotine target: under ${target} puffs</b>, ${planT!=null?`at your current strength, from your plan's ${getNicPlan().target} mg a day`:`10% below your 7-day average of ${Math.round(avg7)}`}.${n&&n.trendPct!=null?` ${n.trendPct<0?`Down ${-n.trendPct}%`:`Up ${n.trendPct}%`} on the week before.`:''}`});
+    const target=planT!=null?planT:avg7?_r1(avg7*0.9):null,pf=target!=null?_nicPuffs(target):'';
+    const trend=n&&n.trendPct!=null?` ${n.trendPct<0?`Down ${-n.trendPct}%`:`Up ${n.trendPct}%`} on the week before.`:'';
+    if(n&&n.lastGap>=2)out.push({ic:'wind',t:`<b>Nicotine not logged for ${n.lastGap} days.</b> Your last fortnight averaged ${n.recentMg!=null?`${_r1(n.recentMg)} mg`:`${Math.round(n.recent)} puffs`} a day${target!=null?`; log today and aim for under ${target} mg${pf?` (${pf})`:''}`:''}. What gets counted comes down.`});
+    else if(todayP&&target!=null)out.push({ic:'wind',t:todayMg<=target?`<b>${_r1(todayMg)} mg so far (${todayP} puffs), under today's ${target} mg${pf?` (${pf})`:''}.</b>${n&&n.trendPct<0?` Down ${-n.trendPct}% on the week before.`:''}`:`<b>${_r1(todayMg)} mg today (${todayP} puffs), over the ${target} mg target${pf?` (${pf})`:''}.</b> No drama: tomorrow's target resets from your average.`});
+    else if(target!=null)out.push({ic:'wind',t:`<b>Today: ${target} mg${pf?` · ${pf}`:''}</b>, ${planT!=null?`from your plan`:`10% below your 7-day average of ${_r1(avg7)} mg`}.${trend}`});
   }
   // Weight: when to weigh in, and what the trend means with the training you're doing.
   if(w.lastW){
@@ -6921,7 +6944,9 @@ function getNicotineSummary(){
   // snapshot's other tiles; if nothing's logged lately, from the last day that was.
   const end=last<td?last:_dsAgo(1);const e=new Date(end+'T12:00:00');
   const recent=avg(dk(addDays(e,-6)),end),prev=avg(dk(addDays(e,-13)),dk(addDays(e,-7)));
-  return{lastGap:gap,recent,prev,trendPct:recent!=null&&prev?Math.round((recent/prev-1)*100):null,last};
+  // mg a day is the measure (owner, Dec 2026): strength changes count, puffs alone don't see them
+  const mg=(a,b)=>{const x=_nicDoseAvg(a,b);return x?x.avg:null;},recentMg=mg(dk(addDays(e,-6)),end),prevMg=mg(dk(addDays(e,-13)),dk(addDays(e,-7)));
+  return{lastGap:gap,recent,prev,recentMg,prevMg,trendPct:recentMg!=null&&prevMg?Math.round((recentMg/prevMg-1)*100):null,last};
 }
 function renderTodayBrief(){
   const el=document.getElementById('today-brief');if(!el)return;
@@ -9814,45 +9839,90 @@ function renderPPLBalanceNote(){
   const balance=getPPLBalance();
   return balance?`<div class="chart-card" style="margin-bottom:10px;border-left:3px solid var(--accent2);"><div style="font-size:13px;font-weight:700;color:var(--text);">${balance.behind.join('/')} ${balance.behind.length>1?'are':'is'} ${balance.gap} session${balance.gap>1?'s':''} behind ${balance.ahead.join('/')} this week</div></div>`:'';
 }
+// ── TILE CARDS ──
+// One tile style across Trends (owner, Dec 2026): a label, the value with a small unit, a
+// 12-week sparkline (rolling 7-day windows ending today, the current period in accent) and
+// one change line. Green or orange only when the change is worth noticing; grey "steady"
+// otherwise. A dip in how much you train (km, sessions, sets, load) is grey, never a warning:
+// easing off is often the plan. A dip in how well you're doing (race fitness, strength,
+// readiness) is orange.
+function _trWeeks(n=12){const o=[];for(let k=n-1;k>=0;k--){const end=addDays(today(),-7*k);o.push({a:dk(addDays(end,-6)),b:dk(end)});}return o;}
+function _trAvg(a){const v=a.filter(x=>x!=null&&isFinite(x));return v.length?v.reduce((s,x)=>s+x,0)/v.length:null;}
+const _trL4=a=>_trAvg(a.slice(-4)),_trP4=a=>_trAvg(a.slice(-8,-4));
+// cur: how many of the latest points are "now" (4 for a last-4-weeks card, 1 for last week).
+// The y-range is at least 10% of the mean, so a steady trend draws flat instead of a zigzag.
+function trSpark(vals,cur=4){
+  const pts=vals.map((v,i)=>v==null||!isFinite(v)?null:[i,+v]).filter(Boolean);if(pts.length<2)return'';
+  const ys=pts.map(p=>p[1]),mean=ys.reduce((a,b)=>a+Math.abs(b),0)/ys.length,floor=Math.max(mean*0.1,1e-6);
+  let lo=Math.min(...ys),hi=Math.max(...ys);if(hi-lo<floor){const c=(hi+lo)/2;lo=c-floor/2;hi=c+floor/2;}
+  const W=150,H=30,P=5,X=i=>P+i*(W-2*P)/Math.max(1,vals.length-1),Y=v=>H-P-(v-lo)/(hi-lo)*(H-2*P);
+  const path=ps=>ps.map((p,j)=>`${j?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+  const cut=vals.length-1-cur,old=pts.filter(p=>p[0]<=cut),now=pts.filter(p=>p[0]>=cut),L=pts[pts.length-1];
+  return`<svg class="tt-spark" viewBox="0 0 ${W} ${H}" aria-hidden="true">${old.length>1?`<path class="tt-old" d="${path(old)}"/>`:''}${now.length>1?`<path class="tt-now" d="${path(now)}"/>`:''}<circle cx="${X(L[0]).toFixed(1)}" cy="${Y(L[1]).toFixed(1)}" r="4"/></svg>`;
+}
+// d: [text, 'good'|'bad'|'flat']; go: what a tap does (the tile gets a ›)
+function trTile(label,val,unit,spark,d,go){
+  const col=d&&d[1]==='good'?'var(--green)':d&&d[1]==='bad'?'var(--orange)':'var(--text3)';
+  const inner=`<div class="tr-tile-l">${label}</div><div class="tr-tile-v">${val}${unit?`<span> ${unit}</span>`:''}</div>${spark||''}${d?`<div class="tr-tile-d" style="color:${col};">${d[0]}</div>`:''}`;
+  return go?`<button type="button" class="tr-tile tt tt-go" onclick="${go}">${inner}</button>`:`<div class="tr-tile tt">${inner}</div>`;
+}
+function trCard(title,sub,tiles){return`<div class="chart-card tt-card" style="margin-bottom:10px;"><div class="chart-card-header"><span class="chart-card-title">${title}</span><span class="chart-card-val">${sub}</span></div><div class="tr-tiles" style="margin-bottom:0;">${tiles.join('')}</div></div>`;}
+// The change between now and before. drop: 'bad' (orange) or 'flat' (grey, for training volume)
+function trChange(now,before,{fmt=x=>x.toFixed(1),flat,unit='',upGood=true,drop='bad',steady='steady'}){
+  if(now==null||before==null)return null;const x=now-before;if(Math.abs(x)<flat)return[steady,'flat'];
+  const up=x>0;return[`${up?'▲':'▼'} ${fmt(Math.abs(x))}${unit}`,up===upGood?'good':drop];
+}
+function trPct(now,before,{flat=5,unit=' on the 4 before',drop='flat',why=''}={}){
+  if(now==null||!before)return null;const p=Math.round((now/before-1)*100);if(Math.abs(p)<flat)return['steady','flat'];
+  return[`${p>0?'▲':'▼'} ${Math.abs(p)}%${unit}${p<0&&why?` · ${why}`:''}`,p>0?'good':drop];
+}
+// The latest race in the last `days` days (not today), for saying why training eased off
+function _recentRace(days){
+  const td=dk(today()),from=_dsAgo(days);
+  return[state.race,...(state.extraRaces||[]),...(state.pastRaces||[])].filter(r=>r&&r.date&&r.date>=from&&r.date<td).sort((a,b)=>b.date.localeCompare(a.date))[0]||null;
+}
+// Why the training load is down, when there's a good reason: after a race, or in a taper
+function _loadDropWhy(){
+  if(getRaceRecovery()||_recentRace(21))return'easing off after your race';
+  const t=getRaceTaperPlan();if(t&&t.daysToTaper<=0)return`tapering for ${esc(t.race.name||'your race')}`;
+  return'';
+}
+// Trends › Overview's headline: the last 4 weeks against the 4 before, each tile opening its tab
+function renderTrendsLast4(){
+  const w=_trWeeks(12),runs=loadRunData(),gym=loadGymData(),go=t=>`switchTrendsTab('${t}')`;
+  const inW=(arr,b)=>arr.filter(x=>x.date>=b.a&&x.date<=b.b);
+  const km=w.map(b=>inW(runs,b).reduce((s,r)=>s+(parseFloat(r.km)||0),0));
+  const gs=w.map(b=>inW(gym,b).length);
+  const rdDay=_readinessByDay(84);
+  const rd=w.map(b=>_trAvg(Object.keys(rdDay).filter(ds=>ds>=b.a&&ds<=b.b).map(ds=>rdDay[ds])));
+  const m=getFitnessModel(),why=_recentRace(28)||getRaceRecovery()?'after your race':'';
+  const tiles=[
+    trTile('Running',Math.round(_trL4(km)),'km/wk',trSpark(km),trPct(_trL4(km),_trP4(km),{why})||['first weeks','flat'],go('running')),
+    m?trTile('Race fitness',m.vdot.toFixed(1),'',trSpark(m.series.slice(-12).map(x=>x.v*m.vdot/m.now)),trChange(m.vdot,m.vdotAgo,{flat:0.3,unit:' in 4 weeks'})||['building history','flat'],go('running'))
+     :trTile('Race fitness','–','',null,['log runs with heart rate','flat'],go('running')),
+    trTile('Gym',_trL4(gs).toFixed(1),'sessions/wk',trSpark(gs),trChange(_trL4(gs),_trP4(gs),{flat:0.25,unit:' on the 4 before',drop:'flat'})||['first weeks','flat'],go('gym')),
+    _trL4(rd)!=null?trTile('Recovery',Math.round(_trL4(rd)),'readiness',trSpark(rd),trChange(_trL4(rd),_trP4(rd),{fmt:x=>Math.round(x),flat:3,unit:' on the 4 before',steady:'in your normal range'})||['building history','flat'],go('wellness'))
+     :trTile('Recovery','–','',null,['no check-ins yet','flat'],go('wellness')),
+  ];
+  return trCard('Last 4 weeks','tap for detail',tiles);
+}
 function renderTrends(){
   const el=document.getElementById('trends-content');
   if(_activeTrendsTab==='running'){el.innerHTML=renderTrendsRunAnalysis();return;}
   if(_activeTrendsTab==='gym'){el.innerHTML=renderPPLBalanceNote()+renderTrendsGymAnalysis();return;}
   if(_activeTrendsTab==='wellness'){el.innerHTML=renderWellnessTab();return;}
   // Overview
-  const now=today();const mon=getMonday(now);
-  const runs=loadRunData();const gym=loadGymData();
-  const weekRuns=runs.filter(r=>{const d=new Date(r.date);return d>=mon&&d<=now;});
-  const weekKm=weekRuns.reduce((s,r)=>s+(r.km||0),0);
-  const weekGym=gym.filter(s=>{const d=new Date(s.date);return d>=mon&&d<=now;});
-  const weekSets=weekGym.reduce((a,s)=>a+(s.exercises||[]).reduce((b,e)=>b+(e.sets||[]).filter(x=>!x.warmup).length,0),0);
   const streak=getWeeklyStreak();
   const streakHtml=streak>0?`<div class="chart-card" style="margin-bottom:10px;border-left:3px solid var(--orange);"><div style="font-size:13px;font-weight:700;color:var(--text);">${streak} week${streak>1?'s':''} running — every weekly session target hit</div></div>`:'';
-
-  const vsAvg=getWeekVsAverage();
-  const vsAvgLine=(field,pct)=>pct==null?'':pct<=-100?`<span style="color:var(--text3);">none yet this week</span>`:`<span style="color:${pct>=0?'var(--green)':'var(--text3)'};">${pct>=0?'+':''}${pct}% vs your normal week${pct<0?' so far':''}</span>`;
-  // Headline numbers first: this week's training, readiness and fitness. Then sections
-  // grouped by the question each answers.
-  const rdWeek=[];for(let i=0;i<7;i++){const r=computeReadiness(dk(addDays(now,-i)));if(r.score!=null)rdWeek.push(r.score);}
-  const rdAvg=rdWeek.length?Math.round(rdWeek.reduce((a,b)=>a+b,0)/rdWeek.length):null;
-  const fh=getFffHistory();
-  const fNow=fh&&fh.history?fh.now||fh.days[fh.days.length-1]:null;   // the same "now" as the Fitness & form card
-  const fAgo=fNow?fh.days[Math.max(0,fh.days.length-43)]:null;
-  const fChg=fNow&&fAgo&&fAgo.fit>0?Math.round((fNow.fit/fAgo.fit-1)*100):null;
   const sec=t=>`<div class="trends-sec">${t}</div>`;
+  // The last 4 weeks first, then your year, then training load with the bigger picture
+  // straight after it (owner, Dec 2026)
+  const ys=renderYearStoryCard(),ff=renderFitnessFormCard();
   el.innerHTML=`
-    ${_yrIsReview()&&!renderYearStoryCard()?renderYearCard():''}
-    <div class="metric-row">
-      <div class="metric-card"><div class="m-label">Running</div><div class="m-val">${weekKm.toFixed(1)}</div><div class="m-unit">km this week${vsAvg&&vsAvg.kmPct!=null?`<br>${vsAvgLine('weekly',vsAvg.kmPct)}`:''}</div></div>
-      <div class="metric-card"><div class="m-label">Gym</div><div class="m-val">${weekGym.length}</div><div class="m-unit">session${weekGym.length===1?'':'s'} · ${weekSets} sets${vsAvg&&vsAvg.setsPct!=null?`<br>${vsAvgLine('weekly',vsAvg.setsPct)}`:''}</div></div>
-    </div>
-    <div class="metric-row">
-      <div class="metric-card"><div class="m-label">Readiness</div><div class="m-val" style="color:${rdAvg!=null?rdState(rdAvg).col:'var(--text3)'};">${rdAvg??'–'}</div><div class="m-unit">${rdAvg!=null?`7-day average · ${rdState(rdAvg).label}`:'no check-ins this week'}</div></div>
-      <div class="metric-card"><div class="m-label">Fitness</div><div class="m-val">${fNow?Math.round(fNow.fit):'–'}</div><div class="m-unit">${fChg!=null?`<span style="color:${fChg>=0?'var(--green)':'var(--red)'};">${fChg>=0?'+':''}${fChg}%</span> in 6 weeks`:'building history'}</div></div>
-    </div>
-    ${sec('Fitness')}
-    ${renderYearStoryCard()}
-    ${renderFitnessFormCard()}
+    ${_yrIsReview()&&!ys?renderYearCard():''}
+    ${renderTrendsLast4()}
+    ${ys?sec('Your year')+ys:''}
+    ${ff?sec('Training load')+ff:''}
     ${renderFitnessStoryCard()}
     ${sec('Consistency')}
     ${streakHtml}
@@ -9959,6 +10029,8 @@ function setPbView(v){
   if(v==='lift')renderPRs();
 }
 // Anything that used to open Log › PRs lands here
+// The Fitness age card lives on Me › Overview (owner, Dec 2026: a headline number, not a setting)
+function meShowFitnessAge(){_meTab='overview';showPage('me');setTimeout(()=>{const w=document.getElementById('fa-wrap');if(w)w.scrollIntoView({block:'start'});},60);}
 function meShowLiftPBs(){_pbView='lift';_meTab='overview';showPage('me');setTimeout(()=>{const w=document.getElementById('pb-wrap');if(w)w.scrollIntoView({block:'start'});},60);}
 function renderRunPBCard(runs){
   const pbs=getRunPBs(runs);
@@ -10250,7 +10322,45 @@ const _RACE_HR_FRAC=km=>km<=6?0.95:km<=12?0.92:km<=25?0.89:0.86;
 // zones so the app and the watch say the same thing: easy and long runs stay in Zone 2
 // (the research line for easy running is about 70% of reserve), tempo in Zone 4.
 const HR_ZONES=[[0.5,0.6],[0.6,0.7],[0.7,0.8],[0.8,0.9],[0.9,1]];
-function hrZone(z,mx,rest){if(mx==null){mx=getHrMax().v;rest=getHrRest().v;}const Z=HR_ZONES[z-1];return[Math.round(rest+Z[0]*(mx-rest)),Math.round(rest+Z[1]*(mx-rest))];}
+// Your watch's own zones, typed in once (owner, Dec 2026): Garmin's personal API doesn't share
+// zone settings, so Settings › Heart-rate zones takes where each of zones 1-5 starts, from
+// the Garmin Connect app. Once they're in, every target uses them; until then (or if they're
+// cleared) the app works zones out from heart-rate reserve as above.
+function getWatchZones(){const z=(state.profile||{}).hrZones;return Array.isArray(z)&&z.length===5&&z.every((x,i)=>+x>=60&&+x<=230&&(!i||+x>+z[i-1]))?z.map(Number):null;}
+function _hrrZone(z,mx,rest){if(mx==null){mx=getHrMax().v;rest=getHrRest().v;}const Z=HR_ZONES[z-1];return[Math.round(rest+Z[0]*(mx-rest)),Math.round(rest+Z[1]*(mx-rest))];}
+function hrZone(z,mx,rest){
+  const W=getWatchZones();
+  if(W)return[W[z-1],z<5?W[z]-1:Math.max(W[4]+1,mx!=null?mx:getHrMax().v)];
+  return _hrrZone(z,mx,rest);
+}
+function openHrZoneSettings(){
+  const W=getWatchZones(),mx=getHrMax(),rest=getHrRest();
+  const rows=[1,2,3,4,5].map(z=>{const a=_hrrZone(z,mx.v,rest.v);return`<div class="hz-row"><span class="hz-z">Zone ${z}</span><input class="run-field" id="hz-${z}" type="number" inputmode="numeric" placeholder="bpm" value="${W?W[z-1]:''}"><span class="hz-app">${a[0]}–${a[1]}</span></div>`;}).join('');
+  document.getElementById('session-detail-content').innerHTML=`<h3>Heart-rate zones</h3>
+    <div class="rm-tip" style="margin-top:0;">Type in the zones from your watch once and the app's targets use them ("easy: under X bpm", tempo in Zone 4), so the app and the watch say the same thing. Garmin doesn't share them with the app: in the Garmin Connect app, open your watch's settings, find Heart Rate Zones and type where each zone starts.</div>
+    <div class="hz-head"><span></span><span>Your watch: starts at</span><span>The app now</span></div>
+    ${rows}
+    <div class="np-foot" style="margin-top:8px;">${W?'Using your watch\'s zones.':`The app's zones now: % of heart-rate reserve, from max ${mx.v} (${mx.src}) and resting ${rest.v} (${rest.src}). They stay until you save yours.`}</div>
+    <button class="rr-save" style="margin-top:12px;" onclick="saveHrZones()">Save</button>
+    ${W?'<button class="tl-more" onclick="saveHrZones(true)">Use the app\'s zones instead</button>':''}`;
+  openModal('session-detail-modal');
+}
+function saveHrZones(clear){
+  const p=state.profile=state.profile||{};
+  if(clear){delete p.hrZones;}
+  else{
+    const z=[1,2,3,4,5].map(i=>parseInt(document.getElementById('hz-'+i).value,10));
+    if(z.every(x=>isNaN(x))){delete p.hrZones;}
+    else{
+      if(z.some(x=>isNaN(x)||x<60||x>230)){toastMsg('Fill in all five, between 60 and 230 bpm');return;}
+      if(z.some((x,i)=>i&&x<=z[i-1])){toastMsg('Each zone should start higher than the one before');return;}
+      p.hrZones=z;
+    }
+  }
+  saveState();_cwMemo={};closeModal('session-detail-modal');haptic('success');
+  toastMsg(p.hrZones?`Zones saved: easy is now under ${hrZone(2)[1]} bpm`:'Back to the app\'s zones');refreshActivePage();
+}
+function _hrZoneMeta(){const W=getWatchZones();return W?`From your watch · Zone 2 ${hrZone(2)[0]}–${hrZone(2)[1]} bpm`:'Type in your watch\'s zones';}
 // What a run's heart-rate target says, in watch zones.
 function hrTargetTxt(kind,mx,rest){
   if(kind==='Intervals'){const z=hrZone(4,mx,rest);return`Zone 4–5 (${z[0]}+ bpm) by the end of each rep`;}
@@ -10333,14 +10443,14 @@ function getFitnessModel(){
 function _predDelta(p,steady){
   if(p.agoSecs==null)return'';
   const d=p.agoSecs-p.secs;if(steady||Math.abs(d)<5)return`<div class="rp2-d" style="color:var(--text3);">same as 4 weeks ago</div>`;
-  return`<div class="rp2-d" style="color:${d>0?'var(--green)':'var(--red)'};">${d>0?'▼':'▲'} ${fmtMS(Math.abs(d))} in 4 weeks</div>`;
+  return`<div class="rp2-d" style="color:${d>0?'var(--green)':'var(--orange)'};">${d>0?'▼':'▲'} ${fmtMS(Math.abs(d))} in 4 weeks</div>`;
 }
 function renderRacePredictorCard(runs){
   const m=getFitnessModel();
   if(!m)return renderRacePredictorCardRiegel(runs);
   const fmtD=_pbDate;
   const chg=m.ago!=null?m.now-m.ago:null;
-  const chgHtml=chg==null?'':Math.abs(chg)<0.3?`<span style="color:var(--text3);">steady over 4 weeks</span>`:`<span style="color:${chg>0?'var(--green)':'var(--red)'};">${chg>0?'▲':'▼'} ${Math.abs(chg).toFixed(1)} in 4 weeks</span>`;
+  const chgHtml=chg==null?'':Math.abs(chg)<0.3?`<span style="color:var(--text3);">steady over 4 weeks</span>`:`<span style="color:${chg>0?'var(--green)':'var(--orange)'};">${chg>0?'▲':'▼'} ${Math.abs(chg).toFixed(1)} in 4 weeks</span>`;
   const calTxt=[
     m.gCal?`VO2max is on your Garmin's scale (you logged ${m.gCal.vo2} on ${fmtD(m.gCal.date)}).`:'',
     m.rCal?`Times are calibrated to ${m.rCal.n>1?`your ${m.rCal.n} races in the last year, recent ones counting most (latest: ${m.rCal.name?esc(m.rCal.name)+', ':''}${fmtD(m.rCal.date)})`:`your race ${m.rCal.name?esc(m.rCal.name)+', ':''}${fmtKm(m.rCal.km)} km on ${fmtD(m.rCal.date)}`}, since watch VO2max usually reads higher than race results.`:'',
@@ -10362,7 +10472,7 @@ function renderRacePredictorCard(runs){
     </div>
     ${m.series.length>=2?trendChart({days:Math.min(182,_trendDays(m.series)),H:96,fmt:v=>v.toFixed(1),series:[{pts:[],line:m.series,col:'var(--c-indigo)'}]}):''}
     <div class="rp2-grid">
-      ${m.preds.map(p=>`<div class="rp2-tile"><div class="rp2-l">${p.label}</div><div class="rp2-t">${fmtDurationFromSecs(p.secs)}</div><div class="rp2-p">${fmtPace(p.km/p.secs)}</div>${_predDelta(p,chg!=null&&Math.abs(chg)<0.3)}</div>`).join('')}
+      ${m.preds.map(p=>`<div class="rp2-tile"><div class="rp2-l">${p.label}</div><div class="rp2-t">${fmtDurationFromSecs(p.secs)}</div><div class="rp2-p">${fmtPace(p.km/p.secs)}</div>${trSpark(m.series.slice(-12).map(x=>-timeForVdot(x.v*m.vdot/m.now,p.km)))}${_predDelta(p,chg!=null&&Math.abs(chg)<0.3)}</div>`).join('')}
     </div>
     <div class="tr-note">From pace and heart rate on your last ${m.n} run${m.n===1?'':'s'} (max HR ${m.hrMax.v}, ${m.hrMax.src}; resting ${m.hrRest.v}, ${m.hrRest.src}). ${calTxt} Half and marathon times assume the long runs to match.</div>
     ${goalHtml}
@@ -10395,33 +10505,37 @@ function getWellnessSnapshot(){
   let eta=null;if(goalW&&wNow!=null&&wRate!=null&&wRate<-0.05&&wNow>goalW)eta=Math.ceil((wNow-goalW)/-wRate);
   return{rd:mean(rd),rdPrev:mean(rdPrev),sleep7,sleep28,wNow,wRate,goalW,eta,lastW:H.length?H[H.length-1]:null,nic:getNicotineSummary()};
 }
-function renderWellnessSnapshot(){
-  const w=getWellnessSnapshot();
-  const tile=(label,val,sub,col)=>`<div class="tr-tile"><div class="tr-tile-l">${label}</div><div class="tr-tile-v">${val}</div><div class="tr-tile-d" style="color:${col||'var(--text3)'};">${sub}</div></div>`;
-  const d=(a,b,unit,lowerBetter,same=1)=>{if(a==null||b==null)return['–','var(--text3)'];const x=a-b;if(Math.abs(x)<same)return['steady','var(--text3)'];const good=lowerBetter?x<0:x>0;return[`${x>0?'▲':'▼'} ${Math.abs(Math.round(x))}${unit}`,good?'var(--green)':'var(--orange)'];};
-  const rdD=d(w.rd,w.rdPrev,' vs last week',false,2),slD=d(w.sleep7,w.sleep28,' vs usual',false,2);
-  const gm=garminOn();
-  const tiles=[
-    gm?'':tile('Readiness',w.rd!=null?Math.round(w.rd):'–',w.rd!=null?`7-day avg · ${rdD[0]}`:'check in each morning',w.rd!=null?rdD[1]:null),
-    gm?'':tile('Sleep score',w.sleep7!=null?Math.round(w.sleep7):'–',w.sleep7!=null?`7-day avg · ${slD[0]}`:'no sleep scores yet',w.sleep7!=null?slD[1]:null),
-    tile('Weight',w.wNow!=null?`${w.wNow.toFixed(1)}<span> kg</span>`:'–',w.wRate!=null&&Math.abs(w.wRate)>=0.05?`${w.wRate<0?'▼':'▲'} ${Math.abs(w.wRate).toFixed(1)} kg a week${w.eta?` · ${w.goalW} kg in ~${w.eta} wk${w.eta===1?'':'s'}`:''}`:w.lastW?'holding steady':'log a weigh-in',w.wRate!=null&&w.goalW&&Math.abs(w.wRate)>=0.05?(w.wRate<0?'var(--green)':'var(--orange)'):null),
-    tile('Nicotine',w.nic&&w.nic.recent!=null?`${Math.round(w.nic.recent)}<span> puffs/day</span>`:'–',w.nic&&w.nic.trendPct!=null?`7-day avg · ${Math.abs(w.nic.trendPct)<2?'steady':`${w.nic.trendPct<=0?'▼':'▲'} ${Math.abs(w.nic.trendPct)}% vs last week`}`:'log puffs to see a trend',w.nic&&w.nic.trendPct!=null?(Math.abs(w.nic.trendPct)<2?null:w.nic.trendPct<=0?'var(--green)':'var(--orange)'):null),
-  ];
-  return`<div class="chart-card"><div class="chart-card-header"><span class="chart-card-title">Wellness snapshot</span>${gm?'':'<span class="chart-card-val">tap a card below to log</span>'}</div><div class="tr-tiles" style="margin-bottom:0;">${tiles.join('')}</div></div>`;
+// Trends › Wellness opens on Recovery (owner, Dec 2026, replacing the Wellness snapshot):
+// readiness, sleep score, HRV and resting HR, each the last 7 days against your normal (the
+// 4 weeks before), with a 12-week sparkline whose last week is in accent. Readiness is said
+// plainly, never with a cheerful spin.
+function _readinessByDay(n){const o={};for(let i=0;i<n;i++){const ds=_dsAgo(i),r=computeReadiness(ds);if(r&&r.score!=null)o[ds]=r.score;}return o;}
+function renderRecoveryTiles(){
+  const morning=loadMorningData(),rd=_readinessByDay(84),w=_trWeeks(12);
+  const val=(k,ds)=>k==='rd'?rd[ds]:(morning[ds]&&+morning[ds][k]>0?+morning[ds][k]:null);
+  const avg=(k,a,b)=>{const v=[];for(let i=0;i<=84;i++){const ds=_dsAgo(i);if(ds<a)break;if(ds<=b){const x=val(k,ds);if(x!=null)v.push(x);}}return _trAvg(v);};
+  const T=[{k:'rd',l:'Readiness',u:'',flat:3},{k:'sleep',l:'Sleep score',u:'',flat:3},{k:'hrv',l:'HRV',u:'ms',flat:3},{k:'rhr',l:'Resting HR',u:'bpm',flat:2,lower:true}];
+  return T.map(t=>{
+    const now=avg(t.k,_dsAgo(6),_dsAgo(0)),norm=avg(t.k,_dsAgo(34),_dsAgo(7));
+    if(now==null)return trTile(t.l,'–','',null,[t.k==='rd'?'check in each morning':'nothing logged this week','flat']);
+    const d=trChange(now,norm,{fmt:x=>Math.round(x),flat:t.flat,unit:`${t.u?' '+t.u:''} on your normal`,upGood:!t.lower,steady:'in your normal range'})||['building your normal','flat'];
+    return trTile(t.l,Math.round(now),t.u,trSpark(w.map(b=>avg(t.k,b.a,b.b)),1),d);
+  });
 }
 function renderWellnessTab(){
   const health=loadHealthData();
   const sec=t=>`<div class="trends-sec">${t}</div>`;
-  return`${renderWellnessSnapshot()}
+  // Recovery, the coach when there's something to act on, the 28 days of sleep and recovery
+  // before last night's detail, then energy, steps, and your goals: weight and nicotine together
+  return`${trCard('Recovery','last 7 days vs your normal',renderRecoveryTiles())}
     ${renderWellnessCoachCard()}
     ${sec('Sleep &amp; recovery')}
-    ${renderGmSleepCard()}
     ${renderRecoveryCard()||'<div class="chart-card"><div class="empty-state"><strong>No check-ins yet</strong><p>Check in on Today each morning to see sleep, HRV and resting heart rate here.</p></div></div>'}
+    ${renderGmSleepCard()}
     ${renderGmEnergyCard()?`${sec('Energy &amp; stress')}${renderGmEnergyCard()}`:''}
     ${garminOn()&&(renderStepsCard()||renderWalksCard())?`${sec('Steps &amp; walking')}${renderStepsCard()}${renderWalksCard()}`:''}
-    ${sec('Body composition')}
+    ${sec('Your goals')}
     ${renderWeightSection(health)}
-    ${sec('Nicotine')}
     ${renderNicPlanCard()}
     ${renderVapingSection()}
     <div class="gap-md"></div>`;
@@ -10670,7 +10784,9 @@ function renderTrendsRunAnalysis(){
     </div>`;
   })();
 
-  return renderRunTrendsCoach(runs)+paceInsightHtml()+renderPaceTrendCard(runs)+renderAerobicFitnessCard(runs)+renderRacePredictorCard(runs)+effortChart+longRunChart;
+  // Race predictions first: the number you come here for (owner, Dec 2026); then the coach
+  // when there's something to act on, then the trends behind it
+  return renderRacePredictorCard(runs)+renderRunTrendsCoach(runs)+paceInsightHtml()+renderPaceTrendCard(runs)+renderAerobicFitnessCard(runs)+effortChart+longRunChart;
 }
 
 // Weeks (of the last 12) that had at least one gym session, trimmed so leading
@@ -10789,23 +10905,31 @@ function renderMuscleBalanceCard(gym,weekCount){
   </div>`;
 }
 // ── TRENDS: GYM ANALYSIS ──
+// Gym › Last 4 weeks: sessions, working sets and volume (working sets only, weight × reps)
+// a week, and strength as each session's lifts against your bests (getGymSessionPerf)
+function renderGymLast4(gym){
+  const w=_trWeeks(12),inW=b=>gym.filter(s=>s.date>=b.a&&s.date<=b.b);
+  const work=s=>(s.exercises||[]).flatMap(e=>(e.sets||[]).filter(x=>!x.warmup));
+  const gs=w.map(b=>inW(b).length);
+  const st=w.map(b=>inW(b).reduce((a,s)=>a+work(s).length,0));
+  const vo=w.map(b=>inW(b).reduce((a,s)=>a+work(s).reduce((c,x)=>c+(parseFloat(x.weight)||0)*(parseFloat(x.reps)||0),0),0)/1000);
+  const perf=new Map(getGymSessionPerf(gym).map(p=>[p.session,p.pct]));
+  const pf=w.map(b=>{const v=inW(b).map(s=>perf.get(s)).filter(x=>x!=null);return v.length?_trAvg(v)*100:null;});
+  const sn=_trL4(pf),sp=_trP4(pf);
+  return trCard('Last 4 weeks','against the 4 before',[
+    trTile('Sessions',_trL4(gs).toFixed(1),'/wk',trSpark(gs),trChange(_trL4(gs),_trP4(gs),{flat:0.25,unit:'/wk',drop:'flat'})||['first weeks','flat']),
+    trTile('Working sets',Math.round(_trL4(st)),'/wk',trSpark(st),trPct(_trL4(st),_trP4(st),{unit:''})||['first weeks','flat']),
+    trTile('Volume',_trL4(vo).toFixed(1),'t/wk',trSpark(vo),trPct(_trL4(vo),_trP4(vo),{unit:''})||['first weeks','flat']),
+    sn!=null?trTile('Strength',Math.round(sn),'% of bests',trSpark(pf),trChange(sn,sp,{fmt:x=>Math.round(x),flat:2,unit:' pts'})||['first weeks','flat'])
+      :trTile('Strength','–','',null,['log weights to see it','flat'])]);
+}
 function renderTrendsGymAnalysis(){
   const gym=loadGymData();
   if(!gym.length) return `<div class="chart-card"><div class="empty-state"><strong>No gym sessions yet</strong><p>Log a session to see your analysis.</p></div></div>`;
 
-  const totalSessions=gym.length;
-  const allExNames=[...new Set(gym.flatMap(s=>(s.exercises||[]).map(e=>e.name)))];
-  const totalSets=gym.reduce((a,s)=>(s.exercises||[]).reduce((b,e)=>b+(e.sets||[]).filter(x=>!x.warmup).length,a),0);
-
-  // Summary
-  const summary=`<div class="chart-card">
-    <div class="chart-card-header"><span class="chart-card-title">Gym Summary</span></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
-      <div style="text-align:center;"><div style="font-size:24px;font-weight:800;letter-spacing:-1px;">${totalSessions}</div><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-top:2px;">Sessions</div></div>
-      <div style="text-align:center;"><div style="font-size:24px;font-weight:800;letter-spacing:-1px;">${allExNames.length}</div><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-top:2px;">Exercises</div></div>
-      <div style="text-align:center;"><div style="font-size:24px;font-weight:800;letter-spacing:-1px;">${totalSets}</div><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;margin-top:2px;">Total Sets</div></div>
-    </div>
-  </div>`;
+  // The last 4 weeks against the 4 before, in the same tiles as Overview (owner, Dec 2026:
+  // replaces Gym Summary, whose all-time totals never changed what you did next)
+  const summary=renderGymLast4(gym);
 
   const now=today();
 
@@ -10895,7 +11019,7 @@ function renderTrendsGymAnalysis(){
   // 4. Effort balance — donut, gym's equivalent of the run Effort Balance chart
   const effortChart=renderGymEffortBalance(gym);
 
-  return renderGymTrendsCoach()+summary+freqChart+volChart+muscleChart+effortChart;
+  return summary+renderGymTrendsCoach()+freqChart+volChart+muscleChart+effortChart;
 }
 // Gym's equivalent of the run Effort Balance donut - same segmented-circle layout,
 // colored on the same intensity ramp the run side already uses (green -> blue -> orange
@@ -11259,7 +11383,7 @@ function openCloudSettings(){
   const c=cloudCfg();
   document.getElementById('cl-url').value=c.url||'';
   document.getElementById('cl-key').value=c.key||'';
-  _cloudPaint();openModal('cloud-settings');
+  _cloudPaint();_gmSettingsState();openModal('cloud-settings');
   if(cloudOn()&&_cloud.info&&_cloud.info.push){
     cloudFetch('/subscribe').then(s=>{_cloud.sub=s;_cloudPaint();}).catch(()=>{});
     if(!_cloud.vapid)cloudFetch('/vapid').then(j=>{_cloud.vapid=j.key;}).catch(()=>{});   // ready before the tap
@@ -11302,16 +11426,16 @@ async function cloudRestoreNow(){
     _cloudPaint('Restoring…');await cloudRestore(secs,meta);
   }catch(e){_cloudPaint(_cloudErr(e.code),true);}
 }
-function _cloudMeta(){
+function _cloudMeta(row){
   if(!cloudOn())return'Not set up';
   if(_cloud.err)return _cloud.err==='old_worker'?'Garmin only: the Worker needs updating':'Not reachable';
   if(_cloud.hold)return'Paused: this phone and the cloud differ';
   const s=_syncMeta().user||{},t=s.pushedAt;
   const ago=!t?'Not backed up yet':Date.now()-t<120e3?'Backed up just now':`Backed up ${_cloudWhen(new Date(t).toISOString())}`;
-  return ago+((cloudCfg().push||{}).on?' · notifications on':'');
+  return ago+((cloudCfg().push||{}).on?' · notifications on':'')+(row&&garminOn()?' · Garmin on':'');   // the Settings row only: the sheet has its own Garmin section
 }
 function _cloudPaint(msg,bad){
-  const meta=document.getElementById('cloud-meta');if(meta)meta.textContent=_cloudMeta();
+  const meta=document.getElementById('cloud-meta');if(meta)meta.textContent=_cloudMeta(true);
   const st=document.getElementById('cl-status');if(!st)return;
   if(msg!==undefined){st.className='gm-status'+(bad?' bad':'');st.textContent=msg;}
   else if(!st.textContent||st.dataset.auto){st.className='gm-status'+(_cloud.err?' bad':'');st.textContent=cloudOn()?(_cloud.err?_cloudErr(_cloud.err):'Connected.'):'Not set up yet.';st.dataset.auto='1';}
@@ -11428,7 +11552,7 @@ function buildCoachSummary(){
   const ld=getLoadState(_loadNow());
   if(ld.ratio!=null)L.push(`\nTraining load: last 7 days ${Math.round(ld.acute)}/day vs 4-week average ${Math.round(ld.chronic)}/day (${ld.ratio.toFixed(2)}x). Load = minutes x effort.`);
   const h=getFffHistory();
-  if(h&&h.history){const n=h.days[h.days.length-1];L.push(`Fitness ${Math.round(n.fit)}, fatigue ${Math.round(n.fat)}, form ${Math.round(n.form)}% (${fffZone(n.form).label}).`);}
+  if(h&&h.history){const n=h.days[h.days.length-1];L.push(`Training load ${Math.round(n.fit)}, fatigue ${Math.round(n.fat)}, form ${Math.round(n.form)}% (${fffZone(n.form).label}).`);}
   if(state.race&&state.race.date&&daysUntil(state.race.date)>=0&&!_raceDone(state.race)){
     const t=getRaceTaperPlan();
     L.push(`\nNext race: ${state.race.name||'Race'}, ${state.race.km||'?'} km on ${state.race.date}${state.race.goalTime?`, goal ${state.race.goalTime}`:''} (${daysUntil(state.race.date)} days).${t?` Planned taper from ${t.taperStart}, projected race-morning form ${Math.round(t.raceMorning.form)}%.`:''}`);
@@ -11765,9 +11889,9 @@ function _gmRunLine(a){return[_gmWhen(a),fmtRunDur(_gmDur(a.secs)),a.hr?`${a.hr}
 // of a number is its baseline and says nothing. Drops are said plainly; nothing here is gold.
 const GM_SEEN='gm_seen_v1';
 const GM_CHG=[
-  {k:'vo2',min:1,name:'VO2 max',good:1,go:()=>{_meTab='body';showPage('me');}},
+  {k:'vo2',min:1,name:'VO2 max',good:1,go:()=>meShowFitnessAge()},
   {k:'vdot',min:0.5,name:'Race fitness',good:1,dp:1,go:()=>{showPage('trends');switchTrendsTab('running');}},
-  {k:'fa',min:1,name:'Fitness age',good:-1,go:()=>{_meTab='body';showPage('me');}},
+  {k:'fa',min:1,name:'Fitness age',good:-1,go:()=>meShowFitnessAge()},
   {k:'rhr',min:3,name:'Resting heart rate',good:-1,unit:' bpm',when:' this week',go:()=>{showPage('trends');switchTrendsTab('wellness');}}];
 function _gmSeen(){try{const o=JSON.parse(localStorage.getItem(GM_SEEN)||'{}');return o&&typeof o==='object'?o:{};}catch(e){return{};}}
 function _gmSeenSave(o){try{lsSet(GM_SEEN,JSON.stringify(o));}catch(e){}}
@@ -12065,10 +12189,8 @@ async function garminFillRun(){
 }
 
 // Settings → Garmin
-function openGarminSettings(){
-  _gmSettingsState();
-  openModal('gm-settings');
-}
+// Garmin's switch and status live in the Sync sheet (owner, Dec 2026: one Sync row for everything)
+function openGarminSettings(){openCloudSettings();}
 function _gmSettingsState(msg,bad){
   const c=garminCfg(),d=loadGarminData();
   document.querySelectorAll('#gm-onoff .seg-tab').forEach(b=>b.classList.toggle('active',(b.dataset.on==='1')===!!c.on));
@@ -12447,8 +12569,8 @@ function rtFffChart(pts,raceIdx){
   const colW=(RT_W-RT_PL-RT_PR)/Math.max(1,n-1);
   pts.forEach((p,i)=>{svg+=`<rect class="rt-hit" data-i="${i}" x="${(x(i)-colW/2).toFixed(1)}" y="0" width="${colW.toFixed(1)}" height="${H}" fill="transparent"/>`;});
   _rtCharts[id]={kind:'line',n,x,rows:pts.map(p=>({date:_rtDateLbl(p.ds)+(p.proj?' · projected':''),lines:[
-    [`${Math.round(p.fit)}`,'Fitness','var(--c-indigo)'],[`${Math.round(p.fat)}`,'Fatigue','var(--c-orange)'],[`${p.form>=0?'+':''}${Math.round(p.form)}%`,`Form · ${fffZone(p.form).label}`,fffZone(p.form).col]]}))};
-  return`<div class="rt-chart" data-rt="${id}"><svg viewBox="0 0 ${RT_W} ${H}" width="100%" role="img" aria-label="Fitness and fatigue over time">${svg}</svg><div class="rt-tip" hidden></div></div>`;
+    [`${Math.round(p.fit)}`,'Load','var(--c-indigo)'],[`${Math.round(p.fat)}`,'Fatigue','var(--c-orange)'],[`${p.form>=0?'+':''}${Math.round(p.form)}%`,`Form · ${fffZone(p.form).label}`,fffZone(p.form).col]]}))};
+  return`<div class="rt-chart" data-rt="${id}"><svg viewBox="0 0 ${RT_W} ${H}" width="100%" role="img" aria-label="Training load and fatigue over time">${svg}</svg><div class="rt-tip" hidden></div></div>`;
 }
 // Form on its own axis (a %), with the zones shaded behind it.
 function rtFormChart(pts,raceIdx){
@@ -12554,7 +12676,7 @@ function renderFitnessStoryCard(){
     // What it means: which part moved the number
     const rDrop=(a.run-b.run),gDrop=(a.gym-b.gym),totDrop=rDrop+gDrop;
     if(tot<=-3&&totDrop>0){
-      bottom=gDrop>rDrop*1.5?`Most of the drop is the gym: your running fitness is ${rC<=-3?`down only ${-rC}%`:rC>=3?`actually up ${rC}%`:'about where it was'}. Gym sessions score highly (an hour of solid lifting counts more than an hour of easy running), so stopping them pulls the number down even when the running holds up.`
+      bottom=gDrop>rDrop*1.5?`Most of the drop is the gym: your running load is ${rC<=-3?`down only ${-rC}%`:rC>=3?`actually up ${rC}%`:'about where it was'}. Gym sessions score highly (an hour of solid lifting counts more than an hour of easy running), so stopping them pulls the number down even when the running holds up.`
         :rDrop>gDrop*1.5?`It's mostly the running: ${rC<=-3?`down ${-rC}%`:''} as the weekly km came down. The gym ${gC==null?"isn't a big part of it":gC<=-3?'has dipped too':'has held'}.`
         :`It's both: running down ${Math.max(0,-rC)}% and the gym ${gC==null?'light':`down ${Math.max(0,-gC)}%`}.`;
     }else if(tot>=3)bottom=`${rC>=gC||gC==null?'Running is doing most of the lifting':'The gym is doing most of the lifting'}: running ${rC>=0?'+':''}${rC}%${gC!=null?`, gym ${gC>=0?'+':''}${gC}%`:''}.`;
@@ -12570,7 +12692,7 @@ function renderFitnessStoryCard(){
     const gymTxt2=gp>=0.75?` and the gym ${Math.round(gp)===1?'once':Math.round(gp)===2?'twice':Math.round(gp)+' times'} a week${gymDrop?', which brings the gym part back up as you do them':''}`
       :gymDrop?`; the plan has little gym, so adding sessions back would lift the rest`:'';
     if(nx.length)next=`<div><b>Coming up:</b> the plan has ${nx.map(w=>`${w.target} km`).join(', then ')}${gymTxt2}. ${nx.some(w=>w.target>avg(weeks.slice(-6),'km')*1.1)?'That\'s more running than your recent weeks, so the running part will climb.':'Expect the running part to hold about level.'}${gp>=0.75&&gp<gymWas-0.75?` That's less gym than the ${Math.round(gymWas)} a week you were doing.`:''}</div>`;}
-  const head=recentPeak?`Fitness is at its highest of the last 12 weeks.`:`Fitness peaked around ${fmtD(peak.ds)} and is ${pct(now,peak.fit)<0?`${-pct(now,peak.fit)}% below that now`:'back near it now'}.`;
+  const head=recentPeak?`Training load is at its highest of the last 12 weeks.`:`Training load peaked around ${fmtD(peak.ds)} and is ${pct(now,peak.fit)<0?`${-pct(now,peak.fit)}% below that now`:'back near it now'}.`;
   return`<div class="chart-card" style="margin-bottom:10px;">
     <div class="chart-card-header"><span class="chart-card-title">The bigger picture</span><span class="chart-card-val">last 12 weeks</span></div>
     <p class="ff-advice" style="margin-top:2px;"><b>${head}</b></p>
@@ -12619,29 +12741,31 @@ function renderFitnessFormCard(){
     building:"You're carrying the good kind of tiredness from training. This is where fitness gets built; just keep an eye on readiness.",
     overload:"Fatigue is well ahead of fitness. Take a few easy days before it turns into injury or illness.",
   };
-  const trendTxt=tf||fitChange==null?'':fitChange>=3?`Fitness is up ${fitChange}% over 6 weeks.`:fitChange<=-3?`Fitness is down ${-fitChange}% over 6 weeks.`:'Fitness has held steady over 6 weeks.';
+  // A drop in load is said plainly, with the reason when there is one: never a warning
+  const why=fitChange!=null&&fitChange<=-3?_loadDropWhy():'';
+  const trendTxt=tf||fitChange==null?'':fitChange>=3?`Training load is up ${fitChange}% over 6 weeks.`:fitChange<=-3?`Training load is down ${-fitChange}% over 6 weeks${why?`: ${why}`:''}.`:'Training load has held steady over 6 weeks.';
   return`<div class="chart-card" style="margin-bottom:10px;">
-    <div class="chart-card-header"><span class="chart-card-title">Fitness &amp; form</span><span class="chart-card-val">${plan?`${esc(plan.race.name||'Race')} in ${plan.daysToRace} days`:tf&&tf.d===0?`${esc(tf.race.name||'Race')} · today`:'today'}</span></div>
+    <div class="chart-card-header"><span class="chart-card-title">Training load &amp; form</span><span class="chart-card-val">${plan?`${esc(plan.race.name||'Race')} in ${plan.daysToRace} days`:tf&&tf.d===0?`${esc(tf.race.name||'Race')} · today`:'today'}</span></div>
     <div class="ff-zone" style="color:${zone.col};">${zone.label}</div>
     <p class="ff-advice">${FF_ADVICE[zone.key]||zone.blurb} ${trendTxt}</p>
     ${renderFormGauge(now.form,plan&&!rec?plan.raceMorning.form:null,!!tf)}
     <div class="fff-stats" style="margin-top:14px;">
-      <div><span>Fitness</span><strong>${Math.round(now.fit)}</strong><em>${fitChange!=null?`${fitChange>=0?'▲':'▼'} ${Math.abs(fitChange)}% in 6 wks`:'6-week load'}</em></div>
+      <div><span>Load</span><strong>${Math.round(now.fit)}</strong><em>${fitChange!=null?`${fitChange>=0?'▲':'▼'} ${Math.abs(fitChange)}% in 6 wks`:'6-week average'}</em></div>
       <div><span>Fatigue</span><strong>${Math.round(now.fat)}</strong><em>${now.afterToday?'incl. today':'recent, weighted'}</em></div>
       <div><span>Form</span><strong style="color:${zone.col};">${now.form>=0?'+':''}${Math.round(now.form)}%</strong><em>${zone.label}</em></div>
     </div>
-    <div class="rt-block-head" style="margin-top:12px;"><span class="rt-title">Fitness, last 12 weeks</span><span class="rt-sub">${plan&&!rec?'dashed: with the taper':'up is fitter'}</span></div>
+    <div class="rt-block-head" style="margin-top:12px;"><span class="rt-title">Load, last 12 weeks</span><span class="rt-sub">${plan&&!rec?'dashed: with the taper':'up is more training'}</span></div>
     ${rtFitnessLine(hist.now&&hist.now.afterToday?hist.days.slice(-84,-1).concat([hist.now]):hist.days.slice(-84),plan&&!rec?plan.proj:null)}
     ${renderLoadGauge()}
     ${raceHtml}
-    <details class="ff-more"><summary>Fitness vs fatigue in detail</summary>
+    <details class="ff-more"><summary>Load vs fatigue in detail</summary>
       ${rtFffChart(pts,raceIdx)}
-      <div class="rt-key"><span><i class="rt-key-line" style="background:var(--c-indigo);"></i>Fitness</span><span><i class="rt-key-line" style="background:var(--c-orange);"></i>Fatigue</span>${plan?'<span><i class="rt-key-line rt-key-dash"></i>Projected with taper</span>':''}</div>
-      <div class="rt-block-head" style="margin-top:12px;"><span class="rt-title">Form</span><span class="rt-sub">Fitness minus fatigue, as a %</span></div>
+      <div class="rt-key"><span><i class="rt-key-line" style="background:var(--c-indigo);"></i>Load</span><span><i class="rt-key-line" style="background:var(--c-orange);"></i>Fatigue</span>${plan?'<span><i class="rt-key-line rt-key-dash"></i>Projected with taper</span>':''}</div>
+      <div class="rt-block-head" style="margin-top:12px;"><span class="rt-title">Form</span><span class="rt-sub">Load minus fatigue, as a %</span></div>
       ${rtFormChart(pts,raceIdx)}
       <div class="rt-legend fff-zones">${FFF_ZONES.map(z=>`<span><i style="background:${z.col};"></i>${z.label}</span>`).join('')}</div>
     </details>
-    <div class="al-foot"><b>Fitness</b> is your average daily training over the last 6 weeks and <b>fatigue</b> the same over the last week. <b>Form</b> is how far fatigue sits below fitness: Fresh is the place to race from, Building is where you get fitter. The zones are coaching convention rather than settled science, so use them alongside readiness.</div>
+    <div class="al-foot"><b>Load</b> is your average daily training over the last 6 weeks and <b>fatigue</b> the same over the last week. <b>Form</b> is how far fatigue sits below load: Fresh is the place to race from, Building is where you get fitter. The zones are coaching convention rather than settled science, so use them alongside readiness.</div>
   </div>`;
 }
 // Where today's form sits across the five zones, with race morning marked if there's a
@@ -12720,7 +12844,7 @@ function renderRecoveryCard(){
   if(after.length>=3&&rest.length>=2){const d=avg(rest)-avg(after);if(Math.abs(d)>=3)notes.push(`HRV runs <strong>${Math.abs(d)} ms ${d>0?'lower':'higher'}</strong> the morning after training (${avg(after)} vs ${avg(rest)} after rest days).`);}
   const wakeMin=dsList.map(ds=>morning[ds]&&morning[ds].wake).filter(Boolean).map(w=>{const[h,m]=w.split(':').map(Number);return h*60+m;});
   if(wakeMin.length>=4){const a=Math.round(wakeMin.reduce((x,y)=>x+y,0)/wakeMin.length);const sd=Math.round(Math.sqrt(wakeMin.reduce((x,y)=>x+(y-a)**2,0)/wakeMin.length));
-    notes.push(`Average wake time <strong>${Math.floor(a/60)}:${String(a%60).padStart(2,'0')}</strong>, ${sd<=20?`steady within about ${sd} minutes. Consistent timing helps sleep quality.`:`varying by about ${sd} minutes. A steadier wake time tends to improve sleep.`}`);}
+    notes.push(`Average wake time <strong>${Math.floor(a/60)}:${String(a%60).padStart(2,'0')}</strong>, ${sd<=20?`${sd<1?'steady to the minute':`steady within about ${sd} minute${sd===1?'':'s'}`}. Consistent timing helps sleep quality.`:`varying by about ${sd} minutes. A steadier wake time tends to improve sleep.`}`);}
   return`<div class="chart-card rt-card">
     <div class="chart-card-header"><span class="chart-card-title">Readiness &amp; recovery</span><span class="chart-card-val">28 days</span></div>
     ${scored.length?`<div class="rt-block"><div class="rt-block-head"><span class="rt-title">Readiness</span><span class="rt-sub">${avgScore!=null?`Average ${avgScore} · `:''}${scored.length} mornings</span></div>${rtReadinessBars(days)}${legend}</div>`:''}
@@ -12809,7 +12933,6 @@ function renderMe(){
   const latestW=health.length?health[health.length-1].weight:null;
 
   el.innerHTML=tabs+`
-    ${renderFitnessAgeCard()}
 
     ${renderRaceSection()}
     ${renderWeekPlanSection()}
@@ -12858,6 +12981,7 @@ function renderMeOverview(){
   const sec=t=>`<div class="trends-sec">${t}</div>`;
   return`${hero}
     ${renderMeSnapshot()}
+    <div id="fa-wrap">${renderFitnessAgeCard()}</div>
     ${sec('Trophies')}
     ${renderTrophyCabinet()}
     ${sec('Last 12 weeks')}
@@ -12869,7 +12993,8 @@ function renderMeOverview(){
     <div class="me-links">
       <button onclick="showPage('trends');switchTrendsTab('running')">Running trends →</button>
       <button onclick="showPage('trends');switchTrendsTab('gym')">Gym trends →</button>
-      <button onclick="showPage('trends');switchTrendsTab('overview')">Recovery &amp; habits →</button>
+      <button onclick="showPage('trends');switchTrendsTab('wellness')">Recovery →</button>
+      <button onclick="showPage('trends');switchTrendsTab('overview')">Habits →</button>
     </div>
     <div class="gap-md"></div>`;
 }
@@ -12879,13 +13004,13 @@ function renderMeSnapshot(){
   const tile=(label,val,sub,col,onclick)=>`<button class="me-snap" onclick="${onclick}"><span>${label}</span><b class="${isNaN(parseFloat(val))&&String(val).length>5?'w':''}" style="${col?`color:${col};`:''}">${val}</b><em>${sub}</em></button>`;
   const tiles=[];
   if(fm){const c=fm.ago!=null?fm.now-fm.ago:null;tiles.push(tile('VO2max',fm.now.toFixed(1),c==null?'estimate':Math.abs(c)<0.3?'steady':`${c>0?'▲':'▼'} ${Math.abs(c).toFixed(1)} in 4 wks`,null,"showPage('trends');switchTrendsTab('running')"));}
-  else if(log.length){const L=log[log.length-1];tiles.push(tile('VO2max',L.vo2,'from Garmin',null,"meSetTab('body')"));}
+  else if(log.length){const L=log[log.length-1];tiles.push(tile('VO2max',L.vo2,'from Garmin',null,"meShowFitnessAge()"));}
   else tiles.push(tile('VO2max','–','log runs with HR',null,"showPage('trends');switchTrendsTab('running')"));
   if(hist&&hist.history){
     const n=hist.now||hist.days[hist.days.length-1],tfz=_taperFresh(n.form),z=tfz?{label:tfz.d===0?'Race ready':'Very fresh',col:'var(--st-go)'}:fffZone(n.form);
     const ago=hist.days[Math.max(0,hist.days.length-43)],ch=ago&&ago.fit>0?Math.round((n.fit/ago.fit-1)*100):null;
     tiles.push(tile('Form',z.label,`${n.form>=0?'+':''}${Math.round(n.form)}%`,z.col,"showPage('trends');switchTrendsTab('overview')"));
-    tiles.push(tile('Fitness',Math.round(n.fit),ch==null?'6-week load':`${ch>=0?'▲':'▼'} ${Math.abs(ch)}% in 6 wks`,null,"showPage('trends');switchTrendsTab('overview')"));
+    tiles.push(tile('Load',Math.round(n.fit),ch==null?'6-week average':`${ch>=0?'▲':'▼'} ${Math.abs(ch)}% in 6 wks`,null,"showPage('trends');switchTrendsTab('overview')"));
   }
   return`<div class="me-snaps">${tiles.join('')}</div>`;
 }
@@ -13256,8 +13381,11 @@ function renderVapingSection(){
   const totalPuffs7=today7.reduce((s,e)=>s+(e.puffs||0),0);
   const totalPuffs7prev=prev7.reduce((s,e)=>s+(e.puffs||0),0);
   const totalNic7=today7.reduce((s,e)=>s+(estimateNicotineMg(e.puffs,e.mg)||0),0);
+  // mg a day is the headline (owner, Dec 2026); full days only
+  const nic7=_nicDoseAvg(_dsAgo(7),_dsAgo(1)),puff7=_nicAvg(_dsAgo(7),_dsAgo(1));
   const last=data.length?data.slice().sort((a,b)=>b.date.localeCompare(a.date))[0]:null;
   const lastLabel=last?vapingEntryDateLabel(last.date):'';
+  const lastPuffs=last?data.filter(e=>e.date===last.date).reduce((a,e)=>a+(+e.puffs||0),0):0,lastMg=last&&_nicLatestMg()?_nicDayDose(last.date):null;
   // Summary calculations
   // Per full day (entries added up, today left out until it's over), so "now" isn't a
   // half-finished day
@@ -13305,16 +13433,18 @@ function renderVapingSection(){
     </div>
     ${data.length?`
       ${state.nicPlan?'':`<div style="background:var(--surface2);border-radius:10px;padding:12px;margin-bottom:8px;">
-        <div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;">This week</div>
+        <div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;">Last 7 days</div>
         <div style="display:flex;gap:28px;flex-wrap:wrap;">
-          <div><div style="font-family:var(--display);font-size:32px;font-weight:800;line-height:1;">${totalPuffs7}</div><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">puffs this week</div></div>
+          <div><div style="font-family:var(--display);font-size:32px;font-weight:800;line-height:1;">${nic7!=null?_r1(nic7.avg):'–'}</div><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">mg a day</div></div>
+          <div><div style="font-family:var(--display);font-size:32px;font-weight:800;line-height:1;">${puff7!=null?Math.round(puff7.avg):'–'}</div><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">puffs a day</div></div>
           ${totalNic7>0?`<div><div style="font-family:var(--display);font-size:32px;font-weight:800;line-height:1;">~${(totalNic7/CIG_PER_MG).toFixed(1)}</div><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">cig equiv this week</div></div>`:''}
         </div>
       </div>`}
       ${last?`<div style="background:var(--surface2);border-radius:10px;padding:12px;margin-bottom:8px;">
         <div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;">${lastLabel}</div>
         <div style="display:flex;gap:28px;flex-wrap:wrap;margin-bottom:${latestCigEquiv!==null?'10px':'0'};">
-          <div><div style="font-family:var(--display);font-size:32px;font-weight:800;line-height:1;">${last.puffs||0}</div><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">puffs</div></div>
+          <div><div style="font-family:var(--display);font-size:32px;font-weight:800;line-height:1;">${lastMg!=null?_r1(lastMg):'–'}</div><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">mg</div></div>
+          <div><div style="font-family:var(--display);font-size:32px;font-weight:800;line-height:1;">${lastPuffs}</div><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">puffs</div></div>
           ${latestCigEquiv!==null?`<div><div style="font-family:var(--display);font-size:32px;font-weight:800;line-height:1;">~${latestCigEquiv.toFixed(1)}</div><div style="font-size:10px;color:var(--text3);font-weight:700;text-transform:uppercase;">cig equiv</div></div>`:''}
         </div>
         ${latestCigEquiv!==null?`<div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text3);margin-bottom:3px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;"><span>0</span><span>← nicotine / day →</span><span>40 mg</span></div>
@@ -13328,62 +13458,46 @@ function renderVapingSection(){
       <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:8px;">
         ${data.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(e=>{
           const nic=estimateNicotineMg(e.puffs,e.mg);
-          return`<div class="health-entry"><div><div style="font-size:14px;font-weight:700;">${e.puffs||0} puffs${nic!=null?' · ~'+nic+'mg nicotine':''}${e.mg?' · '+e.mg+'mg/ml':''}</div><div style="font-size:12px;color:var(--text3);">${vapingEntryDateLabel(e.date)}${e.note?' · '+esc(e.note):''}</div></div><button onclick="openVapingModal(${e.ts})" style="background:none;border:none;color:var(--text3);padding:4px 6px;cursor:pointer;font-size:12px;font-weight:700;flex-shrink:0;-webkit-tap-highlight-color:transparent;">Edit</button></div>`;
+          return`<div class="health-entry"><div><div style="font-size:14px;font-weight:700;">${nic!=null?`~${nic} mg · `:''}${e.puffs||0} puffs${e.mg?` at ${e.mg}mg`:''}</div><div style="font-size:12px;color:var(--text3);">${vapingEntryDateLabel(e.date)}${e.note?' · '+esc(e.note):''}</div></div><button onclick="openVapingModal(${e.ts})" style="background:none;border:none;color:var(--text3);padding:4px 6px;cursor:pointer;font-size:12px;font-weight:700;flex-shrink:0;-webkit-tap-highlight-color:transparent;">Edit</button></div>`;
         }).join('')}
       </div>`:`<div class="empty-state" style="padding:16px 0;"><strong>No nicotine logged</strong>Tap + Log to start tracking.</div>`}
   </div>`;
 }
 
 function renderVapingChart(data){
-  const CIG_PER_MG=1.2;
   const sorted=[...data].sort((a,b)=>a.date.localeCompare(b.date));
   if(sorted.length<2)return'';
-  const W=300,H=130,PL=38,PR=30,PT=12,PB=22;
+  const W=300,H=130,PL=38,PR=12,PT=12,PB=22;
   const chartW=W-PL-PR,chartH=H-PT-PB;
-  // Puffs
-  const vals=sorted.map(e=>e.puffs||0);
+  // mg of nicotine a day (owner, Dec 2026), each day's entries at their own strength
+  const dose={};sorted.forEach(e=>{dose[e.date]=_nicDayDose(e.date)||0;});
+  const vals=sorted.map(e=>dose[e.date]);
   const maxV=Math.max(...vals,1);
   const hi=maxV*1.1;
   const py=v=>PT+((hi-v)/hi)*chartH;
-  // Cig equiv
-  const cigVals=sorted.map(e=>+(estimateNicotineMg(e.puffs,e.mg)||0)/CIG_PER_MG);
-  const maxCig=Math.max(...cigVals,1);
-  const hiCig=maxCig*1.15;
-  const pyCig=v=>PT+((hiCig-v)/hiCig)*chartH;
   const px=i=>PL+(i/Math.max(sorted.length-1,1))*chartW;
   // 7-day rolling avgs
-  const rolling=sorted.map((_,i)=>_vapRoll7(sorted,i,d=>d.puffs||0).avg);
-  const rollingCig=sorted.map((_,i)=>_vapRoll7(sorted,i,d=>+(estimateNicotineMg(d.puffs,d.mg)||0)/CIG_PER_MG).avg);
+  const rolling=sorted.map((_,i)=>_vapRoll7(sorted,i,d=>dose[d.date]).avg);
   let svg='';
-  // Left Y gridlines (puffs)
-  const step=maxV<=200?50:maxV<=500?100:200;
+  // Y gridlines (mg)
+  const step=maxV<=6?1:maxV<=15?2:maxV<=40?5:10;
   for(let t=0;t<=hi;t+=step){
     const y=py(t);if(y<PT-2||y>PT+chartH+2)continue;
     svg+=`<line x1="${PL}" y1="${y.toFixed(1)}" x2="${W-PR}" y2="${y.toFixed(1)}" stroke="var(--border)" stroke-width="0.8" stroke-dasharray="3,3"/>`;
     svg+=`<text x="${(PL-4).toFixed(1)}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="8" fill="var(--text2)" font-family="-apple-system,sans-serif" font-weight="600">${t}</text>`;
   }
-  // Right Y labels (cig equiv)
-  const cigStep=maxCig<=5?1:maxCig<=15?5:10;
-  for(let c=0;c<=hiCig;c+=cigStep){
-    const y=pyCig(c);if(y<PT-2||y>PT+chartH+2)continue;
-    svg+=`<text x="${(W-PR+4).toFixed(1)}" y="${(y+3.5).toFixed(1)}" text-anchor="start" font-size="8" fill="var(--c-rust)" font-family="-apple-system,sans-serif" font-weight="700">${c}</text>`;
-  }
   // Axes
   svg+=`<line x1="${PL}" y1="${PT}" x2="${PL}" y2="${(PT+chartH).toFixed(1)}" stroke="var(--text3)" stroke-width="1.5"/>`;
   svg+=`<line x1="${PL}" y1="${(PT+chartH).toFixed(1)}" x2="${W-PR}" y2="${(PT+chartH).toFixed(1)}" stroke="var(--text3)" stroke-width="1.5"/>`;
-  svg+=`<line x1="${W-PR}" y1="${PT}" x2="${W-PR}" y2="${(PT+chartH).toFixed(1)}" stroke="var(--c-rust)" stroke-width="1" opacity="0.35"/>`;
-  // Puffs bars
+  // Daily bars
   const bw=Math.max(3,Math.floor(chartW/sorted.length*0.6));
   sorted.forEach((e,i)=>{
-    const x=px(i)-bw/2,bh=Math.max(2,(e.puffs||0)/hi*chartH),by=PT+chartH-bh;
+    const x=px(i)-bw/2,bh=Math.max(2,dose[e.date]/hi*chartH),by=PT+chartH-bh;
     svg+=`<rect x="${x.toFixed(1)}" y="${by.toFixed(1)}" width="${bw}" height="${bh}" rx="2" fill="var(--accent)" opacity="0.5"/>`;
   });
-  // Puffs rolling avg line
+  // Rolling 7-day average
   const avgLine=rolling.map((v,i)=>`${i===0?'M':'L'}${px(i).toFixed(1)},${py(v).toFixed(1)}`).join(' ');
   svg+=`<path d="${avgLine}" fill="none" stroke="var(--accent2)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-  // Cig equiv rolling avg line (dashed orange, right axis)
-  const cigLine=rollingCig.map((v,i)=>`${i===0?'M':'L'}${px(i).toFixed(1)},${pyCig(v).toFixed(1)}`).join(' ');
-  svg+=`<path d="${cigLine}" fill="none" stroke="var(--c-rust)" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="4,3"/>`;
   // X labels on month change, skipping one that would sit on top of the last
   let lastMonth=null,_vxLast=null;
   sorted.forEach((e,i)=>{
@@ -13403,9 +13517,8 @@ function renderVapingChart(data){
     </div>
     <svg width="100%" viewBox="0 0 ${W} ${H}" style="display:block;height:${H}px;overflow:visible;">${svg}</svg>
     <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:10px;font-weight:700;color:var(--text3);margin-top:6px;">
-      <div style="display:flex;align-items:center;gap:4px;"><div style="width:10px;height:8px;border-radius:2px;background:var(--accent);opacity:0.5;"></div>Puffs</div>
+      <div style="display:flex;align-items:center;gap:4px;"><div style="width:10px;height:8px;border-radius:2px;background:var(--accent);opacity:0.5;"></div>mg a day</div>
       <div style="display:flex;align-items:center;gap:4px;"><div style="width:16px;height:2px;background:var(--accent2);border-radius:1px;"></div>7d avg</div>
-      <div style="display:flex;align-items:center;gap:4px;"><svg width="16" height="8"><line x1="0" y1="4" x2="16" y2="4" stroke="var(--c-rust)" stroke-width="1.5" stroke-dasharray="4,3"/></svg><span style="color:var(--c-rust);">Cig equiv</span></div>
     </div>
   </div>`;
 }
@@ -13851,8 +13964,11 @@ function clearBodyCompGoal(){
 }
 
 let _vapEditTs=null;
+// A strength you haven't logged in 30 days asks once before saving (owner, Dec 2026: a 3
+// typed for a 6 would cut the day's mg in half). Your regular strengths never ask.
+let _vapMgAsked=null;
 function openVapingModal(ts=null){
-  _vapEditTs=ts||null;
+  _vapEditTs=ts||null;_vapMgAsked=null;document.getElementById('vaping-mg-check').hidden=true;
   const entry=ts?loadVapingData().find(e=>e.ts===ts):null;
   document.getElementById('vaping-puffs-input').value=entry?entry.puffs||'':'';
   document.getElementById('vaping-mg-input').value=entry&&entry.mg!=null?entry.mg:'';
@@ -13868,6 +13984,11 @@ function saveVaping(){
   if(!puffs&&!mg){toastMsg('Enter puffs or mg');return;}
   const data=loadVapingData();
   const isEdit=!!_vapEditTs;
+  const usual=_nicStrengths(),ed=isEdit?data.find(e=>e.ts===_vapEditTs):null;
+  if(mg&&usual.length&&!usual.includes(mg)&&!(ed&&+ed.mg===mg)&&_vapMgAsked!==mg){
+    _vapMgAsked=mg;const c=document.getElementById('vaping-mg-check');
+    c.textContent=`${mg}mg? You usually log ${usual.slice(0,2).map(m=>m+'mg').join(' or ')}. Tap Save again to keep ${mg}mg.`;c.hidden=false;haptic('light');return;
+  }
   if(isEdit){const idx=data.findIndex(e=>e.ts===_vapEditTs);if(idx>=0)data[idx]={...data[idx],puffs,mg,note};}
   else data.push({date:dk(today()),puffs,mg,note,ts:Date.now()});
   saveVapingData(data);_vapEditTs=null;
@@ -13965,6 +14086,7 @@ function openSettings(){
     bm.innerHTML=`${d==null?'Never backed up':d<=0?'Backed up today':`Last backup ${d} day${d===1?'':'s'} ago`} · ${_storagePersisted?'storage protected':'storage not yet protected'}`;
     if(d==null||d>=7)bm.style.color='var(--orange)';}
   {const gm=document.getElementById('garmin-meta');if(gm)gm.textContent=_gmSettingsMeta();}
+  {const hz=document.getElementById('hrz-meta');if(hz)hz.textContent=_hrZoneMeta();}
   _cloudPaint();
   document.getElementById('settings-name-input').value=state.userName||'';
   const tp=getThemePref();
@@ -14244,11 +14366,6 @@ function startYearGoal(km,e){
   const logged=loadRunData().filter(r=>r.date.startsWith(String(y))).reduce((a,r)=>a+(parseFloat(r.km)||0),0);
   state.yearRunGoal={year:y,targetKm:km,startRemaining:Math.max(0,Math.round(km-logged)),startedAt:Date.now(),runsPerWeek:(old&&old.runsPerWeek)||5,capMode:'stretch'};
   _cwMemo={};saveState();haptic('success');toastMsg(`${y} goal set: ${km.toLocaleString('en-GB')} km`);renderToday();
-}
-function ensureYearRunGoal(){
-  if(state.yearRunGoal||today().getFullYear()!==2026)return;
-  state.yearRunGoal={year:2026,targetKm:1610,startRemaining:651,startedAt:Date.now(),runsPerWeek:5};
-  saveState();
 }
 function getYearGoalProgress(){
   const g=state.yearRunGoal;
@@ -15034,7 +15151,6 @@ function renderGoalDecember(p){
 function renderYearGoalCard(){
   const wrap=document.getElementById('year-goal-wrap');
   if(!wrap)return;
-  ensureYearRunGoal();
   const nowYear=today().getFullYear();
   const p=getYearGoalProgress();
   if(p&&!p.isCurrentYear&&p.year<nowYear){
@@ -19088,19 +19204,23 @@ function renderRunInsideCard(run){
   if(a.walk&&a.walk.secs>=30)facts.push(['Walk breaks',fmtRunDur(_gmDur(a.walk.secs)),a.walk.m?`${fmtKm(Math.round(a.walk.m/10)/100)} km walked`:'']);
   if(a.bb!=null&&a.bb<0)facts.push(['Body Battery',`${a.bb}`,'used on the run']);
   if(facts.length)rows.push(grid(facts));
-  const form=[];
-  if(a.cad)form.push(['Cadence',`${a.cad}<small> spm</small>`,a.stride?`stride ${(a.stride/100).toFixed(2)} m`:'steps a minute']);
-  if(a.gct)form.push(['Ground contact',`${a.gct}<small> ms</small>`,'each step on the floor']);
-  if(a.vo)form.push(['Bounce',`${a.vo.toFixed(1)}<small> cm</small>`,a.vr?`${a.vr.toFixed(1)}% of stride`:'vertical oscillation']);
-  if(a.pw)form.push(['Power',`${a.pw}<small> W</small>`,'average']);
-  if(form.length)rows.push(`<div class="ri-sec">Running form</div>${grid(form)}`);
+  // Running form (cadence, ground contact, bounce, power) isn't shown (owner, Dec 2026: "I don't
+  // know what any of that does"); it's still kept on the activity (o.cad, o.gct, o.vo, o.pw).
+  // The fastest stretches only when one is a PB or within about 2% of one: a stretch that's
+  // nowhere near says nothing. The data stays either way: it powers the Hidden PB nudges.
+  let fsShown=false;
   if(a.fs){const H=garminHiddenPBs(),pbs=getRunPBs();
-    const fsRows=GM_FS.filter(([k])=>a.fs[k]).map(([k,l,km])=>{const v=a.fs[k],best=H[k]&&H[k].act.id===a.id,whole=PB_DISTS.find(d=>Math.abs(d.km-km)<0.01),wp=whole&&pbs[whole.key][0];
-      const beats=wp&&v<wp.secs-1;return`<div class="ri-fs${best?' best':''}"><span>${l}</span><b>${fmtDurationFromSecs(v)}</b><em>${best?(beats?'fastest yet, quicker than your PB':'fastest yet'):fmtPace(km/v)}</em></div>`;}).join('');
-    rows.push(`<div class="ri-sec">Fastest stretch inside it</div><div class="ri-fsl">${fsRows}</div>`);}
+    const fs=GM_FS.filter(([k])=>a.fs[k]).map(([k,l,km])=>{const v=a.fs[k],best=H[k]&&H[k].act.id===a.id,whole=PB_DISTS.find(d=>Math.abs(d.km-km)<0.01),wp=whole&&pbs[whole.key][0];
+      const refs=[wp&&wp.secs,H[k]&&H[k].act.id!==a.id?H[k].secs:null].filter(x=>x>0),ref=refs.length?Math.min(...refs):null;
+      const beats=wp&&v<wp.secs-1,near=best||(ref&&v<=ref*1.02);
+      return near?{k,l,v,best,beats,ref}:null;}).filter(Boolean);
+    if(fs.length){fsShown=true;
+      const pb=fs.find(x=>x.beats);
+      const fsRows=fs.map(x=>`<div class="ri-fs${x.best?' best':''}"><span>${x.l}</span><b>${fmtDurationFromSecs(x.v)}</b><em>${x.beats?'quicker than your PB':x.best?'fastest yet':`within ${(d=>d<60?d+'s':fmtDurationFromSecs(d))(Math.max(1,Math.round(x.v-x.ref)))} of your best`}</em></div>`).join('');
+      rows.push(`<div class="ri-sec">${pb?`Hidden ${pb.l} PB inside this run`:'Fastest stretch inside it'}</div><div class="ri-fsl">${fsRows}</div>`);}}
   if(!rows.length)return'';
   return`<div class="chart-card ri-card"><div class="chart-card-header"><span class="chart-card-title">Inside the run</span><span class="chart-card-val">from Garmin</span></div>${rows.join('')}
-    <div class="ri-fine">Garmin's personal API doesn't share per-km splits, so the fastest stretches stand in for them.</div></div>`;
+    ${fsShown?`<div class="ri-fine">Garmin's personal API doesn't share per-km splits, so the fastest stretches stand in for them.</div>`:''}</div>`;
 }
 // ── THE RUN SCREEN (owner, Dec 2026: "a better viewing option") ──
 // Tap a run wherever it's listed: the numbers, your note, then everything Garmin recorded (the

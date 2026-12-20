@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="312">
+<meta name="app-version" content="313">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -28,6 +28,7 @@
    used across charts, plan types and effort tags, each with a brighter dark variant. */
 :root{
   color-scheme:light;
+  --wr-gold:#b88a00;
   --bg:#f2efe7;--surface:#fbf9f4;--surface2:#e8e4d9;
   --border:#dbd6c9;--text:#121210;--text2:#57534a;--text3:#8a8579;
   --accent:#121210;--accent2:#4a6400;--on-accent:#f5f2ea;--hi:#d4ff3a;--hi-ink:#121210;
@@ -110,9 +111,22 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .today-week-arrow{background:none;border:none;color:var(--text3);cursor:pointer;padding:3px;display:flex;}
 .today-week-arrow svg{display:block;}
 .today-week-label{font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:0.06em;margin:0 2px;white-space:nowrap;}
-.today-avatar-btn{width:26px;height:26px;border-radius:50%;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text3);cursor:pointer;padding:0;margin-left:8px;overflow:hidden;flex-shrink:0;}
-.today-avatar-btn svg{width:15px;height:15px;}
-.today-avatar-btn img{width:100%;height:100%;object-fit:cover;}
+/* You, top left of Today: your photo inside a ring that fills with this week's plan (lime on
+   track, amber behind from midweek, gold once it's all done). A tap opens Me. */
+.today-id{display:flex;align-items:center;gap:16px;min-width:0;margin:12px 0 2px;}
+.today-avatar-btn{--wr-col:var(--ring-train);position:relative;width:84px;height:84px;flex-shrink:0;border:none;background:none;padding:0;cursor:pointer;color:var(--text3);border-radius:50%;}
+.today-avatar-btn .wr-svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);overflow:visible;}
+.wr-svg .bg{fill:none;stroke:var(--surface2);stroke-width:5;}
+.wr-svg .fg{fill:none;stroke:var(--wr-col);stroke-width:5;stroke-linecap:round;}
+.today-avatar-btn.done .wr-svg{filter:drop-shadow(0 0 6px var(--wr-col));}
+.today-avatar-btn .wr-pic{position:absolute;inset:9px;border-radius:50%;overflow:hidden;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:26px;letter-spacing:0;color:var(--text2);}
+.wr-pic img{width:100%;height:100%;object-fit:cover;display:block;}
+.wr-pic svg{width:30px;height:30px;}
+.wr-badge{position:absolute;right:-6px;bottom:-2px;background:var(--wr-col);color:var(--bg);font-family:var(--display);font-weight:800;font-size:14px;line-height:1;letter-spacing:0;padding:3px 6px;border-radius:10px;border:2.5px solid var(--bg);font-variant-numeric:tabular-nums;}
+.today-id-txt{min-width:0;display:flex;flex-direction:column;gap:3px;}
+.today-hi{font-family:var(--display);font-weight:800;font-size:30px;line-height:1;letter-spacing:0;text-transform:uppercase;color:var(--wr-col);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.today-wk{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;font-size:15px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--text2);}
+.today-wk b{color:var(--text);font-weight:700;}
 
 .today-plan-cell{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:15px 15px 14px;display:flex;flex-direction:column;text-align:left;}
 .today-plan-lbl{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;color:var(--text3);}
@@ -702,6 +716,34 @@ button.tr-tile{width:100%;border:0;text-align:left;color:var(--text);font:inheri
 .me-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;}
 .me-avatar svg{width:30px;height:30px;}
 .me-avatar i{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center;border:2px solid var(--surface);}
+/* Your photo as the top of the Me card: it fades into the card in dark mode; in light mode it
+   ends on a dark scrim, so the name stays white and readable either way */
+.me-hero.has-cover{padding:0;overflow:hidden;}
+.me-hero.has-cover .me-hero-b{padding:14px 20px 18px;}
+.me-cover{--cv-end:rgba(12,12,11,0.78);position:relative;width:100%;aspect-ratio:6/5;background-color:var(--surface2);background-repeat:no-repeat;}
+.me-cover::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,0.3) 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 60%,var(--cv-end) 100%),linear-gradient(90deg,rgba(0,0,0,0.35) 0%,rgba(0,0,0,0) 55%);}
+.me-cover-nm{position:absolute;left:20px;right:20px;bottom:12px;z-index:1;}
+.me-hero .me-cover-nm .me-name{font-size:54px;line-height:0.88;text-transform:uppercase;color:#f5f3ec;text-shadow:0 2px 18px rgba(0,0,0,0.35);}
+.me-cover-nm .me-since{color:rgba(245,243,236,0.82);margin-top:4px;}
+.me-cover-edit{position:absolute;top:12px;right:12px;z-index:2;background:rgba(12,12,11,0.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:none;color:#f5f3ec;border-radius:20px;padding:7px 12px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;}
+.me-addcover{background:none;border:none;padding:0;margin-top:5px;color:var(--accent2);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .me-cover{--cv-end:var(--surface);}:root:not([data-theme="light"]){--wr-gold:#ffcf4a;}}
+:root[data-theme="dark"] .me-cover{--cv-end:var(--surface);}
+:root[data-theme="dark"]{--wr-gold:#ffcf4a;}
+/* Placing the photo: drag it, pinch or slide to zoom; once wide for the cover, once close for the avatar */
+.pe-hint{font-size:14px;color:var(--text2);line-height:1.45;margin:-8px 0 14px;}
+.pe-frame{position:relative;overflow:hidden;background:var(--surface2);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;margin:0 auto;}
+.pe-frame.cover{width:100%;aspect-ratio:6/5;max-height:46vh;border-radius:18px;}
+.pe-frame.face{width:min(260px,70vw);aspect-ratio:1;border-radius:50%;}
+.pe-frame img{position:absolute;left:0;top:0;max-width:none;pointer-events:none;-webkit-user-drag:none;}
+.pe-frame.cover::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,0.3) 0%,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 60%,rgba(12,12,11,0.85) 100%);}
+.pe-frame.face .pe-name{display:none;}
+.pe-name{position:absolute;left:16px;bottom:10px;z-index:1;font-family:var(--display);font-weight:800;font-size:44px;line-height:0.9;color:#f5f3ec;text-transform:uppercase;pointer-events:none;}
+.pe-zoom{display:block;width:100%;margin:18px 0 6px;accent-color:var(--accent2);}
+.pe-steps{display:flex;justify-content:center;gap:8px;margin:6px 0 16px;}
+.pe-steps i{width:28px;height:4px;border-radius:2px;background:var(--border);}
+.pe-steps i.on{background:var(--accent2);}
+.pe-row{display:flex;justify-content:space-between;margin-top:6px;}
 .me-name{font-size:22px;font-weight:800;letter-spacing:-0.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .me-since{font-size:12.5px;font-weight:600;color:var(--text3);margin-top:2px;}
 .me-year-h{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);margin-bottom:6px;}
@@ -2459,8 +2501,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
         <span id="week-label" class="today-week-label"></span>
         <button onclick="changeWeek(1)" id="week-next-btn" class="today-week-arrow" aria-label="Next week"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg></button>
         <button class="today-week-arrow gm-sync-btn" id="gm-sync-btn" hidden onclick="garminSyncNow()" aria-label="Sync Garmin"><span class="gm-sync-lbl" id="gm-sync-lbl"></span><span class="gm-sync-ic"><svg class="gm-ring" viewBox="0 0 28 28" aria-hidden="true"><circle class="bg" cx="14" cy="14" r="13"/><circle class="fg" cx="14" cy="14" r="13"/></svg><svg class="gm-ic-sync" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><polyline points="21 3 21 8 16 8"/><polyline points="3 21 3 16 8 16"/></svg><svg class="gm-ic-ok" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg><i class="gm-dot"></i></span></button>
-        <button class="today-avatar-btn" id="today-avatar-btn" onclick="document.getElementById('avatar-file-input').click()" aria-label="Profile photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></button>
-        <input type="file" id="avatar-file-input" accept="image/*" style="display:none;" onchange="handleAvatarUpload(this.files[0])">
+        <input type="file" id="avatar-file-input" accept="image/*" style="display:none;" onchange="handleAvatarUpload(this.files[0]);this.value='';">
+      </div>
+    </div>
+    <div class="today-id" id="today-id">
+      <button class="today-avatar-btn" id="today-avatar-btn" onclick="showPage('me')" aria-label="Me"></button>
+      <div class="today-id-txt">
+        <div class="today-hi" id="today-hi"></div>
+        <div class="today-wk" id="today-wk"></div>
       </div>
     </div>
     <div class="today-greet" id="today-habits"></div>
@@ -2555,6 +2603,24 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 </nav>
 
 <!-- GOAL MODAL -->
+<div class="modal-overlay" id="photo-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;">
+      <h3 id="pe-title">Place your cover</h3>
+      <button onclick="closeModal('photo-modal')" style="background:none;border:none;color:var(--text3);font-size:22px;cursor:pointer;padding:0;" aria-label="Close">×</button>
+    </div>
+    <p class="pe-hint" id="pe-hint"></p>
+    <div class="pe-frame cover" id="pe-frame"><img id="pe-img" alt=""><div class="pe-name" id="pe-name"></div></div>
+    <input type="range" class="pe-zoom" id="pe-zoom" min="1" max="4" step="0.01" value="1" oninput="peZoom(+this.value)" aria-label="Zoom">
+    <div class="pe-steps"><i id="pe-s1" class="on"></i><i id="pe-s2"></i></div>
+    <button class="btn-primary" id="pe-next" onclick="peNext()">Next: your avatar</button>
+    <div class="pe-row">
+      <button class="btn-ghost" id="pe-back" onclick="peBack()">Different photo</button>
+      <button class="btn-ghost" id="pe-remove" onclick="peRemove()">Remove photo</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="library-modal" onclick="if(event.target===this)closeModal('library-modal')">
   <div class="modal" style="max-height:85vh;display:flex;flex-direction:column;">
     <div class="modal-handle"></div>
@@ -3679,35 +3745,216 @@ function changeWeek(dir){
   _selectedDs=null;
   renderToday();
 }
+// ── YOU: PHOTO + WEEK RING ──
+// The ring round your photo on Today is this week's training plan: the km and the gym sessions
+// it asked for (not habits: they have their own lane on the track and reset daily). It goes
+// amber only when you're genuinely behind, judged against the plan's own days, so a rest day
+// owes nothing and Monday and Tuesday never count as behind; gold once every part is done.
+function getWeekRing(){
+  const now=today(),mon=getMonday(now),monK=dk(mon),td=dk(now),dow=(now.getDay()+6)%7;
+  const runs=loadRunData().filter(r=>r.date>=monK&&r.date<=td);
+  const km=runs.reduce((a,r)=>a+(parseFloat(r.km)||0),0);
+  let yw=null;try{yw=getYearGoalWeek();}catch(e){}
+  const kmT=yw&&yw.target>0?yw.target:(+state.runTarget||0);
+  // Km due before today, by the days the plan puts its runs on
+  let kmDue=0;
+  if(kmT>0){
+    const sl=yw&&Array.isArray(yw.slots)?yw.slots.filter(x=>x.day!=null&&(+x.km||0)>0):[];
+    if(sl.length){const tot=sl.reduce((a,x)=>a+(+x.km),0);kmDue=kmT*sl.filter(x=>x.day<dow).reduce((a,x)=>a+(+x.km),0)/tot;}
+    else{const t=Array.isArray(state.weekPlan)?state.weekPlan:null,rd=t?[0,1,2,3,4,5,6].filter(i=>t[i]==='Run'):[];
+      kmDue=rd.length?kmT*rd.filter(i=>i<dow).length/rd.length:kmT*dow/7;}
+  }
+  // Gym: the coach's sessions, or your usual week's
+  let gymT=0,gymDue=0;
+  const co=yw&&yw.coach&&planMode()==='coach'?yw.coach:null;
+  if(co&&Array.isArray(co.gym)&&co.gym.length){gymT=co.gym.length;gymDue=co.gym.filter(g=>g.day<dow).length;}
+  else{const o=getGymWeekOverview();if(o){gymT=o.total;gymDue=o.scheduled.filter(x=>x.ds<td).length;}}
+  const gymDates=new Set(loadGymData().filter(x=>x.date>=monK&&x.date<=td).map(x=>x.date));
+  const gymDone=gymDates.size;
+  const f=v=>Math.max(0,Math.min(1,v)),kmTxt=`<b>${fmtKm(Math.round(km*10)/10)||'0'}</b> / ${Math.round(kmT)} km`;
+  let pct,due,line,badge=null,noPlan=false;
+  if(kmT>0&&gymT>0){pct=(f(km/kmT)+f(gymDone/gymT))/2;due=(f(kmDue/kmT)+f(gymDue/gymT))/2;line=`${kmTxt} · gym <b>${gymDone}</b> / ${gymT}`;}
+  else if(kmT>0){pct=f(km/kmT);due=f(kmDue/kmT);line=`${kmTxt} this week`;}
+  else if(gymT>0){pct=f(gymDone/gymT);due=f(gymDue/gymT);line=`Gym <b>${gymDone}</b> / ${gymT} this week`;badge=`${gymDone}/${gymT}`;}
+  else{// No plan at all: days you did something, out of five
+    const act=new Set([...runs.map(r=>r.date),...gymDates]).size;
+    pct=f(act/5);due=f(dow/7);line=`<b>${act}</b> / 5 active days`;badge=`${act}/5`;noPlan=true;}
+  // Never behind on a plan you haven't set
+  const done=pct>=0.999,behind=!done&&!noPlan&&dow>=2&&pct<due-0.12;
+  const st=done?'done':behind?'behind':'on';
+  return{pct,due,st,line,badge:done?'✓':badge||`${Math.round(pct*100)}%`,
+    label:done?'Week done':behind?'Behind':dow===0&&pct<0.005?'New week':'On track'};
+}
+function _greeting(){
+  const h=new Date().getHours(),n=((state.userName||'').trim().split(/\s+/)[0])||'';
+  const g=h<5||h>=17?'Evening':h<12?'Morning':'Afternoon';
+  return n?`${g}, ${n}`:g;
+}
+function _avatarPic(){
+  const nm=(state.userName||'').trim(),ini=nm?nm.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase():'';
+  return state.profilePic?`<img src="${state.profilePic}" alt="">`:ini?esc(ini)
+    :`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+}
 function renderAvatar(){
   const btn=document.getElementById('today-avatar-btn');
   if(!btn)return;
-  btn.innerHTML=state.profilePic
-    ?`<img src="${state.profilePic}" alt="">`
-    :`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+  let W=null;try{W=getWeekRing();}catch(e){if(typeof reportError==='function')reportError(e);}
+  const col=W?{done:'var(--wr-gold)',behind:'var(--st-pace)',on:'var(--ring-train)'}[W.st]:'var(--ring-train)';
+  const C=2*Math.PI*44;
+  btn.style.setProperty('--wr-col',col);
+  btn.classList.toggle('done',!!W&&W.st==='done');
+  btn.innerHTML=`<svg class="wr-svg" viewBox="0 0 96 96" aria-hidden="true"><circle class="bg" cx="48" cy="48" r="44"/>${W&&W.pct>0.004?`<circle class="fg" cx="48" cy="48" r="44" stroke-dasharray="${(C*W.pct).toFixed(1)} 400"/>`:''}</svg><span class="wr-pic">${_avatarPic()}</span>${W?`<span class="wr-badge">${W.badge}</span>`:''}`;
+  btn.setAttribute('aria-label',W?`Me. This week: ${W.label.toLowerCase()}, ${Math.round(W.pct*100)}% of the plan done`:'Me');
+  const id=document.getElementById('today-id');if(id)id.style.setProperty('--wr-col',col);
+  const set=(k,h)=>{const e=document.getElementById(k);if(e)e.innerHTML=h;};
+  // The headline underneath already greets you by name, so this line is the ring's verdict
+  set('today-hi',esc(W?W.label:_greeting()));
+  set('today-wk',W?W.line:'');
 }
+
+// ── PROFILE PHOTO ──
+// The photo you chose stays on this phone (too big to send with every backup), with where you
+// placed it twice: a wide crop for the cover on Me and a close one for the round avatar. The
+// cover is drawn from the photo and its crop (no second copy); the avatar itself goes in state,
+// small, so it syncs and comes back with a restore.
+const PHOTO_KEY='profile_photo_v1',COVER_W=1080,COVER_H=900;
+let _photoCache;
+function loadPhoto(){
+  if(_photoCache===undefined){try{_photoCache=JSON.parse(localStorage.getItem(PHOTO_KEY)||'null');}catch(e){_photoCache=null;}}
+  return _photoCache;
+}
+function _savePhoto(p){
+  try{localStorage.setItem(PHOTO_KEY,JSON.stringify(p));_photoCache=p;return true;}catch(e){return false;}
+}
+function _downscale(img,max,q){
+  const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+  const cv=document.createElement('canvas');cv.width=Math.round(img.naturalWidth*k);cv.height=Math.round(img.naturalHeight*k);
+  const x=cv.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(img,0,0,cv.width,cv.height);
+  return cv.toDataURL('image/jpeg',q);
+}
+// The cover as CSS: the photo sized and positioned so the frame shows exactly the crop you chose
+// (the frame is always 6:5, so this holds at any width)
+function _coverBg(P){
+  const iw=P.w,ih=P.h,r=_cropRect(iw,ih,COVER_W,COVER_H,P.coverCrop||{x:0.5,y:0.5,z:1});
+  const px=iw-r.sw>0.5?r.sx/(iw-r.sw)*100:50,py=ih-r.sh>0.5?r.sy/(ih-r.sh)*100:50;
+  return`background-image:url('${P.src}');background-size:${(iw*r.s/COVER_W*100).toFixed(2)}% auto;background-position:${px.toFixed(2)}% ${py.toFixed(2)}%;`;
+}
+// The part of the image a frame shows: centred on c.x,c.y (fractions of the image), zoomed by
+// c.z on top of just covering the frame, and never past an edge
+function _cropRect(iw,ih,fw,fh,c){
+  const s=Math.max(fw/iw,fh/ih)*Math.max(1,c.z||1),sw=fw/s,sh=fh/s;
+  const sx=Math.min(Math.max(c.x*iw-sw/2,0),iw-sw),sy=Math.min(Math.max(c.y*ih-sh/2,0),ih-sh);
+  return{sx,sy,sw,sh,s};
+}
+function _renderCrop(img,c,w,h,q){
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const x=cv.getContext('2d'),r=_cropRect(img.naturalWidth,img.naturalHeight,w,h,c);
+  x.imageSmoothingQuality='high';x.drawImage(img,r.sx,r.sy,r.sw,r.sh,0,0,w,h);
+  return cv.toDataURL('image/jpeg',q||0.82);
+}
+function _loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src;});}
+let _pe=null;
 function handleAvatarUpload(file){
   if(!file)return;
   const reader=new FileReader();
-  reader.onload=e=>{
-    const img=new Image();
-    img.onload=()=>{
-      const size=160;
-      const canvas=document.createElement('canvas');
-      canvas.width=size;canvas.height=size;
-      const ctx=canvas.getContext('2d');
-      const scale=Math.max(size/img.width,size/img.height);
-      const sw=size/scale,sh=size/scale;
-      const sx=(img.width-sw)/2,sy=(img.height-sh)/2;
-      ctx.drawImage(img,sx,sy,sw,sh,0,0,size,size);
-      state.profilePic=canvas.toDataURL('image/jpeg',0.8);
-      saveState();
-      renderAvatar();
-      refreshActivePage();
-    };
-    img.src=e.target.result;
+  reader.onload=async e=>{
+    try{
+      const img=await _loadImg(e.target.result);
+      // Kept at up to 1400 px on the long side: sharp as a cover, small enough to store
+      const src=_downscale(img,1400,0.8),im=await _loadImg(src);
+      // A first guess: people are usually in the upper middle of a photo, faces near the top third
+      const tall=im.naturalHeight>im.naturalWidth;
+      _openPhotoEditor(im,src,{x:0.5,y:tall?0.42:0.5,z:1},{x:0.5,y:tall?0.28:0.38,z:tall?2.4:1.8});
+    }catch(err){toastMsg('Could not open that photo');}
   };
   reader.readAsDataURL(file);
+}
+async function openPhotoEditor(){
+  const P=loadPhoto();
+  if(P&&P.src){try{const im=await _loadImg(P.src);_openPhotoEditor(im,P.src,P.coverCrop||{x:0.5,y:0.5,z:1},P.faceCrop||{x:0.5,y:0.35,z:1.6});return;}catch(e){}}
+  document.getElementById('avatar-file-input').click();
+}
+function _openPhotoEditor(img,src,cover,face){
+  _pe={img,src,cover:{...cover},face:{...face},step:'cover',ptrs:new Map()};
+  const fr=document.getElementById('pe-frame'),im=document.getElementById('pe-img');
+  im.src=src;
+  document.getElementById('pe-name').textContent=(state.userName||'').trim().split(/\s+/)[0]||'';
+  document.getElementById('pe-remove').hidden=!(loadPhoto()||state.profilePic);
+  if(!fr._wired){fr._wired=true;
+    fr.addEventListener('pointerdown',_peDown);fr.addEventListener('pointermove',_peMove);
+    ['pointerup','pointercancel','pointerleave'].forEach(t=>fr.addEventListener(t,_peUp));}
+  _peStep('cover');openModal('photo-modal');
+  requestAnimationFrame(_peLayout);
+}
+function _peStep(st){
+  _pe.step=st;const cov=st==='cover';
+  const fr=document.getElementById('pe-frame');fr.className='pe-frame '+(cov?'cover':'face');
+  document.getElementById('pe-title').textContent=cov?'Place your cover':'Place your avatar';
+  document.getElementById('pe-hint').textContent=cov?'The top of your Me page. Drag to move it; pinch or slide to zoom.':'The round photo on Today. Get your face in the middle.';
+  document.getElementById('pe-next').textContent=cov?'Next: your avatar':'Save photo';
+  document.getElementById('pe-back').textContent=cov?'Different photo':'Back';
+  document.getElementById('pe-s1').className=cov?'on':'';document.getElementById('pe-s2').className=cov?'':'on';
+  document.getElementById('pe-zoom').value=_pe[st].z||1;
+  requestAnimationFrame(_peLayout);
+}
+function _peLayout(){
+  if(!_pe)return;
+  const fr=document.getElementById('pe-frame'),im=document.getElementById('pe-img'),c=_pe[_pe.step];
+  const fw=fr.clientWidth,fh=fr.clientHeight,iw=_pe.img.naturalWidth,ih=_pe.img.naturalHeight;if(!fw||!fh)return;
+  const r=_cropRect(iw,ih,fw,fh,c);
+  // Keep the stored centre where the frame actually is, so dragging past an edge doesn't stick
+  c.x=(r.sx+r.sw/2)/iw;c.y=(r.sy+r.sh/2)/ih;
+  im.style.width=(iw*r.s)+'px';im.style.height=(ih*r.s)+'px';
+  im.style.transform=`translate(${-r.sx*r.s}px,${-r.sy*r.s}px)`;
+}
+function _peDown(e){
+  if(!_pe)return;e.preventDefault();
+  e.currentTarget.setPointerCapture&&e.currentTarget.setPointerCapture(e.pointerId);
+  _pe.ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const c=_pe[_pe.step],pts=[..._pe.ptrs.values()];
+  _pe.g={x:c.x,y:c.y,z:c.z||1,px:pts[0].x,py:pts[0].y,d:pts.length>1?Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y):0};
+}
+function _peMove(e){
+  if(!_pe||!_pe.ptrs.has(e.pointerId))return;
+  _pe.ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const c=_pe[_pe.step],g=_pe.g,pts=[..._pe.ptrs.values()];
+  if(pts.length>1&&g.d){// pinch
+    c.z=Math.max(1,Math.min(4,g.z*Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)/g.d));
+    document.getElementById('pe-zoom').value=c.z;
+  }else{
+    const fr=document.getElementById('pe-frame'),iw=_pe.img.naturalWidth,ih=_pe.img.naturalHeight;
+    const s=_cropRect(iw,ih,fr.clientWidth,fr.clientHeight,c).s;
+    c.x=g.x-(pts[0].x-g.px)/(s*iw);c.y=g.y-(pts[0].y-g.py)/(s*ih);
+  }
+  _peLayout();
+}
+function _peUp(e){if(!_pe)return;_pe.ptrs.delete(e.pointerId);if(_pe.ptrs.size){const c=_pe[_pe.step],p=[..._pe.ptrs.values()][0];_pe.g={x:c.x,y:c.y,z:c.z||1,px:p.x,py:p.y,d:0};}}
+function peZoom(v){if(!_pe)return;_pe[_pe.step].z=v;_peLayout();}
+function peBack(){
+  if(!_pe)return;
+  if(_pe.step==='face'){_peStep('cover');return;}
+  document.getElementById('avatar-file-input').click();
+}
+function peNext(){
+  if(!_pe)return;
+  if(_pe.step==='cover'){_peStep('face');return;}
+  const face=_renderCrop(_pe.img,_pe.face,256,256,0.82);
+  const rec=(src,im)=>({src,w:im.naturalWidth,h:im.naturalHeight,coverCrop:_pe.cover,faceCrop:_pe.face,at:Date.now()});
+  // Phone storage nearly full: try a smaller copy before giving up
+  if(!_savePhoto(rec(_pe.src,_pe.img))){
+    const small=_downscale(_pe.img,1000,0.72),im=new Image();im.src=small;
+    const r=rec(small,{naturalWidth:Math.round(_pe.img.naturalWidth*Math.min(1,1000/Math.max(_pe.img.naturalWidth,_pe.img.naturalHeight))),naturalHeight:Math.round(_pe.img.naturalHeight*Math.min(1,1000/Math.max(_pe.img.naturalWidth,_pe.img.naturalHeight)))});
+    if(!_savePhoto(r)){toastMsg('Not enough room on this phone for the photo');return;}
+  }
+  state.profilePic=face;saveState();
+  closeModal('photo-modal');_pe=null;
+  renderAvatar();refreshActivePage();
+}
+function peRemove(){
+  if(!confirm('Remove your photo?'))return;
+  try{localStorage.removeItem(PHOTO_KEY);}catch(e){}
+  _photoCache=null;state.profilePic=null;saveState();
+  closeModal('photo-modal');_pe=null;renderAvatar();refreshActivePage();
 }
 // Line icons (24px grid, 2px stroke) - drawn rather than emoji, so they take the
 // theme's colour and read as one set.
@@ -3957,7 +4204,9 @@ function _weekStats(monStr){
 async function shareWeek(monStr){
   monStr=monStr||dk(getMonday(today()));
   const S=_weekStats(monStr);
-  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  // With a photo it's Story-sized: you across the top, the week underneath
+  const P=loadPhoto(),ph=P&&P.src?await _loadImg(P.src).catch(()=>null):null,oy=ph?570:0,PH=790;
+  const W=1080,H=1350+oy,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
   const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   try{await Promise.all(['800 100px "Barlow Condensed"','700 30px "Barlow Condensed"'].map(f=>document.fonts.load(f)));}catch(e){}
   const D=(w,sz)=>`${w} ${sz}px "Barlow Condensed","Arial Narrow",sans-serif`;
@@ -3965,20 +4214,26 @@ async function shareWeek(monStr){
   const VOLT='#d4ff3a';
   x.fillStyle='#0c0c0b';x.fillRect(0,0,W,H);
   const glow=(cx,cy,r,col)=>{const rg=x.createRadialGradient(cx,cy,0,cx,cy,r);rg.addColorStop(0,col);rg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=rg;x.fillRect(0,0,W,H);};
-  glow(1000,80,560,'rgba(212,255,58,0.16)');
+  if(ph){
+    const r=_cropRect(ph.naturalWidth,ph.naturalHeight,W,PH,P.coverCrop||{x:0.5,y:0.45,z:1});
+    x.drawImage(ph,r.sx,r.sy,r.sw,r.sh,0,0,W,PH);
+    const g=x.createLinearGradient(0,0,0,PH);
+    g.addColorStop(0,'rgba(12,12,11,0.45)');g.addColorStop(0.2,'rgba(12,12,11,0)');g.addColorStop(0.55,'rgba(12,12,11,0.1)');g.addColorStop(1,'#0c0c0b');
+    x.fillStyle=g;x.fillRect(0,0,W,PH);
+  }else glow(1000,80,560,'rgba(212,255,58,0.16)');
   // bib perforation along the top
   x.fillStyle=VOLT;for(let i=0;i<W;i+=52)x.fillRect(i,0,36,14);
-  x.fillStyle='rgba(255,255,255,0.55)';x.font=D(700,36);x.fillText(`WEEK OF ${S.mon.toLocaleDateString('en-GB',{day:'numeric',month:'long'}).toUpperCase()}`,80,118);
-  x.fillStyle='#f5f3ec';x.font=D(800,118);x.fillText((state.userName?`${state.userName}'s week`:'My week').toUpperCase(),74,226);
+  x.fillStyle='rgba(255,255,255,0.55)';x.font=D(700,36);x.fillText(`WEEK OF ${S.mon.toLocaleDateString('en-GB',{day:'numeric',month:'long'}).toUpperCase()}`,80,118+oy);
+  x.fillStyle='#f5f3ec';x.font=D(800,118);x.fillText((state.userName?`${state.userName}'s week`:'My week').toUpperCase(),74,226+oy);
   const stat=(lbl,val,unit,px,py,hi)=>{x.fillStyle='rgba(255,255,255,0.55)';x.font=D(700,34);x.fillText(lbl.toUpperCase(),px,py);
     x.fillStyle=hi?VOLT:'#f5f3ec';x.font=D(800,150);x.fillText(val,px-4,py+138);const w=x.measureText(val).width;if(unit){x.font=D(700,48);x.fillStyle='rgba(255,255,255,0.7)';x.fillText(unit.toUpperCase(),px+w+8,py+138);}};
   const h=Math.floor(S.secs/3600),m=Math.round(S.secs%3600/60);
-  stat('Distance',(Math.round(S.km*10)/10).toLocaleString('en-GB'),'km',80,320,true);
-  stat('Time',S.secs?(h?`${h}h ${m}m`:`${m}m`):'0m','',580,320);
-  stat('Runs',String(S.runs.length),'',80,545);
-  stat('Gym',String(S.gym.length),S.gym.length===1?'session':'sessions',580,545);
+  stat('Distance',(Math.round(S.km*10)/10).toLocaleString('en-GB'),'km',80,320+oy,true);
+  stat('Time',S.secs?(h?`${h}h ${m}m`:`${m}m`):'0m','',580,320+oy);
+  stat('Runs',String(S.runs.length),'',80,545+oy);
+  stat('Gym',String(S.gym.length),S.gym.length===1?'session':'sessions',580,545+oy);
   // Day bars
-  const top=800,bh=230,bw=92,gap=(W-160-7*bw)/6,mx=Math.max(10,...S.days.map(d=>d.km));
+  const top=800+oy,bh=230,bw=92,gap=(W-160-7*bw)/6,mx=Math.max(10,...S.days.map(d=>d.km));
   const effCol={Easy:css('--c-easy')||'#45d39a',Recovery:css('--c-easy')||'#45d39a','Long Run':css('--c-long')||'#7fa2ff',Tempo:css('--c-tempo')||'#f0a050',Intervals:css('--c-int')||'#ff6b70',Race:css('--c-race')||'#d77be6'};
   S.days.forEach((d,i)=>{const bx=80+i*(bw+gap);
     x.fillStyle='rgba(255,255,255,0.07)';x.beginPath();x.roundRect(bx,top,bw,bh,18);x.fill();
@@ -3991,7 +4246,7 @@ async function shareWeek(monStr){
   if(S.longest)hl.push(`Longest run ${fmtKm(S.longest.km)} km`);
   if(S.habitsPct!=null)hl.push(`Habits ${S.habitsPct}%`);
   S.trophies.slice(0,2).forEach(t=>hl.push(`Trophy: ${t.name}`));
-  x.font=F(700,34);let hx=80;const hy=1205;
+  x.font=F(700,34);let hx=80;const hy=1205+oy;
   hl.slice(0,3).forEach(t=>{const w=x.measureText(t).width+44;if(hx+w>W-80)return;x.fillStyle='rgba(255,255,255,0.1)';x.beginPath();x.roundRect(hx,hy-46,w,64,32);x.fill();x.fillStyle='#fff';x.fillText(t,hx+22,hy-2);hx+=w+14;});
   x.fillStyle=VOLT;x.font=D(800,34);x.fillText('FORM.',80,H-60);
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob){toastMsg('Could not make the image');return;}
@@ -12964,11 +13219,19 @@ function renderMeOverview(){
   const pic=state.profilePic?`<img src="${state.profilePic}" alt="">`
     :initials?`<span>${esc(initials)}</span>`
     :`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
-  const hero=`<div class="chart-card me-hero">
-    <div class="me-top">
-      <button class="me-avatar" onclick="document.getElementById('avatar-file-input').click()" aria-label="Change profile photo">${pic}<i>✎</i></button>
-      <div style="min-width:0;"><div class="me-name">${esc(nm||'You')}</div><div class="me-since">${first?`Training since ${_meMonthYear(first)}`:''}</div></div>
-    </div>
+  // Your photo across the top of the card once you've placed one; until then, the round one
+  const P=loadPhoto(),cover=P&&P.src&&P.w,since=first?`Training since ${_meMonthYear(first)}`:'';
+  const top=cover
+    ?`<div class="me-cover" style="${_coverBg(P)}">
+      <button class="me-cover-edit" onclick="openPhotoEditor()">✎ Edit photo</button>
+      <div class="me-cover-nm"><div class="me-name">${esc(nm||'You')}</div><div class="me-since">${since}</div></div>
+    </div>`
+    :`<div class="me-top">
+      <button class="me-avatar" onclick="openPhotoEditor()" aria-label="Add a photo">${pic}<i>✎</i></button>
+      <div style="min-width:0;"><div class="me-name">${esc(nm||'You')}</div><div class="me-since">${since}</div><button class="me-addcover" onclick="openPhotoEditor()">${state.profilePic?'Add a cover photo ›':'Add a photo ›'}</button></div>
+    </div>`;
+  const hero=`<div class="chart-card me-hero${cover?' has-cover':''}">
+    ${top}<div class="me-hero-b">
     <div class="me-year-h">${now.getFullYear()} so far</div>
     <div class="me-stats">
       <div><b>${Math.round(km(yr)+getYearKmOffset()).toLocaleString('en-GB')}</b><span>km run</span></div>
@@ -12977,7 +13240,7 @@ function renderMeOverview(){
       <div><b>${Math.round(yrSecs/3600)}</b><span>hours</span></div>
     </div>
     <div class="me-week"><span>This week</span><b>${fmtKm(km(wkRuns))||0} km</b> · ${wkRuns.length} run${wkRuns.length===1?'':'s'} · ${wkGym.length} gym<button class="me-share" onclick="shareWeek()">Share ↗</button></div>
-  </div>`;
+  </div></div>`;
   const sec=t=>`<div class="trends-sec">${t}</div>`;
   return`${hero}
     ${renderMeSnapshot()}

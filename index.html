@@ -3976,13 +3976,19 @@ function svgIcon(k,size=20){return`<svg class="ico" width="${size}" height="${si
 // Every trophy is worked out from data already logged (nothing extra is stored apart from
 // which ones you've already been shown), so history counts the moment this ships. Each
 // returns {earned date or null, progress 0-1, a progress label}.
-// Km run this year that predate the run log (the year goal is seeded with your real
-// total, so it knows); counted so year totals match the goal card.
+// The gap between the run log's exact km this year and the goal card's count, so every
+// year total (trophies, the review) shows the goal card's number. The goal card is the
+// scoreboard: it starts from the balance you seeded and counts each run since rounded
+// down to whole km, so it can sit a few km under the exact log. Positive = km from before
+// you started logging; negative = decimals the goal card drops. Never max(): taking the
+// bigger of the two let a trophy say 1,500 while the goal card said 1,497.
 function getYearKmOffset(){
   const p=state.yearRunGoal&&getYearGoalProgress();if(!p||!p.isCurrentYear)return 0;
   const yr=String(p.year);const logged=loadRunData().filter(r=>r.date.startsWith(yr)).reduce((a,r)=>a+(parseFloat(r.km)||0),0);
-  return Math.max(0,p.done-logged);
+  return p.done-logged;
 }
+// A run's km as the goal card counts it: rounded down if logged since the goal started.
+function _goalCountedKm(r){const g=state.yearRunGoal,k=parseFloat(r.km)||0;return g&&r.loggedAt&&r.loggedAt>=g.startedAt?goalKm(r):k;}
 function _weeklyKmMap(runs){const m={};runs.forEach(r=>{const k=dk(getMonday(new Date(r.date+'T12:00:00')));m[k]=(m[k]||0)+(parseFloat(r.km)||0);});return m;}
 function _firstDateReaching(items,target,val){let t=0;for(const it of items){t+=val(it);if(t>=target)return it.date;}return null;}
 // Days in a row from a sorted list of dates: the streak in play (only if it reaches today or
@@ -4002,7 +4008,11 @@ function getTrophies(){
   const yr=String(today().getFullYear()),yRuns=runs.filter(r=>r.date.startsWith(yr));
   const yOff=getYearKmOffset();
   const yKm=yRuns.reduce((a,r)=>a+km(r),0)+yOff;
-  const yItems=yOff>0?[{date:yRuns[0]?yRuns[0].date:dk(today()),km:yOff},...yRuns]:yRuns;
+  // Dates earned: walk the runs as the goal card counts them, with any seeded km up front
+  const yCnt=yRuns.map(r=>({date:r.date,km:yOff?_goalCountedKm(r):km(r)}));
+  const ySeed=yKm-yCnt.reduce((a,r)=>a+r.km,0);
+  const yItems=ySeed>0.001?[{date:yRuns[0]?yRuns[0].date:dk(today()),km:ySeed},...yCnt]:yCnt;
+  const yEarned=k=>yKm>=k-1e-9?(_firstDateReaching(yItems,k,r=>r.km)||dk(today())):null;
   const T=[];
   // add(category, id, medal text, name, description, date earned, progress 0-1, progress label, tier, what you need)
   const add=(cat,id,ic,name,desc,earned,prog,progLbl,tier,need)=>T.push({cat,id,ic,name,desc,earned,prog:earned?1:Math.max(0,Math.min(0.999,prog||0)),progLbl,need:need||progLbl,tier:tier||'bronze'});
@@ -4010,7 +4020,7 @@ function getTrophies(){
   const wkEnd=m=>{const e=dk(addDays(m,6));return e>dk(today())?dk(today()):e;};
   // Distance this year
   [[100,'bronze'],[250,'bronze'],[500,'silver'],[1000,'gold'],[1500,'gold'],[2000,'diamond']].forEach(([k,t])=>
-    add('Volume',`yr${k}`,`${k>=1000?k/1000+'K':k}|KM`,`${k.toLocaleString('en-GB')} km in ${yr}`,`Run ${k.toLocaleString('en-GB')} km in a calendar year.`,_firstDateReaching(yItems,k,km),yKm/k,`${Math.round(yKm).toLocaleString('en-GB')} / ${k.toLocaleString('en-GB')} km`,t,`${Math.max(1,Math.ceil(k-yKm)).toLocaleString('en-GB')} km to go`));
+    add('Volume',`yr${k}`,`${k>=1000?k/1000+'K':k}|KM`,`${k.toLocaleString('en-GB')} km in ${yr}`,`Run ${k.toLocaleString('en-GB')} km in a calendar year.`,yEarned(k),yKm/k,`${Math.round(yKm).toLocaleString('en-GB')} / ${k.toLocaleString('en-GB')} km`,t,`${Math.max(1,Math.ceil(k-yKm)).toLocaleString('en-GB')} km to go`));
   // Single-run distances
   const longest=runs.reduce((a,r)=>Math.max(a,km(r)),0);
   const firstOver=k=>{const r=runs.find(x=>km(x)>=k);return r?r.date:null;};

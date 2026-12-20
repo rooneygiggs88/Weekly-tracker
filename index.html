@@ -14623,12 +14623,14 @@ function renderTimeOfDay(){
 // are never counted, so editing or deleting history doesn't move the countdown, while
 // editing or deleting a run logged since does. Recomputed from the run log on every render.
 // state.yearRunGoal = {year, targetKm, startRemaining, startedAt}
-// The countdown works in whole km: each run counts rounded DOWN (12.7 -> 12), the way it
-// was tracked by hand. Weekly targets round to the nearest km (they're recomputed every
-// Monday, so any rounding drift gets picked up). The run log itself keeps exact km.
-function goalKm(r){return Math.floor((parseFloat(r.km)||0)+1e-9);}
+// Up to 2026 the countdown worked in whole km: each run counted rounded DOWN (12.7 -> 12),
+// the way it was tracked by hand, and 2026 finishes on those rules. From 2027 every run
+// counts its exact km (to the nearest 10 m, so float noise never shows). Weekly targets
+// round to the nearest km (they're recomputed every Monday, so drift gets picked up).
+const GOAL_EXACT_FROM=2027;
+function goalKm(r){const k=parseFloat(r.km)||0;return +String(r.date||'').slice(0,4)>=GOAL_EXACT_FROM?Math.round(k*100)/100:Math.floor(k+1e-9);}
 function getGoalRunKm(g){
-  return loadRunData().filter(r=>r.loggedAt&&r.loggedAt>=g.startedAt&&(r.date||'').startsWith(String(g.year))).reduce((a,r)=>a+goalKm(r),0);
+  return Math.round(loadRunData().filter(r=>r.loggedAt&&r.loggedAt>=g.startedAt&&(r.date||'').startsWith(String(g.year))).reduce((a,r)=>a+goalKm(r),0)*100)/100;
 }
 // One-time seed for 2026: 1,610km target, 651km remaining, counting down from first load.
 // Start this year's goal in one tap; runs already logged this year count towards it.
@@ -14637,7 +14639,7 @@ function startYearGoal(km,e){
   const y=today().getFullYear(),old=state.yearRunGoal;
   if(old&&old.year<y){const op=getYearGoalProgress();state.goalHistory=state.goalHistory||[];state.goalHistory.push({year:old.year,targetKm:old.targetKm,done:op?Math.round(op.done):null});}
   const logged=loadRunData().filter(r=>r.date.startsWith(String(y))).reduce((a,r)=>a+(parseFloat(r.km)||0),0);
-  state.yearRunGoal={year:y,targetKm:km,startRemaining:Math.max(0,Math.round(km-logged)),startedAt:Date.now(),runsPerWeek:(old&&old.runsPerWeek)||5,capMode:'stretch'};
+  state.yearRunGoal={year:y,targetKm:km,startRemaining:Math.max(0,y>=GOAL_EXACT_FROM?Math.round((km-logged)*100)/100:Math.round(km-logged)),startedAt:Date.now(),runsPerWeek:(old&&old.runsPerWeek)||5,capMode:'stretch'};
   _cwMemo={};saveState();haptic('success');toastMsg(`${y} goal set: ${km.toLocaleString('en-GB')} km`);renderToday();
 }
 function getYearGoalProgress(){
@@ -14646,7 +14648,7 @@ function getYearGoalProgress(){
   const now=today();
   const year=g.year;
   const remaining=Math.max(0,g.startRemaining-getGoalRunKm(g));
-  const done=g.targetKm-remaining;
+  const done=Math.round((g.targetKm-remaining)*100)/100;
   const start=new Date(year,0,1),end=new Date(year+1,0,1);
   const daysInYear=Math.round((end-start)/864e5);
   const dayOfYear=Math.min(daysInYear,Math.max(0,Math.round((new Date(now.getFullYear(),now.getMonth(),now.getDate())-start)/864e5)+1)); // round, not floor: DST makes the gap a day +/- 1h

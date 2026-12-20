@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="314">
+<meta name="app-version" content="315">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -16527,7 +16527,8 @@ function buildYearPlan(startMon,R,opts){
     const ws=goalStart>mon?goalStart:mon,sun=addDays(mon,6),we=sun<yearEnd?sun:yearEnd;
     const n=days(ws,we);if(n<=0)continue;
     let cap=capW*n/7;
-    if(opts&&opts.cap0!=null&&weeks.length===0)cap=Math.min(cap,opts.cap0);   // this week can't hold more: the rest goes to later weeks
+    let roomCap=false;
+    if(opts&&opts.cap0!=null&&weeks.length===0&&opts.cap0<cap){cap=opts.cap0;roomCap=true;}   // this week can't hold more: the rest goes to later weeks
     // The current week can only take what fits in the days that are left (about a long
     // day's running each), so changing the plan on a Friday doesn't ask for a 30 km
     // "easy" run on Sunday; the rest moves to later weeks.
@@ -16535,7 +16536,7 @@ function buildYearPlan(startMon,R,opts){
     // Days you can run that week (days marked off for that week don't count), so a week with
     // days off takes a smaller share and the other weeks, earlier ones included, pick it up.
     const wa=weekAvail(dk(mon)),runDays=[0,1,2,3,4,5,6].filter(i=>{const dd=addDays(mon,i);return dd>=ws&&dd<=we&&wa[i].run;}).length;
-    const w={mon:dk(mon),days:n,runDays,cap,kind:'build',note:'',race:null,longCap:null,fixed:false,target:0};
+    const w={mon:dk(mon),days:n,runDays,cap,roomCap,kind:'build',note:'',race:null,longCap:null,fixed:false,target:0};
     // Off days beyond the usual rest day shrink the week's share
     const usualOff=[0,1,2,3,4,5,6].filter(i=>!getAvail()[i].run).length,offThis=[0,1,2,3,4,5,6].filter(i=>{const dd=addDays(mon,i);return dd>=ws&&dd<=we&&!wa[i].run;}).length;
     w.share=Math.max(1,n-Math.max(0,offThis-usualOff*n/7));
@@ -16568,7 +16569,9 @@ function buildYearPlan(startMon,R,opts){
   weeks.forEach(w=>{
     if(w.wt)w.note=w.target>w.recMin+1?`${w.note} Carrying ${Math.round(w.target)} km for the year goal: all easy, nothing hard, and short and gentle for the first ${w.afterB?'three':'two'} days.`:w.note;
     else if(!w.fixed&&w.overridden)w.note=`Training through: a full week instead of the ${w.shaped} the plan had.`;
-    else if(!w.fixed)w.note=w.capped?`Capped at ${Math.round(w.cap)} km${w.days<7?` in ${w.days} days`:''}, about ${Math.round(capPct*100)}% above your normal ${Math.round(base)} km a week.`
+    else if(!w.fixed)w.note=w.capped?(w.roomCap?`Capped at ${Math.round(w.cap)} km: as much as this week's runs can safely hold.`
+        // The real figure: the cap is 15% (25% on stretch) plus 2 km, so the setting alone undersold it
+        :`Capped at ${Math.round(w.cap)} km${w.days<7?` in ${w.days} days`:''}, ${Math.round((w.cap/(base*w.days/7)-1)*100)}% above your normal ${Math.round(base)} km a week.`)
       :g.capMode==='goal'&&base>=8&&w.target>base*1.15*w.days/7?(w.days<7?`${w.mon.slice(5,7)==='12'&&+w.mon.slice(8)>25?`Only ${w.days} days to 31 Dec`:`A ${w.days}-day week`}: ${Math.round(w.target)} km in ${w.days} days is a ${Math.round(w.target*7/w.days)} km-a-week pace, ${Math.round((w.target/(base*w.days/7)-1)*100)}% above your normal ${Math.round(base)} km a week.`:`${Math.round((w.target/(base*w.days/7)-1)*100)}% above your normal ${Math.round(base)} km a week.`)
       :w.target>base*1.03?'Build week, making up what the race weeks don\'t run.':'Steady week.';
   });

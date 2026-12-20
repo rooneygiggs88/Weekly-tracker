@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="313">
+<meta name="app-version" content="314">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -28,7 +28,6 @@
    used across charts, plan types and effort tags, each with a brighter dark variant. */
 :root{
   color-scheme:light;
-  --wr-gold:#b88a00;
   --bg:#f2efe7;--surface:#fbf9f4;--surface2:#e8e4d9;
   --border:#dbd6c9;--text:#121210;--text2:#57534a;--text3:#8a8579;
   --accent:#121210;--accent2:#4a6400;--on-accent:#f5f2ea;--hi:#d4ff3a;--hi-ink:#121210;
@@ -119,6 +118,7 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .wr-svg .bg{fill:none;stroke:var(--surface2);stroke-width:5;}
 .wr-svg .fg{fill:none;stroke:var(--wr-col);stroke-width:5;stroke-linecap:round;}
 .today-avatar-btn.done .wr-svg{filter:drop-shadow(0 0 6px var(--wr-col));}
+.wr-tick{display:block;width:12px;height:12px;margin:0 1px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
 .today-avatar-btn .wr-pic{position:absolute;inset:9px;border-radius:50%;overflow:hidden;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:26px;letter-spacing:0;color:var(--text2);}
 .wr-pic img{width:100%;height:100%;object-fit:cover;display:block;}
 .wr-pic svg{width:30px;height:30px;}
@@ -727,9 +727,8 @@ button.tr-tile{width:100%;border:0;text-align:left;color:var(--text);font:inheri
 .me-cover-nm .me-since{color:rgba(245,243,236,0.82);margin-top:4px;}
 .me-cover-edit{position:absolute;top:12px;right:12px;z-index:2;background:rgba(12,12,11,0.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:none;color:#f5f3ec;border-radius:20px;padding:7px 12px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;}
 .me-addcover{background:none;border:none;padding:0;margin-top:5px;color:var(--accent2);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .me-cover{--cv-end:var(--surface);}:root:not([data-theme="light"]){--wr-gold:#ffcf4a;}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .me-cover{--cv-end:var(--surface);}}
 :root[data-theme="dark"] .me-cover{--cv-end:var(--surface);}
-:root[data-theme="dark"]{--wr-gold:#ffcf4a;}
 /* Placing the photo: drag it, pinch or slide to zoom; once wide for the cover, once close for the avatar */
 .pe-hint{font-size:14px;color:var(--text2);line-height:1.45;margin:-8px 0 14px;}
 .pe-frame{position:relative;overflow:hidden;background:var(--surface2);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;margin:0 auto;}
@@ -3782,7 +3781,8 @@ function getWeekRing(){
   // Never behind on a plan you haven't set
   const done=pct>=0.999,behind=!done&&!noPlan&&dow>=2&&pct<due-0.12;
   const st=done?'done':behind?'behind':'on';
-  return{pct,due,st,line,badge:done?'✓':badge||`${Math.round(pct*100)}%`,
+  // A drawn tick: the badge is set in Barlow, which has no ✓ (see _PL_TICK)
+  return{pct,due,st,line,badge:done?'<svg class="wr-tick" viewBox="0 0 10 10" role="img" aria-label="done"><path d="M1.5 5.3 4 7.8 8.6 2.4"/></svg>':badge||`${Math.round(pct*100)}%`,
     label:done?'Week done':behind?'Behind':dow===0&&pct<0.005?'New week':'On track'};
 }
 function _greeting(){
@@ -3799,7 +3799,7 @@ function renderAvatar(){
   const btn=document.getElementById('today-avatar-btn');
   if(!btn)return;
   let W=null;try{W=getWeekRing();}catch(e){if(typeof reportError==='function')reportError(e);}
-  const col=W?{done:'var(--wr-gold)',behind:'var(--st-pace)',on:'var(--ring-train)'}[W.st]:'var(--ring-train)';
+  const col=W?{done:'var(--gold)',behind:'var(--st-pace)',on:'var(--ring-train)'}[W.st]:'var(--ring-train)';
   const C=2*Math.PI*44;
   btn.style.setProperty('--wr-col',col);
   btn.classList.toggle('done',!!W&&W.st==='done');

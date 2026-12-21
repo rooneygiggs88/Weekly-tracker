@@ -21,3 +21,8 @@ step up, hold or ease off, time away, goals out of reach, and a rough check-in m
 The research behind its numbers is in `docs/pace-evidence.md`.
 
     node tests/paces.js                      # must print "all good"
+
+`new-goal.js` checks "Train for a race" on a phone without set-up: the preview changes nothing, a later start leaves
+the weeks before it alone, the plan follows its race, stopping puts everything back, and the year goal takes over again.
+
+    node tests/new-goal.js                   # must print "all good"

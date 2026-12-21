@@ -1,7 +1,11 @@
 # Coach overhaul: agreed plan (handover)
 
-Status: stages 0, 1 and 2 are built (v321) and waiting for the owner's go-ahead for `main`. Next: a basic
-"Set a new goal" for the owner's marathon (part of stage 5, needed by 4 Jan 2027), then stage 3.
+Status: stages 0, 1 and 2 are built, plus the first part of stage 5: "Train for a race" on the owner's phone (v322). All are
+waiting for the owner's go-ahead for `main`. Next: stage 3.
+
+"Train for a race" (phones without set-up): a card on Today for an A race 4 to 26 weeks away, a button in the race form, and a
+link on the Plan card once it runs. It writes the same `state.racePlan` (with its own `runs` and `name`, and `wait` until its
+start day). `syncOwnPlan` starts it, follows its race and hands back to the year goal. `node tests/new-goal.js` checks it.
 
 What stage 1 settled, for the stages after it:
 - `state.racePlan` holds the race, start date, template and starting point; `activeGoal()` puts it ahead of the year goal.

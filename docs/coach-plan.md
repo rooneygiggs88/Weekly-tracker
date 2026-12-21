@@ -9,6 +9,14 @@ Nothing goes to `main` without approval.
 Onboarding that ends with a plan, then a rule-based coach (not a chatbot) that plans, prescribes, adjusts,
 reassesses and explains.
 
+### Stage 0: before the coach (agreed, build first)
+1. "Add to Home Screen" step at the end of set-up (iOS Safari can clear site data after ~7 days unused unless installed). Show the two taps; skip it if already running standalone (`navigator.standalone` / display-mode standalone).
+2. Backup reminder: check what export/backup exists first, then a gentle monthly "Save a backup" prompt.
+3. Optional fuel field on the run log ("Carbs taken (g)" or gels), stored on the run, ready for fuelling feedback.
+4. Food planner asks height, age and sex (currently defaults to 180 cm / 32 / male). Put it on the meals switch-on sheet and in settings.
+5. "Full-effort" tick on a logged run, so checkpoints and tiers use real efforts, not tempo runs.
+The owner's phone must stay identical: the coach snapshot `--check` must pass, and new fields must be optional.
+
 ### Build order (each stage tested and previewed before the next)
 1. Wire templates into the socket as a race-goal plug, driving Today and the calendar.
    Live long run = `coachNextLong(longest in last 30 days)` (hold after a jump, repeat if missed).

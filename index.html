@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="318">
+<meta name="app-version" content="319">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1250,6 +1250,19 @@ i.tl-gym{display:inline-block;border-radius:3px;}
 .modal-overlay.open .modal{transform:translateY(0);}
 .modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:12px auto 24px;}
 .modal h3{font-family:var(--display);font-size:32px;font-weight:800;line-height:0.95;letter-spacing:-0.2px;text-transform:uppercase;margin-bottom:18px;}
+.tw{position:relative;display:flex;gap:4px;height:176px;margin-bottom:8px;padding:0 10px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-xs);overflow:hidden;}
+.tw::before{content:'';position:absolute;left:8px;right:8px;top:66px;height:44px;border-radius:10px;background:var(--surface);border:1px solid var(--border);}
+.tw-col{position:relative;flex:1;min-width:0;height:100%;padding:66px 0;box-sizing:border-box;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;outline:none;-webkit-mask-image:linear-gradient(transparent,#000 38%,#000 62%,transparent);mask-image:linear-gradient(transparent,#000 38%,#000 62%,transparent);}
+.tw-col::-webkit-scrollbar{display:none;}
+.tw-col>div{height:44px;line-height:44px;text-align:right;padding-right:calc(50% - 14px);scroll-snap-align:center;font-family:var(--display);font-size:28px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;cursor:pointer;}
+.tw-cell{position:relative;flex:1;min-width:0;height:100%;}
+.tw-cell>i{position:absolute;left:calc(50% + 20px);top:66px;line-height:46px;font-style:normal;font-size:12.5px;font-weight:700;color:var(--text2);pointer-events:none;}
+.tw-cell:focus-within>i{color:var(--text);}
+.tw-off{width:100%;padding:14px 16px;margin-bottom:8px;text-align:left;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-xs);color:var(--text);font-family:inherit;font-size:16px;font-weight:600;display:flex;justify-content:space-between;gap:10px;cursor:pointer;}
+.tw-off em{font-style:normal;color:var(--text2);}
+.tw-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:24px;margin-bottom:16px;font-size:13px;font-weight:700;color:var(--text2);}
+.modal-hint{font-size:12.5px;font-weight:600;line-height:1.4;color:var(--text2);margin:-2px 0 8px;}
+@supports (-webkit-touch-callout:none){#race-start-input:not(.set):not(:focus)::before{content:'Not set';color:var(--text2);margin-right:8px;}}   /* iPhone shows an empty time box as blank */
 .modal-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);margin-bottom:8px;display:block;}
 input,textarea,select{user-select:text;-webkit-user-select:text;}
 .modal-input{width:100%;box-sizing:border-box;padding:14px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-xs);color:var(--text);font-family:inherit;font-size:16px;font-weight:600;outline:none;margin-bottom:16px;transition:border-color 0.15s;}
@@ -2828,16 +2841,17 @@ html.mod-off-gym .yr-teaser{grid-template-columns:repeat(2,1fr);}
       <button class="type-btn" onclick="setRaceDist('42.2')">Marathon</button>
     </div>
     <input class="modal-input" id="race-km-input" type="number" inputmode="decimal" placeholder="Custom km" step="0.1" oninput="updateRacePacePreview()">
-    <label class="modal-label">Priority</label>
+    <label class="modal-label" id="race-pri-lbl">Priority</label>
     <div class="type-row" id="race-pri-row">
       <button class="type-btn" data-pri="A" onclick="setRacePri('A')">A race · full taper</button>
       <button class="type-btn" data-pri="B" onclick="setRacePri('B')">B race · train through</button>
     </div>
     <label class="modal-label">Goal time (optional)</label>
-    <input class="modal-input" id="race-time-input" type="text" placeholder="mm:ss or h:mm:ss" oninput="updateRacePacePreview()">
-    <label class="modal-label">Start time (optional)</label>
-    <input class="modal-input" id="race-start-input" type="time" placeholder="09:00">
-    <div id="race-pace-preview" style="font-size:12px;font-weight:700;color:var(--accent2);margin:-8px 0 14px;min-height:16px;"></div>
+    <input id="race-time-input" type="hidden">
+    <div id="race-time-wheel"></div>
+    <label class="modal-label" for="race-start-input">Time the race starts (optional)</label>
+    <p class="modal-hint">The time of day on the start line, e.g. 09:30. It sets your race-morning timings, like breakfast and warm-up.</p>
+    <input class="modal-input" id="race-start-input" type="time" oninput="this.classList.toggle('set',!!this.value)">
     <button class="btn-primary" onclick="saveRace()" style="margin-bottom:10px;">Save Race</button>
     <button class="btn-ghost" style="width:100%;color:var(--red);" onclick="clearRace()">Remove this race</button>
     <button class="btn-ghost" style="width:100%;" onclick="closeModal('race-modal')">Cancel</button>
@@ -14518,10 +14532,11 @@ function openRaceModal(which){
   document.getElementById('race-date-input').value=r.date||'';
   document.getElementById('race-km-input').value=r.km||'';
   document.getElementById('race-time-input').value=r.goalTime||'';
-  const _rs=document.getElementById('race-start-input');if(_rs)_rs.value=r.start||'';
-  raceDist=r.km?String(r.km):'';
-  document.querySelectorAll('#race-dist-row .type-btn').forEach(b=>b.classList.remove('active'));
-  updateRacePacePreview();
+  const _rs=document.getElementById('race-start-input');if(_rs){_rs.value=r.start||'';_rs.classList.toggle('set',!!r.start);}
+  // In set-up this is the race the plan is for, so there's no priority to choose
+  ['race-pri-lbl','race-pri-row'].forEach(k=>{document.getElementById(k).style.display=_su?'none':'';});
+  if(r.km)setRaceDist(String(r.km));else{raceDist='';document.querySelectorAll('#race-dist-row .type-btn').forEach(b=>b.classList.remove('active'));}
+  _twTouched=!!r.goalTime;renderRaceWheel();
   openModal('race-modal');
 }
 function setRaceDist(km){
@@ -14535,10 +14550,42 @@ function setRaceDist(km){
   });
   updateRacePacePreview();
 }
+// The goal time: "just finish" until you set one, then a wheel for hours, minutes and seconds. The
+// hidden #race-time-input holds the time itself ("" for none).
+let _twTouched=false;   // a time you chose; until then the wheel follows the distance
+const _TW=[['h','hr','Hours',10],['m','min','Minutes',60],['s','sec','Seconds',60]];
+const _twFmt=t=>{const h=Math.floor(t/3600),m=Math.floor(t%3600/60),p=v=>String(v).padStart(2,'0');return h?`${h}:${p(m)}:${p(t%60)}`:`${m}:${p(t%60)}`;};
+// Where the wheel starts: a middling time for the distance (6:00/km, 5:41/km for the long ones)
+function _twStart(){const km=parseFloat(document.getElementById('race-km-input').value)||0;
+  return({5:1800,10:3600,21.1:7200,42.2:14400})[km]||(km>0?Math.min(35999,Math.round(km*360/60)*60):3600);}
+function renderRaceWheel(){
+  const w=document.getElementById('race-time-wheel'),inp=document.getElementById('race-time-input'),t=Math.min(35999,Math.round(parseTimeToSecs(inp.value)));
+  if(!(t>0)){w.innerHTML=`<button type="button" class="tw-off" onclick="twGoalOn()"><span>Just finish</span><em>Set a time</em></button><div class="tw-foot"></div>`;return;}
+  w.innerHTML=`<div class="tw">${_TW.map(([k,u,l,n])=>`<div class="tw-cell"><div class="tw-col" id="tw-${k}" tabindex="0" role="spinbutton" aria-label="${l}" aria-valuemin="0" aria-valuemax="${n-1}">${Array.from({length:n},(_,i)=>`<div>${k==='h'?i:String(i).padStart(2,'0')}</div>`).join('')}</div><i>${u}</i></div>`).join('')}</div>
+    <div class="tw-foot"><span id="race-pace-preview" aria-live="polite"></span><button type="button" class="yg-link" onclick="twGoalOff()">No goal time</button></div>`;
+  _twPut(t);
+  _TW.forEach(([k,,,n])=>{const c=document.getElementById('tw-'+k);
+    c.onscroll=()=>_twRead(true);
+    c.onclick=e=>{const i=[...c.children].indexOf(e.target);if(i>=0)c.scrollTo({top:i*44,behavior:'smooth'});};
+    c.onkeydown=e=>{const d={ArrowDown:1,ArrowUp:-1,PageDown:10,PageUp:-10}[e.key];if(!d)return;e.preventDefault();c.scrollTop=Math.max(0,Math.min(n-1,Math.round(c.scrollTop/44)+d))*44;};});
+  updateRacePacePreview();
+}
+function _twPut(t){[Math.floor(t/3600),Math.floor(t%3600/60),t%60].forEach((v,i)=>{const c=document.getElementById('tw-'+_TW[i][0]);c.scrollTop=v*44;c.setAttribute('aria-valuenow',v);});}
+function _twRead(byHand){
+  const v=_TW.map(([k,,,n])=>{const c=document.getElementById('tw-'+k);if(!c)return 0;const x=Math.max(0,Math.min(n-1,Math.round(c.scrollTop/44)));c.setAttribute('aria-valuenow',x);return x;});
+  const t=v[0]*3600+v[1]*60+v[2],inp=document.getElementById('race-time-input'),nw=t?_twFmt(t):'';
+  if(nw===inp.value)return;
+  inp.value=nw;if(byHand){_twTouched=true;haptic('light');}
+  updateRacePacePreview();
+}
+function twGoalOn(){document.getElementById('race-time-input').value=_twFmt(_twStart());renderRaceWheel();haptic('light');}
+function twGoalOff(){document.getElementById('race-time-input').value='';_twTouched=false;renderRaceWheel();haptic('light');}
 function updateRacePacePreview(){
-  const km=parseFloat(document.getElementById('race-km-input').value)||0;
-  const secs=parseTimeToSecs((document.getElementById('race-time-input').value||'').trim());
-  document.getElementById('race-pace-preview').textContent=km>0&&secs>0?`Goal pace: ${fmtPace(km/secs)}`:'';
+  const km=parseFloat(document.getElementById('race-km-input').value)||0,inp=document.getElementById('race-time-input'),el=document.getElementById('race-pace-preview');
+  // A new distance moves a wheel you haven't touched to a time that suits it
+  if(inp.value&&!_twTouched&&document.getElementById('tw-h')&&parseTimeToSecs(inp.value)!==_twStart()){inp.value=_twFmt(_twStart());_twPut(_twStart());}
+  const secs=parseTimeToSecs(inp.value);
+  if(el)el.textContent=km>0&&secs>0?`Goal pace: ${fmtPace(km/secs)}`:secs>0?'':'Scroll to your time';
 }
 function saveRace(){
   const name=(document.getElementById('race-name-input').value||'').trim();
@@ -14547,6 +14594,7 @@ function saveRace(){
   const goalTime=(document.getElementById('race-time-input').value||'').trim();
   const _startEl=document.getElementById('race-start-input'),raceStart=_startEl?(_startEl.value||'').trim():'';
   if(!date){toastMsg('Pick a race date');return;}
+  if(_su&&!(km>0)){toastMsg('Pick the distance');return;}
   const rr={name,date,km,goalTime,priority:_racePri};if(raceStart)rr.start=raceStart;
   if(_raceEdit==='main')state.race=rr;
   else if(_raceEdit==='new'){
@@ -16802,7 +16850,7 @@ function _raceWeeks(P){
     list.push({mon:mk,days:first,runDays:S.runs,cap:null,kind:kd,phase:t.phase,wk:w+1,note,race:rc,longCap:null,fixed:true,target:Math.round(S.km*10)/10,spec:S});
   });
   RACE_RECOVERY(P.race.km,'A').forEach((f,i)=>{
-    const n=Math.max(2,nRun-1),easy=_halfKm(Math.max(3,Math.min(8,Math.max(base,P.runner.weeklyKm)*f/n))),km=(n-1)*easy+(i?easy:Math.min(5,easy));
+    const n=Math.max(2,nRun-1),easy=_halfKm(Math.max(3,Math.min(8,Math.max(base,P.runner.weeklyKm)*f/n))),km=(n-1)*easy+(i||_dowOf(P.race.date)<4?easy:Math.min(5,easy));   // the first run is short after a race at the weekend
     list.push({mon:dk(at(N+i)),days:7,runDays:n,cap:null,kind:'recovery',phase:'recovery',note:`Recovery after ${rn}: easy running only, and less of it.`,race:null,longCap:null,fixed:true,target:km,spec:{runs:n,long:null,q:[],strides:false,easy,km}});
   });
   const v={list,N,flag,race,endDs:_racePlanEnd(P)};_rpMemo={key,v};return v;
@@ -20975,13 +21023,14 @@ function _suFromState(){
 function setupCancel(){const el=document.getElementById('setup');if(el){el.hidden=true;el.innerHTML='';}_su=null;haptic('light');}
 // The steps, in order, for the answers so far. The bar counts six: a follow-up shares its step's number.
 function _suSteps(){
-  const s=[['welcome',1],['logging',2],['parts',3]];
-  if(_su.mods.habits)s.push(['habits',3]);
-  s.push(['goal',4]);
-  if(_su.goal==='race'||_su.goal==='faster')s.push(['race',4]);
-  else if(_su.goal==='kmMore')s.push(['km',4]);
-  else if(_su.goal==='fitness')s.push(['fitness',4]);
-  s.push(['now',5],['week',6]);
+  // What we're training for comes first: everything after it hangs off the answer
+  const s=[['welcome',1],['goal',2]];
+  if(_su.goal==='race'||_su.goal==='faster')s.push(['race',2]);
+  else if(_su.goal==='kmMore')s.push(['km',2]);
+  else if(_su.goal==='fitness')s.push(['fitness',2]);
+  s.push(['now',3],['parts',4]);
+  if(_su.mods.habits)s.push(['habits',4]);
+  s.push(['logging',5],['week',6]);
   return s;
 }
 function setupGo(d){
@@ -21063,7 +21112,7 @@ function setupRender(){
       <div class="su-opts">${SU_GOALS.map(([id,t,d,ic,col])=>`<button class="su-opt${_su.goal===id?' on':''}" onclick="_suSet('goal','${id}')"><span style="width:40px;height:40px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;color:${col};background:color-mix(in srgb,${col} 14%,transparent);">${_suSvg(ic,20)}</span><span class="t"><b>${t}</b><em>${d}</em></span>${_su.goal===id?`<span class="su-tick" style="border-radius:50%;background:var(--text);border-color:var(--text);color:var(--bg);">${_suSvg('tick',13,3.5)}</span>`:''}</button>`).join('')}</div>`;
   }else if(k==='race'){
     const R=state.race,fast=_su.goal==='faster';
-    body=head(fast?'Run a race faster':'Run my first race','Your race',fast?'The race you want to run faster, then your best at that distance.':'Leave the goal time empty and the coach plans for you to finish comfortably. Fill it in and it plans for the time.')+`
+    body=head(fast?'Run a race faster':'Run my first race','Your race',fast?'The race you want to run faster, then your best at that distance.':'Leave the goal on Just finish and the coach gets you round comfortably. Or set a time to aim for.')+`
       ${R?`<div class="su-race"><div><b>${esc(R.name||'Your race')}</b><em>${new Date(R.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}${R.km?` · ${fmtKm(R.km)} km`:''}${R.goalTime?` · goal ${esc(R.goalTime)}`:' · just finish'}</em></div><button class="su-pill" onclick="openRaceModal('main')">Edit</button></div>`
         :`<button class="su-go" style="margin-top:0;background:var(--surface);color:var(--text);border:1px solid var(--border);" onclick="openRaceModal('main')">Add your race</button>`}
       ${fast?`<div><div class="su-lbl">Your best at this distance</div>${inp('best',_su.best,'e.g. 54:49','text','inputmode="numeric"')}<p class="su-sm">Roughly is fine. The coach uses it to tell you how big the jump is.</p></div>`:''}`;

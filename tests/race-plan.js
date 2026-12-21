@@ -9,7 +9,7 @@ const port=9600+Math.floor(Math.random()*300);
 const srv=http.createServer((q,s)=>{let p=decodeURIComponent(q.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';
   fs.readFile(path.join(root,p),(e,d)=>{if(e){s.writeHead(404);return s.end();}s.writeHead(200,{'Content-Type':{'.html':'text/html','.js':'text/javascript','.woff2':'font/woff2'}[path.extname(p)]||'application/octet-stream'});s.end(d);});}).listen(port);
 const pad=n=>String(n).padStart(2,'0'),dstr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('  ✗',m);}};
+let bad=0;
 
 // Set-up through the app's own functions, as the screens call them.
 function setUp(o){
@@ -52,14 +52,15 @@ const S={
   missesLong:{start:'2027-01-04',set:{goal:'race',now:[3,18,8],runs:3,race:['Spring Half','2027-04-18',21.1]},end:'2027-02-15',missLong:['2027-02-07']},
   jumps:{start:'2027-01-04',set:{goal:'race',now:[3,18,8],runs:3,race:['Spring Half','2027-04-18',21.1]},end:'2027-02-15',jump:{'2027-01-17':13}},
   tooShort:{start:'2027-01-04',set:{goal:'race',now:[1,8,4],race:['Big Half','2027-02-21',21.1]},end:'2027-01-18',flag:true},
+  midweekRace:{start:'2026-12-21',set:{goal:'race',now:[3,18,8],runs:3,race:['Wednesday Half','2027-03-31',21.1]},end:'2027-04-26'},
   raceThisWeek:{start:'2027-01-05',set:{goal:'race',now:[3,20,9],race:['Now 10K','2027-01-10',10]},end:'2027-01-18'},
   twoDaysOnly:{start:'2027-01-04',set:{goal:'race',now:[1,10,5],runs:4,race:['5K','2027-03-07',5],days:[0,1,2,3,4,5,6].map(i=>({run:i===2||i===6,long:i===6,gym:false}))},end:'2027-02-01'},
   owner:{start:'2027-01-04',owner:{race:['Manchester Marathon','2027-04-18',42.2,'3:40:00']},end:'2027-05-10',longs:[22,24,26,28,30,22,32,22,32,24,22,32,21,16]},
 };
 (async()=>{
   const b=await chromium.launch();
-  for(const [name,C] of Object.entries(S)){
-    if(only&&only!==name)continue;console.log(name);
+  const one=async([name,C])=>{
+    const out=[name],say=(...a)=>out.push(a.join(' ')),ok=(c,m)=>{if(!c){bad++;say('  ✗',m);}};
     const ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
     await ctx.route(/^https?:\/\/(?!localhost)/,r=>r.abort());
     const pg=await ctx.newPage(),errs=[];pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/ERR_FAILED|Failed to load/.test(m.text()))errs.push(m.text());});
@@ -78,7 +79,7 @@ const S={
       const planned=P.w0.days.flatMap(d=>d.planned.map(s=>({...s,ds:d.ds}))),L=planned.find(s=>s.type==='Long'),sum=planned.reduce((a,s)=>a+s.km,0);
       if(t.getDay()===1){monday=P;if(L){longs.push(L.km);const built=longs.slice(0,-1);
         if(!C.jump&&!C.owner&&built.length)ok(L.km<=Math.max(...built)+(Math.max(...built)>=15?2:1),`${ds}: long run jumps to ${L.km}`);}
-        if(print)console.log(`  ${ds} ${P.w0.kind.padEnd(8)} ${String(P.target).padStart(5)} km  `+planned.map(s=>`${'MTWTFSS'[(new Date(s.ds+'T12:00').getDay()+6)%7]} ${s.km} ${s.title}`).join(' | '));
+        if(print)say(`  ${ds} ${P.w0.kind.padEnd(8)} ${String(P.target).padStart(5)} km  `+planned.map(s=>`${'MTWTFSS'[(new Date(s.ds+'T12:00').getDay()+6)%7]} ${s.km} ${s.title}`).join(' | '));
         ok(Math.abs(sum-P.target)<1.01,`${ds}: runs add up to ${sum}, week says ${P.target}`);
         if(C.set&&runsWk&&P.w0.kind==='build'&&!C.set.days)ok(planned.length===runsWk,`${ds}: ${planned.length} runs, asked for ${runsWk}`);
         const nx=P.ahead.find(x=>x.mon>P.w0.mon);if(nx&&P.w1)ok(Math.abs(nx.target-P.w1.target)<0.01,`${ds}: next week ${P.w1.target} on the calendar, ${nx.target} in the plan`);
@@ -97,9 +98,12 @@ const S={
     }
     if(C.longs)ok(JSON.stringify(longs)===JSON.stringify(C.longs),`long runs ${longs.join(' ')}, wanted ${C.longs.join(' ')}`);
     if(name==='missesLong')ok(longs[5]===longs[4],`missed long run should repeat: ${longs.join(' ')}`);
-    if(print)console.log('  long runs:',longs.join(' '));
+    if(print)say('  long runs:',longs.join(' '));
     ok(!errs.length,'errors: '+errs.slice(0,3).join(' | '));
-    await ctx.close();
-  }
+    await ctx.close();console.log(out.join('\n'));
+  };
+  // Three runners at a time
+  const todo=Object.entries(S).filter(([n])=>!only||only===n);
+  await Promise.all([1,2,3].map(async()=>{while(todo.length)await one(todo.shift());}));
   await b.close();srv.close();console.log(bad?`${bad} problem${bad===1?'':'s'}`:'all good');process.exitCode=bad?1:0;
 })();

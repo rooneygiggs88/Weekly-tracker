@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="317">
+<meta name="app-version" content="318">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2555,6 +2555,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .su-later{display:block;width:100%;padding:12px;text-align:center;}
 .me-backup{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--text2);padding:4px 0 14px;}
 .me-backup.due span{color:var(--orange);font-weight:700;}
+.pl-race{font-size:13px;color:var(--text2);margin:3px 0 10px;}
+.pl-race b{color:var(--text);}
 .rx-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;}
 .rx-full{width:100%;padding:12px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font:inherit;font-size:14px;font-weight:700;cursor:pointer;}
 .rx-full.on{background:var(--text);border-color:var(--text);color:var(--bg);}
@@ -3883,7 +3885,7 @@ function getWeekRing(){
   else{const o=getGymWeekOverview();if(o){gymT=o.total;gymDue=o.scheduled.filter(x=>x.ds<td).length;}}
   const gymDates=new Set(loadGymData().filter(x=>x.date>=monK&&x.date<=td).map(x=>x.date));
   const gymDone=gymDates.size;
-  const f=v=>Math.max(0,Math.min(1,v)),kmTxt=`<b>${fmtKm(Math.round(km*10)/10)||'0'}</b> / ${Math.round(kmT)} km`;
+  const f=v=>Math.max(0,Math.min(1,v)),kmTxt=`<b>${fmtKm(Math.round(km*10)/10)||'0'}</b> / ${yw&&yw.spec?fmtKm(kmT):Math.round(kmT)} km`;
   let pct,due,line,badge=null,noPlan=false;
   if(kmT>0&&gymT>0){pct=(f(km/kmT)+f(gymDone/gymT))/2;due=(f(kmDue/kmT)+f(gymDue/gymT))/2;line=`${kmTxt} · gym <b>${gymDone}</b> / ${gymT}`;}
   else if(kmT>0){pct=f(km/kmT);due=f(kmDue/kmT);line=`${kmTxt} this week`;}
@@ -4960,13 +4962,13 @@ function getCoachBriefing(){
     }
   }
   const li=lowInfo(td);
-  if(li)out.push({ic:'moon',t:li.phase==='low'?`<b>Not 100% (${(_LOW[state.low.reason]||_LOW.tired).lbl}).</b> The plan is easy-only and lighter until ${new Date(state.low.to+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long'})}; the km you drop move to later weeks.`:`<b>Easing back in.</b> No intervals this week; the plan builds back from here.`,go:"document.getElementById('today-plan-cell').scrollIntoView({behavior:'smooth',block:'center'})"});
+  if(li)out.push({ic:'moon',t:li.phase==='low'?`<b>Not 100% (${(_LOW[state.low.reason]||_LOW.tired).lbl}).</b> The plan is easy-only and lighter until ${new Date(state.low.to+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long'})}; ${isRacePlan()?"what you drop isn't owed":'the km you drop move to later weeks'}.`:`<b>Easing back in.</b> No intervals this week; the plan builds back from here.`,go:"document.getElementById('today-plan-cell').scrollIntoView({behavior:'smooth',block:'center'})"});
   const yw=getYearGoalWeek();
   if(yw&&yw.target>0){
     if(yw.leftKm<=0)out.push({ic:'check',t:`<b>Week's running done:</b> ${fmtKm(yw.weekKm)} of ${Math.round(yw.target)} km.${coachWeekAdvice(yw,true)}`,go:"showPage('train');switchTrainTab('run')"});
     else{
       const act=yw.active||yw.open;
-      const parts=act.length===1?[`your ${Math.round(act[0].left)} km ${act[0].type==='Long'?'long run':act[0].type.toLowerCase()+' run'} covers it`]:act.map(x=>`${Math.round(x.left)} ${x.type.toLowerCase()}`);
+      const parts=act.length===1?[`your ${_planKm(act[0].left)} km ${act[0].type==='Long'?'long run':act[0].type.toLowerCase()+' run'} covers it`]:act.map(x=>`${_planKm(x.left)} ${x.type.toLowerCase()}`);
       out.push({ic:'run',t:`<b>${fmtKm(yw.leftKm)} km left this week</b>${parts.length?`: ${parts.join(', ')}`:''}.${coachWeekAdvice(yw,false)}`,go:"showPage('train');switchTrainTab('run')"});
     }
   }
@@ -5258,6 +5260,7 @@ function _calSlotsFor(weekOffset){
     const w=getYearGoalWeek(weekOffset);
     const pw=w.plan&&w.plan.weeks[0];
     const src=(weekOffset===0?(w.active||w.open||[]):w.slots),rk=_roundKeepSum(src.map(x=>x.left!=null?x.left:x.km));
+    if(w.spec)return{target:w.target,kind:pw.kind,race:w.race,yw:w,coach:w.coach,spec:w.spec,slots:src.filter(x=>x.left>0).map(x=>({type:x.type,km:x.left,id:x.id,day:x.day,sub:x.sub,why:x.why,second:x.second,youSet:x.youSet,tq:x.tq}))};
     const slots=src.map((x,j)=>({type:x.type,km:x.type==='Race'?Math.round(x.left!=null?x.left:x.km):rk[j],id:x.id,day:x.day,sub:x.sub,why:x.why,stretched:x.stretched,second:x.second,youSet:x.youSet})).filter(x=>x.km>0);
     return{target:w.target,kind:pw?pw.kind:'build',overridden:pw&&pw.overridden,race:w.race,slots,yw:w,coach:w.coach};
   }
@@ -5266,7 +5269,7 @@ function _calSlotsFor(weekOffset){
   const pw=[...base.plan.weeks,...(base.plan.after||[])].find(x=>x.mon===mon);if(!pw)return null;
   const G=activeGoal(),full=(YEAR_GOAL_SPLITS[G.runsPerWeek]||YEAR_GOAL_SPLITS[5]).map(x=>({...x}));
   const monD=new Date(mon+'T12:00:00'),yEnd=G.endDs,sunD=dk(addDays(monD,6));
-  const fp=_planSlots(weekOffset,monD,mon,pw.next||sunD<yEnd?sunD:yEnd,{target:pw.target,kind:pw.kind,race:pw.race,longCap:pw.longCap,doneKm:0});
+  const fp=_planSlots(weekOffset,monD,mon,pw.next||sunD<yEnd?sunD:yEnd,{target:pw.target,kind:pw.kind,race:pw.race,longCap:pw.longCap,doneKm:0,spec:pw.spec});
   if(fp)fp.forEach(x=>{if(x.fixedKm!=null)x.fixed=x.fixedKm;});
   const n=Math.max(1,Math.min(full.length,Math.round(full.length*pw.days/7)));
   let sl=fp||full.slice(0,n);
@@ -5278,8 +5281,10 @@ function _calSlotsFor(weekOffset){
   const fixedKm=sl.filter(x=>x.fixed).reduce((a,x)=>a+x.fixed,0),wSum=sl.filter(x=>!x.fixed).reduce((a,x)=>a+x.w,0);
   sl.forEach((x,i)=>{if(x.id==null)x.id=i;});
   const E=_weekSlotEdits(mon,sl);
-  sl.forEach(x=>{const e=E[x.id];if(e&&e.type&&!x.fixed){x.type=e.type;x.sub=e.type;x.why=`You changed this to ${e.type==='Long'?'a long':e.type==='Easy'?'an easy':'a '+e.type.toLowerCase()} run.`;}
+  sl.forEach(x=>{const e=E[x.id];if(e&&e.type&&!x.fixed){x.type=e.type;x.tq=null;x.sub=e.type;x.why=`You changed this to ${e.type==='Long'?'a long':e.type==='Easy'?'an easy':'a '+e.type.toLowerCase()} run.`;}
     else if(e&&e.km!=null&&!x.fixed)x.youSet=true;});
+  if(pw.spec){let mv=0;sl.forEach(x=>{const was=x.fixed!=null?x.fixed:x.planKm||0;x.km=x.youSet?Math.max(0,+E[x.id].km):was;mv+=x.km-was;});
+    return{target:Math.round((pw.target+mv)*10)/10,kind:pw.kind,race:pw.race,spec:pw.spec,coach:fp&&fp._cw||null,slots:sl.filter(x=>x.km>0).map(x=>({type:x.type,km:x.km,id:x.id,day:x.day,sub:x.sub,why:x.why,youSet:x.youSet,tq:x.tq}))};}
   const cu=_pinned(sl.filter(x=>!x.fixed),E,Math.max(0,pw.target-fixedKm)),cuKm=cu.reduce((a,x)=>a+(+E[x.id].km),0);
   const rs=sl.filter(x=>!x.fixed&&!cu.includes(x)),rSum=rs.reduce((a,x)=>a+x.w,0);
   sl.forEach(x=>{x.km=x.fixed!=null?x.fixed:cu.includes(x)?+E[x.id].km:rSum?Math.max(0,pw.target-fixedKm-cuKm)*x.w/rSum:0;});
@@ -5337,9 +5342,10 @@ function _getCalendarWeek(weekOffset){
   // Runs too short to bother with fold into the biggest other run; if they're all tiny
   // (a race week where the race is most of the km), they become one easy run.
   const sl0=W.slots.map(x=>({...x})),nr=sl0.filter(x=>x.type!=='Race');
-  nr.forEach(x=>{if(x.km>0&&x.km<3&&x.sub!=='Shakeout'){const to=nr.filter(y=>y!==x&&y.km>=3).sort((a,b)=>b.km-a.km)[0]||nr.find(y=>y!==x&&y.sub==='Shakeout');if(to){to.km+=x.km;x.km=0;}}});
+  const least=W.coach&&W.coach.short?1.5:3;
+  if(!W.spec)nr.forEach(x=>{if(x.km>0&&x.km<least&&x.sub!=='Shakeout'){const to=nr.filter(y=>y!==x&&y.km>=least).sort((a,b)=>b.km-a.km)[0]||nr.find(y=>y!==x&&y.sub==='Shakeout');if(to){to.km+=x.km;x.km=0;}}});
   // All tiny and no shakeout: one easy run with the lot (1 km at least), never dropped.
-  if(nr.length&&nr.every(x=>x.km<3)&&!nr.some(x=>x.sub==='Shakeout')){const sum=nr.reduce((a,x)=>a+x.km,0);nr.forEach(x=>{x.km=0;});if(sum>0.05){nr[0].km=Math.max(1,sum);nr[0].type='Easy';}}
+  if(!W.spec&&nr.length&&nr.every(x=>x.km<least)&&!nr.some(x=>x.sub==='Shakeout')){const sum=nr.reduce((a,x)=>a+x.km,0);nr.forEach(x=>{x.km=0;});if(sum>0.05){nr[0].km=Math.max(1,sum);nr[0].type='Easy';}}
   const slots=sl0.filter(x=>x.km>0).map((s,j)=>({...s,key:s.id!=null?'r'+s.id:s.type+j,oldKey:s.type+j}));
   // No tempo the week after a race or in a recovery week: it's an easy run on its own day.
   if(!W.coach&&(raceBefore||W.kind==='recovery'))slots.forEach(x=>{if(x.type==='Tempo')x.type='Easy';});
@@ -5381,9 +5387,10 @@ function _getCalendarWeek(weekOffset){
   const nextRace=getRaces().find(r=>r.date>=monK);
   const sctx={kind:W.kind,weekNo:Math.floor((mon-new Date(mon.getFullYear(),0,1))/(7*864e5)),raceKm:nextRace?+nextRace.km:null,goalTime:nextRace?nextRace.goalTime:null};
   days.forEach(d=>d.planned.forEach(s=>{
+    if(s.tq&&s.type!=='Race'){const ss=templateSession(s.tq,s.km);s.title=ss.title;s.desc=ss.desc;s.steps=ss.steps;return;}
     if(W.coach&&s.sub&&s.type!=='Race'){
       if(s.stretched&&/Easy|Strides|Recovery/.test(s.sub)){const ss=sessionFor('Long',s.km,{...sctx,steady:true});s.title='Long run';s.desc=ss.desc;s.steps=ss.steps;s.why=`Bigger than planned: it's the run that has to carry what's left of the week's km. Keep it all easy${s.km>=20?' and fuel it':''}, or cut it short and let the rest roll into next week.`;return;}
-      const ss=sessionFor(s.sub,s.km,{...sctx,steady:!!(days[d.i+1]&&days[d.i+1].planned.some(x=>x.sub==='B2B'))});s.title=ss.title;s.desc=ss.desc;s.steps=ss.steps;return;}
+      const ss=sessionFor(s.sub,s.km,{...sctx,steady:!!W.spec||!!(days[d.i+1]&&days[d.i+1].planned.some(x=>x.sub==='B2B'))});s.title=ss.title;s.desc=ss.desc;s.steps=ss.steps;return;}
     if(s.type==='Race'){const r=_calRaceOn(d.ds);s.title=`${esc((r&&r.name)||'Race')}`;s.desc=`${fmtKm(s.km)} km race${r&&r.goalTime?`, goal ${esc(r.goalTime)}`:''}. 10 minutes easy and 4 strides first.`;return;}
     if(firstRunAfterRace){firstRunAfterRace=false;s.title='Recovery jog';s.desc='Very easy and conversational; cut it short if your legs aren\'t ready. Legs first, watch second.';return;}
     if(s.type==='Long'){s.title='Long run';s.desc=build&&s.km>=16?`Conversational; if it feels good, the last 3 km at marathon pace${pace(0.79)?` (${pace(0.79)}/km)`:''}.${s.km>=20?' Fuel every 40 minutes.':''}`:`All conversational${s.km>=20?'; fuel every 40 minutes':''}.`;return;}
@@ -5452,7 +5459,7 @@ function resetWeekDays(offset,e){
   saveState();haptic('light');refreshPlanViews();
 }
 function renderWeekDays(offset){
-  if(!state.yearRunGoal)return'';
+  if(!activeGoal())return'';
   const mon=addDays(getMonday(today()),offset*7),monK=dk(mon),td=dk(today());
   const runs=loadRunData();
   const nm=['M','T','W','T','F','S','S'];
@@ -5648,12 +5655,12 @@ let _plSel=null;   // {mon,i}: the day whose detail is open
 function plTap(mon,i,e){if(e)e.stopPropagation();_plSel=_plSel&&_plSel.mon===mon&&_plSel.i===i?null:{mon,i};_calPick=null;haptic('light');renderPlanCalendar();}
 // 1st, 2nd, 3rd, 4th … 11th, 12th, 13th … 21st, 22nd
 function _ord(n){const t=n%100;return n+(t>=11&&t<=13?'th':{1:'st',2:'nd',3:'rd'}[n%10]||'th');}
-const _PL_KIND={race:'Race week',taper:'Taper week',recovery:'Recovery week',build:'Build week',volume:'Volume week'};
+const _PL_KIND={light:'Lighter week',race:'Race week',taper:'Taper week',recovery:'Recovery week',build:'Build week',volume:'Volume week'};
 // A build week the coach plans as a volume week (30%+ over normal, all easy) is called that,
 // so the heading and the note under it agree (owner, v284: "Is build the right phrase?").
 function _weekKind(w){return w&&w.kind==='build'&&w.coach&&w.coach.volume?'volume':w&&w.kind;}
 function _isVolumeKm(kind,target,days,normal){return kind==='build'&&normal>=20&&(target*7/(days||7))/normal>=1.3;}
-const _PL_SUB={Long:'long',B2B:'long',Tempo:'tempo',Intervals:'ints',Sharpener:'pace',Easy:'easy',Strides:'easy',Recovery:'recov',Shakeout:'shake',Race:'race'};
+const _PL_SUB={Long:'long',B2B:'long',Tempo:'tempo',Intervals:'ints',Sharpener:'pace',Easy:'easy',Strides:'easy',Recovery:'recov',Shakeout:'shake',Race:'race',Medium:'easy'};
 const _plGymS=t=>({Strength:'Str','Upper body':'Upper',Gym:'Gym',Custom:'Gym'}[t]||t||'Gym');
 const _PL_GYMC={Strength:'var(--c-indigo)',Size:'var(--c-pink)',Pump:'var(--c-violet)',Push:'var(--c-indigo)',Pull:'var(--c-pink)',Legs:'var(--green)',Core:'var(--c-gold)',Custom:'var(--c-purple)','Upper body':'var(--c-teal)',Gym:'var(--c-indigo)'};
 function _plRunLbl(w,s){if(s.type==='Race')return'race';if(s.stretched)return'long';return(w.coach&&_PL_SUB[s.sub])||(s.type||'run').toLowerCase();}
@@ -5678,6 +5685,8 @@ function _plCtx(w){
   gmWalks().forEach(a=>{if(a.date>=w.mon&&a.date<=end){const x=walks[a.date]=walks[a.date]||{km:0,n:0};x.km+=a.km||0;x.n++;}});
   return{Y,gymLog,missed,optional,busy,walks};
 }
+// Whole km, but a short run's half km is kept (5.5 on a race plan)
+function _planKm(k){return k<10&&Math.abs(k%1-0.5)<0.01?fmtKm(k):Math.round(k);}
 function _plTile(w,d,c){
   const runs=d.planned.filter(x=>+x.km>0),race=runs.find(x=>x.type==='Race');
   const main=race||runs.slice().sort((a,b)=>b.km-a.km)[0];
@@ -5691,7 +5700,7 @@ function _plTile(w,d,c){
   if(d.done.length){const km=d.done.reduce((a,r)=>a+(+r.km||0),0),top=d.done.slice().sort((a,b)=>b.km-a.km)[0];
     big=`<b>${Math.round(km)}</b>`;sub=`<small>${_plDoneLbl(top)}${_PL_TICK}</small>`;
     const more=runs.filter(x=>x.type!=='Race').reduce((a,x)=>a+x.km,0);if(more)foot=`<small class="more">+${Math.round(more)} to go</small>`;}
-  else if(main){big=`<b>${Math.round(runs.reduce((a,x)=>a+(+x.km||0),0))}</b>`;sub=`<small>${runs.length>1?`${runs.length} runs`:_plRunLbl(w,main)}</small>`;}
+  else if(main){big=`<b>${_planKm(runs.reduce((a,x)=>a+(+x.km||0),0))}</b>`;sub=`<small>${runs.length>1?`${runs.length} runs`:_plRunLbl(w,main)}</small>`;}
   else if(mis)big=`<small class="rest">missed</small>`;
   else if(c.busy[d.i])big=`<small class="rest">busy</small>`;
   else if(!d.gym&&!gDone.length)big=`<small class="rest">${d.past?'–':'rest'}</small>`;
@@ -5716,7 +5725,7 @@ function _plTile(w,d,c){
   }
   const done=d.done.length||(gymDay&&gDone.length);
   const sel=_plSel&&_plSel.mon===w.mon&&_plSel.i===d.i;
-  const lbl=`${DAY_NAMES[d.i]} ${+d.ds.slice(8)}: ${d.done.length?'done':main?`${Math.round(main.km)} km ${_plRunLbl(w,main)}`:mis?'missed':c.busy[d.i]?'busy':gT?`gym${gDone.length?' done':''}`:'rest'}${hbTxt}`;
+  const lbl=`${DAY_NAMES[d.i]} ${+d.ds.slice(8)}: ${d.done.length?'done':main?`${_planKm(main.km)} km ${_plRunLbl(w,main)}`:mis?'missed':c.busy[d.i]?'busy':gT?`gym${gDone.length?' done':''}`:'rest'}${hbTxt}`;
   const cls=['pt',done?'done':'',gymDay?'gymday':'',d.isToday?'today':'',sel?'sel':'',d.past?'past':'',kind,mis?'missed':'',
     c.busy[d.i]&&!main&&!d.done.length?'busy':!main&&!d.done.length&&!gT?'restday':''].filter(Boolean).join(' ');
   const wk=(c.walks||{})[d.ds];
@@ -5729,7 +5738,7 @@ function _plDay(w,d,c){
   const head=d.isToday?'Today':`${DAY_NAMES[d.i]} ${_ord(+d.ds.slice(8))}`;
   const done=d.done.map(r=>`<div class="pc-item done tap" role="button" onclick="openRunFor('${r.date}',${r.loggedAt||0},${+r.km},event)"><b>✓ ${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}</b><span>Tap to edit this run.</span></div>`).join('')
     +gDone.map(g=>`<div class="pc-item done gymdone"><b>✓ ${esc(g.type||'Gym')}</b><span>${(g.exercises||[]).reduce((a,e)=>a+(e.sets||[]).filter(x=>!x.warmup&&+x.reps>0).length,0)} sets</span></div>`).join('');
-  const missedH=mis?`<div class="pc-item missed"><b>Missed: ${esc((mis.type||'run').toLowerCase())} run</b><span>The plan has moved on: the rest of the week covers it.</span></div>`:'';
+  const missedH=mis?`<div class="pc-item missed"><b>Missed: ${esc((mis.type||'run').toLowerCase())} run</b><span>${isRacePlan()?"The plan has moved on. It isn't owed.":'The plan has moved on: the rest of the week covers it.'}</span></div>`:'';
   const plan=d.planned.map(s=>{
     const mv=_calPick&&_calPick.mon===w.mon&&_calPick.key===s.key;
     const idA=typeof s.id==='string'?`'${s.id}'`:s.id;
@@ -5785,7 +5794,8 @@ function _plWeek(w){
 }
 function renderPlanCalendar(){
   const el=document.getElementById('plan-cal-wrap');if(!el)return;
-  const g=state.yearRunGoal;if(!g||today().getFullYear()!==g.year){el.innerHTML='';return;}
+  if(!activeGoal()){el.innerHTML='';return;}
+  const spec=isRacePlan();
   const base=getYearGoalWeek();if(!base||!base.plan){el.innerHTML='';return;}
   const w0=getCalendarWeek(0);if(!w0){el.innerHTML='';return;}
   const Y=base,f1=v=>(Math.round(v*10)/10).toLocaleString('en-GB',{maximumFractionDigits:1});
@@ -5803,15 +5813,15 @@ function renderPlanCalendar(){
   const w1=getCalendarWeek(1),Y1=w1?getYearGoalWeek(1):null;
   const gymDays=w=>w.days.filter(d=>d.gym).map(d=>_CAL_DAY[d.i]);
   const nextRow=w1?row('plan-next',today().getDay()!==0,'Next week',`${_PL_KIND[_weekKind(w1)]||'Week'} · ${Math.round(w1.target)} km${gymDays(w1).length?` · gym ${gymDays(w1).join(', ')}`:''}`,
-    ()=>`${_plWeek(w1)}<div class="yg-week-left">Locks in on Monday. Run more than this week's plan and it gets smaller; run less and it grows.</div>${Y1&&Y1.note?`<div class="yg-guard">${Y1.note}</div>`:''}`):'';
+    ()=>`${_plWeek(w1)}<div class="yg-week-left">${spec?"Locks in on Monday, from what you've actually run: miss the long run and it repeats, jump ahead and it holds.":"Locks in on Monday. Run more than this week's plan and it gets smaller; run less and it grows."}</div>${Y1&&Y1.note?`<div class="yg-guard">${Y1.note}</div>`:''}`):'';
   const nAll=base.plan.weeks.length+(base.plan.after||[]).length;
-  const allRow=nAll>2?row('plan-all',true,'Every week',(base.plan.after||[]).length?'to your last race':`to 31 Dec · ${nAll-2} more`,()=>{let h='';for(let o=2;o<nAll;o++){const w=getCalendarWeek(o);if(!w)continue;
-    h+=`<div class="pl-wh"><span>Week of ${_pbDate(w.mon)}</span><b>${_PL_KIND[_weekKind(w)]||'Week'} · ${Math.round(w.target)} km</b></div>${_plWeek(w)}`;}return h;}):'';
+  const allRow=nAll>2?row('plan-all',true,'Every week',(base.plan.after||[]).length?'to your last race':spec?`to race day and after · ${nAll-2} more`:`to 31 Dec · ${nAll-2} more`,()=>{let h='';for(let o=2;o<nAll;o++){const w=getCalendarWeek(o);if(!w)continue;
+    h+=`<div class="pl-wh"><span>Week of ${_pbDate(w.mon)}</span><b>${_PL_KIND[_weekKind(w)]||'Week'} · ${spec?f1(w.target):Math.round(w.target)} km</b></div>${_plWeek(w)}`;}return h;}):'';
   const lim=availCustom()?getAvail().filter(a=>!a.run).length:0;
   const howRow=row('plan',true,"How it's planned",planMode()==='coach'?`coach plans it${lim?` · ${lim} day${lim===1?'':'s'} off-limits`:''}`:`you set the days · ${usualRunDays()} runs`,()=>renderUsualWeek());
   el.innerHTML=`<div class="chart-card pc-card pl-card">
     <div class="pl-eye">Plan · this week</div><div class="pl-title">${_PL_KIND[_weekKind(w0)]||'This week'}</div>
-    <div class="pl-meta">${meta}</div>
+    <div class="pl-meta">${meta}</div>${spec?racePlanLine():''}
     <div class="pl-run"><span>Running${Y.daysThisWeek<7?` (${Y.daysThisWeek} days)`:''}</span><span><b>${tickNum('pl-km',Math.round(doneKm*10)/10,Number.isInteger(Math.round(doneKm*10)/10)?0:1)}</b> / ${f1(tgt)} km</span></div>
     <div class="yg-week-bar"><div style="width:${tgt>0?Math.min(100,doneKm/tgt*100).toFixed(1):0}%;"></div></div>
     ${_noFitHtml(Y,f1)}
@@ -5856,7 +5866,7 @@ function endN100(e){if(e)e.stopPropagation();state.low=null;_cwMemo={};saveState
 function n100Html(){
   const td=dk(today()),li=lowInfo(td);
   if(li){const L=state.low;const end=new Date(L.to+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
-    return`<div class="n100-on"><b>${li.phase==='low'?`Not 100%: ${(_LOW[L.reason]||_LOW.tired).lbl}`:'Easing back in'}</b> ${li.phase==='low'?`until ${end}. Easy running only, less of it${L.reason==='ill'?', and no gym':''}; what's dropped moves to later weeks.`:'No intervals this week; the plan builds back up from here.'} <button class="yg-link" onclick="endN100(event)">${li.phase==='low'?'I\'m fine now':'Back to normal'}</button></div>`;}
+    return`<div class="n100-on"><b>${li.phase==='low'?`Not 100%: ${(_LOW[L.reason]||_LOW.tired).lbl}`:'Easing back in'}</b> ${li.phase==='low'?`until ${end}. Easy running only, less of it${L.reason==='ill'?', and no gym':''}; ${isRacePlan()?"what's dropped isn't owed":"what's dropped moves to later weeks"}.`:'No intervals this week; the plan builds back up from here.'} <button class="yg-link" onclick="endN100(event)">${li.phase==='low'?'I\'m fine now':'Back to normal'}</button></div>`;}
   if(!_n100)return'';
   const o=(k,v,l)=>`<button class="${_n100[k]===v?'on':''}" onclick="setN100('${k}',${typeof v==='number'?v:`'${v}'`},event)">${l}</button>`;
   return`<div class="n100" onclick="event.stopPropagation()">
@@ -5881,7 +5891,7 @@ function moveTodayRun(e){
   if(e)e.stopPropagation();
   const cw=getCalendarWeek(0);if(!cw)return;const td=dk(today()),d=cw.days.find(x=>x.ds===td);
   const run=d&&d.planned.find(x=>x.type!=='Race');if(!run)return;
-  if(d.i>=6){toastMsg('Sunday: drop it instead, and the km move to next week');return;}
+  if(d.i>=6){toastMsg('Sunday: drop it instead'+(isRacePlan()?'':', and the km move to next week'));return;}
   calMove(cw.mon,run.key,d.i+1);toastMsg(`Moved to ${DAY_NAMES[d.i+1]}`);
 }
 // Heat: if the forecast for your usual run time is warm and humid, say how much slower.
@@ -6765,7 +6775,7 @@ function getNextRunAfterToday(){
   if(daysAfter<=1)slot=act.slice().sort((a,b)=>b.left-a.left)[0];
   if(!slot&&planned)slot=act.find(x=>x.type===slotFor(planned));
   if(!slot)slot=act.filter(x=>x.type==='Easy').sort((a,b)=>a.left-b.left)[0]||act.find(x=>x.type==='Tempo')||act[0];
-  return{km:Math.round(slot.left),type:slot.type,label:{Long:'long run',Tempo:'tempo',Easy:'easy run'}[slot.type]||'run',left:act.length,daysAfter};
+  return{km:_planKm(slot.left),type:slot.type,label:{Long:'long run',Tempo:'tempo',Easy:'easy run'}[slot.type]||'run',left:act.length,daysAfter};
 }
 
 // ── RUN DEBRIEF: the plan after the run ──
@@ -6820,9 +6830,9 @@ function getEveningWrapLine(){
 function renderNextWeekHandover(){
   const w=getYearGoalWeek(1);if(!w||!w.plan)return'';
   const pw=w.plan.weeks[0];if(!pw)return'';
-  const runs=w.slots.filter(x=>Math.round(x.left||x.km||0)>0).map(x=>`${Math.round(x.left!=null?x.left:x.km)} ${x.type==='Long'?'long':x.type.toLowerCase()}`);
+  const runs=w.slots.filter(x=>Math.round(x.left||x.km||0)>0).map(x=>`${_planKm(x.left!=null?x.left:x.km)} ${x.type==='Long'?'long':x.type.toLowerCase()}`);
   const kind=_PL_KIND[pw.kind==='build'?_weekKind(getCalendarWeek(1))||'build':pw.kind]||'Next week';
-  const gymTxt=pw.kind==='race'||pw.kind==='taper'?'Gym: one short upper-body session, early in the week.':pw.kind==='recovery'?'Gym: back to normal from midweek if your legs feel good.':'Gym: two sessions, keeping legs away from the long run.';
+  const gymTxt=!gymPerWeek()?'':pw.kind==='race'||pw.kind==='taper'?'Gym: one short upper-body session, early in the week.':pw.kind==='recovery'?'Gym: back to normal from midweek if your legs feel good.':'Gym: two sessions, keeping legs away from the long run.';
   return`<div class="wr-next"><div class="wr-next-h">${kind} · ${w.target} km</div>
     ${runs.length?`<div class="wr-next-runs">${runs.map(r=>`<span>${r}</span>`).join('')}</div>`:''}
     <p>${pw.note||''} ${gymTxt}</p></div>`;
@@ -7302,7 +7312,7 @@ function coachWeekAdvice(yw,done){
   if(done){
     const w1=yw.plan.weeks[1];
     if(w1)out.push(w1.kind==='race'?`Next week is race week${nextWeekRace?` for ${nm(nextWeekRace)}`:''}: ${w1.target} km, mostly easy.`:w1.kind==='taper'?`Next week tapers to ${w1.target} km.`:`Next week: ${w1.target} km.`);
-    if(yw.weekKm-yw.target>=3)out.push(`The extra ${Math.round(yw.weekKm-yw.target)} km comes off the weeks ahead.`);
+    if(!yw.spec&&yw.weekKm-yw.target>=3)out.push(`The extra ${Math.round(yw.weekKm-yw.target)} km comes off the weeks ahead.`);
     return out.length?' '+out.join(' '):'';
   }
   // What kind of week
@@ -7316,6 +7326,8 @@ function coachWeekAdvice(yw,done){
     out.push(`Taper week${nextWeekRace?` for ${nm(nextWeekRace)}`:''}: less volume, but keep a few minutes at race pace so your legs stay sharp.`);
   }else if(pw.kind==='recovery'){
     out.push(`Recovery week: easy running only until your legs feel normal; readiness will tell you when.`);
+  }else if(yw.spec){
+    if(pw.note)out.push(pw.note);
   }else if(pct>=40){
     out.push(`A big week (${pct}% above your usual ${base} km), so spread it over more runs rather than making any one longer, and keep most of it easy.`);
   }else if(pw.capped){
@@ -7325,7 +7337,7 @@ function coachWeekAdvice(yw,done){
   const big=act.filter(x=>x!==yw.longSlot&&x.type!=='Race').sort((a,b)=>b.left-a.left)[0];
   const rd=computeReadiness();const rk=rd&&rd.state?rd.state.key:null;
   if(act.length>daysLeft)out.push(`That's ${act.length} runs in ${daysLeft} day${daysLeft===1?'':'s'}: double up one day or fold a run into the long one.`);
-  else if(big&&big.left>Math.max(12,base*0.3)&&big.left>(L||0)+0.5)out.push(`One easy run is carrying ${Math.round(big.left)} km; a longer long run would share the load.`);
+  else if(!yw.spec&&big&&big.left>Math.max(12,base*0.3)&&big.left>(L||0)+0.5)out.push(`One easy run is carrying ${Math.round(big.left)} km; a longer long run would share the load.`);
   else if(L&&pw.longCap&&L>pw.longCap&&!pw.overridden)out.push(`The ${L} km long run is big with a race next week; ${pw.longCap} km or less keeps your legs fresher.`);
   else if((rk==='recover'||rk==='pace')&&act.length)out.push(`Readiness says ${esc(rd.state.label.toLowerCase())} today, so make today's run the easy one or move it.`);
   return out.length?' '+out.join(' '):'';
@@ -7435,6 +7447,7 @@ function todayHeadline(readiness,_n,pick){
 function _card(fn){try{return fn();}catch(e){if(typeof reportError==='function')reportError(e);else setTimeout(()=>{throw e;},0);return null;}}
 function renderToday(){
   _card(normalizeRaces);
+  _card(syncRacePlan);
   _card(renderGymResume);
   _card(renderAvatar);
   _card(renderYearGoalCard);
@@ -9599,7 +9612,7 @@ function renderRunSection(){
     </div>
     <div style="height:12px;"></div>
     <div class="rx-row">
-      <div><label>Carbs taken (g)</label><input class="run-field" type="number" id="run-carbs" inputmode="numeric" min="0" max="500" placeholder="optional, a gel is ~25"></div>
+      <div><label>Carbs taken (g)</label><input class="run-field" type="number" id="run-carbs" inputmode="numeric" min="0" max="500" placeholder="optional"></div>
       <div><label>All-out run?</label><button type="button" class="rx-full" id="run-full" aria-pressed="false" onclick="toggleFullEffort('run-full')">Full effort</button></div>
     </div>
     <div style="height:12px;"></div>
@@ -12971,7 +12984,7 @@ function getRaceTaperPlan(){
   // of the Fresh zone (~+12%) - long enough to shed fatigue, short enough to keep fitness.
   // Once the taper has started it stays started (re-searching daily would keep sliding the start
   // to "tomorrow" as the race nears), and inside the shortest sensible taper it has started.
-  const yw=state.yearRunGoal&&getYearGoalWeek();
+  const yw=getYearGoalWeek();
   if(yw&&yw.plan&&yw.plan.weeks.length){
     const weeks=yw.plan.weeks,base=Math.max(1,yw.base||normalWeekKm());
     const tw=weeks.find(w=>w.race&&w.race.date===r.date&&(w.kind==='taper'||w.kind==='race'));
@@ -13147,7 +13160,7 @@ function renderFitnessStoryCard(){
     lines.push(`<div><b>Since ${fmtD(peak.ds)}:</b> ${down<=0?`down ${-down}%`:`up ${down}%`}, with ${why.join(' and ')}${light.length?`; ${light.join(', ')}`:''}.</div>`);
   }
   // This week
-  const yw=state.yearRunGoal&&getYearGoalWeek(),pw0=yw&&yw.plan&&yw.plan.weeks[0];
+  const yw=getYearGoalWeek(),pw0=yw&&yw.plan&&yw.plan.weeks[0];
   if(cur.km>0||cur.gym>0||pw0)lines.push(`<div><b>This week:</b> ${kmTxt(cur.km)} so far${cur.gym?`, ${cur.gym} gym`:''}${pw0?` of ${pw0.target} planned${pw0.kind==='race'?', a race week':pw0.kind==='taper'?', a taper week':pw0.kind==='recovery'?', a recovery week':''}`:''}.</div>`);
   // Running vs gym, over the same 6 weeks as the fitness card
   const sp=_fitnessSplit(hist.days[0].ds),a=sp[days[days.length-43]?days[days.length-43].ds:days[0].ds],b=sp[dk(today())];
@@ -14303,14 +14316,14 @@ function _renderRaceSectionMain(){
     }
     return`<div style="margin-top:10px;padding:10px 12px;background:var(--surface2);border-radius:8px;font-size:12px;color:var(--text2);line-height:1.5;"><strong style="color:var(--text);">Projected: ${proj.projTime}</strong> ${proj.basis||`at your recent tempo pace (${proj.pace})`}${compareLine}</div>`;
   })():'';
-  const _yw=state.yearRunGoal&&getYearGoalWeek(),_pw=_yw&&_yw.plan&&_yw.plan.weeks[0];
+  const _yw=getYearGoalWeek(),_pw=_yw&&_yw.plan&&_yw.plan.weeks[0];
   const plan=_yw?{phase:_PL_KIND[!_pw||_pw.kind==='build'?_weekKind(getCalendarWeek(0))||'build':_pw.kind]||'This week',thisWeekKm:Math.round(_yw.weekKm*10)/10,targetKm:Math.round(_yw.target),baseline:_pw?Math.round(_yw.base||0):0,weeksToRace:0,fromPlan:true}:getRaceBuildPlan();
   const planHtml=plan?`<div style="margin-top:10px;padding:10px 12px;background:var(--surface2);border-radius:10px;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
       <span style="font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--text3);">${esc(plan.phase)} · this week's target</span>
       <span style="font-size:13px;font-weight:800;color:${plan.thisWeekKm>=plan.targetKm?'var(--green)':'var(--text)'};">${plan.thisWeekKm} / ${plan.targetKm}km</span>
     </div>
-    <div style="font-size:11px;color:var(--text3);">${plan.fromPlan?`From your plan to 31 Dec, against your normal ${plan.baseline} km a week`:`Based on your normal ${plan.baseline} km a week`}${plan.weeksToRace>0?` · ${plan.weeksToRace} week${plan.weeksToRace===1?'':'s'} out`:''}</div>
+    <div style="font-size:11px;color:var(--text3);">${plan.fromPlan?`From your plan${isRacePlan()?'':' to 31 Dec'}, against your normal ${plan.baseline} km a week`:`Based on your normal ${plan.baseline} km a week`}${plan.weeksToRace>0?` · ${plan.weeksToRace} week${plan.weeksToRace===1?'':'s'} out`:''}</div>
   </div>`:'';
   return`<div class="chart-card" style="margin-bottom:10px;">
     <div class="chart-card-header"><span class="chart-card-title">Race Target</span><button onclick="openRaceModal()" style="background:none;border:none;color:var(--accent2);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;">Edit</button></div>
@@ -14859,7 +14872,7 @@ function startYearGoal(km,e){
   const y=today().getFullYear(),old=state.yearRunGoal;
   if(old&&old.year<y){const op=getYearGoalProgress();state.goalHistory=state.goalHistory||[];state.goalHistory.push({year:old.year,targetKm:old.targetKm,done:op?Math.round(op.done):null});}
   const logged=loadRunData().filter(r=>r.date.startsWith(String(y))).reduce((a,r)=>a+(parseFloat(r.km)||0),0);
-  state.yearRunGoal={year:y,targetKm:km,startRemaining:Math.max(0,Math.round(km-logged)),startedAt:Date.now(),runsPerWeek:(old&&old.runsPerWeek)||5,capMode:'stretch'};
+  state.yearRunGoal={year:y,targetKm:km,startRemaining:Math.max(0,Math.round(km-logged)),startedAt:Date.now(),runsPerWeek:runsPerWeek(),capMode:'stretch'};
   _cwMemo={};saveState();haptic('success');toastMsg(`${y} goal set: ${km.toLocaleString('en-GB')} km`);renderToday();
 }
 function getYearGoalProgress(){
@@ -15894,7 +15907,7 @@ function _planSlots(weekOffset,mon,from,to,ctx){
   const monK=dk(mon);
   if(ctx&&(planMode()==='coach'||Array.isArray(state.weekPlan)||(state.weekDays||{})[monK])){
     const cw=coachWeek({weekOffset,mon,from,to,...ctx});
-    const out=cw.sessions.map(x=>({type:x.type,w:x.w,id:x.second?'s'+x.day:x.day,day:x.day,sub:x.sub,why:x.why,fixedKm:x.fixedKm,cap:x.cap,hard:x.hard,second:x.second}));
+    const out=cw.sessions.map(x=>({type:x.type,w:x.w,id:x.second?'s'+x.day:x.day,day:x.day,sub:x.sub,why:x.why,fixedKm:x.fixedKm,cap:x.cap,hard:x.hard,second:x.second,...(x.planKm!=null?{planKm:x.planKm,tq:x.tq}:{})}));
     out._cw=cw;return out;
   }
   if(!Array.isArray(state.weekPlan)&&!(state.weekDays||{})[monK])return null;
@@ -15921,8 +15934,8 @@ function _planSlots(weekOffset,mon,from,to,ctx){
 //   and the gym days (away from key runs, legs never the day before one).
 // Every session carries a plain-English reason. Nothing here is stored: change any input
 // and the week re-plans.
-const _CW_W={Long:16,B2B:10,Tempo:10,Intervals:10,Sharpener:8,Easy:9,Strides:9,Recovery:6,Shakeout:4,Race:0};
-const _CW_PIPE={Long:'Long',B2B:'Long',Tempo:'Tempo',Intervals:'Tempo',Sharpener:'Tempo',Easy:'Easy',Strides:'Easy',Recovery:'Easy',Shakeout:'Easy',Race:'Race'};
+const _CW_W={Long:16,B2B:10,Tempo:10,Intervals:10,Sharpener:8,Easy:9,Strides:9,Recovery:6,Shakeout:4,Race:0,Medium:9};
+const _CW_PIPE={Long:'Long',B2B:'Long',Tempo:'Tempo',Intervals:'Tempo',Sharpener:'Tempo',Easy:'Easy',Strides:'Easy',Recovery:'Easy',Shakeout:'Easy',Race:'Race',Medium:'Easy'};
 const _CW_DAY=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const _dowOf=ds=>(new Date(ds+'T12:00:00').getDay()+6)%7;
 function planMode(){
@@ -15993,11 +16006,12 @@ function _runStats(){
 let _cwMemo={};
 function coachWeek(o){
   const mode=planMode(),monK=dk(o.mon),td=dk(today());
-  const key=JSON.stringify([o.weekOffset,monK,o.from,o.to,Math.round(o.target*10),o.kind,o.race&&o.race.date,o.longCap,Math.round((o.doneKm||0)*10),mode,state.avail,(state.weekDays||{})[monK],state.low,state.weekPlan,state.weekPlanRunType,td]);
+  const key=JSON.stringify([o.weekOffset,monK,o.from,o.to,Math.round(o.target*10),o.kind,o.race&&o.race.date,o.longCap,Math.round((o.doneKm||0)*10),mode,state.avail,(state.weekDays||{})[monK],state.low,state.weekPlan,state.weekPlanRunType,td,o.spec]);
   const m=_cwMemo[key];if(m&&Date.now()-m.t<1500)return m.v;
   const v=_coachWeek(o,mode,monK,td);_cwMemo[key]={t:Date.now(),v};return v;
 }
 function _coachWeek(o,mode,monK,td){
+  const SP=o.spec||null;   // a race plan's week: its runs, long run and sessions are already chosen
   const wk=o.weekOffset,mon=o.mon;
   const ds=i=>dk(addDays(mon,i)),inR=i=>ds(i)>=o.from&&ds(i)<=o.to,DN=i=>i>6?'next '+_CW_DAY[i-7]:_CW_DAY[i];
   const runs=loadRunData().filter(r=>r.date>=monK&&r.date<=ds(6));
@@ -16070,15 +16084,26 @@ function _coachWeek(o,mode,monK,td){
   // comes back by itself once the weeks are back near normal.
   const nIn=[0,1,2,3,4,5,6].filter(i=>inR(i)).length||7,normal=normalWeekKm();
   const volPct=normal>=20&&(kind==='build'||kind==='recovery')?(o.target*7/nIn)/normal-1:0;
-  const volume=volPct>=0.3;
-  const needLong=!doneLong&&kind!=='race'&&R>=8&&!lowAny&&!raceIsLong;
+  const volume=!SP&&volPct>=0.3;
+  // (nearly as far as the long run, on an easy run, is the long run; a tempo of that length isn't)
+  if(SP&&SP.long!=null&&runs.some(r=>r.effort==='Long Run'||(+r.km>=SP.long*0.95&&(!r.effort||r.effort==='Easy'))))doneLong=true;
+  const needLong=SP?SP.long!=null&&!doneLong&&!lowAny&&!raceIsLong:!doneLong&&kind!=='race'&&R>=8&&!lowAny&&!raceIsLong;
   const weekNo=Math.floor((mon-new Date(mon.getFullYear(),0,1))/(7*864e5));
-  const PH=kind==='build'?weekPhase(monK):null;
+  const PH=kind==='build'&&!SP?weekPhase(monK):null;
   let qSub=kind==='taper'||kind==='race'?'Sharpener':(weekNo%2&&stats.base>=25&&!retAny?'Intervals':'Tempo');
   // The phase shapes the quality: tempo only in base, race-specific in peak.
   if(PH&&PH.phase==='base')qSub='Tempo';
   if(PH&&PH.phase==='peak')qSub=PH.short?'Intervals':'Tempo';
-  const needQ=!doneQ&&!postRace&&!lowAny&&!volume&&kind!=='recovery'&&R>=6&&!(PH&&PH.phase==='base'&&weekNo%2);
+  // A race plan's sessions still to do, hardest first in the week; none after a race, or while not 100%
+  const TQ_SUB={tempo:'Tempo',cruise:'Tempo',hills:'Intervals',intervals:'Intervals',reps:'Intervals',pace:'Sharpener',medium:'Medium'};
+  const nQDone=S.filter(s=>s.done&&['Tempo','Intervals'].includes(s.sub)).length;
+  const qLeft=SP&&!postRace&&!lowAny?SP.q.filter(q=>q.kind!=='medium').slice(nQDone).filter(q=>!(retAny&&TQ_SUB[q.kind]==='Intervals')):[];
+  if(SP&&qLeft.length)qSub=TQ_SUB[qLeft[0].kind]||'Tempo';
+  // A new or short-distance runner on a km goal (a phone that went through set-up): no run is longer
+  // than the next safe step from their longest, so the week is more, shorter runs. A step a week ahead.
+  let short=null;
+  if(state.app&&!SP){const N=_runnerNow();let l=N.never?3:N.runner.longest;if(l<8){for(let j=0;j<=wk;j++)l=coachNextLong(l,99,false);short=l;}}
+  const needQ=SP?qLeft.length>0:!(short&&short<6)&&!doneQ&&!postRace&&!lowAny&&!volume&&kind!=='recovery'&&R>=6&&!(PH&&PH.phase==='base'&&weekNo%2);
   const chosen=new Map();const notes=[];
   const set=(i,sub,why)=>chosen.set(i,{day:i,sub,why});
   const allRunDays=()=>[...S.filter(s=>!s.past).map(s=>s.day),...chosen.keys()];
@@ -16118,12 +16143,15 @@ function _coachWeek(o,mode,monK,td){
   }else{
     // How many runs: the km left at your normal run length, at least enough for the long
     // run and the quality session, never more than your free days.
-    const per=Math.max(6,Math.min(12,stats.avg))*1.05*(lowAny?0.6:1)*(kind==='race'?0.65:kind==='taper'?0.8:1);
+    const per=Math.min(short?short*0.9:99,Math.max(6,Math.min(12,stats.avg))*1.05*(lowAny?0.6:1)*(kind==='race'?0.65:kind==='taper'?0.8:1));
     let n=Math.ceil(R/per-0.25);
     // Any km left at all get a run (a 1 km one if that's all), so the week's boxes add up.
     n=Math.max(n,(needLong?1:0)+(needQ?1:0),R>0.05?1:0);
     // A quality session isn't a volume run: it needs at least one easy run beside it.
     if(needQ&&R>=12)n=Math.max(n,(needLong?2:1)+1);
+    // A race plan says how many runs. Missed ones aren't squeezed into the days left.
+    if(SP){const ran=S.filter(s=>s.done).length,left=[0,1,2,3,4,5,6].filter(i=>inR(i)&&ds(i)>=td).length;
+      n=Math.max(needLong||racePending?1:0,Math.min(SP.runs-ran,Math.ceil(SP.runs*left/7))-(racePending?1:0));if(raceDone)n=0;}
     if(lowAny)n=Math.min(n,3);
     // With no limits from you, the coach keeps at least one full rest day a week.
     const hadRest=[0,1,2,3,4,5,6].some(i=>inR(i)&&ds(i)<td&&!byDay(i).length);
@@ -16131,11 +16159,11 @@ function _coachWeek(o,mode,monK,td){
     n=Math.min(n,nMax);
     // The long run shouldn't be more than about 38% of the week: add runs until it isn't.
     const share=k=>16/(16+(needQ?10:0)+9*Math.max(0,k-1-(needQ?1:0)));
-    while(needLong&&n<nMax&&!lowAny&&share(n)>0.38)n++;
+    while(!SP&&!short&&needLong&&n<nMax&&!lowAny&&share(n)>0.38)n++;
     // Back-to-back long runs: when one long run would be well past anything you've done
     // lately, split it over two long-run days in a row (the ultra way).
     let b2b=null;
-    if(needLong&&kind==='build'&&n>=3&&!volume){
+    if(!SP&&needLong&&kind==='build'&&n>=3&&!volume){
       const wsum=16+(needQ?10:0)+9*Math.max(0,n-1-(needQ?1:0));
       const longEst=R*16/wsum,cap=Math.max(18,stats.longest*1.1);
       if(longEst>cap*1.05||(PH&&PH.ultra&&PH.phase==='peak'&&longEst>=16)){
@@ -16151,19 +16179,25 @@ function _coachWeek(o,mode,monK,td){
       if(c.length){const i=Math.max(...c);set(i,'Long',fb?`${DN(i)}: none of your long-run days is free this week, so it goes on the latest free day.`:`${DN(i)}: your long-run day${F.filter(x=>longOK(x)).length>1?', the latest one free':''}${rI!=null?`, clear of the race`:''}.`);}
       else notes.push('No free day suits a long run this week.');
     }
-    if(needQ){
+    for(const tq of needQ?(SP?qLeft:[null]):[]){
+      if(tq){if(chosen.size>=n)break;qSub=TQ_SUB[tq.kind]||'Tempo';}
       const kd=keyDays();
       const ok=i=>!chosen.has(i)&&!(i===tdI&&(rk==='recover'))&&!(low(i))&&gapTo(i,kd)>=2&&!(rI!=null&&rI>=i&&rI-i<5);   // mini-taper: nothing hard in the last 4 days
       const c=F.filter(ok).sort((a,b)=>gapTo(b,kd)-gapTo(a,kd)||Math.abs(a-2)-Math.abs(b-2));
       if(c.length){const i=c[0],L=kd.length?kd.reduce((a,j)=>Math.abs(j-i)<Math.abs(a-i)?j:a):null;
-        const lbl=qSub==='Sharpener'?'race-pace reps':qSub==='Intervals'?'intervals':'tempo';
-        set(i,qSub,`${DN(i)}: the ${lbl}${L!=null?`, ${Math.abs(L-i)} days ${L>i?'before':'after'} ${L<0?'last '+_CW_DAY[L+7]:DN(L)}'s ${L===rI?'race':'long run'}`:''}, so you start it fresh.${i===tdI&&rk==='go'?' Readiness is high today, good timing.':''}`);}
+        const lbl=tq?tq.label.toLowerCase():qSub==='Sharpener'?'race-pace reps':qSub==='Intervals'?'intervals':'tempo';
+        set(i,qSub,`${DN(i)}: the ${lbl}${L!=null?`, ${Math.abs(L-i)} days ${L>i?'before':'after'} ${L<0?'last '+_CW_DAY[L+7]:DN(L)}'s ${L===rI?'race':'long run'}`:''}, so you start it fresh.${i===tdI&&rk==='go'?' Readiness is high today, good timing.':''}`);if(tq)chosen.get(i).tq=tq;}
       else if(F.length>chosen.size)notes.push(`No room for a quality session without stacking hard days, so it's easy running this week.`);
     }
+    // A marathon plan's medium-long run: midweek, away from the long run
+    if(SP&&!lowAny&&!postRace&&chosen.size<n){const mq=SP.q.find(q=>q.kind==='medium');
+      if(mq&&!S.some(s=>s.done&&s.sub==='Easy'&&byDay(s.day).some(r=>+r.km>=mq.km*0.85))){
+        const c=F.filter(i=>!chosen.has(i)&&!(i===tdI&&rk==='recover')&&!low(i)).sort((a,b)=>gapTo(b,keyDays())-gapTo(a,keyDays())||Math.abs(a-2)-Math.abs(b-2));
+        if(c.length){set(c[0],'Medium',`${DN(c[0])}: a medium-long run, easy all the way. For a marathon, the midweek distance counts nearly as much as the long run.`);chosen.get(c[0]).tq=mq;}}}
     // The day before a race: a shakeout, not a rest day.
-    if(rI!=null&&F.includes(rI-1)&&!chosen.has(rI-1)){set(rI-1,'Shakeout',`${DN(rI-1)}: the day before the race. 15–20 minutes easy and 4 strides wakes the legs up without tiring them.`);n=Math.min(nMax,n+1);}
+    if(rI!=null&&F.includes(rI-1)&&!chosen.has(rI-1)){set(rI-1,'Shakeout',`${DN(rI-1)}: the day before the race. 15–20 minutes easy and 4 strides wakes the legs up without tiring them.`);if(!SP)n=Math.min(nMax,n+1);}
     // Busy the day before: two days out instead, so the legs aren't idle for days before it.
-    else if(rI!=null&&rI>=2&&rI<=7&&!F.includes(rI-1)&&F.includes(rI-2)&&!chosen.has(rI-2)){set(rI-2,'Shakeout',`${DN(rI-2)}: you're busy the day before the race, so the shakeout comes two days out. 15–20 minutes easy and 4 strides keeps the legs ticking over.`);n=Math.min(nMax,n+1);}
+    else if(rI!=null&&rI>=2&&rI<=7&&!F.includes(rI-1)&&F.includes(rI-2)&&!chosen.has(rI-2)){set(rI-2,'Shakeout',`${DN(rI-2)}: you're busy the day before the race, so the shakeout comes two days out. 15–20 minutes easy and 4 strides keeps the legs ticking over.`);if(!SP)n=Math.min(nMax,n+1);}
     const typeOn0=j=>{const c=chosen.get(j);if(c)return c.sub;const x=S.find(s=>s.day===j&&!s.past);return x?x.sub:null;};
     // Easy runs: spread out so two runs land back to back as little as possible.
     let k=n-chosen.size;
@@ -16176,16 +16210,17 @@ function _coachWeek(o,mode,monK,td){
       const i=pool.shift();set(i,'Easy','');k--;
     }
     const unused=F.filter(i=>!chosen.has(i));
-    if(unused.length&&R>0&&state.availCustom)notes.push(`${unused.map(DN).join(' and ')} left free: ${Math.round(R)} km doesn't need ${unused.length===1?'another run':'more runs'}.`);
+    if(!SP&&unused.length&&R>0&&state.availCustom)notes.push(`${unused.map(DN).join(' and ')} left free: ${Math.round(R)} km doesn't need ${unused.length===1?'another run':'more runs'}.`);
   }
   // Shape the easy runs: recovery after the long run or a race, a shakeout before a race,
   // strides once in a build week.
   const all=[...S.filter(s=>!s.past),...chosen.values()];
   const typeOn=j=>{const x=all.find(s=>s.day===j);return x?x.sub:null;};
-  let strides=false,firstAfter=postRace;
+  let strides=SP?!SP.strides:false,firstAfter=postRace;
   [...chosen.values()].sort((a,b)=>a.day-b.day).forEach(c=>{
     if(c.sub!=='Easy')return;
     const l=low(c.day);
+    if(SP&&SP.all&&!l&&!(c.day===tdI&&rk==='recover')&&!postRace){c.tq=SP.all;c.why='Run and walk by the clock, not by distance. A day off between sessions lets your legs catch up with your lungs.';return;}
     if(firstAfter&&!S.some(s=>s.done&&s.day<c.day&&s.sub!=='Race')){c.sub='Recovery';c.why=`First run after the race: very easy, legs first and watch second.`;firstAfter=false;return;}
     if(['Long','B2B','Race'].includes(typeOn(c.day-1))&&[...chosen.values()].filter(x=>!['Race','Shakeout'].includes(x.sub)).length>=2){c.sub='Recovery';c.why=`The day after the ${typeOn(c.day-1)==='Race'?'race':'long run'}: short and very easy, to get the legs moving.`;return;}
     if(rI!=null&&rI-c.day===1){c.sub='Shakeout';c.why='The day before the race: a short shakeout with a few strides keeps the legs ticking over.';return;}
@@ -16252,6 +16287,7 @@ function _coachWeek(o,mode,monK,td){
   const longQ=volume||kind==='recovery'?Math.max(14,Math.round(o.target*7/nIn*0.25)):Infinity;
   const capOf={Long:Math.min(longQ,Math.max(24,stats.longest*1.2)),B2B:Math.max(16,stats.longest*0.8),Tempo:16,Intervals:15,Sharpener:kind==='race'?9:12,Easy:ez,Strides:ez,Recovery:Math.max(6,stats.avg*0.8),Shakeout:5};
   const sessions=[...S,...chosen.values()].map(s=>({...s,type:_CW_PIPE[s.sub]||'Easy',w:_CW_W[s.sub]??9,cap:s.done||s.sub==='Race'?null:Math.round(capOf[s.sub]||16),hard:s.done||s.sub==='Race'?null:Math.round(['Easy','Strides','Long','B2B'].includes(s.sub)?Math.max(capOf[s.sub]||16,capOf.Long):(capOf[s.sub]||16))})).sort((a,b)=>a.day-b.day);
+  if(short)sessions.forEach(s=>{if(s.done||s.sub==='Race'||s.cap==null)return;const m=Math.max(3,Math.round(short));s.cap=Math.min(s.cap,m);s.hard=Math.min(s.hard,m);});
   // The first three days after a race longer than 10K: short and gentle (5 km at most);
   // the week's other runs carry the rest.
   {const rr=prevRace||(raceDone&&o.race?o.race:null);
@@ -16272,21 +16308,32 @@ function _coachWeek(o,mode,monK,td){
   // The four days before a race: runs stay their normal size. What doesn't fit rolls into the
   // weeks after instead of piling onto the taper.
   if(rI!=null)sessions.forEach(s=>{if(!s.done&&s.hard!=null&&s.cap!=null&&s.day<rI&&rI-s.day<=4)s.hard=Math.min(s.hard,s.cap);});
+  // A race plan's runs each have their own size: the long run and sessions as the template has them,
+  // easy runs alike, shorter while not 100% or just after a race. Nothing is shared out.
+  if(SP){const qs=[...qLeft];sessions.forEach(s=>{
+    if(s.done||s.past||s.fixedKm!=null)return;
+    const l=low(s.day),f=l&&l.phase==='low'?(_LOW[l.reason]||_LOW.tired).f:l?0.85:1;
+    if(s.sub==='Long'){s.planKm=_halfKm((SP.long||SP.easy)*f);if(SP.longNote&&f===1)s.tq={kind:'long',label:'Long run',detail:SP.longNote};return;}
+    if(!s.tq&&['Tempo','Intervals','Sharpener'].includes(s.sub)&&qs.length)s.tq=qs.shift();
+    let km=s.tq&&s.tq.km?s.tq.km:s.sub==='Shakeout'?Math.min(SP.easy,3):SP.easy||3;
+    if(postRace&&s.sub==='Recovery')km=Math.min(km,5);   // the first run after a race
+    s.planKm=Math.max(2,_halfKm(km*f));
+  });}
   const fut=sessions.filter(s=>!s.done&&!s.past);
   const free=mode==='coach'?[0,1,2,3,4,5,6].filter(i=>inR(i)&&ds(i)>=td&&A[i].run).length:null;
   const keyTxt=fut.filter(s=>['Long','B2B','Tempo','Intervals','Sharpener'].includes(s.sub)).map(s=>`${s.sub==='B2B'?'back-to-back':s.sub==='Sharpener'?'race-pace reps':s.sub.toLowerCase()} ${_CAL_DAY[s.day]}`).join(', ');
   const rc=fut.find(s=>s.sub==='Race');
   if(PH)notes.unshift(`${PH.phase[0].toUpperCase()+PH.phase.slice(1)} phase: ${PH.weeksTo} weeks to ${esc(PH.race.name||'your A race')}${PH.phase==='base'?', so easy volume and light quality':PH.phase==='build'?', so quality every week':PH.ultra?', so race-specific long runs and back-to-backs':', so race-specific sessions'}.`);
   if(volume)notes.unshift(`Volume week: ${nIn<7?`${Math.round(o.target)} km in ${nIn} days is a ${Math.round(o.target*7/nIn)} km-a-week pace,`:`${Math.round(o.target*7/nIn)} km a week is`} ${Math.round(volPct*100)}% above your normal ${Math.round(normal)} km a week, so it's all easy. No hard session, and the long run is kept to about ${Math.round(capOf.Long)} km. Quality sessions come back by themselves once your weeks are back near normal.`);
-  const nF=fut.filter(s=>s.sub!=='Race').length,kmF=Math.round(R+(rc?o.race.km:0));
+  const nF=fut.filter(s=>s.sub!=='Race').length,kmF=Math.round(SP?fut.reduce((a,s)=>a+(s.planKm||s.fixedKm||0),0):R+(rc?o.race.km:0));
   let summary=mode==='coach'?`${nF} run${nF===1?'':'s'}${wk===0?' left':''}${state.availCustom?` on ${free} free day${free===1?'':'s'}`:`, ${kmF} km`}${keyTxt?`: ${keyTxt}`:''}${rc?`, then the race ${_CAL_DAY[rc.day]}`:''}${gym.length?`; gym ${gym.map(g=>_CAL_DAY[g.day]).join(', ')}`:''}.`:'';
   if(mode==='manual'){const picks=[...chosen.values()].filter(c=>c.why.startsWith('Coach'));summary=`${fut.filter(s=>s.sub!=='Race').length} run${fut.filter(s=>s.sub!=='Race').length===1?'':'s'}${wk===0?' left':''} from your usual week${keyTxt?`: ${keyTxt}`:''}${rc?`, then the race ${_CAL_DAY[rc.day]}`:''}.${picks.length?` Coach's picks: ${picks.map(c=>`${c.sub==='Sharpener'?'race-pace reps':c.sub.toLowerCase()} ${_CAL_DAY[c.day]}`).join(', ')}.`:''}`;}
-  if(mode==='coach'&&R>=3&&!fut.some(x=>x.sub!=='Race'))notes.unshift(free?`No free day suits a run, so ${Math.round(R)} km have nowhere to go: free up a day, or they'll roll into the weeks after.`:`Every day is marked busy, so ${Math.round(R)} km have nowhere to go: tap the circles above to free some days, or they'll roll into the weeks after.`);
+  if(!SP&&mode==='coach'&&R>=3&&!fut.some(x=>x.sub!=='Race'))notes.unshift(free?`No free day suits a run, so ${Math.round(R)} km have nowhere to go: free up a day, or they'll roll into the weeks after.`:`Every day is marked busy, so ${Math.round(R)} km have nowhere to go: tap the circles above to free some days, or they'll roll into the weeks after.`);
   if(wk===0&&rk==='recover')notes.unshift('Readiness says recover today, so nothing hard is planned for today.');
   if(lowAny)notes.unshift(`Not 100% (${(_LOW[state.low.reason]||_LOW.tired).lbl}): easy running only, and less of it.`);
   else if(retAny)notes.unshift('Easing back in: no intervals yet.');
   if(mode==='coach'&&rest.length)summary=summary.replace(/\.$/,'')+`; rest ${_CAL_DAY[rest[0]]}.`;
-  return{sessions,gym,summary,notes,volume,longCap:volume?Math.round(capOf.Long):null,free:F,mode,rest,busy:mode==='coach'?[0,1,2,3,4,5,6].filter(i=>inR(i)&&!canRun(i)):[],afterRaceDay,prevRace:prevRace||null};
+  return{sessions,gym,summary,notes,volume,short,longCap:volume?Math.round(capOf.Long):null,free:F,mode,rest,busy:mode==='coach'?[0,1,2,3,4,5,6].filter(i=>inR(i)&&!canRun(i)):[],afterRaceDay,prevRace:prevRace||null};
 }
 
 // A session's steps; a one-step run (an easy 10 km) just needs its pace, since the title
@@ -16549,25 +16596,31 @@ function buildTemplatePlan(id,runner,weeks,_noFlag){
   // that isn't enough), and early on never below ~70% of the longest they've run (no lost base).
   const L0=R.longest||5,floor=_roundLong(L0*0.7),hist=[L0,L0,L0,L0];
   let cur=L0,lastBig=L0,best=0,wkKm=R.weeklyKm,pn={};
+  // Live (a race plan under way): the weeks gone by are what was run, and the plan builds on from
+  // there. {past:[{long,km}], longest30, weekKm, jumped, curLong, nextJumped}
+  const L=runner.live||null,nPast=L?L.past.length:0;
   for(let w=1;w<=weeks;w++){
     const left=weeks-w;let phase,long,light=false,check=false,note=null;
     if(race&&left===0)phase='race';
     else if(race&&left<=taper)phase='taper';
     else phase=!race?'build':w<=nb?'base':w<=nb+nbu?'build':'specific';
     pn[phase]=(pn[phase]==null?0:pn[phase]+1);
+    if(w<=nPast){const a=L.past[w-1];hist.push(a.long);best=Math.max(best,a.long);out.push({wk:w,phase,runs:R.runs,past:true,long:a.long,km:a.km,quality:[]});continue;}
+    if(L&&w===nPast+1){lastBig=L.longest30;wkKm=L.weekKm;}
     if(phase==='race')long=T.dist;
-    else if(phase==='taper')long=Math.round(best*(left===taper?0.65:0.5));
+    // (A race too close for any build: the taper comes off the longest they've run lately)
+    else if(phase==='taper')long=Math.round((best||Math.min(L0,T.peak))*(left===taper?0.65:0.5));
     else if(race){
       if(lad[w]==='light'){const k=lastBig*0.75;long=k>=8?Math.floor(k):Math.round(k*2)/2;light=true;check=left>3;}
       else if(lad[w]==='medium'){long=Math.round(lastBig*0.7);
         if(phase==='specific')note=T.aim==='faster'?`with the last ${Math.min(10,Math.round(long*0.5))} km at marathon pace`:'with the last 3 km at marathon pace';}
-      else{const reach=coachNextLong(Math.max(...hist.slice(-4)),T.peak,false);
+      else{const now=L&&w===nPast+1,reach=coachNextLong(now?L.longest30:Math.max(...hist.slice(-4)),T.peak,now?L.jumped:!!L&&w===nPast+2&&L.nextJumped);
         long=Math.min(reach,T.peak,Math.max(lad[w],floor));lastBig=long;best=Math.max(best,long);
         if(T.alt&&phase==='specific'&&T.aim==='faster'&&long>=T.peak-2)note='easy, the last 5 km at marathon pace';}
     }
     else if(w%4===0){const k=cur*0.75;long=k>=8?Math.floor(k):Math.round(k*2)/2;light=true;check=T.aim==='fitness'&&w%8===0;}
     else{cur=coachNextLong(cur,T.peak,false);long=cur;lastBig=cur;best=Math.max(best,cur);}
-    hist.push(phase==='race'?0:long);
+    hist.push(phase==='race'?0:L&&w===nPast+1?Math.max(long,L.curLong||0):long);
     // The week: big enough for the long run to be its share, never less than they run now, at most
     // +10% on the last full week; lighter weeks and the taper cut back. Whole km.
     let km=Math.max(wkKm,Math.round(lastBig/share));
@@ -16594,17 +16647,219 @@ function buildTemplatePlan(id,runner,weeks,_noFlag){
 // kind, any race, the long-run cap)? The year km goal is the first plug and answers exactly as it
 // always has (tests/coach-snapshot.js holds it to that). Other goals plug in here.
 function activeGoal(){
+  if(state.racePlan){const G=_raceGoalDriver(state.racePlan);if(G)return G;}
   const g=state.yearRunGoal;
   if(g&&today().getFullYear()===g.year)return _yearGoalDriver(g);
   return null;
 }
 function _yearGoalDriver(g){
   const start=new Date(g.startedAt);start.setHours(0,0,0,0);
-  return{kind:'year',g,start,end:new Date(g.year,11,31),endDs:`${g.year}-12-31`,runsPerWeek:g.runsPerWeek||5,
+  return{kind:'year',g,start,end:new Date(g.year,11,31),endDs:`${g.year}-12-31`,runsPerWeek:runsPerWeek(),
     counts:r=>!!(r.loggedAt&&r.loggedAt>=g.startedAt),
     // km still to run as this week starts (the week's own runs added back)
     remainingAt:weekKm=>Math.max(0,g.startRemaining-getGoalRunKm(g))+weekKm,
     plan:(mon,R,opts)=>buildYearPlan(mon,R,opts)};
+}
+// Runs a week: one number, wherever it's asked. A set-up phone's own answer (asked in set-up, changed
+// in Me); without one, about what they run now. Without set-up, the year goal's setting, 5 as always.
+function runsPerWeek(){
+  const A=state.app;if(!A)return(state.yearRunGoal||{}).runsPerWeek||5;
+  const G=A.goal||{};return +A.runs||+G.runsPerWeek||_runsFromNow((A.now||{}).runs);
+}
+function _runsFromNow(n){return n>=5?5:n>=3?4:3;}
+// ── THE RACE PLUG ──
+// The second goal in the socket: a race and its date, planned from COACH_TEMPLATES.
+// state.racePlan = {v:1, race:{date,km}, start, tmpl, never, runner:{longest,weeklyKm}} says only which
+// plan and where the runner started. Every week is worked out fresh from the run log: the next long run
+// builds on the longest run of the last 30 days, so a missed one repeats and a jump is held a week.
+// Each run has its own size and missed km aren't owed, unlike the year goal's.
+function raceGoalOn(){const t=appGoalType();return t==='race'||t==='faster';}
+function isRacePlan(){const G=activeGoal();return!!(G&&G.kind==='race');}
+function _raceTemplate(km,aim){return(km<=6.5?'5k':km<=13?'10k':km<=30?'half':'marathon')+(aim==='faster'?'-faster':'-first');}
+function _longestIn(from,to){return Math.max(0,...loadRunData().filter(r=>r.date>=from&&r.date<=to).map(r=>+r.km||0));}
+// Where the runner is: what they've logged, or what they said at set-up, whichever is more.
+function _runnerNow(){
+  const N=state.app&&state.app.now||{},lg=_longestIn(_dsAgo(30),dk(today())),nw=normalWeekKm();
+  const never=N.runs===0&&lg<3,guess={1:[8,4],3:[20,8],5:[35,12]}[N.runs]||[12,5];
+  let km=Math.max(nw,+N.kmWeek||0),longest=Math.max(lg,+N.longest||0);
+  if(!km)km=longest?longest*2:guess[0];
+  if(!longest)longest=N.kmWeek||nw?Math.max(3,Math.round(km*0.4)):guess[1];
+  return{never,runner:{longest:Math.round(longest*10)/10,weeklyKm:Math.round(km)}};
+}
+function makeRacePlan(r,aim){return{v:1,race:{date:r.date,km:+r.km},start:dk(today()),tmpl:_raceTemplate(+r.km,aim),..._runnerNow()};}
+// Keeps the plan on the right race: made when a race goal has a race, made again if that race moves,
+// changes distance or goes, and handed on to the next race once this one's recovery is over.
+function syncRacePlan(){
+  if(!state.app||_asOfDepth)return;
+  const P=state.racePlan,td=dk(today()),set=v=>{if(v)state.racePlan=v;else delete state.racePlan;_cwMemo={};_rpMemo={};_cdCache={k:'',t:0,v:null};saveState();};
+  if(!raceGoalOn()){if(P)set(null);return;}
+  if(P){
+    const known=[state.race,...(state.extraRaces||[]),...(state.pastRaces||[])].some(x=>x&&x.date===P.race.date&&+x.km===P.race.km);
+    if(known&&td<=_racePlanEnd(P))return;
+  }
+  const up=getUpcomingRaces().filter(r=>daysUntil(r.date)>=0),r=up.find(x=>x.priority!=='B')||up[0];
+  if(r)set(makeRacePlan(r,appGoalType()));else if(P)set(null);
+}
+function _racePlanEnd(P){return dk(addDays(getMonday(new Date(P.race.date+'T12:00:00')),7*RACE_RECOVERY(P.race.km,'A').length+6));}
+// Roughly how far a quality session is, warm-up and cool-down included, to size its run.
+function _tqKm(q,weeklyKm){
+  const d=q[2],n=v=>+v,wu=weeklyKm>=25?3:2;let m,km;
+  if(q[0]==='medium')return n(/([\d.]+) km/.exec(d)[1]);
+  if((m=/^([\d.]+) km with/.exec(d)))return n(m[1]);
+  if((m=/^(\d+) × ([\d.]+) km/.exec(d)))km=m[1]*m[2]*1.25;
+  else if((m=/^(\d+) × (\d+) m /.exec(d)))km=m[1]*m[2]/1000*(+m[2]<=400?2:1.35);
+  else if((m=/^(\d+) × (\d+) s /.exec(d)))km=m[1]*0.45;
+  else if((m=/^(\d+) min/.exec(d)))km=m[1]/5.5;
+  else if((m=/^([\d.]+) km/.exec(d)))km=n(m[1]);
+  else km=4;
+  return km+wu;
+}
+const _halfKm=k=>k<8?Math.round(k*2)/2:Math.round(k);
+// One week as the coach needs it: how many runs, the long run, the quality sessions, how long an easy run is.
+function _raceSpec(t,runs,weeklyKm){
+  const n=Math.max(1,runs),long=t.long,embed=k=>['strides','fartlek','check'].includes(k);
+  // Checkpoints come with stage 4: until then a lighter week is simply a lighter week
+  let q=(t.quality||[]).filter(x=>!embed(x[0])).slice(0,Math.max(0,n-(long!=null?1:0)-(n>2?1:0)));
+  const strides=(t.quality||[]).some(x=>x[0]==='strides'),rest0=Math.max(0,t.km-(long||0));
+  // Fewer reps for a smaller week: a hard session is never longer than the long run, one is at most
+  // about 40% of the week, and two together about half
+  const hard=q.filter(x=>x[0]!=='medium').length,most=Math.max(4,Math.min(long||99,t.km*(hard>1?0.26:0.4)));
+  const trim=x=>{let d=x[2],m;if(x[0]==='medium')return x;
+    while(_tqKm([x[0],x[1],d],weeklyKm)>most+0.25){
+      if((m=/^(\d+)( × .*)/.exec(d))&&+m[1]>2)d=(+m[1]-1)+m[2];
+      else if((m=/^(\d+)( min .*)/.exec(d))&&+m[1]>10)d=(+m[1]-5)+m[2];
+      else break;}
+    return[x[0],x[1],d];};
+  q=q.map(trim).map(x=>({kind:x[0],label:x[1],detail:x[2],km:_halfKm(_tqKm(x,weeklyKm))}));
+  const nE=n-(long!=null?1:0)-q.length,minE=Math.max(long!=null&&long<6||weeklyKm<15?2.5:3,0);
+  // Easy runs share what's left: never longer than the long run, never a token jog
+  const top=Math.min(14,long!=null?Math.max(minE,long*0.9):14);
+  const easy=nE>0?_halfKm(Math.max(minE,Math.min(top,(rest0-q.reduce((a,x)=>a+x.km,0))/nE))):0;
+  return{runs:n,long,longNote:t.longNote||null,q,strides,easy,km:(long||0)+q.reduce((a,x)=>a+x.km,0)+nE*easy};
+}
+// The easy runs of a race week: the last of them is the shakeout, 3 km at most
+const _beforeRaceKm=(n,easy)=>n>0?(n-1)*easy+Math.min(3,easy):0;
+let _rpMemo={};
+function _raceWeeks(P){
+  const runs=loadRunData(),td=dk(today()),nRun=Math.max(2,Math.min(runsPerWeek(),getAvail().filter(a=>a.run).length||2));
+  const key=[td,JSON.stringify(P),nRun,runs.length,runs.reduce((a,r)=>a+(+r.km||0),0),JSON.stringify([state.race,state.extraRaces]),_asOfDepth].join('|');
+  if(_rpMemo.key===key)return _rpMemo.v;
+  const wk=(a,b)=>Math.round((b-a)/(7*864e5)),mon0=getMonday(new Date(P.start+'T12:00:00')),raceMon=getMonday(new Date(P.race.date+'T12:00:00')),thisMon=getMonday(today());
+  const N=Math.max(1,wk(mon0,raceMon)+1),k=Math.max(0,Math.min(N,wk(mon0,thisMon)));
+  const at=w=>addDays(mon0,7*w),inWk=(m,r)=>r.date>=dk(m)&&r.date<=dk(addDays(m,6));
+  const wkOf=m=>{const R=runs.filter(r=>inWk(m,r));return{long:Math.max(0,...R.map(r=>+r.km||0)),km:R.reduce((a,r)=>a+(+r.km||0),0),n:R.length};};
+  const race=getRaces().find(r=>r.date===P.race.date&&+r.km===P.race.km)||P.race,rn=esc(race.name||'race day');
+  // A template plan of `n` weeks from Monday `m0`, `k0` of them gone by, for runner R
+  const live=(m0,k0,n,R)=>{
+    const past=[];for(let w=0;w<k0;w++)past.push(wkOf(addDays(m0,7*w)));
+    const from30=dk(addDays(thisMon,-30)),yest=dk(addDays(thisMon,-1));
+    // What they told us stands in for the weeks before the plan, until it's 30 days old
+    const said=k0*7<30?R.longest:0,longest30=Math.max(_longestIn(from30,yest),said,R.longest*0.5,3);
+    const big=[1,2,3,4].map(j=>{const m=addDays(thisMon,-7*j),x=wkOf(m).km;return m<=m0?Math.max(x,R.weeklyKm):x;}).sort((x,y)=>y-x);
+    const weekKm=Math.max((big[0]+big[1])/2,R.weeklyKm*0.5);
+    // A jump: the week's longest was more than the next safe step from the weeks before it
+    const jump=(m,l)=>{const before=Math.max(_longestIn(dk(addDays(m,-30)),dk(addDays(m,-1))),wk(m0,m)*7<30?R.longest:0,3);return l>coachNextLong(before,99,false)+0.5;};
+    const lw=addDays(thisMon,-7),curLong=wkOf(thisMon).long;
+    return buildTemplatePlan(P.tmpl,{...R,runs:nRun,live:{past,longest30,weekKm:Math.round(weekKm),jumped:k0>0&&jump(lw,wkOf(lw).long),curLong,nextJumped:jump(thisMon,curLong)}},n);
+  };
+  let T=[],flag=null;
+  if(P.never){
+    // Never run: the run/walk weeks first, a week moving on once two of its three are done, then the
+    // race's own plan (if there's time for one) or 30-minute runs up to race day.
+    const est=([run,walk,reps])=>_halfKm(10/10.5+(run*reps)/7.5+(walk*reps)/10.5),after={longest:4.5,weeklyKm:14};
+    let i=0;
+    for(let w=0;w<N;w++){
+      if(w===N-1){T.push({wk:w+1,phase:'race',long:null,easy:3,quality:[]});break;}
+      if(i>8&&P.race.km>6.5){   // past the run/walk weeks: about 5 km in the legs, build from there
+        const B=w<=k?live(at(w),k-w,N-w,after):buildTemplatePlan(P.tmpl,{...after,runs:nRun},N-w);
+        B.weeks.forEach((x,j)=>T.push({...x,wk:w+j+1}));flag=B.flag;break;}
+      const c=C25K_WEEKS[Math.min(8,i)];
+      T.push({wk:w+1,phase:i<8?'run/walk':'goal',long:null,runs:3,easy:est(c),all:{kind:'runwalk',label:c[1]?'Run and walk':'30 minutes, no walking',detail:c[1]?`Run ${c[0]} min, walk ${c[1]} min${c[2]>1?`, ${c[2]} times`:''}`:'Run 30 min without stopping, at a pace you could talk at'},quality:[]});
+      if(w>=k||wkOf(at(w)).n>=2)i++;
+    }
+    if(i<9)flag={start:true,weeks:10};
+  }else{const B=live(mon0,k,N,P.runner);T=B.weeks;flag=B.flag;}
+  const list=[],others=getRaces().filter(r=>!(r.date===P.race.date&&+r.km===P.race.km)),base=normalWeekKm(thisMon);
+  const PHN={base:'Base',build:'Build',specific:'Race-specific','run/walk':'Run/walk',goal:'30-minute runs'};
+  T.forEach((t,w)=>{
+    const m=at(w),mk=dk(m),toGo=N-1-w,first=w===0?7-_dowOf(P.start):7;
+    const light=/^lighter/.test(t.phase),kind=t.phase==='race'?'race':t.phase==='taper'?'taper':light?'light':'build';
+    let S;
+    if(kind==='race'){const n=Math.max(1,Math.min(nRun,t.all||P.never?3:nRun));S={runs:n,long:null,q:[],strides:false,easy:P.race.km<7||P.never?2.5:4,race:true};S.km=P.race.km+_beforeRaceKm(n-1,S.easy);}
+    else if(t.all)S={runs:3,long:null,q:[],strides:false,easy:t.easy,all:t.all,km:3*t.easy};
+    else S=_raceSpec(t,t.runs||nRun,P.runner.weeklyKm);
+    // A plan that starts midweek starts with what's left of the week, easy
+    if(first<7&&kind!=='race'){const n=Math.max(1,Math.round(S.runs*first/7)),lg=S.long!=null&&n>=2?S.long:null;S={...S,runs:n,long:lg,q:[],strides:false,easy:S.easy||3};S.km=(lg||0)+(n-(lg!=null?1:0))*S.easy;}
+    let rc=kind==='race'?{km:P.race.km,name:race.name,date:P.race.date,inWeek:true,weeksTo:0,pri:'A'}:null,kd=kind;
+    let note=kind==='race'?`Race week: ${rn} on ${new Date(P.race.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long'})}.`
+      :kind==='taper'?`Taper for ${rn}, ${toGo===1?'next week':`in ${toGo} weeks`}: shorter runs, with a little race pace to stay sharp.`
+      :light?'A lighter week: the easing off is when the training sinks in.'
+      :`${PHN[t.phase]||'Build'} phase: ${toGo} week${toGo===1?'':'s'} to ${rn}.`;
+    // Another race on the way: it takes the place of that week's long run and hard session
+    const o=kind==='race'?null:others.find(r=>inWk(m,r));
+    if(o){kd='race';rc={km:+o.km,name:o.name,date:o.date,inWeek:true,weeksTo:0,pri:o.priority==='B'?'B':'A'};S={...S,long:null,q:[],strides:false,all:null,easy:S.easy||3};S.km=+o.km+_beforeRaceKm(S.runs-1,S.easy);
+      note=`${esc(o.name||'A race')} on ${new Date(o.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long'})}, on the way to ${rn}: it stands in for the long run and the hard session.`;}
+    list.push({mon:mk,days:first,runDays:S.runs,cap:null,kind:kd,phase:t.phase,wk:w+1,note,race:rc,longCap:null,fixed:true,target:Math.round(S.km*10)/10,spec:S});
+  });
+  RACE_RECOVERY(P.race.km,'A').forEach((f,i)=>{
+    const n=Math.max(2,nRun-1),easy=_halfKm(Math.max(3,Math.min(8,Math.max(base,P.runner.weeklyKm)*f/n))),km=(n-1)*easy+(i?easy:Math.min(5,easy));
+    list.push({mon:dk(at(N+i)),days:7,runDays:n,cap:null,kind:'recovery',phase:'recovery',note:`Recovery after ${rn}: easy running only, and less of it.`,race:null,longCap:null,fixed:true,target:km,spec:{runs:n,long:null,q:[],strides:false,easy,km}});
+  });
+  const v={list,N,flag,race,endDs:_racePlanEnd(P)};_rpMemo={key,v};return v;
+}
+function _raceGoalDriver(P){
+  const td=dk(today());if(td<P.start||td>_racePlanEnd(P))return null;
+  const D=ds=>{const d=new Date(ds+'T12:00:00');d.setHours(0,0,0,0);return d;},W=_raceWeeks(P);
+  return{kind:'race',g:null,P,W,start:D(P.start),end:D(W.endDs),endDs:W.endDs,runsPerWeek:runsPerWeek(),
+    counts:r=>r.date>=P.start,
+    remainingAt:()=>0,   // nothing is owed: each week stands on its own
+    plan:mon=>{const m=dk(mon),b=normalWeekKm();return{weeks:W.list.filter(x=>x.mon>=m),after:[],base:Math.round(b),baseRaw:b,baseSpan:_normalSpan(),cap:null,capMode:'race',shortfall:0,finish:null,R:0,slack:0,spec:true};}};
+}
+// The plan in one line, for the Plan card: where you are in it, and a word if time is short.
+function racePlanLine(){
+  const G=activeGoal();if(!G||G.kind!=='race')return'';
+  const W=G.W,mk=dk(getMonday(today())),x=W.list.find(w=>w.mon===mk);if(!x)return'';
+  const T=COACH_TEMPLATES[G.P.tmpl],togo=W.N-(x.wk||W.N),nm=esc(W.race.name||'race day');
+  const f=W.flag,d=T.dist,warn=!f||togo<3?'':f.start?`It's a short run-up from nothing: about ${f.weeks} weeks is the usual. Walk breaks on the day are completely fine.`
+    :`Time is short: the long run only gets to about ${fmtKm(f.peak)} km, and ${fmtKm(G.P.race.km)} km wants about ${f.need}. ${f.weeks>W.N?`${f.weeks-W.N} more week${f.weeks-W.N===1?'':'s'} would do it, or start`:'Start'} easy and expect the end to be hard.`;
+  return`<div class="pl-race"><b>${G.P.never?'From nothing to '+nm:esc(T.name)}</b> · ${x.wk?`week ${x.wk} of ${W.N}`:'recovery'}</div>${warn?`<div class="pl-nofit">${warn}</div>`:''}`;
+}
+// A template session as the app shows a run: how to do it, with your own paces once there's a fitness
+// to work them out from, and how it should feel until then.
+function templateSession(q,km){
+  const fm=getFitnessModel(),W=_raceWeeksRace(),K=v=>v?fmtMS(v):null,P=p=>fm?K(_paceAtPct(fm.tvdot,p)):null;
+  const at=d=>{const g=W&&W.goalTime&&Math.abs(+W.km-d)<0.3?_toSecs(W.goalTime):null;return g?K(g/+W.km):fm?K(timeForVdot(fm.vdot,d)/d):null;};
+  const b=(t,v,feel)=>`${t}${v?` (${v}/km)`:feel?` (${feel})`:''}`;
+  const det=String(q.detail)
+    .replace(/at tempo pace \(T\)/,()=>'at '+b('tempo pace',P(PACE_PCT.T),'comfortably hard, a few words at a time'))
+    .replace(/at interval pace \(I\)/,()=>'at '+b('interval pace',P(PACE_PCT.I),'hard, about what you could hold for 10 to 15 minutes'))
+    .replace(/at rep pace \(R\)/,()=>'at '+b('rep pace',P(PACE_PCT.R),'fast but relaxed'))
+    .replace(/at goal pace/,()=>'at '+b('goal pace',W?at(+W.km):null)).replace(/at 5K pace/,()=>'at '+b('5K pace',at(5)))
+    .replace(/at 10K pace/,()=>'at '+b('10K pace',at(10))).replace(/at half-marathon pace/,()=>'at '+b('half-marathon pace',at(21.1)))
+    .replace(/at marathon pace/,()=>'at '+b('marathon pace',at(42.2)));
+  const easy=fm?`${P(0.70)}–${P(0.62)}/km`:'a pace you could talk at',k=fmtKm(km);
+  if(q.kind==='runwalk')return{title:q.label,desc:`${det}. Five minutes of walking either side.`,steps:[{l:'Warm up',d:'Walk 5 min'},{l:'Main',d:det},{l:'Cool down',d:'Walk 5 min'}]};
+  if(q.kind==='long')return{title:'Long run',desc:`${k} km, ${det}.${km>=20?' Fuel every 40 minutes.':''}`,steps:[{l:'Run',d:`${k} km, ${det}`},{l:'Easy',d:easy},...(km>=20?[{l:'Fuel',d:'Every 40 minutes, from the first hour'}]:[])]};
+  if(q.kind==='medium')return{title:'Medium-long run',desc:'All conversational: midweek distance, not pace.',steps:[{l:'Easy',d:`${k} km at ${easy}`}]};
+  if(/^\d+ km with/.test(q.detail))return{title:q.label,desc:`${det}, the rest easy.`,steps:[{l:'Run',d:`${det}, the rest easy`},{l:'Easy',d:easy}]};
+  const wu=km>=7?'1.5 to 2 km':'1 km';
+  return{title:q.label,desc:`${det}.`,steps:[{l:'Warm up',d:`${wu} easy + 4 strides`},{l:'Main',d:det},{l:'Cool down',d:`Easy to make up ${k} km`}]};
+}
+function _raceWeeksRace(){const P=state.racePlan;return P?getRaces().find(r=>r.date===P.race.date&&+r.km===P.race.km)||null:null;}
+// This week or next from a race plan: every run keeps its own size, so there's no sharing out.
+function _specWeek(o){
+  const{weekOffset,pw,plan,slots,E,weekKm,weekRuns,monStr,fromPlan,race,lf,rawNote}=o;
+  slots.forEach(x=>{const e=E[x.id];if(x.run||x.missed||x.type==='Race')return;
+    if(e&&e.km!=null){x.custom=true;x.left=Math.max(0,+e.km);}});
+  const open=slots.filter(x=>!x.run&&!x.missed);let moved=0;
+  open.forEach(x=>{const was=x.fixedKm!=null?x.fixedKm:x.planKm||0;if(!x.custom)x.left=was;else moved+=x.left-was;x.km=x.left;x.optional=!(x.left>0);});
+  const active=open.filter(x=>!x.optional),leftKm=active.reduce((a,x)=>a+x.left,0);
+  let target=pw.target+moved,note=rawNote;
+  if(lf){target=weekKm+leftKm;note=(note?note+' ':'')+`Not 100%: eased to about ${Math.round(target)} km this week. What you drop isn't owed.`;}
+  target=Math.max(0,Math.round(target*10)/10);
+  _noteTodayPlan(weekOffset,weekRuns,active);
+  return{plan,active,optional:open.filter(x=>x.optional),topUp:0,longKey:monStr,longMax:Math.max(1,Math.round(leftKm)),longSlot:open.find(x=>x.type==='Long'),edits:E,mon:monStr,
+    coach:fromPlan&&fromPlan._cw||null,target,rawTarget:target,note,overflow:0,race,base:plan.base,weekKm,leftKm,slots,open,daysThisWeek:o.daysThisWeek,extraRuns:0,spec:pw.spec};
 }
 function getYearGoalWeek(weekOffset=0){
   const w=_yearGoalWeek(weekOffset,null);
@@ -16651,10 +16906,10 @@ function _yearGoalWeek(weekOffset,cap0){
   let target=pw.target,note=pw.fixed||pw.capped||pw.overridden?pw.note:null,race=pw.race;
   // Not 100%: the rest of this week eases off; what isn't run moves to later weeks.
   const lf=weekOffset<=1?lowWeekFactor(mon):null;
-  if(lf&&target>weekKm){target=Math.round((weekKm+(target-weekKm)*lf.factor)*10)/10;note=(note?note+' ':'')+`Not 100%: eased to ${Math.round(target)} km this week; the rest moves to later weeks.`;}
+  if(lf&&!pw.spec&&target>weekKm){target=Math.round((weekKm+(target-weekKm)*lf.factor)*10)/10;note=(note?note+' ':'')+`Not 100%: eased to ${Math.round(target)} km this week; the rest moves to later weeks.`;}
   // Slots for this week: your usual week's run days, or the old split without one.
   _migrateSlotIds();
-  const fromPlan=_planSlots(weekOffset,mon,dk(weekStart),dk(weekEnd),{target,kind:pw.kind,race,longCap:pw.longCap,doneKm:weekKm});
+  const fromPlan=_planSlots(weekOffset,mon,dk(weekStart),dk(weekEnd),{target,kind:pw.kind,race,longCap:pw.longCap,doneKm:weekKm,spec:pw.spec});
   const runs=G.runsPerWeek;
   const full=YEAR_GOAL_SPLITS[runs]||YEAR_GOAL_SPLITS[5];
   const n=fromPlan?fromPlan.length:Math.max(1,Math.min(full.length,Math.round(full.length*daysThisWeek/7)));
@@ -16674,7 +16929,7 @@ function _yearGoalWeek(weekOffset,cap0){
   // and/or a distance per run, keyed by its day (or place in the week). Others rebalance.
   slots.forEach((x,i)=>{if(x.id==null)x.id=i;});
   const E=_weekSlotEdits(monStr,slots);
-  slots.forEach(x=>{const e=E[x.id];if(e&&e.type&&x.type!=='Race'){x.type=e.type;x.sub=e.type;x.why=`You changed this to ${e.type==='Long'?'a long':e.type==='Easy'?'an easy':'a '+e.type.toLowerCase()} run.`;}
+  slots.forEach(x=>{const e=E[x.id];if(e&&e.type&&x.type!=='Race'){x.type=e.type;x.tq=null;x.sub=e.type;x.why=`You changed this to ${e.type==='Long'?'a long':e.type==='Easy'?'an easy':'a '+e.type.toLowerCase()} run.`;}
     else if(e&&e.km!=null&&x.type!=='Race')x.youSet=true;});
   const wSum=slots.reduce((a,x)=>a+x.w,0);
   slots.forEach(x=>{x.km=target*x.w/wSum;x.run=null;});
@@ -16715,6 +16970,7 @@ function _yearGoalWeek(weekOffset,cap0){
   // Bonus runs show alongside the planned ones, in day order.
   bonus.forEach((r,k)=>slots.push({type:'Easy',w:0,id:'b'+k,day:rdw(r),run:r,bonus:true,runType:slotType(r.effort,r)}));
   if(fromPlan)slots.sort((a,b)=>(a.day??9)-(b.day??9));
+  if(pw.spec)return _specWeek({weekOffset,pw,plan,slots,E,weekKm,weekRuns,monStr,fromPlan,race,lf,rawNote:note,daysThisWeek});
   const open=slots.filter(x=>!x.run&&!x.missed);
   const leftKm=Math.max(0,target-weekKm);
   const fixed=open.filter(x=>x.fixedKm!=null),flex=open.filter(x=>x.fixedKm==null);
@@ -16753,13 +17009,14 @@ function _yearGoalWeek(weekOffset,cap0){
   // left at zero is optional rather than "a 0 km run".
   // Your own long-run setting is never changed: if it's the only run big enough, the
   // leftover is shown as a small top-up for any run instead.
-  let topUp=0;
+  // (A new runner's short runs stay as they are: 2 km is a run, and folding them made one big one.)
+  let topUp=0;const least=fromPlan&&fromPlan._cw&&fromPlan._cw.short?1.5:3;
   open.forEach(x=>{
-    if(!x.custom&&x.type!=='Race'&&x.sub!=='Shakeout'&&x.left>0.05&&x.left<3){
+    if(!x.custom&&x.type!=='Race'&&x.sub!=='Shakeout'&&x.left>0.05&&x.left<least){
       // Nothing big enough to take it (race week: just the race and a shakeout)? The
       // shakeout is happening anyway, so it takes the km, up to a normal shakeout's size,
       // rather than leaving a stray "2 km on top of any run" and a 1 km shakeout.
-      const to=open.filter(y=>y!==x&&y.left>=3&&!y.custom&&y.type!=='Race').sort((a,b)=>b.left-a.left)[0]
+      const to=open.filter(y=>y!==x&&y.left>=least&&!y.custom&&y.type!=='Race').sort((a,b)=>b.left-a.left)[0]
         ||open.find(y=>y!==x&&y.sub==='Shakeout'&&!y.custom&&y.left+x.left<=5);
       if(to){to.left+=x.left;x.left=0;}else{topUp+=x.left;x.left=0;}}
   });
@@ -16783,12 +17040,15 @@ function _yearGoalWeek(weekOffset,cap0){
     note=(note?note+' ':'')+`Your ${Math.round(cl.left)} km long run is your call, but with the race a week later, ${guard.longCap} km or less would keep your legs fresher.`;
   if(overflow>=2)note=(note?note+' ':'')+`Even at the top of your long-run range, ${flex.length===1?'one run':`${flex.length} runs`} can't carry all of this week's ${Math.round(target)} km: about ${overflow} km won't fit${planMode()==='coach'?'. Free up another day, or let it':', so it'} roll into the weeks after.`;
   if(overBy>=1)note=(note?note+' ':'')+`Your runs add up to ${overBy} km more than this week's ${Math.round(target)} km. That's fine: anything extra comes off the weeks after.`;
-  // Today's run as planned before you've run, so a split day knows what it's finishing.
+  _noteTodayPlan(weekOffset,weekRuns,active);
+  return{plan,active,optional,topUp,longKey,longMax,longSlot,edits:E,mon:monStr,coach:fromPlan&&fromPlan._cw||null,target,rawTarget,note,overflow,race,base:guard.base,weekKm,leftKm,slots,open,daysThisWeek,extraRuns:Math.max(0,weekRuns.length-slots.length)};
+}
+// Today's run as planned before you've run, so a split day knows what it's finishing.
+function _noteTodayPlan(weekOffset,weekRuns,active){
   if(weekOffset===0){const tI=(today().getDay()+6)%7,td0=dk(today());
     if(!weekRuns.some(r=>r.date===td0)){const t=active.filter(x=>x.day===tI&&x.type!=='Race').reduce((a,x)=>a+x.left,0);
       const v=t>=3?{ds:td0,km:Math.round(t)}:null,prev=state.todayPlan||null;
       if((v&&JSON.stringify(v)!==JSON.stringify(prev))||(!v&&prev&&prev.ds===td0)){state.todayPlan=v;saveState();}}}
-  return{plan,active,optional,topUp,longKey,longMax,longSlot,edits:E,mon:monStr,coach:fromPlan&&fromPlan._cw||null,target,rawTarget,note,overflow,race,base:guard.base,weekKm,leftKm,slots,open,daysThisWeek,extraRuns:Math.max(0,weekRuns.length-slots.length)};
 }
 // Two guard rails on the catch-up maths. (1) A ramp cap: no more than ~15% above your
 // average of the last four complete weeks, since big jumps in weekly load are the most
@@ -16799,7 +17059,16 @@ function _yearGoalWeek(weekOffset,cap0){
 // everywhere: the year plan, the coach, the race card, the projection. 4 weeks swung too much on
 // one odd week (a taper and a race made it 40 km one day and 48 the next).
 const NORMAL_WEEKS=6;
-function normalWeekKm(mon){return _weekKmBefore(mon||getMonday(today()),NORMAL_WEEKS);}
+function normalWeekKm(mon){const m=mon||getMonday(today());return _weekKmBefore(m,NORMAL_WEEKS)+_coldStartKm(m);}
+// A new phone has no weeks behind it, so the km a week they gave at set-up stands in for each week
+// from before then (or for what's short of it in the week they set up). Gone after six weeks.
+function _coldStartKm(m){
+  const A=state.app,km=A&&A.now&&+A.now.kmWeek;if(!km||!A.at)return 0;
+  const first=dk(getMonday(new Date(A.at)));let add=0;
+  for(let w=1;w<=NORMAL_WEEKS;w++){const a=dk(addDays(m,-7*w));if(a>first)continue;const b=dk(addDays(m,-7*w+6));
+    add+=Math.max(0,km-loadRunData().filter(r=>r.date>=a&&r.date<=b).reduce((t,r)=>t+(+r.km||0),0));}
+  return add/NORMAL_WEEKS;
+}
 function _normalSpan(mon){const m=mon||getMonday(today()),f=d=>d.toLocaleDateString('en-GB',{day:'numeric',month:'short'});return`${f(addDays(m,-7*NORMAL_WEEKS))} to ${f(addDays(m,-1))}`;}
 function _weekKmBefore(mon,n){
   const runs=loadRunData();let t=0;
@@ -16947,7 +17216,9 @@ function buildYearPlan(startMon,R,opts){
   // 'goal' lifts the limit: build weeks take whatever the goal needs, and the card says
   // how far above your normal that is.
   const capPct=g.capMode==='stretch'?0.25:0.15;
-  const capW=g.capMode==='goal'||base<8?Infinity:base*(1+capPct)+2;
+  // Next to no running behind them (a new runner, or weeks off): start at 10 km or so and grow the
+  // limit 10% a week. (It used to be no limit at all, so week one could ask for 40 km.)
+  const cold=base<8&&g.capMode!=='goal',capW=g.capMode==='goal'?Infinity:cold?Math.max(10,base*(1+capPct)+2):base*(1+capPct)+2;
   const goalStart=new Date(g.startedAt);goalStart.setHours(0,0,0,0);
   const yearEnd=new Date(g.year,11,31);
   const days=(a,b)=>Math.round((b-a)/864e5)+1;
@@ -16955,7 +17226,7 @@ function buildYearPlan(startMon,R,opts){
   for(let mon=new Date(startMon);mon<=yearEnd;mon=addDays(mon,7)){
     const ws=goalStart>mon?goalStart:mon,sun=addDays(mon,6),we=sun<yearEnd?sun:yearEnd;
     const n=days(ws,we);if(n<=0)continue;
-    let cap=capW*n/7;
+    let cap=(cold?capW*Math.pow(1.1,weeks.length):capW)*n/7;
     let roomCap=false;
     if(opts&&opts.cap0!=null&&weeks.length===0&&opts.cap0<cap){cap=opts.cap0;roomCap=true;}   // this week can't hold more: the rest goes to later weeks
     // The current week can only take what fits in the days that are left (about a long
@@ -16999,6 +17270,7 @@ function buildYearPlan(startMon,R,opts){
     if(w.wt)w.note=w.target>w.recMin+1?`${w.note} Carrying ${Math.round(w.target)} km for the year goal: all easy, nothing hard, and short and gentle for the first ${w.afterB?'three':'two'} days.`:w.note;
     else if(!w.fixed&&w.overridden)w.note=`Training through: a full week instead of the ${w.shaped} the plan had.`;
     else if(!w.fixed)w.note=w.capped?(w.roomCap?`Capped at ${Math.round(w.cap)} km: as much as this week's runs can safely hold.`
+        :cold?`Capped at ${Math.round(w.cap)} km: a gentle start, and the limit grows about 10% a week as you run.`
         // The real figure: the cap is 15% (25% on stretch) plus 2 km, so the setting alone undersold it
         :`Capped at ${Math.round(w.cap)} km${w.days<7?` in ${w.days} days`:''}, ${Math.round((w.cap/(base*w.days/7)-1)*100)}% above your normal ${Math.round(base)} km a week.`)
       :g.capMode==='goal'&&base>=8&&w.target>base*1.15*w.days/7?(w.days<7?`${w.mon.slice(5,7)==='12'&&+w.mon.slice(8)>25?`Only ${w.days} days to 31 Dec`:`A ${w.days}-day week`}: ${Math.round(w.target)} km in ${w.days} days is a ${Math.round(w.target*7/w.days)} km-a-week pace, ${Math.round((w.target/(base*w.days/7)-1)*100)}% above your normal ${Math.round(base)} km a week.`:`${Math.round((w.target/(base*w.days/7)-1)*100)}% above your normal ${Math.round(base)} km a week.`)
@@ -17023,7 +17295,7 @@ function buildYearPlan(startMon,R,opts){
       after.push({mon:dk(mon),days:7,cap:capW,kind:rf?rf.kind:(cut?'recovery':'build'),note:rf?rf.note:cut?'An easier week to absorb the build.':'Building steadily towards your next race.',race:rf?rf.race:null,longCap:rf?rf.longCap:null,fixed:true,target:Math.round(tgt),next:true});
     }
   }
-  return{weeks,after,base:Math.round(base),baseRaw:base,baseSpan:_normalSpan(thisMon),cap:isFinite(capW)?Math.round(capW):null,capMode:g.capMode==='stretch'||g.capMode==='goal'?g.capMode:'safe',shortfall:Math.round(shortfall),finish,R,slack:Math.max(0,Math.round(weeks.reduce((a,w)=>a+w.target,0)-R))};
+  return{weeks,after,base:Math.round(base),baseRaw:base,baseSpan:_normalSpan(thisMon),cap:isFinite(capW)?Math.round(cold?Math.max(capW,...weeks.map(w=>w.cap*7/w.days)):capW):null,capMode:g.capMode==='stretch'||g.capMode==='goal'?g.capMode:'safe',shortfall:Math.round(shortfall),finish,R,slack:Math.max(0,Math.round(weeks.reduce((a,w)=>a+w.target,0)-R))};
 }// Next week's projection sits behind a button showing its km, so you can watch it shrink
 // as you log runs this week. Opens by default on Sundays (planning night).
 // ── EDITING A WEEK'S RUNS ──
@@ -17052,7 +17324,7 @@ function slotEditorHtml(mon,s,km){
     <div class="yg-edit-row"><span class="yp-seg">${['Easy','Tempo','Long'].map(x=>`<button class="${t===x?'on':''}" onclick="setSlotEdit('${mon}',${s.id},{type:'${x}'},event)">${x}</button>`).join('')}</span></div>
     <div class="yg-edit-row"><span class="yg-step"><button onclick="setSlotEdit('${mon}',${s.id},{km:${km-1}},event)" ${km<=0?'disabled':''} aria-label="Shorter">−</button><strong>${km} km</strong><button onclick="setSlotEdit('${mon}',${s.id},{km:${km+1}},event)" aria-label="Longer">+</button></span>
       <span>${km>0?`<button class="yg-link" onclick="setSlotEdit('${mon}',${s.id},{km:0},event)">Skip</button>`:''}${e?`<button class="yg-link" onclick="resetSlotEdit('${mon}',${s.id},event)">Reset</button>`:''}</span></div>
-    <div class="yg-edit-hint">The week's other runs share what's left.</div>
+    <div class="yg-edit-hint">${isRacePlan()?'Only this run changes.':"The week's other runs share what's left."}</div>
   </div>`;
 }
 // This week's running target is kept per week: the advent doors read it later, and it
@@ -17073,16 +17345,17 @@ function renderYearGoalWeek(){
   const f1=v=>(Math.round(v*10)/10).toLocaleString('en-GB',{maximumFractionDigits:1});
   const done=w.leftKm<=0;
   let left='';
-  if(done)left=`<strong style="color:var(--green);">Week done ✓</strong>${w.weekKm-w.target>=1?` ${f1(w.weekKm-w.target)}km over, which lowers every week's target from here.`:''}`;
+  if(done&&w.spec)left=w.weekKm>=w.target*0.9?'<strong style="color:var(--green);">Week done ✓</strong>':`That's the week: ${f1(w.weekKm)} of ${f1(w.target)} km. What was missed isn't owed.`;
+  else if(done)left=`<strong style="color:var(--green);">Week done ✓</strong>${w.weekKm-w.target>=1?` ${f1(w.weekKm-w.target)}km over, which lowers every week's target from here.`:''}`;
   else{
     const act=w.active||w.open,opt=(w.optional||[]).length;
-    const rk=_roundKeepSum(act.map(x=>x.left)),kmOf=x=>x.type==='Race'?Math.round(x.left):rk[act.indexOf(x)];
+    const rk=w.spec?act.map(x=>x.left):_roundKeepSum(act.map(x=>x.left)),kmOf=x=>x.type==='Race'?Math.round(x.left):rk[act.indexOf(x)];
     const groups={};act.forEach(x=>{(groups[x.type]=groups[x.type]||[]).push(kmOf(x));});
     const parts=['Race','Long','Tempo','Easy'].filter(t=>groups[t]).map(t=>{const a=groups[t];const same=a.every(v=>v===a[0]);return a.length>1&&same?`${a.length} × ${a[0]} ${t.toLowerCase()}`:a.map(v=>`${v} ${t.toLowerCase()}`).join(', ');});
     const optTxt=opt?` ${act.length===1?`That covers the rest of the week, so the other ${opt===1?'run is':`${opt} runs are`} optional.`:`The other ${opt===1?'run is':`${opt} runs are`} optional.`}`:'';
     const tu='';
     if(w.coach&&planMode()==='coach'){
-      const nmT={Long:'long',B2B:'long',Tempo:'tempo',Intervals:'intervals',Sharpener:'race-pace reps',Easy:'easy',Strides:'easy',Recovery:'recovery',Shakeout:'shakeout'};
+      const nmT={Long:'long',B2B:'long',Tempo:'tempo',Intervals:'intervals',Sharpener:'race-pace reps',Easy:'easy',Strides:'easy',Recovery:'recovery',Shakeout:'shakeout',Medium:'medium-long'};
       // The race is listed too: it's part of what's left, and without it the km don't add up.
       const list=act.filter(x=>kmOf(x)>0).sort((a,b)=>(a.day??9)-(b.day??9)).map(x=>`${kmOf(x)} km ${x.type==='Race'?'race':x.stretched?'long':nmT[x.sub]||x.type.toLowerCase()}${x.day!=null?' '+_CAL_DAY[x.day]:''}`);
       const gd=(w.coach.gym||[]).map(g=>_CAL_DAY[g.day]);
@@ -17113,7 +17386,7 @@ function renderYearGoalWeek(){
     ${(()=>{
       // One open run carrying far more than a normal run: say so, and point at the
       // long-run stepper to share it out. Nothing is hidden or moved for you.
-      if(done)return'';
+      if(done||w.spec)return'';
       const b=w.base||0,runMax=Math.max(12,b*0.3);
       const big=w.open.filter(x=>x!==w.longSlot&&x.type!=='Race'&&x.type!=='Long'&&!x.custom).sort((a,c)=>c.left-a.left)[0];
       if(!big||big.left<=Math.max(runMax,w.longSlot?w.longSlot.left:0)+0.5)return'';
@@ -17129,7 +17402,7 @@ function openYearGoalModal(){
   document.getElementById('year-goal-modal-title').textContent=`${nowYear} Running Goal`;
   document.getElementById('year-goal-target').value=g?g.targetKm:'';
   document.getElementById('year-goal-remaining').value=same&&p?Math.round(p.remaining*10)/10:(g?g.targetKm:'');
-  setYearGoalRuns((g&&g.runsPerWeek)||5);
+  setYearGoalRuns(runsPerWeek());
   // With a usual week, runs per week is just its run days.
   const ur=usualRunDays(),cm=planMode()==='coach';
   document.getElementById('year-goal-runs-row').style.display=ur||cm?'none':'';
@@ -18802,9 +19075,9 @@ function legsByRunning(){
 // there rather than the old weekly template. Cached briefly: it's asked a lot.
 let _cdCache={k:'',t:0,v:null};
 function _coachDays(offset){
-  if(_planBusy||(state.planMode||'coach')!=='coach'||!state.yearRunGoal)return null;
+  if(_planBusy||(state.planMode||'coach')!=='coach'||!(state.racePlan||state.yearRunGoal))return null;
   let rl='',gl='';try{rl=(localStorage.getItem('run_data_v2')||'').length;gl=(localStorage.getItem('gym_data_v1')||'').length;}catch(e){}
-  const k=[offset,dk(today()),rl,gl,JSON.stringify([state.weekDays,state.weekSlotEdits,state.low,state.availCustom,state.avail,state.calMoves,state.extraRaces,state.race])].join('|');
+  const k=[offset,dk(today()),rl,gl,JSON.stringify([state.weekDays,state.weekSlotEdits,state.low,state.availCustom,state.avail,state.calMoves,state.extraRaces,state.race,state.racePlan,state.app&&state.app.runs])].join('|');
   if(_cdCache.k===k&&Date.now()-_cdCache.t<5000)return _cdCache.v;
   const cw=getCalendarWeek(offset);
   const map={Long:'Long',B2B:'Long',Tempo:'Tempo',Intervals:'Intervals',Sharpener:'Tempo',Recovery:'Easy',Shakeout:'Easy',Strides:'Easy',Easy:'Easy'};
@@ -19930,7 +20203,7 @@ function openRunDetail(idx){
   const es=effortStyle(r.effort);
   document.getElementById('run-detail-content').innerHTML=`<h3>${r.km?`${fmtKm(r.km)} km`:'Run'}${r.effort?` <span class="rd2-eff" style="background:${es.bg};color:${es.text};">${esc(r.effort)}</span>`:''}</h3>
     <div class="rd2-when">${when}</div>
-    <div class="ri-facts rd2-stats">${[r.time?stat('Time',fmtRunDur(r.time)):'',r.km&&secs?stat('Pace',`${fmtMS(secs/r.km)}<small>/km</small>`):'',hr?stat('Heart rate',`${hr}<small> bpm</small>`):''].join('')}</div>
+    <div class="ri-facts rd2-stats">${[r.time?stat('Time',fmtRunDur(r.time)):'',r.km&&secs?stat('Pace',`${fmtMS(secs/r.km)}<small>/km</small>`):'',hr?stat('Heart rate',`${hr}<small> bpm</small>`):'',r.carbs?stat('Carbs',`${r.carbs}<small> g</small>`):'',r.fullEffort?stat('Effort','All out'):''].join('')}</div>
     ${r.note?`<div class="rd2-note">${esc(r.note)}</div>`:''}
     ${renderRunInsideCard(r)}
     <button class="btn-ghost" style="width:100%;margin-top:10px;" onclick="closeModal('run-detail-modal');setTimeout(()=>openRunEdit(${idx}),200)">Edit this run</button>`;
@@ -20678,7 +20951,7 @@ function openSetup(redo){
   if(redo&&state.app){_su=_suFromState();_suShow();return;}
   _su={i:0,name:state.userName||'',hr:null,mods:{gym:false,habits:false,meals:false,nicotine:false,body:false},habits:[],own:'',
     goal:null,kmMode:'weekly',weeklyKm:null,ownKm:'',totalKm:'',best:'',fitRuns:3,now:{runs:null,km:'',longest:'',dist:'5K',time:''},
-    days:_FULL_AVAIL(),daysTouched:false,gym:2};
+    days:_FULL_AVAIL(),daysTouched:false,gym:2,runsWk:null};
   _suShow();
 }
 function _suShow(){
@@ -20697,7 +20970,7 @@ function _suFromState(){
     goal:G.type==='kmWeekly'||G.type==='kmTotal'?'kmMore':(G.type||null),kmMode:G.type==='kmTotal'?'total':'weekly',
     weeklyKm:wk,ownKm:wk&&!lv.includes(wk)?String(wk):'',totalKm:yg&&yg.targetKm?String(yg.targetKm):'',best:G.best||'',fitRuns:G.runsPerWeek||3,
     now:{runs:N.runs!=null?N.runs:null,km:N.kmWeek?String(N.kmWeek):'',longest:N.longest?String(N.longest):'',dist:N.recent&&N.recent.dist||'5K',time:N.recent&&N.recent.time||''},
-    days:getAvail().map(d=>({run:!!d.run,long:!!(d.run&&d.long),gym:!!d.gym})),daysTouched:!!state.availCustom,gym:gymPerWeek()||2};
+    days:getAvail().map(d=>({run:!!d.run,long:!!(d.run&&d.long),gym:!!d.gym})),daysTouched:!!state.availCustom,gym:gymPerWeek()||2,runsWk:+A.runs||null};
 }
 function setupCancel(){const el=document.getElementById('setup');if(el){el.hidden=true;el.innerHTML='';}_su=null;haptic('light');}
 // The steps, in order, for the answers so far. The bar counts six: a follow-up shares its step's number.
@@ -20824,6 +21097,8 @@ function setupRender(){
       <div><div class="su-lbl">Running · ${runs} day${runs===1?'':'s'} free</div>
         <div class="su-days">${D.map((d,i)=>`<button class="${d.run?(d.long?'long':'run'):'busy'}" onclick="_suDay(${i})"><span>${nm[i]}</span><b>${d.run?(d.long?'Long':'Run'):'Busy'}</b></button>`).join('')}</div>
         <p class="su-sm">Tap to cycle: free to run, long run ok, busy.</p></div>
+      ${_su.goal==='race'||_su.goal==='faster'?`<div><div class="su-lbl">Runs a week for your plan</div>${seg('runsWk',[[2,'2'],[3,'3'],[4,'4'],[5,'5'],[6,'6']],_su.runsWk||_runsFromNow(_su.now.runs))}
+        <p class="su-sm">Pick what you can keep up most weeks. Three is plenty for a first race.</p></div>`:''}
       ${_su.mods.gym?`<div><div class="su-lbl">Gym sessions a week</div>${seg('gym',[[1,'1'],[2,'2'],[3,'3']],_su.gym)}</div>
         <div><div class="su-lbl">Days you can lift</div><div class="su-days">${D.map((d,i)=>`<button class="${d.gym?'lift':'no'}" onclick="_suLift(${i})"><span>${nm[i]}</span><b>${d.gym?'Gym':'No'}</b></button>`).join('')}</div>
         <p class="su-sm">The coach keeps gym off the day before a long run or hard session.</p></div>`:''}
@@ -20866,7 +21141,10 @@ function setupFinish(){
   if(N.runs){if(+N.km>0)now.kmWeek=+N.km;if(+N.longest>0)now.longest=+N.longest;if(N.time.trim())now.recent={dist:N.dist,time:normTime(N.time.trim())};}
   const steps=S.mods.habits?S.habits.includes('10k steps'):!!(S.redo&&state.app&&state.app.steps);
   const old=S.redo&&state.app||{};
-  state.app={...old,v:1,at:old.at||Date.now(),mods:{...S.mods},steps,hr:S.hr===true,goal,now,...(S.redo?{redoneAt:Date.now()}:{})};
+  const runsWk=goal.type==='fitness'?S.fitRuns:goal.type==='race'||goal.type==='faster'?S.runsWk||_runsFromNow(N.runs):+old.runs||null;
+  // New answers to the goal or "where are you now": the race plan starts again from them
+  if(S.redo&&JSON.stringify([old.goal&&old.goal.type,old.now])!==JSON.stringify([goal.type,now]))delete state.racePlan;
+  state.app={...old,...(runsWk?{runs:runsWk}:{}),v:1,at:old.at||Date.now(),mods:{...S.mods},steps,hr:S.hr===true,goal,now,...(S.redo?{redoneAt:Date.now()}:{})};
   if(S.mods.habits){
     const cg=Array.isArray(state.customGoals)?state.customGoals:[];
     S.habits.filter(h=>h!=='10k steps'&&!(S.had||[]).includes(h)).forEach((name,i)=>cg.push({id:'cg_'+(Date.now()+i),name,type:'daily',inputStyle:'check',effectiveFrom:td}));
@@ -20883,7 +21161,7 @@ function setupFinish(){
   if(S.redo){if(el){el.hidden=true;el.innerHTML='';}_su=null;}
   else{_su={keep:true,saved:false};setupRender();if(el)el.scrollTop=0;}
   applyAppMods();showPage('today');renderToday();
-  toastMsg(S.redo?'Saved. Your plan is updated':`All set${state.userName?', '+state.userName:''}`);haptic('success');
+  if(S.redo)toastMsg('Saved. Your plan is updated');haptic('success');
 }
 
 // ── WHAT'S IN YOUR APP (a set-up phone only) ──
@@ -20909,7 +21187,7 @@ function openAppSettings(){
     <div class="su-opts">${SU_PARTS.map(row).join('')}</div>${gw}
     <div class="su-lbl" style="margin-top:16px;">Heart rate on runs</div>
     <div class="su-seg"><button class="${A.hr?'on':''}" onclick="setAppHr(true)">Always add it</button><button class="${A.hr?'':'on'}" onclick="setAppHr(false)">Optional</button></div>
-    <div class="su-lbl" style="margin-top:16px;">Running goal</div><div class="su-race"><div><b>${esc(appGoalName())}</b></div></div>${wk}
+    <div class="su-lbl" style="margin-top:16px;">Running goal</div><div class="su-race"><div><b>${esc(appGoalName())}</b></div></div>${wk}${raceGoalOn()||G.type==='fitness'?`<div class="su-lbl" style="margin-top:16px;">Runs a week</div><div class="su-seg">${[2,3,4,5,6].map(v=>`<button class="${runsPerWeek()===v?'on':''}" onclick="setAppRuns(${v})">${v}</button>`).join('')}</div>`:''}
     <button class="su-pill ps-wide" style="margin-top:16px;" onclick="closeModal('session-detail-modal');openSetup(true)">Run set-up again</button>
     <p class="su-sm" style="text-align:center;">The six steps, filled in with your answers. Nothing gets deleted.</p>`;
   openModal('session-detail-modal');
@@ -21031,6 +21309,7 @@ function partOff(k){
 }
 function setAppGym(v,quiet){state.builtinTargets=state.builtinTargets||{};state.builtinTargets.gym=v;_cwMemo={};saveState();if(!quiet){haptic('light');openAppSettings();refreshActivePage();}}
 function setAppHr(v){if(!state.app)return;state.app.hr=!!v;saveState();haptic('light');openAppSettings();}
+function setAppRuns(v){const A=state.app;if(!A)return;A.runs=v;if(A.goal&&A.goal.type==='fitness')A.goal.runsPerWeek=v;_cwMemo={};saveState();haptic('light');openAppSettings();refreshActivePage();}
 function setAppWeeklyKm(v){if(!state.app||!state.app.goal)return;state.app.goal.weeklyKm=v;saveState();haptic('light');openAppSettings();refreshActivePage();}
 
 // ── INIT ──

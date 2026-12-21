@@ -1,6 +1,14 @@
 # Coach overhaul: agreed plan (handover)
 
-Status: plan templates are written (`// ── PLAN TEMPLATES ──` in index.html, `buildTemplatePlan`) but not wired in yet.
+Status: stages 0 and 1 are built (v318) and waiting for the owner's go-ahead for `main`. Next: stage 2.
+
+What stage 1 settled, for the stages after it:
+- `state.racePlan` holds the race, start date, template and starting point; `activeGoal()` puts it ahead of the year goal.
+  Only phones that went through set-up get one (`syncRacePlan`); the owner's gets one with "Set a new goal".
+- 5K checkpoints are left out until stage 4: those weeks are plain lighter weeks.
+- Hard sessions lose reps in a small week: never longer than the long run, about 40% of the week at most (two: about half).
+- Never-run runners get the run/walk weeks first (a week repeats unless two of its sessions were done), then the race's plan.
+- `node tests/race-plan.js` trains ten runners through their plans, the owner's test case included.
 The goal socket (`activeGoal()`) exists; the year goal is its only plug. Owner phone must stay identical:
 run `node tests/coach-snapshot.js --check` after every change. Preview templates with `node tests/templates-print.js`.
 Nothing goes to `main` without approval.

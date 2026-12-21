@@ -8,3 +8,10 @@ records this week's and next week's plan every Monday and Thursday, and logs wha
     node tests/coach-snapshot.js --accept    # only when a change to these plans is intended
 
 Needs Playwright with Chromium. About two minutes. The phones are in `seeds.js`.
+
+`race-plan.js` takes ten runners (first half, faster 10K from midweek, never run, missed long run,
+a jump, too little time, the owner's marathon...) through set-up and their race plan, and checks
+every week: totals add up, no hard days back to back, safe long-run steps, race day on the calendar.
+
+    node tests/race-plan.js                  # must print "all good"
+    node tests/race-plan.js --print owner    # one runner, week by week

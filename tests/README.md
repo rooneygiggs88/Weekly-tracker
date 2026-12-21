@@ -9,7 +9,7 @@ records this week's and next week's plan every Monday and Thursday, and logs wha
 
 Needs Playwright with Chromium. About two minutes. The phones are in `seeds.js`.
 
-`race-plan.js` takes eleven runners (first half, faster 10K from midweek, never run, missed long run,
+`race-plan.js` takes twelve runners (first half, faster 10K from midweek, never run, missed long run,
 a jump, too little time, the owner's marathon...) through set-up and their race plan, and checks
 every week: totals add up, no hard days back to back, safe long-run steps, race day on the calendar.
 

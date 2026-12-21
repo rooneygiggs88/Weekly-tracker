@@ -52,6 +52,7 @@ const S={
   missesLong:{start:'2027-01-04',set:{goal:'race',now:[3,18,8],runs:3,race:['Spring Half','2027-04-18',21.1]},end:'2027-02-15',missLong:['2027-02-07']},
   jumps:{start:'2027-01-04',set:{goal:'race',now:[3,18,8],runs:3,race:['Spring Half','2027-04-18',21.1]},end:'2027-02-15',jump:{'2027-01-17':13}},
   tooShort:{start:'2027-01-04',set:{goal:'race',now:[1,8,4],race:['Big Half','2027-02-21',21.1]},end:'2027-01-18',flag:true},
+  thinBase:{start:'2026-12-21',set:{goal:'race',now:[1,12,10],runs:3,race:['Big Half','2027-03-14',21.1],days:[0,1,2,3,4,5,6].map(i=>({run:i!==2,long:i>4,gym:false}))},end:'2027-03-29'},
   midweekRace:{start:'2026-12-21',set:{goal:'race',now:[3,18,8],runs:3,race:['Wednesday Half','2027-03-31',21.1]},end:'2027-04-26'},
   raceThisWeek:{start:'2027-01-05',set:{goal:'race',now:[3,20,9],race:['Now 10K','2027-01-10',10]},end:'2027-01-18'},
   twoDaysOnly:{start:'2027-01-04',set:{goal:'race',now:[1,10,5],runs:4,race:['5K','2027-03-07',5],days:[0,1,2,3,4,5,6].map(i=>({run:i===2||i===6,long:i===6,gym:false}))},end:'2027-02-01'},
@@ -67,7 +68,7 @@ const S={
     let t=new Date(C.start+'T07:30:00');await pg.clock.setFixedTime(t);
     await pg.goto(`http://localhost:${port}/index.html`);await pg.waitForTimeout(200);
     if(C.set)await pg.evaluate(setUp,C.set);else await pg.evaluate(ownerPlan,C.owner);
-    let last=null,lastDs=null,monday=null;const end=new Date(C.end+'T07:30:00'),runsWk=(C.set&&C.set.runs)||null,race=(C.set||C.owner).race,longs=[];
+    let last=null,lastDs=null,monday=null;const end=new Date(C.end+'T07:30:00'),runsWk=(C.set&&C.set.runs)||null,race=(C.set||C.owner).race,longs=[],easies=[];
     while(t<=end){
       await pg.clock.setFixedTime(t);const ds=dstr(t);
       if(last){const days=[...last.w0.days,...(last.w1?last.w1.days:[])];
@@ -82,6 +83,13 @@ const S={
         if(print)say(`  ${ds} ${P.w0.kind.padEnd(8)} ${String(P.target).padStart(5)} km  `+planned.map(s=>`${'MTWTFSS'[(new Date(s.ds+'T12:00').getDay()+6)%7]} ${s.km} ${s.title}`).join(' | '));
         ok(Math.abs(sum-P.target)<1.01,`${ds}: runs add up to ${sum}, week says ${P.target}`);
         if(C.set&&runsWk&&P.w0.kind==='build'&&!C.set.days)ok(planned.length===runsWk,`${ds}: ${planned.length} runs, asked for ${runsWk}`);
+        // Easy runs have a length of their own: they never shrink from one build week to the next, or
+        // grow in a lighter week or the taper, and the long run isn't nearly the whole week
+        const ez=planned.filter(s=>s.type==='Easy').map(s=>s.km),e=ez.length?Math.max(...ez):null,was=easies[easies.length-1];
+        if(e&&!/race|recovery/.test(P.w0.kind)&&!planned.some(s=>/Run and walk|30 minutes/.test(s.title))){
+          if(P.w0.kind==='build'){if(was&&!C.missLong)ok(e>=was,`${ds}: easy runs went from ${was} to ${e} km`);easies.push(e);if(L&&easies.length>4&&planned.length>2)ok(L.km/sum<=0.6,`${ds}: the long run is ${Math.round(100*L.km/sum)}% of the week`);}
+          else if(was)ok(e<was,`${ds}: easy runs of ${e} km in a ${P.w0.kind} week, ${was} before it`);}
+        if(e&&P.w0.kind==='recovery'&&was)ok(e<=was+0.5,`${ds}: recovery runs of ${e} km, longer than the plan's ${was}`);
         const nx=P.ahead.find(x=>x.mon>P.w0.mon);if(nx&&P.w1)ok(Math.abs(nx.target-P.w1.target)<0.01,`${ds}: next week ${P.w1.target} on the calendar, ${nx.target} in the plan`);
       }
       planned.forEach(s=>{ok(s.km>0&&s.title&&s.desc,`${s.ds}: a run with something missing ${JSON.stringify(s)}`);ok(!/undefined|NaN|null|\((T|I|R)\)/.test(JSON.stringify([s.title,s.desc,s.why||''])),`${s.ds}: odd text ${s.desc} ${s.why}`);});

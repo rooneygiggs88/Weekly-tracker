@@ -5,6 +5,9 @@ const code=src.slice(src.indexOf('// ── PLAN TEMPLATES ──'),src.indexOf(
 const M={};new Function('M',code+';M.build=buildTemplatePlan;M.T=COACH_TEMPLATES;M.P=PACE_PCT;')(M);
 const pace=(v,p)=>{const vo2=v*p,a=0.000104,b=0.182258,c=-4.6-vo2,s=60000/((-b+Math.sqrt(b*b-4*a*c))/(2*a));return`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`;};
 const cases=[
+ ['marathon-faster',{longest:26,weeklyKm:40,runs:4},17,'Manchester, 18 April: longest run 26 km, 4 runs a week, assuming about 40 km a week now. Starts Monday 21 December'],
+ ['marathon-first',{longest:14,weeklyKm:30,runs:4},18,'Longest run 14 km, 30 km a week, 4 runs'],
+ ['marathon-first',{longest:10,weeklyKm:25,runs:4},18,'Longest run 10 km (shows the flag)'],
  ['half-first',{longest:8,weeklyKm:18,runs:3},12,'Longest run 8 km, 3 runs a week'],
  ['half-first',{longest:6,weeklyKm:15,runs:3},16,'Longest run 6 km, 3 runs a week'],
  ['half-first',{longest:5,weeklyKm:12,runs:3},12,'Longest run 5 km (too few weeks)'],
@@ -33,7 +36,7 @@ for(const [id,runner,weeks,label] of cases){
   html+=`<h2>${esc(P.name)}, ${weeks} weeks</h2><p class="s">${esc(label)}</p>`;
   if(P.flag)html+=`<div class="flag">Flag: the long run only reaches ${P.flag.peak} km in ${weeks} weeks; a ${M.T[id].dist} km race wants about ${P.flag.need} km. Suggest ${P.flag.weeks} weeks, or a shorter race first.</div>`;
   html+=`<table><tr><th>Wk</th><th>Phase</th><th>Long run</th><th>Week</th><th>Sessions</th></tr>`;
-  for(const w of P.weeks)html+=`<tr class="${/lighter/.test(w.phase)?'light':w.phase==='race'?'race':''}"><td class="n">${w.wk}</td><td>${esc(w.phase)}</td><td class="n">${w.phase==='race'?'Race':w.long!=null?w.long+' km':'–'}</td><td class="n">${w.km!=null?w.km+' km':'3 sessions'}</td><td class="q">${w.quality.map(q=>`<b>${esc(q[1])}</b>: ${esc(q[2])}`).join('<br>')||'easy runs only'}</td></tr>`;
+  for(const w of P.weeks)html+=`<tr class="${/lighter/.test(w.phase)?'light':w.phase==='race'?'race':''}"><td class="n">${w.wk}</td><td>${esc(w.phase)}</td><td class="n">${w.phase==='race'?'Race':w.long!=null?w.long+' km':'–'}${w.longNote?`<br><small>${esc(w.longNote)}</small>`:''}</td><td class="n">${w.km!=null?w.km+' km':'3 sessions'}</td><td class="q">${w.quality.map(q=>`<b>${esc(q[1])}</b>: ${esc(q[2])}`).join('<br>')||'easy runs only'}</td></tr>`;
   html+=`</table>`;
 }
 html+='</body></html>';

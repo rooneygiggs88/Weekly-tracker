@@ -5247,8 +5247,8 @@ function _calSlotsFor(weekOffset){
   const base=getYearGoalWeek();if(!base||!base.plan)return null;
   const mon=dk(addDays(getMonday(today()),weekOffset*7));
   const pw=[...base.plan.weeks,...(base.plan.after||[])].find(x=>x.mon===mon);if(!pw)return null;
-  const g=state.yearRunGoal,full=(YEAR_GOAL_SPLITS[g.runsPerWeek||5]||YEAR_GOAL_SPLITS[5]).map(x=>({...x}));
-  const monD=new Date(mon+'T12:00:00'),yEnd=`${g.year}-12-31`,sunD=dk(addDays(monD,6));
+  const G=activeGoal(),full=(YEAR_GOAL_SPLITS[G.runsPerWeek]||YEAR_GOAL_SPLITS[5]).map(x=>({...x}));
+  const monD=new Date(mon+'T12:00:00'),yEnd=G.endDs,sunD=dk(addDays(monD,6));
   const fp=_planSlots(weekOffset,monD,mon,pw.next||sunD<yEnd?sunD:yEnd,{target:pw.target,kind:pw.kind,race:pw.race,longCap:pw.longCap,doneKm:0});
   if(fp)fp.forEach(x=>{if(x.fixedKm!=null)x.fixed=x.fixedKm;});
   const n=Math.max(1,Math.min(full.length,Math.round(full.length*pw.days/7)));
@@ -16302,6 +16302,24 @@ const YEAR_GOAL_SLOT_PRIORITY=['Long','Easy','Tempo','Easy','Easy','Easy'];
 // the distances you've set). Whatever doesn't fit really does roll into the weeks after: the week
 // is planned again with its own target cut by that much, so later weeks pick it up and the
 // calendar adds up to the goal. (Before, the note said so but the later weeks never moved.)
+// ── THE GOAL SOCKET ──
+// One question the plan asks of whatever goal is driving it: when does it start and end, which
+// runs count towards it, how many runs make a week, and what does each week need (its km, its
+// kind, any race, the long-run cap)? The year km goal is the first plug and answers exactly as it
+// always has (tests/coach-snapshot.js holds it to that). Other goals plug in here.
+function activeGoal(){
+  const g=state.yearRunGoal;
+  if(g&&today().getFullYear()===g.year)return _yearGoalDriver(g);
+  return null;
+}
+function _yearGoalDriver(g){
+  const start=new Date(g.startedAt);start.setHours(0,0,0,0);
+  return{kind:'year',g,start,end:new Date(g.year,11,31),endDs:`${g.year}-12-31`,runsPerWeek:g.runsPerWeek||5,
+    counts:r=>!!(r.loggedAt&&r.loggedAt>=g.startedAt),
+    // km still to run as this week starts (the week's own runs added back)
+    remainingAt:weekKm=>Math.max(0,g.startRemaining-getGoalRunKm(g))+weekKm,
+    plan:(mon,R,opts)=>buildYearPlan(mon,R,opts)};
+}
 function getYearGoalWeek(weekOffset=0){
   const w=_yearGoalWeek(weekOffset,null);
   if(weekOffset===0&&w&&w.overflow>=1&&w.plan&&w.plan.weeks[0]&&!w.plan.weeks[0].fixed){
@@ -16311,38 +16329,37 @@ function getYearGoalWeek(weekOffset=0){
   return w;
 }
 function _yearGoalWeek(weekOffset,cap0){
-  const g=state.yearRunGoal;
-  if(!g)return null;
-  const now=today();
-  if(now.getFullYear()!==g.year)return null;
+  const G=activeGoal();
+  if(!G)return null;
+  const g=G.g,now=today();
   const mon=addDays(getMonday(now),weekOffset*7);
-  const goalStart=new Date(g.startedAt);goalStart.setHours(0,0,0,0);
+  const goalStart=G.start;
   const weekStart=goalStart>mon?goalStart:mon;
-  const yearEnd=new Date(g.year,11,31);
+  const yearEnd=G.end;
   if(weekStart>yearEnd)return null;
   const sun=addDays(mon,6);
   const weekEnd=sun<yearEnd?sun:yearEnd;
   const days=(a,b)=>Math.round((b-a)/864e5)+1;
   const daysThisWeek=days(weekStart,weekEnd),daysLeft=days(weekStart,yearEnd);
   const monStr=dk(mon),sunStr=dk(sun);
-  const weekRuns=loadRunData().filter(r=>r.loggedAt&&r.loggedAt>=g.startedAt&&r.date>=monStr&&r.date<=sunStr)
+  const weekRuns=loadRunData().filter(r=>G.counts(r)&&r.date>=monStr&&r.date<=sunStr)
     .sort((a,b)=>(a.date+(a.startTime||'')).localeCompare(b.date+(b.startTime||'')));
   const weekKm=weekRuns.reduce((a,r)=>a+goalKm(r),0);
-  let remainingAtStart=Math.max(0,g.startRemaining-getGoalRunKm(g))+weekKm;
+  let remainingAtStart=G.remainingAt(weekKm);
   // Next week is planned from what's left once THIS week has been run as planned. (From what's
   // left today it counted this week's km twice, so the calendar added up to more than the goal.)
   // Run more than this week's plan and next week shrinks; run less and it grows on Monday.
   if(weekOffset===1){
     const m0=getMonday(now),a0=dk(m0),b0=dk(addDays(m0,6));
-    const km0=loadRunData().filter(r=>r.loggedAt&&r.loggedAt>=g.startedAt&&r.date>=a0&&r.date<=b0).reduce((a,r)=>a+goalKm(r),0);
-    const rem0=Math.max(0,g.startRemaining-getGoalRunKm(g))+km0,w0=getYearGoalWeek(0);
+    const km0=loadRunData().filter(r=>G.counts(r)&&r.date>=a0&&r.date<=b0).reduce((a,r)=>a+goalKm(r),0);
+    const rem0=G.remainingAt(km0),w0=getYearGoalWeek(0);
     remainingAtStart=Math.max(0,rem0-Math.max(w0?w0.target:0,km0))+weekKm;
   }
   const rawTarget=Math.round(remainingAtStart*daysThisWeek/daysLeft);
   // The week's number is this week's slot in the plan to 31 Dec (buildYearPlan), so
   // tapers, race weeks and recovery are planned for rather than caught up afterwards.
   // In the last weeks the plan carries a cushion on top (goalSlackKm).
-  const plan=buildYearPlan(mon,remainingAtStart,{cap0:cap0!=null?cap0:null,slack:goalSlackKm()});
+  const plan=G.plan(mon,remainingAtStart,{cap0:cap0!=null?cap0:null,slack:goalSlackKm()});
   const pw=plan.weeks[0]||{target:rawTarget,note:'',race:null,longCap:null};
   const guard={longCap:pw.longCap,base:plan.base};
   let target=pw.target,note=pw.fixed||pw.capped||pw.overridden?pw.note:null,race=pw.race;
@@ -16352,7 +16369,7 @@ function _yearGoalWeek(weekOffset,cap0){
   // Slots for this week: your usual week's run days, or the old split without one.
   _migrateSlotIds();
   const fromPlan=_planSlots(weekOffset,mon,dk(weekStart),dk(weekEnd),{target,kind:pw.kind,race,longCap:pw.longCap,doneKm:weekKm});
-  const runs=g.runsPerWeek||5;
+  const runs=G.runsPerWeek;
   const full=YEAR_GOAL_SPLITS[runs]||YEAR_GOAL_SPLITS[5];
   const n=fromPlan?fromPlan.length:Math.max(1,Math.min(full.length,Math.round(full.length*daysThisWeek/7)));
   let slots=fromPlan||full.map(x=>({...x}));

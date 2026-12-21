@@ -1,6 +1,7 @@
 # Coach overhaul: agreed plan (handover)
 
-Status: stages 0 and 1 are built (v320) and waiting for the owner's go-ahead for `main`. Next: stage 2.
+Status: stages 0, 1 and 2 are built (v321) and waiting for the owner's go-ahead for `main`. Next: a basic
+"Set a new goal" for the owner's marathon (part of stage 5, needed by 4 Jan 2027), then stage 3.
 
 What stage 1 settled, for the stages after it:
 - `state.racePlan` holds the race, start date, template and starting point; `activeGoal()` puts it ahead of the year goal.
@@ -13,6 +14,15 @@ What stage 1 settled, for the stages after it:
   (`_weekWhy`, `weekWhyHtml`). Training weeks are titled by phase: Base, Build, Peak.
 - Never-run runners get the run/walk weeks first (a week repeats unless two of its sessions were done), then the race's plan.
 - `node tests/race-plan.js` trains twelve runners through their plans, the owner's test case included.
+
+What stage 2 settled:
+- `state.pace` holds one fitness score and where it came from; `paceModel()` is what every pace line reads. Only phones with
+  a race plan or a set-up have it; without one the heart-rate model works as before. `node tests/paces.js` checks it.
+- The evidence for each number, and which are only our judgement: `docs/pace-evidence.md`. It changed the plan below:
+  slower runners get Daniels' corrected paces, a heart-rate ceiling needs a known max, time off costs more, tiredness holds paces.
+- For stage 3's tiers: +1 point per 8 weeks is what an average runner on a fixed plan gains, +1 per 4 weeks the best group.
+  "Realistic" at +1 per 6 weeks sits between them.
+
 The goal socket (`activeGoal()`) exists; the year goal is its only plug. Owner phone must stay identical:
 run `node tests/coach-snapshot.js --check` after every change. Preview templates with `node tests/templates-print.js`.
 Nothing goes to `main` without approval.

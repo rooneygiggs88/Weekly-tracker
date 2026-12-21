@@ -15,3 +15,9 @@ every week: totals add up, no hard days back to back, safe long-run steps, race 
 
     node tests/race-plan.js                  # must print "all good"
     node tests/race-plan.js --print owner    # one runner, week by week
+
+`paces.js` checks the pace engine: where paces come from (a race, a set-up answer, easy runs), when they
+step up, hold or ease off, time away, goals out of reach, and a rough check-in moving the hard session.
+The research behind its numbers is in `docs/pace-evidence.md`.
+
+    node tests/paces.js                      # must print "all good"

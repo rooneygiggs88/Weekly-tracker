@@ -2549,6 +2549,15 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .su-go:disabled{opacity:0.35;cursor:default;}
 .su-chip:disabled{cursor:default;opacity:0.5;}
 .su-x{margin-left:14px;}
+.su-num{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:10px;font-size:15px;line-height:1.4;color:var(--text);}
+.su-num li{counter-increment:n;display:flex;gap:10px;}
+.su-num li::before{content:counter(n);flex:none;width:24px;height:24px;border-radius:50%;background:var(--text);color:var(--bg);font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;}
+.su-later{display:block;width:100%;padding:12px;text-align:center;}
+.me-backup{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--text2);padding:4px 0 14px;}
+.me-backup.due span{color:var(--orange);font-weight:700;}
+.rx-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;}
+.rx-full{width:100%;padding:12px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font:inherit;font-size:14px;font-weight:700;cursor:pointer;}
+.rx-full.on{background:var(--text);border-color:var(--text);color:var(--bg);}
 /* Parts (v317): the Me card and the switch-on sheets, a set-up phone only */
 .ps-wide{display:block;width:100%;text-align:center;}
 .ps-list{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:14px;line-height:1.4;color:var(--text);}
@@ -2954,7 +2963,7 @@ html.mod-off-gym .yr-teaser{grid-template-columns:repeat(2,1fr);}
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       </div>
       <div class="settings-row" style="padding:16px 20px;" onclick="document.getElementById('import-file').click()">
-        <div><div class="settings-row-label">Import data</div><div class="settings-row-meta">Restore from a backup file</div></div>
+        <div><div class="settings-row-label">Restore from a backup</div><div class="settings-row-meta">Pick a backup file: it replaces what's on this phone</div></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
       </div>
     </div>
@@ -3178,6 +3187,10 @@ html.mod-off-gym .yr-teaser{grid-template-columns:repeat(2,1fr);}
     <input class="modal-input" id="run-edit-starttime" type="time">
     <label class="modal-label">Avg Heart Rate (optional)</label>
     <input class="modal-input" id="run-edit-hr" type="number" inputmode="numeric" placeholder="e.g. 145" min="60" max="220">
+    <label class="modal-label">Carbs taken, g (optional)</label>
+    <input class="modal-input" id="run-edit-carbs" type="number" inputmode="numeric" min="0" max="500" placeholder="A gel is about 25">
+    <label class="modal-label">All-out run?</label>
+    <button type="button" class="rx-full" id="run-edit-full" aria-pressed="false" onclick="toggleFullEffort('run-edit-full')" style="margin-bottom:14px;">Full effort</button>
     <label class="modal-label">Note (optional)</label>
     <input class="modal-input" id="run-edit-note" type="text" placeholder="Any notes">
     <button class="btn-primary" onclick="saveRunEdit()" style="margin-bottom:10px;">Save</button>
@@ -6613,6 +6626,29 @@ function copyShoppingList(){
   const done=()=>{toastMsg('Shopping list copied');haptic('success');};
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done).catch(()=>_showSummaryText(text));else _showSummaryText(text);
 }
+// Height, age and sex feed the day's calorie target (dayTarget). Asked on the switch-on sheet and
+// in Settings; the birth year and sex are the same ones the fitness age uses.
+function _bodyAskHtml(pre){
+  const p=state.profile||{},h=p.heightCm||'',a=p.birthYear?getAge():'',x=p.sex||'';
+  return`<div class="su-lbl" style="margin-top:16px;">About you</div>
+    <div class="su-two"><div><input class="su-input" id="${pre}-h" type="number" inputmode="numeric" value="${esc(String(h))}" placeholder="Height, cm" aria-label="Height in cm"></div><div><input class="su-input" id="${pre}-a" type="number" inputmode="numeric" value="${esc(String(a))}" placeholder="Age" aria-label="Age"></div></div>
+    <div class="su-seg" style="margin-top:10px;" id="${pre}-x" data-v="${x}">${[['m','Male'],['f','Female']].map(([k,l])=>`<button type="button" class="${x===k?'on':''}" onclick="_bodySex('${pre}','${k}')">${l}</button>`).join('')}</div>
+    <p class="su-sm">Used to work out how much to eat on each kind of day. It stays on this phone.</p>`;
+}
+function _bodySex(pre,k){const w=document.getElementById(pre+'-x');w.dataset.v=k;[...w.children].forEach((b,i)=>b.classList.toggle('on',(i?'f':'m')===k));haptic('light');}
+// Saves what's filled in; blanks leave things as they were. False (with a word why) if a number looks wrong.
+function _bodySave(pre){
+  const el=k=>document.getElementById(pre+'-'+k);if(!el('h'))return true;
+  const h=parseFloat(el('h').value),a=parseInt(el('a').value),x=el('x').dataset.v,p={...(state.profile||{})};
+  if(!isNaN(h)&&!(h>=120&&h<=230)){toastMsg('Height looks off: enter it in cm');return false;}
+  if(!isNaN(a)&&!(a>=12&&a<=100)){toastMsg('Age looks off: check the number');return false;}
+  if(!isNaN(h))p.heightCm=h;
+  if(!isNaN(a)&&a!==getAge()){p.birthYear=today().getFullYear()-a;delete p.birthMonth;}
+  if(x)p.sex=x;
+  if(JSON.stringify(p)!==JSON.stringify(state.profile||{})){state.profile=p;saveState();}
+  return true;
+}
+function saveMealBody(){if(!_bodySave('mb'))return;haptic('success');toastMsg('Saved. Your meals use it from now');refreshActivePage();}
 function openMealPlanSettings(){
   const P=state.mealPlan;
   const sum=P?Object.entries(P.dayTypes).map(([k,v])=>`${MEAL_DAY_TYPES[k]}: ${v.length} meal${v.length>1?'s':''}, ${v.reduce((a,m)=>a+m.kcal,0)} kcal`).join('<br>'):'';
@@ -6623,7 +6659,8 @@ function openMealPlanSettings(){
     <textarea id="meal-import" class="run-field" rows="6" style="font-size:13px;font-weight:500;font-family:var(--mono,monospace);" placeholder="Paste the meal plan here"></textarea>
     <div class="rr-hint" id="meal-import-err" style="color:var(--red);"></div>
     <button class="rr-save" style="margin-top:10px;" onclick="importMealPlan()">${P?'Replace meal plan':'Import meal plan'}</button>
-    ${P?`<button class="btn-ghost" style="width:100%;margin-top:6px;color:var(--red);" onclick="removeMealPlan()">Remove meal plan</button>`:''}`;
+    ${P?`<button class="btn-ghost" style="width:100%;margin-top:6px;color:var(--red);" onclick="removeMealPlan()">Remove meal plan</button>`:''}
+    ${_bodyAskHtml('mb')}<button class="su-pill ps-wide" style="margin-top:10px;" onclick="saveMealBody()">Save about you</button>`;
   openModal('session-detail-modal');
 }
 function copyMealPrompt(){
@@ -9528,6 +9565,7 @@ function renderRunSection(){
           ${pace?`<span style="font-size:12px;color:var(--orange);font-weight:600;">${pace}</span>`:''}
           ${r.effort?`<span style="padding:2px 7px;border-radius:8px;background:${effortStyle(r.effort).bg};color:${effortStyle(r.effort).text};font-size:11px;font-weight:700;">${r.effort}</span>`:''}
           ${r.hr?`<span style="padding:2px 7px;border-radius:8px;background:rgba(232,14,14,0.1);color:var(--red);font-size:11px;font-weight:700;">${r.hr} bpm</span>`:''}
+          ${r.fullEffort?`<span style="font-size:11px;color:var(--text2);font-weight:700;">full effort</span>`:''}${r.carbs?`<span style="font-size:11px;color:var(--text2);font-weight:700;">${r.carbs} g carbs</span>`:''}
         </div>
         <button onclick="openRunEdit(${globalIdx})" style="padding:3px 8px;border-radius:8px;border:1px solid rgba(8,132,91,0.3);background:transparent;color:var(--green);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;">Edit</button>
       </div>`;
@@ -9558,6 +9596,11 @@ function renderRunSection(){
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
       <div><label>Start time</label><input class="run-field" type="time" id="run-starttime" value="${new Date().toTimeString().slice(0,5)}" oninput="this.style.borderColor=''"></div>
       <div><label>Avg Heart Rate</label><input class="run-field" type="number" id="run-hr" inputmode="numeric" placeholder="${runHrNeeded()?'e.g. 145':'optional'}" min="60" max="220" oninput="this.style.borderColor=''"></div>
+    </div>
+    <div style="height:12px;"></div>
+    <div class="rx-row">
+      <div><label>Carbs taken (g)</label><input class="run-field" type="number" id="run-carbs" inputmode="numeric" min="0" max="500" placeholder="optional, a gel is ~25"></div>
+      <div><label>All-out run?</label><button type="button" class="rx-full" id="run-full" aria-pressed="false" onclick="toggleFullEffort('run-full')">Full effort</button></div>
     </div>
     <div style="height:12px;"></div>
     <label>Notes (optional)</label>
@@ -9686,6 +9729,14 @@ function updatePacePreview(){
   if(g&&(!selectedEffort||selectedEffort===g.e))_autoEffort=g.e;
   el.innerHTML=pace+(g?` <span style="color:var(--text3);font-weight:600;">· looks like ${g.e==='Long Run'?'a long run':g.e==='Easy'?'an easy run':g.e==='Intervals'?'intervals':g.e==='Recovery'?'a recovery run':g.e==='Race'?'the race':'a tempo'}: ${g.why}${selectedEffort&&selectedEffort!==g.e?` (you picked ${esc(selectedEffort.toLowerCase())})`:''}</span>`:'');
 }
+// Optional extras on a run: carbs taken (g) and "full effort", a run raced flat out that wasn't a
+// race. Only written when filled in, so every other run keeps the shape it has.
+function toggleFullEffort(id){const b=document.getElementById(id);_setFull(id,!b.classList.contains('on'));haptic('light');}
+function _setFull(id,on){const b=document.getElementById(id);if(!b)return;b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',on?'true':'false');b.textContent=on?'✓ Full effort':'Full effort';}
+function _runExtras(carbsId,fullId){
+  const c=Math.round(parseFloat((document.getElementById(carbsId)||{}).value)),b=document.getElementById(fullId);
+  return{...(c>0?{carbs:Math.min(500,c)}:{}),...(b&&b.classList.contains('on')?{fullEffort:true}:{})};
+}
 function saveRun(){
   const kmEl=document.getElementById('run-km');
   const timeEl=document.getElementById('run-time');
@@ -9713,7 +9764,7 @@ function saveRun(){
   const logDate=_runLogDate||dk(today());
   // What was planned for the day, kept with the run (the doors and debriefs use it later)
   const planKm=(()=>{try{if(state.todayPlan&&state.todayPlan.ds===logDate)return state.todayPlan.km;const dp=(state.decPlan||{})[logDate];return dp!=null?dp:null;}catch(e){return null;}})();
-  runs.push({date:logDate,km,time,note,effort:selectedEffort,startTime:startTimeVal,ts,...(hr||!state.app?{hr}:{}),loggedAt:Date.now(),...(planKm!=null?{planKm}:{}),...(_garminPick&&_garminPick.date===logDate?{garminId:_garminPick.id}:{})});
+  runs.push({date:logDate,km,time,note,effort:selectedEffort,startTime:startTimeVal,ts,...(hr||!state.app?{hr}:{}),loggedAt:Date.now(),...(planKm!=null?{planKm}:{}),..._runExtras('run-carbs','run-full'),...(_garminPick&&_garminPick.date===logDate?{garminId:_garminPick.id}:{})});
   _garminPick=null;
   saveRunData(runs);
   if(!state.data[`${logDate}:session:run`])state.data[`${logDate}:session:run`]=[];
@@ -11538,8 +11589,36 @@ function _backupFile(){
 }
 function _markBackedUp(msg){
   state.lastBackupAt=dk(today());saveState();
-  const banner=document.getElementById(`anomaly-backup_${dk(today())}`);if(banner)banner.remove();
+  document.querySelectorAll('.anomaly-banner.alert-backup').forEach(b=>b.remove());
+  if(_su&&_su.keep){_su.saved=true;setupRender();}   // the last set-up step says it's done
+  const line=document.getElementById('me-backup');if(line)line.outerHTML=meBackupLine();
   toastMsg(msg);
+}
+function _isIOS(){const n=navigator;return/iPhone|iPad|iPod/.test(n.userAgent)||(n.platform==='MacIntel'&&n.maxTouchPoints>1);}
+function _isPhone(){return _isIOS()||/Android/.test(navigator.userAgent);}
+// Already opened from its own Home Screen icon?
+function isInstalled(){return navigator.standalone===true||!!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);}
+function _backupPlace(){return _isIOS()?'iCloud Drive':/Android/.test(navigator.userAgent)?'Google Drive':'a cloud drive';}
+// The cloud copy is up to date (a change went up in the last week): no file backups needed, no nagging.
+function cloudBackupWorking(){return!!(_cloud.ready&&!_cloud.hold&&Date.now()-(_syncMeta().user||{}).pushedAt<7*864e5);}
+function _backupDays(){return state.lastBackupAt?Math.floor((today()-new Date(state.lastBackupAt+'T12:00:00'))/864e5):null;}
+// The last thing worth a backup on its own: a race raced, or the year goal reached, in the last week
+// and not in a backup yet.
+function backupMoment(){
+  const from=_dsAgo(7),runs=loadRunData(),after=ds=>!!ds&&ds>=from&&!(state.lastBackupAt&&state.lastBackupAt>=ds);
+  const r=runs.filter(x=>_tlEffortKey(x.effort)==='Race').map(x=>x.date).sort().pop();
+  if(after(r)){const nm=[state.race,...(state.extraRaces||[]),...(state.pastRaces||[])].find(x=>x&&x.date===r);return{ds:r,title:'Race in the bag. Back it up',why:`${nm&&nm.name?nm.name:'Your race'} isn't in a backup yet.`};}
+  const g=state.yearRunGoal;
+  if(g&&g.year===today().getFullYear()){let left=g.startRemaining,hit=null;
+    runs.filter(x=>x.loggedAt&&x.loggedAt>=g.startedAt&&(x.date||'').startsWith(String(g.year))).sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=>{if(hit)return;left-=goalKm(x);if(left<=0)hit=x.date;});
+    if(g.startRemaining>0&&after(hit))return{ds:hit,title:'Goal reached. Back it up',why:`Your ${g.targetKm.toLocaleString('en-GB')} km isn't in a backup yet.`};}
+  return null;
+}
+// One line at the foot of Me: when this phone's data was last copied somewhere safe.
+function meBackupLine(){
+  const d=_backupDays(),cloud=cloudBackupWorking();
+  const t=cloud?`Cloud backup is on. ${esc(_cloudMeta())}`:d==null?'Never backed up':d<=0?'Backed up today':`Last backup ${d} day${d===1?'':'s'} ago`;
+  return`<div class="me-backup${!cloud&&(d==null||d>=7)&&loadRunData().length+loadGymData().length>0?' due':''}" id="me-backup"><span>${t}</span>${cloud?'':'<button class="yg-link" onclick="exportData()">Save a backup</button>'}</div>`;
 }
 function exportData(){
   const {blob,name}=_backupFile();
@@ -11558,7 +11637,7 @@ function exportData(){
 }
 function _downloadBackup(blob,name){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
-  _markBackedUp('Data exported');
+  _markBackedUp('Backup saved');
 }
 
 // ── CLOUD: SYNC KEY, BACKUP, NOTIFICATIONS ──
@@ -13332,7 +13411,7 @@ function renderMe(){
   const tabs=`<div class="seg-track me-tabs"><button class="seg-tab${_meTab==='overview'?' active':''}" onclick="meSetTab('overview')">Overview</button><button class="seg-tab${_meTab==='body'?' active':''}" onclick="meSetTab('body')">Plan &amp; settings</button></div>`;
   document.getElementById('me-name-heading').textContent=_meTab==='overview'?'Me':(name||'Me');
   document.getElementById('me-subhead').textContent=_meTab==='overview'?'Your training at a glance':'Race, plan, goals & settings';
-  if(_meTab==='overview'){el.innerHTML=tabs+renderMeOverview();if(_pbView==='lift')renderPRs();return;}
+  if(_meTab==='overview'){el.innerHTML=tabs+renderMeOverview()+meBackupLine();if(_pbView==='lift')renderPRs();return;}
   const health=loadHealthData();
   const latestW=health.length?health[health.length-1].weight:null;
 
@@ -13344,11 +13423,12 @@ function renderMe(){
     <div class="chart-card">
       <div style="padding:0;">
         <div class="settings-row" onclick="openSettings()">
-          <div><div class="settings-row-label">Settings</div><div class="settings-row-meta">Name, export, import, reset</div></div>
+          <div><div class="settings-row-label">Settings</div><div class="settings-row-meta">Name, backups, restore, reset</div></div>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
         </div>
       </div>
     </div>
+    ${meBackupLine()}
     <div class="gap-md"></div>
   `;
 }
@@ -14528,7 +14608,7 @@ function importData(evt){
         // A file brought in is a change of yours: it goes up to the cloud copy next time
         CLOUD_SECTIONS.forEach(sec=>{if(applySection(sec,env.data[sec]))_syncTouch(sec);});
       }
-      toastMsg('Data imported — reloading…');
+      toastMsg('Backup restored. Reloading…');
       setTimeout(()=>location.reload(),1200);
     }catch(err){console.error(err);toastMsg('Invalid backup file');}
   };
@@ -18193,6 +18273,7 @@ function openRunEdit(idx){
   document.getElementById('run-edit-starttime').value=r.startTime||'';
   document.getElementById('run-edit-hr').value=r.hr||'';
   document.getElementById('run-edit-note').value=r.note||'';
+  document.getElementById('run-edit-carbs').value=r.carbs||'';_setFull('run-edit-full',r.fullEffort);
   openModal('run-edit-modal');
 }
 function saveRunEdit(){
@@ -18205,6 +18286,7 @@ function saveRunEdit(){
   r.effort=document.getElementById('run-edit-effort').value||r.effort||null;
   r.hr=parseInt(document.getElementById('run-edit-hr').value)||null;
   r.note=document.getElementById('run-edit-note').value.trim()||null;
+  delete r.carbs;delete r.fullEffort;Object.assign(r,_runExtras('run-edit-carbs','run-edit-full'));
   const st=document.getElementById('run-edit-starttime').value.trim();
   r.startTime=st||null;
   if(st){const[h,m]=st.split(':').map(Number);const d=new Date(r.date);d.setHours(h,m,0,0);r.ts=d.getTime();}
@@ -18302,11 +18384,11 @@ function getAnomalyAlerts(){
   }
   // 3) No backup taken in 7+ days (only nag once there's actually something to lose)
   const runs=loadRunData();
-  if(gym.length+runs.length>0&&!(_cloud.ready&&!_cloud.hold&&Date.now()-(_syncMeta().user||{}).pushedAt<7*864e5)){
-    const daysSinceBackup=state.lastBackupAt?Math.floor((now-new Date(state.lastBackupAt+'T12:00:00'))/86400000):Infinity;
-    if(daysSinceBackup>=7){
-      alerts.push({id:`backup_${ds}`,type:'alert-backup',icon:'💾',title:'Back up your data',desc:state.lastBackupAt?`${daysSinceBackup} days since your last backup`:'You\'ve never exported a backup — all your data lives only on this device',action:{label:'Back up now',onclick:'exportData()'}});
-    }
+  if(gym.length+runs.length>0&&!cloudBackupWorking()){
+    const since=_backupDays(),moment=backupMoment(),where=`Save the file to ${_backupPlace()}, so it survives a lost phone.`;
+    const go={label:'Save a backup',onclick:'exportData()'};
+    if(moment)alerts.push({id:`backup_${ds}`,type:'alert-backup',icon:'💾',title:moment.title,desc:`${moment.why} ${where}`,action:go});
+    else if(since==null||since>=7)alerts.push({id:`backup_${ds}`,type:'alert-backup',icon:'💾',title:'Back up your data',desc:`${since==null?'You\'ve never saved a backup, and everything lives only on this phone.':`${since} days since your last backup.`} ${where}`,action:go});
   }
   // Filter dismissed
   const dismissed=state.dismissedAlerts||[];
@@ -20663,6 +20745,7 @@ const _suIc={
 const _suSvg=(k,sz,sw)=>`<svg width="${sz||22}" height="${sz||22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw||2.2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_suIc[k]}</svg>`;
 function setupRender(){
   const el=document.getElementById('setup');if(!el||!_su)return;
+  if(_su.keep){el.innerHTML=_suKeepHtml();return;}
   const S=_suSteps();_su.i=Math.min(_su.i,S.length-1);
   const [k,n]=S[_su.i],last=_su.i===S.length-1;
   const bar=`<div class="su-bar">${[1,2,3,4,5,6].map(x=>`<i class="${x<=n?'on':''}"></i>`).join('')}</div>`;
@@ -20677,8 +20760,9 @@ function setupRender(){
       <div class="su-av"><button class="c" onclick="document.getElementById('avatar-file-input').click()" aria-label="Add a photo">${pic?`<img src="${pic}" alt="">`:_suSvg('user',34,1.8)}</button>
         <button class="su-pill" onclick="document.getElementById('avatar-file-input').click()">${pic?'Change photo':'Add a photo · optional'}</button></div>
       <div><div class="su-lbl">Your name</div>${inp('name',_su.name,'Your first name','text','autocomplete="given-name" enterkeyhint="next"')}</div>
-      ${_su.redo?'':`<div class="su-note">${_suSvg('lock',20)}<span>Everything you log stays on this phone. Nothing is sent anywhere, so save a backup file now and then from Settings.</span></div>
-      <p class="su-sm" style="text-align:center;">Moving from another phone? <button class="su-link" onclick="document.getElementById('import-file').click()">Restore a backup</button></p>`}`;
+      ${_su.redo?'':`<div class="su-note">${_suSvg('lock',20)}<span>Everything you log stays on this phone. Nothing is sent anywhere.${_isIOS()&&!isInstalled()?' <b>Best done from your Home Screen:</b> in Safari tap Share, then Add to Home Screen, and open Form from its icon. The icon keeps its own data, so set it up there.':''}</span></div>
+      <div><button class="su-pill" style="width:100%;padding:14px;" onclick="document.getElementById('import-file').click()">Restore from a backup</button>
+      <p class="su-sm" style="text-align:center;">New phone, or the app came up empty? Pick your backup file and everything comes back.</p></div>`}`;
     next=_su.redo?'Next':'Get started';
   }else if(k==='logging'){
     body=head('Logging runs','How your runs get in','After each run, tap <b>Log</b> and copy a few numbers from your watch or phone app. About 20 seconds.')+`
@@ -20748,6 +20832,28 @@ function setupRender(){
   }
   el.innerHTML=`<div class="su-in">${top}${bar}${body}<button class="su-go" onclick="${last?'setupFinish()':'setupGo(1)'}">${next}</button></div>`;
 }
+// The last screen of a first set-up, once the answers are saved: how not to lose them. On iPhone
+// an icon on the Home Screen has its own storage, apart from Safari's, so someone who set up in
+// Safari takes their data across with the backup file.
+function _suKeepHtml(){
+  const ios=_isIOS(),add=_isPhone()&&!isInstalled(),place=_backupPlace(),done=_su.saved;
+  const addSteps=ios?`<ol class="su-num"><li><span>In Safari, tap <b>Share</b> (it may be behind the <b>⋯</b> button).</span></li><li><span>Tap <b>Add to Home Screen</b>.</span></li></ol>
+      <p class="su-sm">The icon starts empty, because iPhone keeps its data apart from Safari's. So save your backup first, open Form from the icon, and tap <b>Restore from a backup</b>.</p>`
+    :`<ol class="su-num"><li><span>Tap the browser's <b>⋮</b> menu.</span></li><li><span>Tap <b>Add to Home screen</b> or <b>Install app</b>.</span></li></ol>`;
+  return`<div class="su-in"><div class="su-top"><span class="su-brand">Form</span><span class="su-step">All set up</span></div>
+    <div class="su-bar">${[1,2,3,4,5,6].map(()=>'<i class="on"></i>').join('')}</div>
+    <div><div class="su-eye">One last thing</div><h1>Keep your data safe</h1><p class="su-p">There's no cloud copy. Everything you log lives only on this phone${ios?', and iPhone can clear it if the app goes unused':''}. A backup file is how you get it back.</p></div>
+    <div class="su-box"><div class="su-lbl">${done?'✓ Backup saved':'Save a backup'}</div>
+      <p class="su-sm" style="margin:0;">Save the file to <b>${place}</b>${ios?' (choose Save to Files)':''}, so it survives a lost phone. Form reminds you when it's time for a fresh one.</p>
+      <p class="su-sm"><b>To get it back:</b> open Form on any phone, tap <b>Restore from a backup</b> on the first screen, and pick the file.</p></div>
+    ${add?`<div class="su-box"><div class="su-lbl">Add Form to your Home Screen</div>${addSteps}</div>`:''}
+    ${done?`<button class="su-go" onclick="setupClose()">See my plan</button>`
+      :`<button class="su-go" onclick="exportData()">Save my first backup</button><button class="su-link su-later" onclick="setupClose()">Later</button>`}</div>`;
+}
+function setupClose(){
+  const el=document.getElementById('setup');if(el){el.hidden=true;el.innerHTML='';}
+  _su=null;haptic('light');showPage('today');renderToday();
+}
 function setupFinish(){
   if(!_su)return;
   const S=_su,td=dk(today());
@@ -20773,8 +20879,9 @@ function setupFinish(){
   if(goal.type==='kmTotal'&&+S.totalKm>0){const t=Math.round(+S.totalKm),yg=state.yearRunGoal;
     if(!S.redo||!yg||yg.year!==today().getFullYear()||yg.targetKm!==t)startYearGoal(t);}
   _flushState();
-  const el=document.getElementById('setup');if(el){el.hidden=true;el.innerHTML='';}
-  _su=null;
+  const el=document.getElementById('setup');
+  if(S.redo){if(el){el.hidden=true;el.innerHTML='';}_su=null;}
+  else{_su={keep:true,saved:false};setupRender();if(el)el.scrollTop=0;}
   applyAppMods();showPage('today');renderToday();
   toastMsg(S.redo?'Saved. Your plan is updated':`All set${state.userName?', '+state.userName:''}`);haptic('success');
 }
@@ -20860,6 +20967,7 @@ function openPartSheet(k,from){
       <div style="display:flex;gap:8px;margin-top:10px;"><input class="su-input" id="ps-own" value="${esc(S.own)}" placeholder="Add your own" enterkeyhint="done" oninput="_ps.own=this.value" onkeydown="if(event.key==='Enter')_psAddOwn()"><button class="su-pill" onclick="_psAddOwn()">Add</button></div>
       <p class="su-sm">${S.had.length?'The faded ones you already have. ':''}Edit or remove any later in Me › Plan &amp; settings › Goals.</p>`;
   }else{
+    if(k==='meals')ask=_bodyAskHtml('ps');
     const first={nicotine:['log','Switch on and log today'],body:['log','Switch on and log a weigh-in'],meals:['import','Switch on and import a plan']}[k];
     go=`<button class="su-go" onclick="partOn('${k}','${first[0]}')">${first[1]}</button><button class="su-pill ps-wide" style="margin-top:8px;" onclick="partOn('${k}')">Just switch it on</button>`;
   }
@@ -20880,6 +20988,7 @@ function _goShow(page,id,tab){
 }
 function partOn(k,then){
   const A=state.app,S=_ps,P=PART_INFO[k];if(!A||!S||!P)return;
+  if(k==='meals'&&!_bodySave('ps'))return;
   A.mods={...(A.mods||{}),[k]:true};
   let msg=P.on;
   if(k==='gym'){

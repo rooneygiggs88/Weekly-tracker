@@ -16302,6 +16302,117 @@ const YEAR_GOAL_SLOT_PRIORITY=['Long','Easy','Tempo','Easy','Easy','Easy'];
 // the distances you've set). Whatever doesn't fit really does roll into the weeks after: the week
 // is planned again with its own target cut by that much, so later weeks pick it up and the
 // calendar adds up to the goal. (Before, the note said so but the later weeks never moved.)
+// ── PLAN TEMPLATES ──
+// The route to a goal, written from the principles the established plans share and the research
+// behind them, not copied from any one plan. Each template says how the long run grows, where the
+// lighter weeks and checkpoints fall, which quality sessions each phase holds and how it tapers.
+// buildTemplatePlan() scales one to a runner: where they are now (longest run, weekly km, runs a
+// week, fitness) and the weeks available. On the phone the live plan then builds from what was
+// actually run, not from this preview (see coachNextLong).
+// Sources, by rule:
+//  · Long run: no more than ~10% past the longest run of the last 30 days (Nielsen et al., BJSM
+//    2025, 5,200 runners: a single-run spike was the injury signal, weekly mileage change wasn't).
+//    Grown in round numbers: +0.5 km under 8 km, then +1 km (first steps ~11-13%, then under 10%).
+//  · Peak long run 2-3 weeks out, ~15-19 km for a half; no one runs the race distance in training
+//    (consensus of published plans: Higdon, Runner's World-type, TrainingPeaks plans).
+//  · Long run 20-30% of the week at 4-5+ runs (Daniels); larger with 3 runs (our judgement).
+//  · Mostly easy, a little hard (Seiler; Muñoz et al. 2014 RCT in recreational 10K runners).
+//  · Quality by distance: threshold for all; intervals for 5K/10K; goal-pace work in the half's long
+//    run (Daniels' phases, Pfitzinger). First-timers: strides then one tempo a week.
+//  · Lighter week every 4th (coaching convention, weakly tested).
+//  · Taper: the race week alone for 5-10K (4-7 days); a lighter week plus the race week for a half
+//    (Bosquet et al. 2007 meta-analysis: 8-14 days, volume down 41-60%, intensity kept; shorter
+//    for short races, as _fffTaperRange already has it).
+//  · Paces from current fitness (Daniels' VDOT): E 66%, M 79%, T 88%, I 97.5%, R 106% of VO2max;
+//    up one point at most every 4-6 weeks unless a race or time trial says more (Daniels).
+//  · Checkpoint: a full-effort 5K every 4-6 weeks, in a lighter week, never in the last 3 weeks.
+//  · Couch to 5K: 3 run/walk sessions a week, ~9 weeks to 30 minutes non-stop (the NHS model).
+const COACH_TEMPLATES={
+  'c25k':      {name:'From nothing to 5K',dist:5,aim:'start',weeks:9},
+  '5k-first':  {name:'First 5K',dist:5,aim:'first',peak:8,need:4,ideal:8,taper:0},
+  '5k-faster': {name:'Faster 5K',dist:5,aim:'faster',peak:12,need:4,ideal:10,taper:0},
+  '10k-first': {name:'First 10K',dist:10,aim:'first',peak:12,need:8,ideal:10,taper:0},
+  '10k-faster':{name:'Faster 10K',dist:10,aim:'faster',peak:16,need:10,ideal:12,taper:0},
+  'half-first':{name:'First half marathon',dist:21.1,aim:'first',peak:18,need:15,ideal:12,taper:1},
+  'half-faster':{name:'Faster half marathon',dist:21.1,aim:'faster',peak:20,need:16,ideal:14,taper:1},
+  'weekly':    {name:'Weekly habit',aim:'habit',peak:14},
+  'fitness':   {name:'General fitness',aim:'fitness',peak:10},
+};
+// Run/walk weeks: run minutes, walk minutes, repeats. Our own steps on the NHS model's shape.
+const C25K_WEEKS=[[1,1.5,8],[1.5,1.5,7],[2,1.5,7],[3,1.5,5],[5,2,4],[8,2,3],[12,2,2],[20,2,1],[30,0,1]];
+const PACE_PCT={E:0.66,M:0.79,T:0.88,I:0.975,R:1.06};
+// The next long run from the longest of the last 30 days: hold a week after a jump past the plan,
+// then build in round numbers. Never more than the template's peak.
+function coachNextLong(longest30,peak,jumped){
+  if(jumped)return Math.min(peak,_roundLong(longest30));
+  return Math.min(peak,_roundLong(longest30)+(longest30<8?0.5:1));
+}
+function _roundLong(k){return k<8?Math.floor(k*2)/2:Math.floor(k);}
+// Sessions for one week: [kind,label,detail]. n = place in the phase (0, 1, 2..), so sessions grow.
+function _tmplQuality(T,phase,n,runs){
+  const q=[],faster=T.aim==='faster',d=T.dist,two=faster&&runs>=4;
+  const step=(a,b,s)=>Math.min(b,a+n*s);
+  if(phase==='base'){
+    if(n>0||faster)q.push(['strides','Strides','6 × 20 s quick and relaxed at the end of an easy run']);
+    if(faster&&n>0)q.push(['hills','Hill reps',`${step(6,10,1)} × 60 s uphill, jog back down`]);
+  }else if(phase==='build'){
+    if(!faster)q.push(['tempo','Tempo',`${step(15,25,5)} min at tempo pace (T)`]);
+    else if(d===21.1){q.push(['tempo','Tempo',`${step(20,35,5)} min at tempo pace (T)`]);if(two)q.push(['intervals','Intervals',`${step(5,6,1)} × 1 km at interval pace (I), 2 min jog`]);}
+    else{q.push(['cruise','Cruise intervals',`${step(3,5,1)} × 1.5 km at tempo pace (T), 1 min jog`]);if(two)q.push(['intervals','Intervals',d===5?`${step(5,6,1)} × 800 m at interval pace (I), 2 min jog`:`${step(5,6,1)} × 1 km at interval pace (I), 2 min jog`]);}
+  }else if(phase==='specific'){
+    if(!faster)q.push(d===21.1?['tempo','Tempo',`${step(25,30,5)} min at tempo pace (T)`]:['pace','Race-pace reps',`${step(3,4,1)} × ${d===5?'800 m':'1.5 km'} at goal pace, 2 min jog`]);
+    else if(d===5){q.push(['pace','5K-pace reps',`${step(5,6,1)} × 1 km at 5K pace, 2 min jog`]);if(two)q.push(['reps','Fast reps',`${step(8,10,1)} × 200 m at rep pace (R), 200 m jog`]);}
+    else if(d===10){q.push(['pace','10K-pace reps',`${step(3,4,1)} × 2 km at 10K pace, 2 min jog`]);if(two)q.push(['cruise','Cruise intervals','4 × 1.5 km at tempo pace (T), 1 min jog']);}
+    else{q.push(['cruise','Cruise intervals',`${step(3,3,0)} × 3 km at tempo pace (T), 2 min jog`]);}
+  }else if(phase==='taper'){
+    q.push(d===21.1?['pace','Half-pace sharpener','3 km at half-marathon pace']:['pace','Sharpener',d===5?'3 × 1 km at 5K pace':'2 × 2 km at 10K pace']);
+  }else if(phase==='race')q.push(['strides','Strides','4 × 20 s, two days before the race']);
+  return q;
+}
+// A plan, week by week, for a runner {longest, weeklyKm, runs} over `weeks` weeks.
+function buildTemplatePlan(id,runner,weeks,_noFlag){
+  const T=COACH_TEMPLATES[id];if(!T)return null;
+  const R={longest:+runner.longest||0,weeklyKm:+runner.weeklyKm||0,runs:Math.max(2,Math.min(7,+runner.runs||3))};
+  const share=R.runs<=3?0.45:R.runs===4?0.35:0.3;
+  const out=[];
+  if(T.aim==='start'){
+    C25K_WEEKS.forEach(([run,walk,reps],i)=>out.push({wk:i+1,phase:i<8?'run/walk':'goal',runs:3,long:null,
+      quality:[['runwalk',walk?`Run ${run} min, walk ${walk} min`:'Run 30 min',walk?`× ${reps}, with 5 min walking either side`:'non-stop, at a pace you could talk at']],km:null}));
+    return{id,name:T.name,weeks:out,flag:null};
+  }
+  const race=T.dist!=null,taper=race?T.taper:0,pre=weeks-taper-(race?1:0);
+  // Phases over the weeks before the taper: base about a third, build a third, the rest specific.
+  const nb=race?Math.max(1,Math.round(pre/3)):pre,nbu=race?Math.max(1,Math.round(pre/3)):0;
+  let cur=R.longest||(T.aim==='habit'||T.aim==='fitness'?5:5),best=cur,wkKm=R.weeklyKm,pn={};
+  for(let w=1;w<=weeks;w++){
+    const left=weeks-w;let phase,long,light=false,check=false;
+    if(race&&left===0)phase='race';
+    else if(race&&left<=taper)phase='taper';
+    else phase=!race?'build':w<=nb?'base':w<=nb+nbu?'build':'specific';
+    pn[phase]=(pn[phase]==null?0:pn[phase]+1);
+    if(phase==='race')long=T.dist;
+    else if(phase==='taper')long=Math.round(best*(left===taper?0.65:0.5));
+    else if(w%4===0){const k=cur*0.75;long=k>=8?Math.floor(k):Math.round(k*2)/2;light=true;check=race?left>3:T.aim==='fitness'&&w%8===0;}
+    else{cur=coachNextLong(cur,T.peak,false);long=cur;best=Math.max(best,cur);}
+    // The week: big enough for the long run to be its share, never less than they run now,
+    // lighter weeks and the taper cut back. Whole km.
+    let km=Math.max(wkKm,Math.round(long/share));
+    if(light)km=Math.round(km*0.8);
+    if(phase==='taper')km=Math.round(Math.max(wkKm,best/share)*(left===taper?0.65:0.5));
+    if(phase==='race')km=Math.round(T.dist+(R.runs-1)*3);
+    if(!light&&phase!=='taper'&&phase!=='race')wkKm=Math.max(wkKm,km);
+    const q=check?[['check','Checkpoint','Full-effort 5K: warm up 2 km, race it, cool down. Resets your paces and the forecast.']]:light?[]:_tmplQuality(T,phase,pn[phase],R.runs);
+    if(T.aim==='habit'||T.aim==='fitness'){if(!light)q.splice(0,q.length,...(w>2?[['strides','Strides','6 × 20 s quick and relaxed at the end of an easy run']]:[]));if(T.aim==='fitness'&&w>4&&!light&&!check)q.push(['fartlek','Fartlek','8 × 1 min brisk, 1 min easy, inside an easy run']);}
+    out.push({wk:w,phase:light?(check?'lighter · checkpoint':'lighter'):phase,runs:R.runs,long,km,quality:q});
+  }
+  // Too few weeks to build the long run to where it needs to be? Say so, and say how many would.
+  let flag=null;
+  if(race&&best<T.need&&!_noFlag){
+    let n=weeks;while(n<40){const p=buildTemplatePlan(id,runner,++n,true);if(p&&Math.max(...p.weeks.filter(x=>x.phase!=='race').map(x=>x.long))>=T.need)break;}
+    flag={peak:best,need:T.need,weeks:n};
+  }
+  return{id,name:T.name,weeks:out,flag};
+}
 // ── THE GOAL SOCKET ──
 // One question the plan asks of whatever goal is driving it: when does it start and end, which
 // runs count towards it, how many runs make a week, and what does each week need (its km, its

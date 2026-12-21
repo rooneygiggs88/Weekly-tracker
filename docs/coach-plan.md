@@ -11,7 +11,17 @@ reassesses and explains.
 
 ### Stage 0: before the coach (agreed, build first)
 1. "Add to Home Screen" step at the end of set-up (iOS Safari can clear site data after ~7 days unused unless installed). Show the two taps; skip it if already running standalone (`navigator.standalone` / display-mode standalone).
-2. Backup reminder: check what export/backup exists first, then a gentle monthly "Save a backup" prompt.
+2. Backup made clear. What already exists:
+   - the set-up welcome note plus a small "Restore a backup" link;
+   - a Today banner when 7+ days pass with no backup (shown once there's data; skipped while cloud backup works; dismiss lasts a day);
+   - Settings rows "Save a backup file" (with the last date) and "Import data".
+   To add:
+   - A "Keep your data safe" step at the end of set-up, together with item 1. In plain words: no cloud copy, iPhone can clear it, save the file to iCloud Drive/Files so it survives a lost phone, and how to restore. Buttons: "Save my first backup" and "Later".
+   - The banner says where to save it, and drops "exported".
+   - "Restore from a backup" becomes a clear button on the set-up welcome (a wiped iPhone lands there).
+   - A last-backup line on Me.
+   - Suggest a backup after a race or finished plan.
+   Never nag the owner while cloud backup is working.
 3. Optional fuel field on the run log ("Carbs taken (g)" or gels), stored on the run, ready for fuelling feedback.
 4. Food planner asks height, age and sex (currently defaults to 180 cm / 32 / male). Put it on the meals switch-on sheet and in settings.
 5. "Full-effort" tick on a logged run, so checkpoints and tiers use real efforts, not tempo runs.

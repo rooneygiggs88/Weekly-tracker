@@ -16331,7 +16331,7 @@ const YEAR_GOAL_SLOT_PRIORITY=['Long','Easy','Tempo','Easy','Easy','Easy'];
 //    long run can reach 30-32 km in the usual 16-20 weeks (Higdon, Pfitzinger, Hansons all run 18).
 //  · Marathon: peak long run 30-32 km three weeks out (Higdon/Pfitzinger consensus; Hansons stops
 //    at ~26 km); near the peak, big long runs alternate with medium ones, as those plans do, with
-//    about three runs at the peak distance (four for a time goal), the last of them three weeks out;
+//    two runs at the peak distance (three for a time goal), the last of them three weeks out;
 //    marathon-pace sections in the long run for a time goal (Pfitzinger). Strict three-week taper
 //    (Smyth & Lawlor 2021, 158,000 Strava marathoners: strict 3-week tapers ~2.6% faster than
 //    minimal ones). Weekly km matters more here (observational: higher volume, faster finishes), and
@@ -16347,8 +16347,8 @@ const COACH_TEMPLATES={
   '10k-faster':{name:'Faster 10K',dist:10,aim:'faster',peak:16,need:10,ideal:12,taper:0},
   'half-first':{name:'First half marathon',dist:21.1,aim:'first',peak:18,need:15,ideal:12,taper:1},
   'half-faster':{name:'Faster half marathon',dist:21.1,aim:'faster',peak:20,need:16,ideal:14,taper:1},
-  'marathon-first': {name:'First marathon',dist:42.2,aim:'first',peak:30,need:30,ideal:18,taper:2,alt:true,peakRuns:3,share:[0.55,0.5,0.42,0.36]},
-  'marathon-faster':{name:'Faster marathon',dist:42.2,aim:'faster',peak:32,need:30,ideal:18,taper:2,alt:true,peakRuns:4,share:[0.55,0.5,0.42,0.36]},
+  'marathon-first': {name:'First marathon',dist:42.2,aim:'first',peak:30,need:30,ideal:18,taper:2,alt:true,peakRuns:2,share:[0.55,0.5,0.42,0.36]},
+  'marathon-faster':{name:'Faster marathon',dist:42.2,aim:'faster',peak:32,need:30,ideal:18,taper:2,alt:true,peakRuns:3,share:[0.55,0.5,0.42,0.36]},
   'weekly':    {name:'Weekly habit',aim:'habit',peak:14},
   'fitness':   {name:'General fitness',aim:'fitness',peak:10},
 };
@@ -16399,7 +16399,28 @@ function buildTemplatePlan(id,runner,weeks,_noFlag){
   const race=T.dist!=null,taper=race?T.taper:0,pre=weeks-taper-(race?1:0);
   // Phases over the weeks before the taper: base about a third, build a third, the rest specific.
   const nb=race?Math.max(1,Math.round(pre/3)):pre,nbu=race?Math.max(1,Math.round(pre/3)):0;
-  let cur=R.longest||5,best=cur,wkKm=R.weeklyKm,pn={},big=true,peakN=0;
+  // A race plan is planned backwards from race day, as the established plans are: the peak long
+  // run is the last week before the taper, the biggest runs sit in the weeks before it and the
+  // early weeks are moderate, however much time there is. Lighter weeks count back from the peak
+  // (2, 6, 10 weeks before it). An open-ended plan (habit, fitness) builds forwards instead.
+  const isLight=w=>race?(w>=3&&w<pre&&(pre-w)%4===2):w%4===0;
+  const lad=[];
+  if(race){let v=T.peak,nextBig=true,atPeak=0;
+    for(let w=pre;w>=1;w--){
+      if(isLight(w)){lad[w]='light';nextBig=true;continue;}
+      // Big and medium long runs alternate only in the final block, the last 8 weeks before the
+      // taper, and that's where a marathon repeats its peak distance; before it, a steady build.
+      const block=w>pre-8;
+      if(T.alt&&block&&v>=T.peak*0.8&&!nextBig){lad[w]='medium';nextBig=true;continue;}
+      lad[w]=v;nextBig=false;
+      if(block&&v===T.peak&&++atPeak<(T.peakRuns||1))continue;
+      v-=v>15?2:v>8?1:0.5;
+    }}
+  // Going forwards, each long run is the planned one, but never more than the safe step from the
+  // longest of the last four weeks (so a short timeline builds as fast as is safe, and flags if
+  // that isn't enough), and early on never below ~70% of the longest they've run (no lost base).
+  const L0=R.longest||5,floor=_roundLong(L0*0.7),hist=[L0,L0,L0,L0];
+  let cur=L0,lastBig=L0,best=0,wkKm=R.weeklyKm,pn={};
   for(let w=1;w<=weeks;w++){
     const left=weeks-w;let phase,long,light=false,check=false,note=null;
     if(race&&left===0)phase='race';
@@ -16408,18 +16429,20 @@ function buildTemplatePlan(id,runner,weeks,_noFlag){
     pn[phase]=(pn[phase]==null?0:pn[phase]+1);
     if(phase==='race')long=T.dist;
     else if(phase==='taper')long=Math.round(best*(left===taper?0.65:0.5));
-    else if(w%4===0){const k=cur*0.75;long=k>=8?Math.floor(k):Math.round(k*2)/2;light=true;big=true;check=race?left>3:T.aim==='fitness'&&w%8===0;}
-    // Near the peak a marathon alternates: a big long run, then a medium one (about 70%).
-    else if(T.alt&&cur>=T.peak*0.8&&!big&&left!==taper+1){long=Math.round(cur*0.7);big=true;
-      if(phase==='specific')note=T.aim==='faster'?`with the last ${Math.min(10,Math.round(long*0.5))} km at marathon pace`:'with the last 3 km at marathon pace';}
-    else{cur=coachNextLong(cur,T.peak,false);long=cur;big=false;
-      // A run at the peak distance only so many times; the last always three weeks out.
-      if(T.alt&&cur>=T.peak){if(left===taper+1||peakN<T.peakRuns-1)peakN++;else long=T.peak-4;}
-      best=Math.max(best,long);
-      if(T.alt&&phase==='specific'&&T.aim==='faster'&&cur>=T.peak-2)note='easy, the last 5 km at marathon pace';}
-    // The week: big enough for the long run to be its share, never less than they run now,
-    // lighter weeks and the taper cut back. Whole km.
-    let km=Math.max(wkKm,Math.round((T.alt?cur:long)/share));
+    else if(race){
+      if(lad[w]==='light'){const k=lastBig*0.75;long=k>=8?Math.floor(k):Math.round(k*2)/2;light=true;check=left>3;}
+      else if(lad[w]==='medium'){long=Math.round(lastBig*0.7);
+        if(phase==='specific')note=T.aim==='faster'?`with the last ${Math.min(10,Math.round(long*0.5))} km at marathon pace`:'with the last 3 km at marathon pace';}
+      else{const reach=coachNextLong(Math.max(...hist.slice(-4)),T.peak,false);
+        long=Math.min(reach,T.peak,Math.max(lad[w],floor));lastBig=long;best=Math.max(best,long);
+        if(T.alt&&phase==='specific'&&T.aim==='faster'&&long>=T.peak-2)note='easy, the last 5 km at marathon pace';}
+    }
+    else if(w%4===0){const k=cur*0.75;long=k>=8?Math.floor(k):Math.round(k*2)/2;light=true;check=T.aim==='fitness'&&w%8===0;}
+    else{cur=coachNextLong(cur,T.peak,false);long=cur;lastBig=cur;best=Math.max(best,cur);}
+    hist.push(phase==='race'?0:long);
+    // The week: big enough for the long run to be its share, never less than they run now, at most
+    // +10% on the last full week; lighter weeks and the taper cut back. Whole km.
+    let km=Math.max(wkKm,Math.round(lastBig/share));
     if(wkKm&&km>wkKm*1.1)km=Math.round(wkKm*1.1);
     if(light)km=Math.round(km*0.8);
     if(phase==='taper')km=Math.round(Math.max(wkKm,best/share)*(left===taper?0.65:0.5));

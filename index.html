@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="315">
+<meta name="app-version" content="316">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2368,6 +2368,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .gm-status{font-size:12.5px;color:var(--text2);margin:10px 0 0;min-height:18px;line-height:1.4;}
 .gm-status.bad{color:var(--red);}
 .cl-btns{display:flex;gap:8px;margin:4px 0 6px;}.cl-btns .btn-ghost{flex:1;}
+.cl-days{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px;max-height:52vh;overflow-y:auto;}
+.cl-day{display:flex;justify-content:space-between;align-items:baseline;gap:10px;width:100%;text-align:left;padding:11px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font:inherit;cursor:pointer;}
+.cl-day b{font-size:14px;font-weight:700;}.cl-day span{font-size:12px;color:var(--text3);white-space:nowrap;}
+.cl-day.latest{border-color:var(--accent);}
 .gm-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
 .gm-ic{font-size:18px;width:26px;text-align:center;flex-shrink:0;}
 .gm-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
@@ -11558,9 +11562,10 @@ async function _cloudPushRun(opts){
       const at=s.at||new Date().toISOString();
       const body=JSON.stringify({...(sec==='user'?snapUser():snapGarmin()),updatedAt:at});
       const headers={'Content-Type':'application/json','X-Updated-At':at,'X-Base':s.base||''};if(opts.force)headers['X-Force']='1';
+      if(s.restored)headers['X-Restore']='1';                         // a past day put back: the Worker keeps today's copy first
       try{await cloudFetch(`/backup?section=${sec}`,{method:'POST',headers,body});}
       catch(e){if(e.status===409){out[sec]='conflict';out.conflictAt=e.body&&e.body.updatedAt;continue;}throw e;}
-      const m=_syncMeta();m[sec]={...(m[sec]||{}),base:at,pushedAt:Date.now()};if(!m[sec].at)m[sec].at=at;_syncMetaSave(m);
+      const m=_syncMeta();m[sec]={...(m[sec]||{}),base:at,pushedAt:Date.now()};if(!m[sec].at)m[sec].at=at;delete m[sec].restored;_syncMetaSave(m);
       out[sec]='ok';
     }
     if(out.user==='ok'||opts.status)await cloudStatusSend();
@@ -11612,7 +11617,7 @@ async function cloudRestore(sections,meta){
 }
 async function cloudStartup(){
   const note=_lsJson('cloud_note',null);
-  if(note){try{localStorage.removeItem('cloud_note');}catch(e){}setTimeout(()=>toastMsg(`Restored from your cloud backup (saved ${_cloudWhen(note.at)})`,4000),900);}
+  if(note){try{localStorage.removeItem('cloud_note');}catch(e){}setTimeout(()=>toastMsg(note.day?`Restored your data from the end of ${_cloudDayLbl(note.day)}`:`Restored from your cloud backup (saved ${_cloudWhen(note.at)})`,4000),900);}
   if(!cloudOn())return;
   try{
     const h=await cloudHello();_cloud.info=h;
@@ -11677,9 +11682,52 @@ async function cloudRestoreNow(){
     const meta=await cloudFetch('/backup?section=meta');
     const secs=CLOUD_SECTIONS.filter(s=>meta[s]&&meta[s].updatedAt);
     if(!secs.length){_cloudPaint(_cloudErr('no_backup'),true);return;}
+    // A Worker that keeps daily copies (v3): pick the day. An older one: the latest, as before.
+    if(_cloud.info&&_cloud.info.history){
+      const days=(await cloudFetch('/backup?section=days').catch(()=>null)||{}).days||[];
+      _cloud.pick={meta,secs};_cloudDayPicker(meta,days);return;
+    }
     if(!confirm(`Replace everything on this phone with the cloud copy saved ${_cloudWhen(meta.updatedAt)}?`))return;
     _cloudPaint('Restoring…');await cloudRestore(secs,meta);
   }catch(e){_cloudPaint(_cloudErr(e.code),true);}
+}
+// ── RESTORE A PAST DAY ──
+// The Worker keeps each section as it stood at the end of each day for 30 days. Putting a day back
+// makes it this phone's data, sent up as the newest copy; the Worker keeps today's copy first, so
+// a wrong pick can be put back too.
+function _cloudDayLbl(ds){return new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});}
+function _cloudDayLast(d){return[d.user&&d.user.updatedAt,d.garmin&&d.garmin.updatedAt].filter(Boolean).sort().pop()||null;}
+function _cloudDayPicker(meta,days){
+  const tdy=dk(today()),hhmm=iso=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+  const rows=days.filter(d=>d.user||d.garmin).map(d=>{
+    const last=_cloudDayLast(d),name=d.before?`${d.day===tdy?'Today':_cloudDayLbl(d.day)}, before your restore`:`End of ${_cloudDayLbl(d.day)}`;
+    const sub=!last?'':Date.parse(last)&&dk(new Date(last))===d.day?`last change ${hhmm(last)}`:`last change ${_cloudDayLbl(dk(new Date(last)))}`;
+    return`<button class="cl-day" data-day="${esc(d.day)}" data-before="${d.before?1:''}" onclick="cloudRestorePick(this.dataset.day,!!this.dataset.before)"><b>${esc(name)}</b><span>${esc(sub)}</span></button>`;}).join('');
+  document.getElementById('session-detail-content').innerHTML=`<h3>Restore from cloud</h3>
+    <div class="rm-tip" style="margin-top:0;">Pick a copy to put back. It replaces everything on this phone, and becomes your cloud backup from then on.</div>
+    <div class="cl-days"><button class="cl-day latest" data-day="" onclick="cloudRestorePick('')"><b>Latest</b><span>${esc(_cloudWhen(meta.updatedAt))}</span></button>${rows}</div>
+    <div class="np-foot" style="margin-top:6px;">${rows?'The cloud keeps a copy of each day for 30 days. If you put an older day back, today’s copy stays in this list, so you can change your mind.':'The cloud now keeps a copy of each day for 30 days. The first one appears here tomorrow.'}</div>`;
+  openModal('session-detail-modal');
+}
+async function cloudRestorePick(day,before){
+  const p=_cloud.pick;if(!p)return;
+  const what=before?`your data as it was before the restore on ${_cloudDayLbl(day)}`:day?`your data as it was at the end of ${_cloudDayLbl(day)}`:`the latest cloud copy (saved ${_cloudWhen(p.meta.updatedAt)})`;
+  if(!confirm(`Replace everything on this phone with ${what}?`))return;
+  closeModal('session-detail-modal');_cloudPaint('Restoring…');
+  try{if(day)await cloudRestoreDay(day,p.meta);else await cloudRestore(p.secs,p.meta);}
+  catch(e){_cloudPaint(_cloudErr(e.code),true);}
+}
+async function cloudRestoreDay(day,meta){
+  const env=migrateSnapshot(await cloudFetch(`/backup?day=${encodeURIComponent(day)}`)),data=env&&env.data||{};
+  _stopSaving();clearTimeout(_cloud.timer);_cloud.ready=false;
+  // Changed now, on top of the cloud's newest copy: the next push sends it up without a conflict
+  const m=_syncMeta(),done=[],at=new Date().toISOString();
+  CLOUD_SECTIONS.forEach(sec=>{if(data[sec]&&applySection(sec,data[sec])){m[sec]={at,base:(meta[sec]&&meta[sec].updatedAt)||'',pushedAt:0,restored:day};done.push(sec);}});
+  _syncMetaSave(m);
+  if(!done.length)throw Object.assign(new Error('no_backup'),{code:'no_backup'});
+  try{localStorage.setItem('cloud_note',JSON.stringify({at:env.updatedAt||null,sections:done,day}));}catch(e){}
+  _cloudReload();
+  return done;
 }
 function _cloudMeta(row){
   if(!cloudOn())return'Not set up';
@@ -11699,7 +11747,7 @@ function _cloudPaint(msg,bad){
   if(bm){const s=_syncMeta(),srv=_cloud.srv;
     bm.textContent=!cloudOn()?'Once the Worker is connected, every change is copied to it, and an empty phone gets it back.':
       _cloud.hold?'Paused: this phone and the cloud copy differ. Restore the cloud copy, or back up this phone’s over it.':
-      `${_cloudMeta()}.${srv&&srv.user&&srv.user.updatedAt?` It holds everything up to your last change, ${_cloudWhen(srv.user.updatedAt)}.`:''}`;}
+      `${_cloudMeta()}.${srv&&srv.user&&srv.user.updatedAt?` It holds everything up to your last change, ${_cloudWhen(srv.user.updatedAt)}.`:''}${_cloud.info&&_cloud.info.history?' It also keeps a copy of each day for 30 days.':''}`;}
   const pu=document.getElementById('cl-push');if(!pu)return;
   const c=cloudCfg(),on=!!(c.push&&c.push.on),prefs=_pushPrefs(),ready=!!(_cloud.info&&_cloud.info.push);
   const lost=on&&_cloud.sub&&_cloud.sub.on===false;

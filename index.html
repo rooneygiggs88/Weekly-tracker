@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="316">
+<meta name="app-version" content="317">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2145,7 +2145,7 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .tk-runner{transition:opacity .6s;}
 .tk-runner.gone{opacity:0;}
 .rings-done{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:22px;font-weight:800;color:var(--text);}
-.tk-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);}
+.tk-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);}
 .ring-row{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;background:none;border:none;padding:0;font-family:inherit;color:var(--text);cursor:pointer;text-align:left;}
 .ring-l{display:flex;align-items:center;gap:6px;font-family:var(--display);font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);}
 .ring-l i{width:8px;height:8px;border-radius:50%;}
@@ -2490,6 +2490,86 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .pt-walk{position:absolute;top:4px;right:4px;width:9px;height:9px;fill:var(--text3);opacity:0.75;}
 .pc-item.walk b{color:var(--text2);}
 .pc-steps{font-size:11.5px;font-weight:700;color:var(--text3);margin:6px 2px 0;}
+/* First-open set-up (v316): a new phone only, never one with data */
+.su{position:fixed;inset:0;z-index:150;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;}
+.su-in{max-width:480px;margin:0 auto;min-height:100%;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 14px) 20px calc(env(safe-area-inset-bottom,0px) + 24px);display:flex;flex-direction:column;gap:18px;}
+.su-top{display:flex;align-items:center;justify-content:space-between;min-height:40px;}
+.su-back{width:40px;height:40px;display:flex;align-items:center;background:none;border:none;color:var(--text);padding:0;cursor:pointer;}
+.su-step{font-size:13px;font-weight:700;color:var(--text2);}
+.su-brand{font-family:var(--display);font-weight:800;font-size:13px;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent2);}
+.su-bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;}
+.su-bar i{height:4px;border-radius:2px;background:var(--border);}
+.su-bar i.on{background:var(--text);}
+.su-eye{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:0.12em;text-transform:uppercase;color:var(--accent2);margin-bottom:6px;}
+.su h1{margin:0;font-family:var(--display);font-weight:800;font-size:42px;line-height:0.95;text-transform:uppercase;color:var(--text);}
+.su-p{font-size:15px;line-height:1.45;color:var(--text2);margin:8px 0 0;}
+.su-lbl{font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:var(--text2);margin:0 0 8px;}
+.su-input{width:100%;box-sizing:border-box;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:17px;}
+.su-note svg{flex:none;margin-top:1px;}
+.su-note{display:flex;gap:10px;padding:14px;border-radius:12px;background:var(--surface2);font-size:14px;line-height:1.45;color:var(--text);}
+.su-av{display:flex;flex-direction:column;align-items:center;gap:12px;}
+.su-av button.c{width:120px;height:120px;border-radius:50%;border:2px dashed var(--text3);background:none;display:flex;align-items:center;justify-content:center;color:var(--text2);cursor:pointer;overflow:hidden;padding:0;}
+.su-av button.c img{width:100%;height:100%;object-fit:cover;}
+.su-pill{padding:10px 18px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:14px;font-weight:700;cursor:pointer;}
+.su-opts{display:flex;flex-direction:column;gap:8px;}
+.su-opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer;}
+.su-opt.on{border:2px solid var(--text);padding:13px;}
+.su-opt.fixed{background:var(--surface2);cursor:default;}
+.su-opt b{display:block;font-size:16px;}
+.su-opt em{display:block;font-style:normal;font-size:13px;color:var(--text2);margin-top:2px;line-height:1.35;}
+.su-opt .t{flex:1;min-width:0;}
+.su-tick{width:24px;height:24px;flex:none;border-radius:7px;border:2px solid var(--text3);display:flex;align-items:center;justify-content:center;}
+.su-opt.on .su-tick,.su-opt.fixed .su-tick{background:var(--text);border-color:var(--text);color:var(--bg);}
+.su-opt.fixed .su-tick{opacity:0.45;}
+.su-al{font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);}
+.su-chips{display:flex;flex-wrap:wrap;gap:8px;}
+.su-chip{padding:11px 15px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:600;cursor:pointer;}
+.su-chip.on{background:var(--text);border-color:var(--text);color:var(--bg);}
+.su-seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;}
+.su-seg button{padding:13px 6px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:700;cursor:pointer;}
+.su-seg button.on{background:var(--text);border-color:var(--text);color:var(--bg);}
+.su-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.su-box{padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);}
+.su-box .su-input{padding:10px 12px;}
+.su-tip{padding:14px;border-radius:12px;background:color-mix(in srgb,var(--green) 12%,transparent);font-size:14px;line-height:1.45;color:var(--text);}
+.su-tip b{color:var(--green);}
+.su-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;}
+.su-days button{padding:9px 0 8px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;}
+.su-days span{font-size:11px;font-weight:700;color:var(--text2);}
+.su-days b{font-family:var(--display);font-size:15px;font-weight:800;text-transform:uppercase;}
+.su-days button.run{background:color-mix(in srgb,var(--c-easy) 16%,var(--surface));border-color:var(--c-easy);}
+.su-days button.long{background:color-mix(in srgb,var(--c-long) 16%,var(--surface));border-color:var(--c-long);}
+.su-days button.busy,.su-days button.no{opacity:0.55;border-style:dashed;}
+.su-days button.lift{background:color-mix(in srgb,var(--c-indigo) 14%,var(--surface));border-color:var(--c-indigo);}
+.su-race{padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);display:flex;justify-content:space-between;gap:12px;align-items:center;}
+.su-race b{font-size:17px;display:block;}
+.su-race em{font-style:normal;font-size:13px;color:var(--text2);}
+.su-link{background:none;border:none;color:var(--accent2);font:inherit;font-size:14px;font-weight:700;padding:0;cursor:pointer;}
+.su-go{margin-top:auto;display:block;width:100%;padding:16px;border-radius:12px;border:none;background:var(--accent);color:var(--on-accent);font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:0.06em;text-transform:uppercase;cursor:pointer;}
+.su-go:disabled{opacity:0.35;cursor:default;}
+.su-chip:disabled{cursor:default;opacity:0.5;}
+.su-x{margin-left:14px;}
+/* Parts (v317): the Me card and the switch-on sheets, a set-up phone only */
+.ps-wide{display:block;width:100%;text-align:center;}
+.ps-list{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:14px;line-height:1.4;color:var(--text);}
+.ps-list b{font-weight:800;}
+.ap-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.ap-chip{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:999px;border:1px dashed var(--text3);background:none;color:var(--text2);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+.ap-chip.on{border:1px solid var(--text);background:var(--text);color:var(--bg);}
+.ap-chip.fixed{opacity:0.5;cursor:default;}
+.ap-change{padding:6px 14px;border-radius:16px;border:none;background:var(--surface2);color:var(--text);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;}
+.ap-goal{display:flex;flex-direction:column;gap:2px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
+.ap-goal span{font-size:10px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:var(--text3);}
+.ap-goal b{font-size:14px;}
+.su-sm{font-size:13px;line-height:1.45;color:var(--text2);margin:6px 0 0;}
+/* Parts of the app this phone switched off at set-up (state.app.mods): hidden, data kept */
+html.mod-off-gym [data-mod~="gym"],html.mod-off-habits [data-mod~="habits"],html.mod-off-meals [data-mod~="meals"],
+html.mod-off-nicotine [data-mod~="nicotine"],html.mod-off-body [data-mod~="body"]{display:none!important;}
+html.mod-off-gym .ql-big{grid-template-columns:1fr;}
+#goal-stack:not(:has(.goal-chip)){display:none;}
+html.mod-off-gym .me-stats{grid-template-columns:repeat(3,1fr);}
+html.mod-off-gym .yr-teaser{grid-template-columns:repeat(2,1fr);}
+.ql-small{grid-template-columns:repeat(auto-fit,minmax(0,1fr));}
 </style>
 </head>
 <body>
@@ -2524,7 +2604,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
     <div id="readiness-hero"></div>
     <div class="today-plan-cell" id="today-plan-cell"></div>
     <div id="today-meals"></div>
-    <div class="goal-stack chart-card meals-card" id="goal-stack"></div>
+    <div class="goal-stack chart-card meals-card" id="goal-stack" data-mod="habits"></div>
     <div id="today-brief"></div>
     <div id="alerts-slot"></div>
     <div id="week-review-wrap"></div>
@@ -2549,7 +2629,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
   </div>
   <div class="train-tabs" id="train-tabs">
     <button class="train-tab active" data-tab="run" onclick="switchTrainTab('run')">Run</button>
-    <button class="train-tab" data-tab="gym" onclick="switchTrainTab('gym')">Gym</button>
+    <button class="train-tab" data-tab="gym" data-mod="gym" onclick="switchTrainTab('gym')">Gym</button>
     <button class="train-tab" data-tab="history" onclick="switchTrainTab('history')">History</button>
   </div>
   <div class="train-content">
@@ -2569,7 +2649,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
     <div class="seg-track">
       <button class="seg-tab active" data-tab="overview" onclick="switchTrendsTab('overview')">Overview</button>
       <button class="seg-tab" data-tab="running" onclick="switchTrendsTab('running')">Run</button>
-      <button class="seg-tab" data-tab="gym" onclick="switchTrendsTab('gym')">Gym</button>
+      <button class="seg-tab" data-tab="gym" data-mod="gym" onclick="switchTrendsTab('gym')">Gym</button>
       <button class="seg-tab" data-tab="wellness" onclick="switchTrendsTab('wellness')">Wellness</button>
     </div>
   </div>
@@ -2841,6 +2921,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
       <button class="seg-tab" data-theme-pref="dark" onclick="setThemePref('dark')">Dark</button>
     </div>
     <div class="chart-card" style="padding:0 0;">
+      <div class="settings-row" id="app-parts-row" style="display:none;padding:16px 20px;" onclick="closeModal('settings-modal');openAppSettings()">
+        <div><div class="settings-row-label">What's in your app</div><div class="settings-row-meta">Gym, habits, food, nicotine, weight; your running goal</div></div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
       <div class="settings-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openGelSettings()">
         <div><div class="settings-row-label">Energy gels</div><div class="settings-row-meta">Carbs per gel, for long-run and race fuel</div></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
@@ -2849,11 +2933,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
         <div><div class="settings-row-label">Heart-rate zones</div><div class="settings-row-meta" id="hrz-meta">Type in your watch's zones</div></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
-      <div class="settings-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openMealPlanSettings()">
+      <div class="settings-row" data-mod="meals" style="padding:16px 20px;" onclick="closeModal('settings-modal');openMealPlanSettings()">
         <div><div class="settings-row-label">Meal plan</div><div class="settings-row-meta">Import from your nutrition chat</div></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
-      <div class="settings-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openLibrary()">
+      <div class="settings-row" data-mod="gym" style="padding:16px 20px;" onclick="closeModal('settings-modal');openLibrary()">
         <div><div class="settings-row-label">Exercise library</div><div class="settings-row-meta">Muscles, rest times and categories for each lift</div></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
@@ -3143,12 +3227,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
     <div class="ql-h">Log something</div>
     <div class="ql-big">
       <button class="ql-tile big" style="--qc:var(--c-teal);" onclick="closeModal('train-picker-modal');showPage('train');switchTrainTab('run')"><span class="ql-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="4.5" r="1.8"/><path d="M8 21l3-6 3 2.5V22"/><path d="M6.5 12.5 9 9l4 1 2.5 3.5H19"/><path d="M11 15l-1.5-3.5"/></svg></span><b>Run</b><em>distance, time, effort</em></button>
-      <button class="ql-tile big" style="--qc:var(--c-red);" onclick="closeModal('train-picker-modal');showPage('train');switchTrainTab('gym')"><span class="ql-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg></span><b>Gym</b><em>a weights session</em></button>
+      <button class="ql-tile big" data-mod="gym" style="--qc:var(--c-red);" onclick="closeModal('train-picker-modal');showPage('train');switchTrainTab('gym')"><span class="ql-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg></span><b>Gym</b><em>a weights session</em></button>
     </div>
     <div class="ql-small">
       <button class="ql-tile" style="--qc:var(--ring-recover);" onclick="closeModal('train-picker-modal');openMorningModal()"><span class="ql-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></span><b>Check-in</b><em id="ql-checkin-sub">sleep, HRV, feel</em></button>
-      <button class="ql-tile" style="--qc:var(--c-indigo);" onclick="closeModal('train-picker-modal');openHealthModal()"><span class="ql-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 9.5a5 5 0 0 1 8 0"/><path d="M12 9.5 13.5 8"/></svg></span><b>Weigh-in</b><em>weight, body fat</em></button>
-      <button class="ql-tile" style="--qc:var(--c-orange);" onclick="closeModal('train-picker-modal');openVapingModal()"><span class="ql-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 12h15a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 16h7"/></svg></span><b>Nicotine</b><em>today's puffs</em></button>
+      <button class="ql-tile" data-mod="body" style="--qc:var(--c-indigo);" onclick="closeModal('train-picker-modal');openHealthModal()"><span class="ql-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 9.5a5 5 0 0 1 8 0"/><path d="M12 9.5 13.5 8"/></svg></span><b>Weigh-in</b><em>weight, body fat</em></button>
+      <button class="ql-tile" data-mod="nicotine" style="--qc:var(--c-orange);" onclick="closeModal('train-picker-modal');openVapingModal()"><span class="ql-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10a2.5 2.5 0 1 0-2.5-2.5"/><path d="M3 12h15a2.5 2.5 0 1 1-2.5 2.5"/><path d="M3 16h7"/></svg></span><b>Nicotine</b><em>today's puffs</em></button>
     </div>
     <button onclick="closeModal('train-picker-modal');showPage('train');switchTrainTab('history')" class="ql-more">All your runs and sessions →</button>
   </div>
@@ -3375,8 +3459,20 @@ const EFFORT_COLS={Recovery:{text:'var(--c-easy)',bg:'rgba(26,157,108,0.12)'},Ea
 function effortStyle(effort){return EFFORT_COLS[effort]||{text:'var(--text2)',bg:'var(--surface2)'};}
 const BUILTIN_DAILY=[{id:'steps',name:'10k Steps',type:'daily',inputStyle:'check'}];
 const BUILTIN_SESSIONS=[{id:'gym',name:'Gym',type:'weekly',weeklyTarget:2},{id:'run',name:'Running',type:'weekly',weeklyTarget:3}];
-function allDailyGoals(){const cg=Array.isArray(state.customGoals)?state.customGoals:[];return[...BUILTIN_DAILY,...cg.filter(g=>g.type==='daily')];}
-function allSessionGoals(){const cg=Array.isArray(state.customGoals)?state.customGoals:[];return[...BUILTIN_SESSIONS,...cg.filter(g=>g.type==='weekly')];}
+// ── WHAT'S IN THIS PHONE'S APP ──
+// state.app is written by first-open set-up (v316) on a new phone. A phone without it (every
+// phone from before) has every part switched on and never sees set-up, so nothing changes there.
+//   state.app = {v:1, mods:{gym,habits,meals,nicotine,body}, steps, hr, goal:{type,…}, now:{…}}
+// Running and the morning check-in are always on. A part switched off keeps its data; it's only hidden.
+const APP_MODS=['gym','habits','meals','nicotine','body'];
+function modOn(k){const a=state.app;return !a||!a.mods||a.mods[k]!==false;}
+function appGoalType(){const a=state.app;return a&&a.goal&&a.goal.type||null;}
+// Gym sessions the coach places in a normal week: 2 on a phone without set-up, as always
+function gymPerWeek(){if(!modOn('gym'))return 0;const a=state.app,t=state.builtinTargets&&state.builtinTargets.gym;return a&&t!=null?t:2;}
+function applyAppMods(){const c=document.documentElement.classList;APP_MODS.forEach(k=>c.toggle('mod-off-'+k,!modOn(k)));}
+function allDailyGoals(){if(!modOn('habits'))return[];const cg=Array.isArray(state.customGoals)?state.customGoals:[];return[...(state.app&&!state.app.steps?[]:BUILTIN_DAILY),...cg.filter(g=>g.type==='daily')];}
+function runHrNeeded(){return !state.app||state.app.hr===true;}
+function allSessionGoals(){const cg=Array.isArray(state.customGoals)?state.customGoals:[];return[...BUILTIN_SESSIONS.filter(g=>g.id!=='gym'||modOn('gym')),...(modOn('habits')?cg.filter(g=>g.type==='weekly'):[])];}
 function allGoals(){return[...allDailyGoals(),...allSessionGoals()];}
 
 // ── CHECKS ──
@@ -4134,7 +4230,10 @@ function getTrophies(){
   const rd=[...new Set(runs.map(r=>r.date))].sort();let back=null;
   for(let i=1;i<rd.length&&!back;i++){if(Math.round((new Date(rd[i]+'T12:00:00')-new Date(rd[i-1]+'T12:00:00'))/864e5)>=14)back=rd[i];}
   add('Fun','comeback','BACK|AGAIN','Comeback','Run again after two weeks off.',back,0,'after two weeks off','bronze');
-  return T;
+  // A part switched off on this phone: its trophies still to win go (any already earned stay)
+  const offT=t=>(!modOn('gym')&&(t.cat==='Strength'||/^(gymwk|both)/.test(t.id)))||(!modOn('habits')&&/^(perfect|pstreak)/.test(t.id))
+    ||(!modOn('nicotine')&&/^(vape|nicfree)/.test(t.id))||(!modOn('body')&&/^weigh/.test(t.id));
+  return state.app?T.filter(t=>t.earned||!offT(t)):T;
 }
 function medalFace(ic){const [a,b]=String(ic).split('|');return`<b>${esc(a)}</b>${b?`<i>${esc(b)}</i>`:''}`;}
 const TROPHY_TIER_COL={bronze:'#c98a4b',silver:'#9aa7b8',gold:'#e0b43a',plat:'#7fd6e8',diamond:'#b88cff'};
@@ -4725,7 +4824,8 @@ function renderTodayRings(readiness){
   // the readiness card); the score itself is the number underneath. A score can't be raised
   // during the day, so it can't be a lane you fill.
   const rcCol=R.recover.cta?'var(--ring-recover)':(R.recover.col||'var(--ring-recover)');
-  const rings=[{k:'train',col:'var(--ring-train)',d:R.train},{k:'recover',col:rcCol,d:R.recover},{k:'habits',col:'var(--ring-habits)',d:R.habits}];
+  // Habits switched off on this phone: a two-lane track
+  const rings=[{k:'train',col:'var(--ring-train)',d:R.train},{k:'recover',col:rcCol,d:R.recover},{k:'habits',col:'var(--ring-habits)',d:R.habits}].filter(x=>x.k!=='habits'||modOn('habits'));
   // Each lane fills from where it last showed (empty on opening), overshoots a touch and
   // settles; one that hasn't moved stays still.
   const lanes=rings.map((x,i)=>{const [lx,ly,w,h]=TRACK_LANES[i],rx=h/2,c=2*(w-h)+Math.PI*h,off=c*(1-x.d.pct),k='ring-'+x.k,was=_shownNums[k]!=null?_shownNums[k]:0;_shownNums[k]=x.d.pct;
@@ -4737,10 +4837,10 @@ function renderTodayRings(readiness){
   const flag=`<g class="tk-flag"><line x1="48" y1="2" x2="48" y2="-17" stroke="var(--text)" stroke-width="1.5" stroke-linecap="round"/><g class="tk-cloth">${[0,1,2].map(cx=>[0,1].map(cy=>`<rect x="${48.5+cx*4}" y="${-17+cy*4}" width="4" height="4" fill="${(cx+cy)%2?'#151515':'#fff'}"/>`).join('')).join('')}</g></g>`;
   const svg=`<svg viewBox="0 0 152 96" aria-hidden="true"><rect x="34" y="34" width="84" height="28" rx="14" fill="color-mix(in srgb,var(--green) 22%,transparent)"/>${lanes}${chequer}${flag}</svg>`;
   const isClosed=x=>x.d.pct>=0.999;
-  const closed=rings.filter(isClosed),all=closed.length===3;
-  const title=all?'All three closed':closed.length?`${closed.length} of 3 closed`:rings.some(x=>x.d.pct>0.005)?'Under way':'On the start line';
+  const N=rings.length,closed=rings.filter(isClosed),all=closed.length===N;
+  const title=all?(N===3?'All three closed':'Both closed'):closed.length?`${closed.length} of ${N} closed`:rings.some(x=>x.d.pct>0.005)?'Under way':'On the start line';
   const open=rings.filter(x=>!isClosed(x)).map(x=>({train:'Train',recover:'Check-in',habits:'Habits'})[x.k]);
-  const openTxt=all?'That\'s a proper day.':open.length===3?(title==='Under way'?'No lane closed yet':'All three lanes open'):`${open.length===2?`${open[0]} and ${open[1].toLowerCase()}`:open[0]} still open`;
+  const openTxt=all?'That\'s a proper day.':open.length===N?(title==='Under way'?'No lane closed yet':N===3?'All three lanes open':'Both lanes open'):`${open.length===2?`${open[0]} and ${open[1].toLowerCase()}`:open[0]} still open`;
   // One streak in the line under the headline: the weekly one if it's going, else check-ins
   const streak=getWeeklyStreak(),ci=_checkinStreak();
   const brag=streak>0?`${streak}\u2011week target streak`:ci>=3?`${ci}\u2011day check\u2011in streak`:''; // non-breaking hyphens
@@ -4761,7 +4861,7 @@ function renderTodayRings(readiness){
     <div class="tk-stats">
       ${stat(rings[0],'Train',"showPage('trends');switchTrendsTab('running')",T.val,trainSub)}
       ${stat(rings[1],'Readiness',rcGo,rcVal,rcSub)}
-      ${stat(rings[2],'Habits',"document.getElementById('goal-stack').scrollIntoView({behavior:'smooth',block:'center'})",H.val,H.t?(hLeft>0?`${hLeft} to go`:'all done ✓'):'')}
+      ${rings[2]?stat(rings[2],'Habits',"document.getElementById('goal-stack').scrollIntoView({behavior:'smooth',block:'center'})",H.val,H.t?(hLeft>0?`${hLeft} to go`:'all done ✓'):''):''}
     </div>
   </div>`;
   _runTicks(el);
@@ -5151,8 +5251,8 @@ function _calSlotsFor(weekOffset){
   const base=getYearGoalWeek();if(!base||!base.plan)return null;
   const mon=dk(addDays(getMonday(today()),weekOffset*7));
   const pw=[...base.plan.weeks,...(base.plan.after||[])].find(x=>x.mon===mon);if(!pw)return null;
-  const g=state.yearRunGoal,full=(YEAR_GOAL_SPLITS[g.runsPerWeek||5]||YEAR_GOAL_SPLITS[5]).map(x=>({...x}));
-  const monD=new Date(mon+'T12:00:00'),yEnd=`${g.year}-12-31`,sunD=dk(addDays(monD,6));
+  const G=activeGoal(),full=(YEAR_GOAL_SPLITS[G.runsPerWeek]||YEAR_GOAL_SPLITS[5]).map(x=>({...x}));
+  const monD=new Date(mon+'T12:00:00'),yEnd=G.endDs,sunD=dk(addDays(monD,6));
   const fp=_planSlots(weekOffset,monD,mon,pw.next||sunD<yEnd?sunD:yEnd,{target:pw.target,kind:pw.kind,race:pw.race,longCap:pw.longCap,doneKm:0});
   if(fp)fp.forEach(x=>{if(x.fixedKm!=null)x.fixed=x.fixedKm;});
   const n=Math.max(1,Math.min(full.length,Math.round(full.length*pw.days/7)));
@@ -5460,19 +5560,20 @@ function renderUsualWeek(){
   if(mode==='coach'){
     // Optional limits: days you can never run, lift, or fit a long run.
     const A=getAvail();
+    const L=modOn('gym');   // gym switched off on this phone: days are run or busy
     const chips=nm.map((n,i)=>{const a=A[i];
-      const main=a.run?'Run':a.gym?'Lift':'Busy';
-      const sub=[a.run&&a.long?'long ok':'',a.run&&a.gym?'+ lift':''].filter(Boolean).join(' ');
-      return`<button class="uw-chip ${a.run?(a.long?'long':'easy'):a.gym?'gym':'rest'}${_uwSel===i?' sel':''}" onclick="toggleUsualDay(${i},event)"><span>${n}</span><b>${main}</b><em>${sub}</em></button>`;}).join('');
+      const main=a.run?'Run':L&&a.gym?'Lift':'Busy';
+      const sub=[a.run&&a.long?'long ok':'',L&&a.run&&a.gym?'+ lift':''].filter(Boolean).join(' ');
+      return`<button class="uw-chip ${a.run?(a.long?'long':'easy'):L&&a.gym?'gym':'rest'}${_uwSel===i?' sel':''}" onclick="toggleUsualDay(${i},event)"><span>${n}</span><b>${main}</b><em>${sub}</em></button>`;}).join('');
     let ed='';
     if(_uwSel!=null){const i=_uwSel,a=A[i];
       const yn=(k,v,l)=>`<button class="${!!a[k]===v?'on':''}" onclick="setAvail(${i},'${k}',${v},event)">${l}</button>`;
       ed=`<div class="uw-ed" onclick="event.stopPropagation()"><div class="uw-ed-h">${DAY_NAMES[i]}s</div>
         <div class="uw-ed-row"><span>Run</span><span class="uw-opts">${yn('run',true,'Free to run')}${yn('run',false,'No running')}</span></div>
         ${a.run?`<div class="uw-ed-row"><span>Long</span><span class="uw-opts">${yn('long',true,'Time for a long run')}${yn('long',false,'Shorter runs only')}</span></div>`:''}
-        <div class="uw-ed-row"><span>Gym</span><span class="uw-opts">${yn('gym',true,'Can lift')}${yn('gym',false,'No gym')}</span></div></div>`;}
+        ${L?`<div class="uw-ed-row"><span>Gym</span><span class="uw-opts">${yn('gym',true,'Can lift')}${yn('gym',false,'No gym')}</span></div>`:''}</div>`;}
     const runD=A.filter(a=>a.run).length,longD=nm.filter((n,i)=>A[i].long),gymD=nm.filter((n,i)=>A[i].gym);
-    const sum=`${runD} day${runD===1?'':'s'} free to run${longD.length?` · long ok ${longD.join(', ')}`:' · no long-run day'}${gymD.length?` · lift ${gymD.join(', ')}`:''}`;
+    const sum=`${runD} day${runD===1?'':'s'} free to run${longD.length?` · long ok ${longD.join(', ')}`:' · no long-run day'}${L&&gymD.length?` · lift ${gymD.join(', ')}`:''}`;
     return`<div class="uw">${sw}
       <div class="uw-h"><span>Days you can train</span><em>${sum}</em></div>
       <div class="uw-row">${chips}</div>${ed}
@@ -5682,7 +5783,7 @@ function renderPlanCalendar(){
   const sun=dk(addDays(new Date(w0.mon+'T12:00:00'),6)),sun2=dk(addDays(new Date(w0.mon+'T12:00:00'),13));
   const rc=getRaces().filter(r=>r.date>=dk(today())&&r.date<=sun2&&!_raceDone(r))[0];
   const raceTxt=rc?(rc.date<=sun?`${esc(rc.name||'Race')} ${rc.date===dk(today())?'today':_CAL_DAY[(new Date(rc.date+'T12:00:00').getDay()+6)%7]}`:`${esc(rc.name||'Race')} next week`):'';
-  const meta=[`${runDays} run${runDays===1?'':'s'}`,gymN?`${gymN} gym`:'no gym',raceTxt].filter(Boolean).join(' · ');
+  const meta=[`${runDays} run${runDays===1?'':'s'}`,gymN?`${gymN} gym`:modOn('gym')?'no gym':'',raceTxt].filter(Boolean).join(' · ');
   const doneKm=Y.weekKm,tgt=Y.target;
   // Next week, every week to the end, and how it's planned: rows that open
   const row=(key,def,t,v,body)=>{const open=!isFolded(key,def);return`<div class="pl-row fold-line${open?' open':''}" role="button" aria-expanded="${open}" onclick="toggleFold('${key}',${def},event)"><b>${t}</b><span>${v}</span><i>${open?'‹':'›'}</i></div>${open?`<div class="pl-open" onclick="event.stopPropagation()">${body()}</div>`:''}`;};
@@ -6391,7 +6492,7 @@ function _goldDay(){
 }
 function renderTodayMeals(){
   const el=document.getElementById('today-meals');if(!el)return;
-  if(!state.mealPlan){el.innerHTML='';_goldDay();return;}
+  if(!state.mealPlan||!modOn('meals')){el.innerHTML='';_goldDay();return;}
   const cw=getCalendarWeek(0),dd=cw&&cw.days.find(x=>x.isToday),D=dayMeals(dd,true);if(!D){el.innerHTML='';return;}
   // Laid out like the other Today cards: a label, one big word, a line of detail, then the
   // content and green text links. The big word is the kind of food day, from the training.
@@ -6572,7 +6673,7 @@ function renderTodayPlanFromCalendar(readiness){
       ${!d.gym&&_addGymOpen?_addGymHtml(d):''}
       <button class="today-plan-cta" onclick="showPage('train');switchTrainTab('run');setTimeout(()=>useTodaysRun(${run.km},'${effort}'),80)">Log this run</button>
       ${run.second?`<button class="tp-notnow" onclick="skipSecondRun()">Not today: spread the ${run.km} km over the week</button>`:''}
-      <div class="tp-acts"><button onclick="moveTodayRun(event)">Do it tomorrow</button>${d.gym||_addGymOpen?'':`<button onclick="toggleAddGym(event)">Add gym</button>`}<button onclick="openN100(event)">Not 100%?</button></div>
+      <div class="tp-acts"><button onclick="moveTodayRun(event)">Do it tomorrow</button>${d.gym||_addGymOpen||!modOn('gym')?'':`<button onclick="toggleAddGym(event)">Add gym</button>`}<button onclick="openN100(event)">Not 100%?</button></div>
       ${n100Html()}${(setTimeout(fillTodayWx,0),'')}`;
   }
   if(d.gym){
@@ -9456,7 +9557,7 @@ function renderRunSection(){
     <div style="height:12px;"></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
       <div><label>Start time</label><input class="run-field" type="time" id="run-starttime" value="${new Date().toTimeString().slice(0,5)}" oninput="this.style.borderColor=''"></div>
-      <div><label>Avg Heart Rate</label><input class="run-field" type="number" id="run-hr" inputmode="numeric" placeholder="e.g. 145" min="60" max="220" oninput="this.style.borderColor=''"></div>
+      <div><label>Avg Heart Rate</label><input class="run-field" type="number" id="run-hr" inputmode="numeric" placeholder="${runHrNeeded()?'e.g. 145':'optional'}" min="60" max="220" oninput="this.style.borderColor=''"></div>
     </div>
     <div style="height:12px;"></div>
     <label>Notes (optional)</label>
@@ -9600,18 +9701,19 @@ function saveRun(){
   if(!km){kmEl.style.borderColor=ERR;valid=false;}
   if(!time){timeEl.style.borderColor=ERR;valid=false;}
   if(!selectedEffort){if(effortCont)effortCont.style.borderColor=ERR;valid=false;}
-  if(!startTimeVal){startEl.style.borderColor=ERR;valid=false;}
-  if(!hr){hrEl.style.borderColor=ERR;valid=false;}
+  // A set-up phone: start time optional, and heart rate too unless they said their watch shows it
+  if(!startTimeVal&&!state.app){startEl.style.borderColor=ERR;valid=false;}
+  if(!hr&&runHrNeeded()){hrEl.style.borderColor=ERR;valid=false;}
   if(!valid){toastMsg('Fill in all fields');haptic('error');return;}
   const note=(document.getElementById('run-note').value||'').trim();
   let ts=null;
-  const [h,m]=startTimeVal.split(':').map(Number);
-  const d=new Date(_runLogDate||dk(today()));d.setHours(h,m,0,0);ts=d.getTime();
+  if(startTimeVal){const [h,m]=startTimeVal.split(':').map(Number);
+  const d=new Date(_runLogDate||dk(today()));d.setHours(h,m,0,0);ts=d.getTime();}
   const runs=loadRunData();
   const logDate=_runLogDate||dk(today());
   // What was planned for the day, kept with the run (the doors and debriefs use it later)
   const planKm=(()=>{try{if(state.todayPlan&&state.todayPlan.ds===logDate)return state.todayPlan.km;const dp=(state.decPlan||{})[logDate];return dp!=null?dp:null;}catch(e){return null;}})();
-  runs.push({date:logDate,km,time,note,effort:selectedEffort,startTime:startTimeVal,ts,hr,loggedAt:Date.now(),...(planKm!=null?{planKm}:{}),...(_garminPick&&_garminPick.date===logDate?{garminId:_garminPick.id}:{})});
+  runs.push({date:logDate,km,time,note,effort:selectedEffort,startTime:startTimeVal,ts,...(hr||!state.app?{hr}:{}),loggedAt:Date.now(),...(planKm!=null?{planKm}:{}),...(_garminPick&&_garminPick.date===logDate?{garminId:_garminPick.id}:{})});
   _garminPick=null;
   saveRunData(runs);
   if(!state.data[`${logDate}:session:run`])state.data[`${logDate}:session:run`]=[];
@@ -10159,11 +10261,11 @@ function renderTrendsLast4(){
     trTile('Running',Math.round(_trL4(km)),'km/wk',trSpark(km),trPct(_trL4(km),_trP4(km),{why})||['first weeks','flat'],go('running')),
     m?trTile('Race fitness',m.vdot.toFixed(1),'',trSpark(m.series.slice(-12).map(x=>x.v*m.vdot/m.now)),trChange(m.vdot,m.vdotAgo,{flat:0.3,unit:' in 4 weeks'})||['building history','flat'],go('running'))
      :trTile('Race fitness','–','',null,['log runs with heart rate','flat'],go('running')),
-    trTile('Gym',_trL4(gs).toFixed(1),'sessions/wk',trSpark(gs),trChange(_trL4(gs),_trP4(gs),{flat:0.25,unit:' on the 4 before',drop:'flat'})||['first weeks','flat'],go('gym')),
+    !modOn('gym')?null:trTile('Gym',_trL4(gs).toFixed(1),'sessions/wk',trSpark(gs),trChange(_trL4(gs),_trP4(gs),{flat:0.25,unit:' on the 4 before',drop:'flat'})||['first weeks','flat'],go('gym')),
     _trL4(rd)!=null?trTile('Recovery',Math.round(_trL4(rd)),'readiness',trSpark(rd),trChange(_trL4(rd),_trP4(rd),{fmt:x=>Math.round(x),flat:3,unit:' on the 4 before',steady:'in your normal range'})||['building history','flat'],go('wellness'))
      :trTile('Recovery','–','',null,['no check-ins yet','flat'],go('wellness')),
   ];
-  return trCard('Last 4 weeks','tap for detail',tiles);
+  return trCard('Last 4 weeks','tap for detail',tiles.filter(Boolean));
 }
 function renderTrends(){
   const el=document.getElementById('trends-content');
@@ -10382,7 +10484,7 @@ function renderTrainingLogCard(){
     usedLegs?`<span><i class="tl-gym legs" style="width:10px;height:10px;"></i>Legs</span>`:''].join('');
   return`<div class="chart-card tl-card">
     <div class="chart-card-header" style="margin-bottom:12px;"><span class="chart-card-title">Training Log</span><span class="chart-card-val">tap to open</span></div>
-    <div class="tl-chips">${chip('all','All')}${chip('run','Run')}${chip('gym','Gym')}</div>
+    <div class="tl-chips">${chip('all','All')}${chip('run','Run')}${modOn('gym')?chip('gym','Gym'):''}</div>
     <div class="tl-grid">
       <div></div>${'MTWTFSS'.split('').map(d=>`<div class="tl-head">${d}</div>`).join('')}<div class="tl-head" style="text-align:right;">${_tlFilter==='gym'?'GYM':'KM'}</div>
       ${rows}
@@ -10793,10 +10895,9 @@ function renderWellnessTab(){
     ${renderGmSleepCard()}
     ${renderGmEnergyCard()?`${sec('Energy &amp; stress')}${renderGmEnergyCard()}`:''}
     ${garminOn()&&(renderStepsCard()||renderWalksCard())?`${sec('Steps &amp; walking')}${renderStepsCard()}${renderWalksCard()}`:''}
-    ${sec('Your goals')}
-    ${renderWeightSection(health)}
-    ${renderNicPlanCard()}
-    ${renderVapingSection()}
+    ${modOn('body')||modOn('nicotine')?sec('Your goals'):''}
+    ${modOn('body')?renderWeightSection(health):''}
+    ${modOn('nicotine')?renderNicPlanCard()+renderVapingSection():''}
     <div class="gap-md"></div>`;
 }
 
@@ -11730,7 +11831,7 @@ async function cloudRestoreDay(day,meta){
   return done;
 }
 function _cloudMeta(row){
-  if(!cloudOn())return'Not set up';
+  if(!cloudOn())return row&&state.app?'Advanced: needs your own server. Not needed to use the app':'Not set up';
   if(_cloud.err)return _cloud.err==='old_worker'?'Garmin only: the Worker needs updating':'Not reachable';
   if(_cloud.hold)return'Paused: this phone and the cloud differ';
   const s=_syncMeta().user||{},t=s.pushedAt;
@@ -12578,7 +12679,7 @@ function renderYearCard(){
     <div class="chart-card-header"><span class="chart-card-title">${title}</span><span class="chart-card-val yr-open">Open →</span></div>
     <div class="yr-teaser">
       <div><strong>${Math.round(y.km+getYearKmOffset()).toLocaleString('en-GB')}</strong><span>km run</span></div>
-      <div><strong>${y.gym}</strong><span>gym sessions</span></div>
+      <div data-mod="gym"><strong>${y.gym}</strong><span>gym sessions</span></div>
       <div><strong>${y.prs}</strong><span>new PRs</span></div>
     </div>
   </div>`;
@@ -13237,7 +13338,7 @@ function renderMe(){
 
   el.innerHTML=tabs+`
 
-    ${renderRaceSection()}
+    ${renderAppCard()}${renderRaceSection()}
     ${renderWeekPlanSection()}
     ${renderCustomGoalsList()}
     <div class="chart-card">
@@ -13284,10 +13385,10 @@ function renderMeOverview(){
     <div class="me-stats">
       <div><b>${Math.round(km(yr)+getYearKmOffset()).toLocaleString('en-GB')}</b><span>km run</span></div>
       <div><b>${yr.length}</b><span>runs</span></div>
-      <div><b>${yrGym.length}</b><span>gym sessions</span></div>
+      <div data-mod="gym"><b>${yrGym.length}</b><span>gym sessions</span></div>
       <div><b>${Math.round(yrSecs/3600)}</b><span>hours</span></div>
     </div>
-    <div class="me-week"><span>This week</span><b>${fmtKm(km(wkRuns))||0} km</b> · ${wkRuns.length} run${wkRuns.length===1?'':'s'} · ${wkGym.length} gym<button class="me-share" onclick="shareWeek()">Share ↗</button></div>
+    <div class="me-week"><span>This week</span><b>${fmtKm(km(wkRuns))||0} km</b> · ${wkRuns.length} run${wkRuns.length===1?'':'s'}${modOn('gym')?` · ${wkGym.length} gym`:''}<button class="me-share" onclick="shareWeek()">Share ↗</button></div>
   </div></div>`;
   const sec=t=>`<div class="trends-sec">${t}</div>`;
   return`${hero}
@@ -13303,9 +13404,9 @@ function renderMeOverview(){
     ${gym.length?sec('Strength')+renderMeGymCard(gym):''}
     <div class="me-links">
       <button onclick="showPage('trends');switchTrendsTab('running')">Running trends →</button>
-      <button onclick="showPage('trends');switchTrendsTab('gym')">Gym trends →</button>
+      <button data-mod="gym" onclick="showPage('trends');switchTrendsTab('gym')">Gym trends →</button>
       <button onclick="showPage('trends');switchTrendsTab('wellness')">Recovery →</button>
-      <button onclick="showPage('trends');switchTrendsTab('overview')">Habits →</button>
+      <button data-mod="habits" onclick="showPage('trends');switchTrendsTab('overview')">Habits →</button>
     </div>
     <div class="gap-md"></div>`;
 }
@@ -13445,7 +13546,7 @@ function renderFitnessAgeCard(){
   const head=`<div class="chart-card-header"><span class="chart-card-title">Fitness age</span>${garminOn()?'':`<button class="rd-info" onclick="openFitnessModal()">${log.length?'Log VO2max':'Set up'}</button>`}</div>`;
   if(!log.length||!p.sex||!age){
     return`<div class="chart-card" style="margin-bottom:10px;">${head}
-      <p class="fa-intro">Your Forerunner 165 estimates VO2max (the VO2 Max widget). Log it every week or two and Tracker turns it into a fitness age: the age at which that VO2max would be exactly average, from a Norwegian study of nearly 5,000 adults.</p>
+      <p class="fa-intro">${state.app?'Most running watches estimate VO2max.':'Your Forerunner 165 estimates VO2max (the VO2 Max widget).'} Log it every week or two and Tracker turns it into a fitness age: the age at which that VO2max would be exactly average, from a Norwegian study of nearly 5,000 adults.</p>
       <button class="fff-setrace" onclick="openFitnessModal()">Add your VO2max</button></div>`;
   }
   const last=log[log.length-1];
@@ -14146,8 +14247,9 @@ function _renderRaceSectionMain(){
 }
 
 function renderCustomGoalsList(){
+  if(!modOn('habits'))return'';
   const cg=(state.customGoals||[]);
-  const allG=[...BUILTIN_DAILY,...BUILTIN_SESSIONS,...cg];
+  const allG=[...(state.app&&!state.app.steps?[]:BUILTIN_DAILY),...BUILTIN_SESSIONS.filter(g=>g.id!=='gym'||modOn('gym')),...cg];
   const row=(g,editable)=>`<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
     ${goalAvatarInline(g.name,34)}
     <div style="flex:1;min-width:0;">
@@ -14167,7 +14269,8 @@ let editingGoalId=null;
 let goalTypeState='check';
 
 function openModal(id){document.getElementById(id).classList.add('open');}
-function closeModal(id){document.getElementById(id).classList.remove('open');if(id==='day-modal')_dayModalClosed();}
+function closeModal(id){document.getElementById(id).classList.remove('open');if(id==='day-modal')_dayModalClosed();
+  if(typeof _su!=='undefined'&&_su&&(id==='photo-modal'||id==='race-modal'))setTimeout(setupRender,60);}   // set-up shows the photo or race just added
 // However the day's sheet closes, Today is about today again
 function _dayModalClosed(){if(weekOffset===0&&_selectedDs&&_selectedDs!==dk(today())){_selectedDs=null;renderToday();}}
 
@@ -14392,6 +14495,7 @@ function setThemePref(t){
 const APP_BUILD=(()=>{const m=document.querySelector('meta[name="app-version"]');return m?m.content:'';})();
 function openSettings(){
   const b=document.getElementById('app-build');if(b)b.textContent=APP_BUILD;
+  {const r=document.getElementById('app-parts-row');if(r)r.style.display=state.app?'':'none';}
   const bm=document.getElementById('backup-meta');
   if(bm){const d=state.lastBackupAt?Math.floor((today()-new Date(state.lastBackupAt+'T12:00:00'))/864e5):null;
     bm.innerHTML=`${d==null?'Never backed up':d<=0?'Backed up today':`Last backup ${d} day${d===1?'':'s'} ago`} · ${_storagePersisted?'storage protected':'storage not yet protected'}`;
@@ -15462,6 +15566,11 @@ function renderGoalDecember(p){
 function renderYearGoalCard(){
   const wrap=document.getElementById('year-goal-wrap');
   if(!wrap)return;
+  // A set-up phone shows the card for the goal it picked: this year card for a total by a date,
+  // a weekly card for a weekly habit, and none for a race (the race card covers it) or general
+  // fitness. A year goal left over from an earlier answer stays stored but isn't shown.
+  const gt=appGoalType();
+  if(state.app&&gt!=='kmTotal'){wrap.innerHTML=gt==='kmWeekly'?weeklyHabitCard():'';return;}
   const nowYear=today().getFullYear();
   const p=getYearGoalProgress();
   if(p&&!p.isCurrentYear&&p.year<nowYear){
@@ -15532,6 +15641,23 @@ function renderYearGoalCard(){
     </div>`}
     ${isFolded('goaldetail',true)&&!complete?'':(()=>{const pb=complete?'':renderYearPlanBlock();return pb||(projLine?`<div class="year-goal-proj">${projLine}</div>`:'');})()}
   </div>`;  _runTicks(wrap);_stretchAuto(wrap);
+}
+// The weekly habit (set-up's "Run more km, a weekly habit"): this week against the number,
+// and how many weeks in a row it's been hit. A missed week is just gone, not owed.
+function weeklyHabitCard(){
+  const g=state.app&&state.app.goal||{},T=+g.weeklyKm||0;if(!T)return'';
+  const runs=loadRunData(),mon=getMonday(today());
+  const wkKm=m=>{const a=dk(m),b=dk(addDays(m,6));return runs.filter(r=>r.date>=a&&r.date<=b).reduce((t,r)=>t+(parseFloat(r.km)||0),0);};
+  const now=wkKm(mon),last=wkKm(addDays(mon,-7)),pct=Math.min(100,now/T*100);
+  let streak=0;for(let m=addDays(mon,-7);streak<52&&wkKm(m)>=T-0.05;m=addDays(m,-7))streak++;
+  if(now>=T-0.05)streak++;
+  const left=Math.max(0,T-now),f=v=>fmtKm(Math.round(v*10)/10)||'0';
+  return`<div class="year-goal-card" onclick="openAppSettings()" style="cursor:pointer;">
+    <div class="year-goal-head"><span>Weekly habit</span><span>${f(T)} km a week</span></div>
+    <div class="year-goal-big">${f(now)}<span> of ${f(T)} km this week</span></div>
+    <div class="year-goal-track"><div class="year-goal-fill" style="width:${pct.toFixed(1)}%;"></div></div>
+    <div class="year-goal-sub">${left>0?`${f(left)} km to go this week`:'Done for the week ✓'}${streak>1?` · ${streak} weeks in a row`:''}${last>0?` · last week ${f(last)} km`:''}</div>
+  </div>`;
 }
 // The plan in words, with the week-by-week breakdown behind a button.
 let _ygPlanOpen=false;
@@ -15997,8 +16123,8 @@ function _coachWeek(o,mode,monK,td){
   const gym=[],rest=[];
   if(mode==='coach'){
     const loggedGym=new Set(loadGymData().filter(x=>x.date>=monK&&x.date<=ds(6)).map(x=>x.date));
-    let want=kind==='taper'||kind==='race'?1:2;
-    const lowG=F.length&&low(F[0]);if(state.low&&lowInfo(td)&&lowInfo(td).phase==='low')want=state.low.reason==='ill'?0:1;
+    let want=Math.min(gymPerWeek(),kind==='taper'||kind==='race'?1:3);
+    const lowG=F.length&&low(F[0]);if(state.low&&lowInfo(td)&&lowInfo(td).phase==='low')want=Math.min(want,state.low.reason==='ill'?0:1);
     want=Math.max(0,want-loggedGym.size);
     const key=new Set(all.filter(s=>['Long','B2B','Tempo','Intervals','Sharpener','Race'].includes(s.sub)).map(s=>s.day));
     // Never on a key-run day, race day or the day before a race. The day before a key run
@@ -16224,6 +16350,182 @@ const YEAR_GOAL_SLOT_PRIORITY=['Long','Easy','Tempo','Easy','Easy','Easy'];
 // the distances you've set). Whatever doesn't fit really does roll into the weeks after: the week
 // is planned again with its own target cut by that much, so later weeks pick it up and the
 // calendar adds up to the goal. (Before, the note said so but the later weeks never moved.)
+// ── PLAN TEMPLATES ──
+// The route to a goal, written from the principles the established plans share and the research
+// behind them, not copied from any one plan. Each template says how the long run grows, where the
+// lighter weeks and checkpoints fall, which quality sessions each phase holds and how it tapers.
+// buildTemplatePlan() scales one to a runner: where they are now (longest run, weekly km, runs a
+// week, fitness) and the weeks available. On the phone the live plan then builds from what was
+// actually run, not from this preview (see coachNextLong).
+// Sources, by rule:
+//  · Long run: no more than ~10% past the longest run of the last 30 days (Nielsen et al., BJSM
+//    2025, 5,200 runners: a single-run spike was the injury signal, weekly mileage change wasn't).
+//    Grown in round numbers: +0.5 km under 8 km, then +1 km (first steps ~11-13%, then under 10%).
+//  · Peak long run 2-3 weeks out, ~15-19 km for a half; no one runs the race distance in training
+//    (consensus of published plans: Higdon, Runner's World-type, TrainingPeaks plans).
+//  · Long run 20-30% of the week at 4-5+ runs (Daniels); larger with 3 runs (our judgement).
+//  · Mostly easy, a little hard (Seiler; Muñoz et al. 2014 RCT in recreational 10K runners).
+//  · Quality by distance: threshold for all; intervals for 5K/10K; goal-pace work in the half's long
+//    run (Daniels' phases, Pfitzinger). First-timers: strides then one tempo a week.
+//  · Lighter week every 4th (coaching convention, weakly tested).
+//  · Taper: the race week alone for 5-10K (4-7 days); a lighter week plus the race week for a half
+//    (Bosquet et al. 2007 meta-analysis: 8-14 days, volume down 41-60%, intensity kept; shorter
+//    for short races, as _fffTaperRange already has it).
+//  · Paces from current fitness (Daniels' VDOT): E 66%, M 79%, T 88%, I 97.5%, R 106% of VO2max;
+//    up one point at most every 4-6 weeks unless a race or time trial says more (Daniels).
+//  · Checkpoint: a full-effort 5K every 4-6 weeks, in a lighter week, never in the last 3 weeks.
+//  · Couch to 5K: 3 run/walk sessions a week, ~9 weeks to 30 minutes non-stop (the NHS model).
+//  · Long-run steps past 15 km are +2 km (15→17 is 13%, 19→21 10.5%, then under 10%), so a marathon
+//    long run can reach 30-32 km in the usual 16-20 weeks (Higdon, Pfitzinger, Hansons all run 18).
+//  · Marathon: peak long run 30-32 km three weeks out (Higdon/Pfitzinger consensus; Hansons stops
+//    at ~26 km); near the peak, big long runs alternate with medium ones, as those plans do, with
+//    two runs at the peak distance (three for a time goal), the last of them three weeks out;
+//    marathon-pace sections in the long run for a time goal (Pfitzinger). Strict three-week taper
+//    (Smyth & Lawlor 2021, 158,000 Strava marathoners: strict 3-week tapers ~2.6% faster than
+//    minimal ones). Weekly km matters more here (observational: higher volume, faster finishes), and
+//    at 3-4 runs the long run is necessarily a big share of it (Higdon Novice: 32 of ~64 km).
+//  · The week's total km has no researched safe rate (Nielsen 2025 found no link with weekly
+//    change; Nielsen 2014 linked >30% over two weeks to some novice injuries). Our judgement: the long
+//    run a fair share of the week, never below what they run now, at most +10% on the last full week.
+const COACH_TEMPLATES={
+  'c25k':      {name:'From nothing to 5K',dist:5,aim:'start',weeks:9},
+  '5k-first':  {name:'First 5K',dist:5,aim:'first',peak:8,need:4,ideal:8,taper:0},
+  '5k-faster': {name:'Faster 5K',dist:5,aim:'faster',peak:12,need:4,ideal:10,taper:0},
+  '10k-first': {name:'First 10K',dist:10,aim:'first',peak:12,need:8,ideal:10,taper:0},
+  '10k-faster':{name:'Faster 10K',dist:10,aim:'faster',peak:16,need:10,ideal:12,taper:0},
+  'half-first':{name:'First half marathon',dist:21.1,aim:'first',peak:18,need:15,ideal:12,taper:1},
+  'half-faster':{name:'Faster half marathon',dist:21.1,aim:'faster',peak:20,need:16,ideal:14,taper:1},
+  'marathon-first': {name:'First marathon',dist:42.2,aim:'first',peak:30,need:30,ideal:18,taper:2,alt:true,peakRuns:2,share:[0.55,0.5,0.42,0.36]},
+  'marathon-faster':{name:'Faster marathon',dist:42.2,aim:'faster',peak:32,need:30,ideal:18,taper:2,alt:true,peakRuns:3,share:[0.55,0.5,0.42,0.36]},
+  'weekly':    {name:'Weekly habit',aim:'habit',peak:14},
+  'fitness':   {name:'General fitness',aim:'fitness',peak:10},
+};
+// Run/walk weeks: run minutes, walk minutes, repeats. Our own steps on the NHS model's shape.
+const C25K_WEEKS=[[1,1.5,8],[1.5,1.5,7],[2,1.5,7],[3,1.5,5],[5,2,4],[8,2,3],[12,2,2],[20,2,1],[30,0,1]];
+const PACE_PCT={E:0.66,M:0.79,T:0.88,I:0.975,R:1.06};
+// The next long run from the longest of the last 30 days: hold a week after a jump past the plan,
+// then build in round numbers. Never more than the template's peak.
+function coachNextLong(longest30,peak,jumped){
+  if(jumped)return Math.min(peak,_roundLong(longest30));
+  return Math.min(peak,_roundLong(longest30)+(longest30<8?0.5:longest30<15?1:2));
+}
+function _roundLong(k){return k<8?Math.floor(k*2)/2:Math.floor(k);}
+// Sessions for one week: [kind,label,detail]. n = place in the phase (0, 1, 2..), so sessions grow.
+function _tmplQuality(T,phase,n,runs){
+  const q=[],faster=T.aim==='faster',d=T.dist,two=faster&&runs>=4;
+  const step=(a,b,s)=>Math.min(b,a+n*s);
+  if(phase==='base'){
+    if(n>0||faster)q.push(['strides','Strides','6 × 20 s quick and relaxed at the end of an easy run']);
+    if(faster&&n>0)q.push(['hills','Hill reps',`${step(6,10,1)} × 60 s uphill, jog back down`]);
+  }else if(phase==='build'){
+    if(!faster)q.push(['tempo','Tempo',`${step(15,25,5)} min at tempo pace (T)`]);
+    else if(d===42.2){q.push(['tempo','Tempo',`${step(20,35,5)} min at tempo pace (T)`]);if(runs>=5)q.push(['medium','Medium-long run',`${step(14,18,1)} km easy, midweek`]);}
+    else if(d===21.1){q.push(['tempo','Tempo',`${step(20,35,5)} min at tempo pace (T)`]);if(two)q.push(['intervals','Intervals',`${step(5,6,1)} × 1 km at interval pace (I), 2 min jog`]);}
+    else{q.push(['cruise','Cruise intervals',`${step(3,5,1)} × 1.5 km at tempo pace (T), 1 min jog`]);if(two)q.push(['intervals','Intervals',d===5?`${step(5,6,1)} × 800 m at interval pace (I), 2 min jog`:`${step(5,6,1)} × 1 km at interval pace (I), 2 min jog`]);}
+  }else if(phase==='specific'){
+    if(d===42.2){q.push(['cruise','Cruise intervals',`${step(3,4,1)} × 2 km at tempo pace (T), 2 min jog`]);if(runs>=5)q.push(['medium','Medium-long run',`${step(16,19,1)} km easy, midweek`]);}
+    else if(!faster)q.push(d===21.1?['tempo','Tempo',`${step(25,30,5)} min at tempo pace (T)`]:['pace','Race-pace reps',`${step(3,4,1)} × ${d===5?'800 m':'1.5 km'} at goal pace, 2 min jog`]);
+    else if(d===5){q.push(['pace','5K-pace reps',`${step(5,6,1)} × 1 km at 5K pace, 2 min jog`]);if(two)q.push(['reps','Fast reps',`${step(8,10,1)} × 200 m at rep pace (R), 200 m jog`]);}
+    else if(d===10){q.push(['pace','10K-pace reps',`${step(3,4,1)} × 2 km at 10K pace, 2 min jog`]);if(two)q.push(['cruise','Cruise intervals','4 × 1.5 km at tempo pace (T), 1 min jog']);}
+    else{q.push(['cruise','Cruise intervals',`${step(3,3,0)} × 3 km at tempo pace (T), 2 min jog`]);}
+  }else if(phase==='taper'){
+    q.push(d===42.2?['pace','Marathon-pace run',n===0?'16 km with the middle 8 at marathon pace':'8 km with 3 × 1.5 km at marathon pace']:d===21.1?['pace','Half-pace sharpener','3 km at half-marathon pace']:['pace','Sharpener',d===5?'3 × 1 km at 5K pace':'2 × 2 km at 10K pace']);
+  }else if(phase==='race')q.push(['strides','Strides','4 × 20 s, two days before the race']);
+  return q;
+}
+// A plan, week by week, for a runner {longest, weeklyKm, runs} over `weeks` weeks.
+function buildTemplatePlan(id,runner,weeks,_noFlag){
+  const T=COACH_TEMPLATES[id];if(!T)return null;
+  const R={longest:+runner.longest||0,weeklyKm:+runner.weeklyKm||0,runs:Math.max(2,Math.min(7,+runner.runs||3))};
+  const share=T.share?T.share[Math.min(3,Math.max(0,R.runs-3))]:R.runs<=3?0.45:R.runs===4?0.35:0.3;
+  const out=[];
+  if(T.aim==='start'){
+    C25K_WEEKS.forEach(([run,walk,reps],i)=>out.push({wk:i+1,phase:i<8?'run/walk':'goal',runs:3,long:null,
+      quality:[['runwalk',walk?`Run ${run} min, walk ${walk} min`:'Run 30 min',walk?`× ${reps}, with 5 min walking either side`:'non-stop, at a pace you could talk at']],km:null}));
+    return{id,name:T.name,weeks:out,flag:null};
+  }
+  const race=T.dist!=null,taper=race?T.taper:0,pre=weeks-taper-(race?1:0);
+  // Phases over the weeks before the taper: base about a third, build a third, the rest specific.
+  const nb=race?Math.max(1,Math.round(pre/3)):pre,nbu=race?Math.max(1,Math.round(pre/3)):0;
+  // A race plan is planned backwards from race day, as the established plans are: the peak long
+  // run is the last week before the taper, the biggest runs sit in the weeks before it and the
+  // early weeks are moderate, however much time there is. Lighter weeks count back from the peak
+  // (2, 6, 10 weeks before it). An open-ended plan (habit, fitness) builds forwards instead.
+  const isLight=w=>race?(w>=3&&w<pre&&(pre-w)%4===2):w%4===0;
+  const lad=[];
+  if(race){let v=T.peak,nextBig=true,atPeak=0;
+    for(let w=pre;w>=1;w--){
+      if(isLight(w)){lad[w]='light';nextBig=true;continue;}
+      // Big and medium long runs alternate only in the final block, the last 8 weeks before the
+      // taper, and that's where a marathon repeats its peak distance; before it, a steady build.
+      const block=w>pre-8;
+      if(T.alt&&block&&v>=T.peak*0.8&&!nextBig){lad[w]='medium';nextBig=true;continue;}
+      lad[w]=v;nextBig=false;
+      if(block&&v===T.peak&&++atPeak<(T.peakRuns||1))continue;
+      v-=v>15?2:v>8?1:0.5;
+    }}
+  // Going forwards, each long run is the planned one, but never more than the safe step from the
+  // longest of the last four weeks (so a short timeline builds as fast as is safe, and flags if
+  // that isn't enough), and early on never below ~70% of the longest they've run (no lost base).
+  const L0=R.longest||5,floor=_roundLong(L0*0.7),hist=[L0,L0,L0,L0];
+  let cur=L0,lastBig=L0,best=0,wkKm=R.weeklyKm,pn={};
+  for(let w=1;w<=weeks;w++){
+    const left=weeks-w;let phase,long,light=false,check=false,note=null;
+    if(race&&left===0)phase='race';
+    else if(race&&left<=taper)phase='taper';
+    else phase=!race?'build':w<=nb?'base':w<=nb+nbu?'build':'specific';
+    pn[phase]=(pn[phase]==null?0:pn[phase]+1);
+    if(phase==='race')long=T.dist;
+    else if(phase==='taper')long=Math.round(best*(left===taper?0.65:0.5));
+    else if(race){
+      if(lad[w]==='light'){const k=lastBig*0.75;long=k>=8?Math.floor(k):Math.round(k*2)/2;light=true;check=left>3;}
+      else if(lad[w]==='medium'){long=Math.round(lastBig*0.7);
+        if(phase==='specific')note=T.aim==='faster'?`with the last ${Math.min(10,Math.round(long*0.5))} km at marathon pace`:'with the last 3 km at marathon pace';}
+      else{const reach=coachNextLong(Math.max(...hist.slice(-4)),T.peak,false);
+        long=Math.min(reach,T.peak,Math.max(lad[w],floor));lastBig=long;best=Math.max(best,long);
+        if(T.alt&&phase==='specific'&&T.aim==='faster'&&long>=T.peak-2)note='easy, the last 5 km at marathon pace';}
+    }
+    else if(w%4===0){const k=cur*0.75;long=k>=8?Math.floor(k):Math.round(k*2)/2;light=true;check=T.aim==='fitness'&&w%8===0;}
+    else{cur=coachNextLong(cur,T.peak,false);long=cur;lastBig=cur;best=Math.max(best,cur);}
+    hist.push(phase==='race'?0:long);
+    // The week: big enough for the long run to be its share, never less than they run now, at most
+    // +10% on the last full week; lighter weeks and the taper cut back. Whole km.
+    let km=Math.max(wkKm,Math.round(lastBig/share));
+    if(wkKm&&km>wkKm*1.1)km=Math.round(wkKm*1.1);
+    if(light)km=Math.round(km*0.8);
+    if(phase==='taper')km=Math.round(Math.max(wkKm,best/share)*(left===taper?0.65:0.5));
+    if(phase==='race')km=Math.round(T.dist+(R.runs-1)*3);
+    if(!light&&phase!=='taper'&&phase!=='race')wkKm=Math.max(wkKm,km);
+    const q=check?[['check','Checkpoint','Full-effort 5K: warm up 2 km, race it, cool down. Resets your paces and the forecast.']]:light?[]:_tmplQuality(T,phase,pn[phase],R.runs);
+    if(T.aim==='habit'||T.aim==='fitness'){if(!light)q.splice(0,q.length,...(w>2?[['strides','Strides','6 × 20 s quick and relaxed at the end of an easy run']]:[]));if(T.aim==='fitness'&&w>4&&!light&&!check)q.push(['fartlek','Fartlek','8 × 1 min brisk, 1 min easy, inside an easy run']);}
+    out.push({wk:w,phase:light?(check?'lighter · checkpoint':'lighter'):phase,runs:R.runs,long,longNote:note,km,quality:q});
+  }
+  // Too few weeks to build the long run to where it needs to be? Say so, and say how many would.
+  let flag=null;
+  if(race&&best<T.need&&!_noFlag){
+    let n=weeks;while(n<40){const p=buildTemplatePlan(id,runner,++n,true);if(p&&Math.max(...p.weeks.filter(x=>x.phase!=='race').map(x=>x.long))>=T.need)break;}
+    flag={peak:best,need:T.need,weeks:n};
+  }
+  return{id,name:T.name,weeks:out,flag};
+}
+// ── THE GOAL SOCKET ──
+// One question the plan asks of whatever goal is driving it: when does it start and end, which
+// runs count towards it, how many runs make a week, and what does each week need (its km, its
+// kind, any race, the long-run cap)? The year km goal is the first plug and answers exactly as it
+// always has (tests/coach-snapshot.js holds it to that). Other goals plug in here.
+function activeGoal(){
+  const g=state.yearRunGoal;
+  if(g&&today().getFullYear()===g.year)return _yearGoalDriver(g);
+  return null;
+}
+function _yearGoalDriver(g){
+  const start=new Date(g.startedAt);start.setHours(0,0,0,0);
+  return{kind:'year',g,start,end:new Date(g.year,11,31),endDs:`${g.year}-12-31`,runsPerWeek:g.runsPerWeek||5,
+    counts:r=>!!(r.loggedAt&&r.loggedAt>=g.startedAt),
+    // km still to run as this week starts (the week's own runs added back)
+    remainingAt:weekKm=>Math.max(0,g.startRemaining-getGoalRunKm(g))+weekKm,
+    plan:(mon,R,opts)=>buildYearPlan(mon,R,opts)};
+}
 function getYearGoalWeek(weekOffset=0){
   const w=_yearGoalWeek(weekOffset,null);
   if(weekOffset===0&&w&&w.overflow>=1&&w.plan&&w.plan.weeks[0]&&!w.plan.weeks[0].fixed){
@@ -16233,38 +16535,37 @@ function getYearGoalWeek(weekOffset=0){
   return w;
 }
 function _yearGoalWeek(weekOffset,cap0){
-  const g=state.yearRunGoal;
-  if(!g)return null;
-  const now=today();
-  if(now.getFullYear()!==g.year)return null;
+  const G=activeGoal();
+  if(!G)return null;
+  const g=G.g,now=today();
   const mon=addDays(getMonday(now),weekOffset*7);
-  const goalStart=new Date(g.startedAt);goalStart.setHours(0,0,0,0);
+  const goalStart=G.start;
   const weekStart=goalStart>mon?goalStart:mon;
-  const yearEnd=new Date(g.year,11,31);
+  const yearEnd=G.end;
   if(weekStart>yearEnd)return null;
   const sun=addDays(mon,6);
   const weekEnd=sun<yearEnd?sun:yearEnd;
   const days=(a,b)=>Math.round((b-a)/864e5)+1;
   const daysThisWeek=days(weekStart,weekEnd),daysLeft=days(weekStart,yearEnd);
   const monStr=dk(mon),sunStr=dk(sun);
-  const weekRuns=loadRunData().filter(r=>r.loggedAt&&r.loggedAt>=g.startedAt&&r.date>=monStr&&r.date<=sunStr)
+  const weekRuns=loadRunData().filter(r=>G.counts(r)&&r.date>=monStr&&r.date<=sunStr)
     .sort((a,b)=>(a.date+(a.startTime||'')).localeCompare(b.date+(b.startTime||'')));
   const weekKm=weekRuns.reduce((a,r)=>a+goalKm(r),0);
-  let remainingAtStart=Math.max(0,g.startRemaining-getGoalRunKm(g))+weekKm;
+  let remainingAtStart=G.remainingAt(weekKm);
   // Next week is planned from what's left once THIS week has been run as planned. (From what's
   // left today it counted this week's km twice, so the calendar added up to more than the goal.)
   // Run more than this week's plan and next week shrinks; run less and it grows on Monday.
   if(weekOffset===1){
     const m0=getMonday(now),a0=dk(m0),b0=dk(addDays(m0,6));
-    const km0=loadRunData().filter(r=>r.loggedAt&&r.loggedAt>=g.startedAt&&r.date>=a0&&r.date<=b0).reduce((a,r)=>a+goalKm(r),0);
-    const rem0=Math.max(0,g.startRemaining-getGoalRunKm(g))+km0,w0=getYearGoalWeek(0);
+    const km0=loadRunData().filter(r=>G.counts(r)&&r.date>=a0&&r.date<=b0).reduce((a,r)=>a+goalKm(r),0);
+    const rem0=G.remainingAt(km0),w0=getYearGoalWeek(0);
     remainingAtStart=Math.max(0,rem0-Math.max(w0?w0.target:0,km0))+weekKm;
   }
   const rawTarget=Math.round(remainingAtStart*daysThisWeek/daysLeft);
   // The week's number is this week's slot in the plan to 31 Dec (buildYearPlan), so
   // tapers, race weeks and recovery are planned for rather than caught up afterwards.
   // In the last weeks the plan carries a cushion on top (goalSlackKm).
-  const plan=buildYearPlan(mon,remainingAtStart,{cap0:cap0!=null?cap0:null,slack:goalSlackKm()});
+  const plan=G.plan(mon,remainingAtStart,{cap0:cap0!=null?cap0:null,slack:goalSlackKm()});
   const pw=plan.weeks[0]||{target:rawTarget,note:'',race:null,longCap:null};
   const guard={longCap:pw.longCap,base:plan.base};
   let target=pw.target,note=pw.fixed||pw.capped||pw.overridden?pw.note:null,race=pw.race;
@@ -16274,7 +16575,7 @@ function _yearGoalWeek(weekOffset,cap0){
   // Slots for this week: your usual week's run days, or the old split without one.
   _migrateSlotIds();
   const fromPlan=_planSlots(weekOffset,mon,dk(weekStart),dk(weekEnd),{target,kind:pw.kind,race,longCap:pw.longCap,doneKm:weekKm});
-  const runs=g.runsPerWeek||5;
+  const runs=G.runsPerWeek;
   const full=YEAR_GOAL_SPLITS[runs]||YEAR_GOAL_SPLITS[5];
   const n=fromPlan?fromPlan.length:Math.max(1,Math.min(full.length,Math.round(full.length*daysThisWeek/7)));
   let slots=fromPlan||full.map(x=>({...x}));
@@ -16799,7 +17100,7 @@ function buildWeekReview(mon){
   // Gym + PBs (heaviest weight or best e1RM vs everything before this week)
   const gymAll=loadGymData();
   const gymWk=gymAll.filter(s=>inWk(s.date||''));
-  const gymTarget=(state.builtinTargets&&state.builtinTargets.gym)||2;
+  const gymTarget=state.app?gymPerWeek():(state.builtinTargets&&state.builtinTargets.gym)||2;
   const prior={};
   gymAll.filter(s=>(s.date||'')<monStr).forEach(s=>(s.exercises||[]).forEach(e=>(e.sets||[]).filter(x=>!x.warmup&&!x.technique&&parseFloat(x.weight||0)>0).forEach(x=>{
     const w=parseFloat(x.weight),r=parseFloat(x.reps||0),est=r===1?w:w*(1+r/30);
@@ -16833,9 +17134,9 @@ function buildWeekReview(mon){
     return{name:g.name,done,days};
   }).filter(h=>h.days>0);
   // Verdict + one focus line, from the weakest area
-  const runHit=runTarget?km>=runTarget-0.05:null,gymHit=gymWk.length>=gymTarget;
+  const runHit=runTarget?km>=runTarget-0.05:null,gymHit=state.app&&!gymTarget?null:gymWk.length>=gymTarget;
   const hits=[runHit,gymHit].filter(x=>x===true).length,checks=[runHit,gymHit].filter(x=>x!==null).length;
-  const verdict=hits===checks?(runHit&&km>runTarget*1.05?'Strong week. Running target beaten.':'Strong week. Targets hit.')
+  const verdict=!checks?(km>0?'A week in the bank.':'Quiet week. Next one starts fresh.'):hits===checks?(runHit&&km>runTarget*1.05?'Strong week. Running target beaten.':'Strong week. Targets hit.')
     :hits>0?(runHit===false?'Solid week. Running came up short.':'Solid week. Gym came up short.')
     :(km>0||gymWk.length>0)?(pbs.length?'Mixed week. Targets missed, but PBs came.':'Mixed week. Targets missed, but not idle.')
     :'Quiet week. Next one starts fresh.';
@@ -16843,7 +17144,7 @@ function buildWeekReview(mon){
   const weakHabit=habits.filter(h=>h.days>=4).sort((a,b)=>a.done/a.days-b.done/b.days)[0];
   if(rec.lowSleep>=3)focus=`Sleep was under 65 on ${rec.lowSleep} nights. Aim for earlier nights, especially before tempo and long runs.`;
   else if(runHit===false){const nk=(getCalendarWeek(1)||{}).kind;focus=`Running was ${(runTarget-km).toFixed(1)} km short. ${nk==='race'||nk==='taper'||nk==='recovery'?`Next week is ${nk==='race'?'a race week':nk==='taper'?'a taper':'a recovery week'}, so it isn't made up there: it's spread over the weeks after.`:'That\'s spread over the rest of the year, so the coming weeks are a bit bigger.'}`;}
-  else if(!gymHit)focus=`Gym was ${gymTarget-gymWk.length} session${gymTarget-gymWk.length===1?'':'s'} short. Pick the days now so they happen.`;
+  else if(gymHit===false)focus=`Gym was ${gymTarget-gymWk.length} session${gymTarget-gymWk.length===1?'':'s'} short. Pick the days now so they happen.`;
   else if(weakHabit&&weakHabit.done/weakHabit.days<0.5)focus=`${weakHabit.name} was ${weakHabit.done}/${weakHabit.days}. One to tighten up.`;
   else focus='No weak spots. Do the same again.';
   return{mon,monStr,km,runTarget,runCount:runs.length,longest,gymCount:gymWk.length,gymTarget,pbs,rec,recPrev,habits,verdict,focus};
@@ -16864,14 +17165,14 @@ function renderWeekReviewBody(r,{showNext}={}){
     const tot=cw?Math.round(cw.days.reduce((a,d)=>a+(d.planned||[]).reduce((b,x)=>b+(+x.km||0),0),0)):0;
     nextHtml=`<div class="wr-sec"><div class="wr-sec-h">Next week${cw&&cw.kind?` · ${({race:'race week',taper:'taper',recovery:'recovery week',build:'build week',volume:'volume week'})[_weekKind(cw)]||''}`:''}</div>
       ${runs.length?`<div class="wr-line"><strong>${tot} km:</strong> ${runs.join(' · ')}</div>`:''}
-      <div class="wr-line">Gym: ${gyms.length?gyms.join(' · '):'none planned'}</div></div>`;
+      <div class="wr-line" data-mod="gym">Gym: ${gyms.length?gyms.join(' · '):'none planned'}</div></div>`;
   }
   return`<div class="wr-verdict">${r.verdict}</div>
     <div class="wr-sec"><div class="wr-sec-h">Running</div>
       <div class="wr-row"><span><strong>${f1(r.km)}</strong>${r.runTarget?` / ${f1(r.runTarget)}`:''} km</span>${r.runTarget?`<span style="font-weight:800;color:${r.km>=r.runTarget-0.05?'var(--green)':'var(--orange)'};">${Math.round(r.km/r.runTarget*100)}%</span>`:''}</div>
       ${r.runTarget?`<div class="wr-bar"><div style="width:${pct.toFixed(1)}%;background:${r.km>=r.runTarget-0.05?'var(--green)':'var(--orange)'};"></div></div>`:''}
       <div class="wr-line">${r.runCount} run${r.runCount===1?'':'s'}${r.runCount?` · longest ${f1(r.longest)}km`:''}${goalLine}</div></div>
-    <div class="wr-sec"><div class="wr-sec-h">Gym</div>
+    <div class="wr-sec" data-mod="gym"><div class="wr-sec-h">Gym</div>
       <div class="wr-line"><strong>${r.gymCount} / ${r.gymTarget}</strong> sessions${r.pbs.length?` · ${r.pbs.length} new PB${r.pbs.length===1?'':'s'}`:''}</div>
       ${r.pbs.slice(0,4).map(p=>`<div class="wr-line">PB · ${esc(p.name)} <strong>${p.detail}</strong></div>`).join('')}</div>
     ${r.rec.days?`<div class="wr-sec"><div class="wr-sec-h">Recovery <span style="float:right;font-weight:700;letter-spacing:0;text-transform:none;">vs last week</span></div>
@@ -16917,7 +17218,7 @@ function renderWeekReviewHistory(){
     ${weeks.map((r,i)=>{const open=!!_wrOpen[r.monStr];const hit=r.runTarget?r.km>=r.runTarget-0.05:null;return`<div style="${i<weeks.length-1?'border-bottom:1px solid var(--border);':''}">
       <button class="wr-hist-row" onclick="toggleWeekReviewRow('${r.monStr}')" aria-expanded="${open}">
         <span style="font-weight:800;color:var(--text1);min-width:92px;text-align:left;">${fmtWeekRange(r.mon)}</span>
-        <span style="flex:1;text-align:left;color:var(--text2);">${f1(r.km)} km${hit===null?'':hit?' ✓':''} · ${r.gymCount} gym${r.rec.sleep!=null?` · sleep ${Math.round(r.rec.sleep)}`:''}${r.pbs.length?` · ${r.pbs.length} PB${r.pbs.length===1?'':'s'}`:''}</span>
+        <span style="flex:1;text-align:left;color:var(--text2);">${f1(r.km)} km${hit===null?'':hit?' ✓':''}${modOn('gym')?` · ${r.gymCount} gym`:''}${r.rec.sleep!=null?` · sleep ${Math.round(r.rec.sleep)}`:''}${r.pbs.length?` · ${r.pbs.length} PB${r.pbs.length===1?'':'s'}`:''}</span>
         <span class="yg-next-chev${open?' open':''}">▾</span>
       </button>
       ${open?`<div style="padding:0 0 12px;">${renderWeekReviewBody(r)}</div>`:''}
@@ -17088,7 +17389,7 @@ function openMorningModal(){
 function _gmCheckinFill(opening){
   const intro=document.getElementById('checkin-intro');if(!intro)return;
   _checkinGmView();
-  if(!garminOn()){intro.textContent='Sleep and HRV are on your Garmin Morning Report. Resting HR is on the heart rate glance.';return;}
+  if(!garminOn()){intro.textContent=state.app?'How you feel is all it needs. Add sleep score, HRV and resting HR if your watch shows them.':'Sleep and HRV are on your Garmin Morning Report. Resting HR is on the heart rate glance.';return;}
   const saved=_checkinSaved||{},g=garminMorning(dk(today()));
   if(g){
     ['sleep','hrv','rhr'].forEach(k=>{if(saved[k]==null&&g[k]!=null&&!_checkinTouched.has(k))_checkin[k]=g[k];});
@@ -17696,7 +17997,7 @@ function renderReadinessHero(r,baseMonday){
       <button class="rd-cta-2" onclick="openBackfillModal()">Fill in ${missed.length} missed morning${missed.length===1?'':'s'}</button>`:`<div class="rd-card rd-empty" style="--st:var(--accent);">
       <div class="rd-head"><span class="rd-eyebrow">Readiness</span>${info}</div>
       <div class="rd-empty-title">Morning check&#8209;in</div>
-      <div class="rd-empty-desc">${(()=>{const g=garminMorning(dk(today()));return g&&g.sleep!=null?`Garmin has last night: ${esc(_gmMorningWords(g))}. Add how you feel and save.`:garminOn()?'Garmin fills in your sleep, HRV and resting HR once the watch has synced. You add how you feel.':'Sleep score and HRV from your Garmin Morning Report, resting HR if you have it, and how you feel. About 15 seconds.';})()}</div>
+      <div class="rd-empty-desc">${(()=>{const g=garminMorning(dk(today()));return g&&g.sleep!=null?`Garmin has last night: ${esc(_gmMorningWords(g))}. Add how you feel and save.`:garminOn()?'Garmin fills in your sleep, HRV and resting HR once the watch has synced. You add how you feel.':state.app?'How you slept and how you feel, plus any numbers your watch shows. About 15 seconds.':'Sleep score and HRV from your Garmin Morning Report, resting HR if you have it, and how you feel. About 15 seconds.';})()}</div>
       <button class="rd-cta" onclick="openMorningModal()">Check in</button>
       ${load&&load.g!=null?`<div class="rd-loadline">Training load${getDailyLoads()[dk(today())]&&(!r.ds||r.ds===dk(today()))?' this morning':''}: <strong>${esc(load.value)}</strong>${load.delta?` (${esc(load.delta)} vs your 4-week average)`:''}</div>`:''}
     </div>`;
@@ -19623,7 +19924,8 @@ function renderWeekPlanSection(){
   const nm=['M','T','W','T','F','S','S'];
   if(planMode()==='coach'){
     const A=getAvail();
-    const row=nm.map((n,i)=>{const a=A[i];return`<div class="uw-chip ${a.run?(a.long?'long':'easy'):a.gym?'gym':'rest'}" style="cursor:default;"><span>${n}</span><b>${a.run?'Run':a.gym?'Lift':'Busy'}</b><em>${a.run&&a.long?'long ok':a.run&&a.gym?'+ lift':''}</em></div>`;}).join('');
+    const L=modOn('gym');
+    const row=nm.map((n,i)=>{const a=A[i];return`<div class="uw-chip ${a.run?(a.long?'long':'easy'):L&&a.gym?'gym':'rest'}" style="cursor:default;"><span>${n}</span><b>${a.run?'Run':L&&a.gym?'Lift':'Busy'}</b><em>${a.run&&a.long?'long ok':L&&a.run&&a.gym?'+ lift':''}</em></div>`;}).join('');
     return`<div class="chart-card" style="margin-bottom:10px;"><div class="chart-card-header"><span class="chart-card-title">${availCustom()?'Days you can train':'Your plan'}</span></div>
       <div class="uw-row" style="margin-bottom:10px;">${row}</div>
       <p style="font-size:13px;line-height:1.5;color:var(--text2);margin:0 0 10px;">${availCustom()?'The coach plans each week around these days. Change them on the Plan card on Today.':'No limits set: the coach plans every day of the week for you, rest days included. If there are days you can never train, add them on the Plan card on Today.'}</p>
@@ -20271,8 +20573,361 @@ var _storagePersisted=false;
   if(state.yearRunGoal&&state.runTarget!=null){delete state.runTarget;ch=true;}
   if(ch)saveState();
 })();
+// ── FIRST-OPEN SET-UP ──
+// A brand-new phone (no data at all, no state.app) gets about two minutes of set-up: name and
+// photo, how runs get logged, which parts of the app it wants, habits, the running goal, where
+// the runner is now and their usual week. It writes into the same places the app already uses
+// (userName, the avatar, customGoals, the race, the year goal, avail, the gym target) plus
+// state.app for the rest. A phone with any data never sees it, so nothing changes there.
+var _su=null;
+const SU_HABITS=['10k steps','Stretch 10 minutes','2 litres of water','No alcohol','In bed by 11','Read 10 minutes','Meditate','Physio exercises'];
+const SU_PARTS=[['gym','Gym','Workouts and programmes, with gym days placed in your plan'],['habits','Daily habits','Steps, stretching, water, anything you want to tick off daily'],
+  ['meals','Food planner','Meal plans for training days'],['nicotine','Nicotine','Track it and cut down with a plan'],['body','Weight and body comp','Weight, body fat and a target']];
+const SU_GOALS=[['fitness','General fitness','Run regularly and feel fitter. No race, no numbers to chase.','heart','var(--green)'],
+  ['kmMore','Run more kilometres','A weekly habit with suggested levels, or a total for the year.','trend','var(--c-indigo)'],
+  ['race','Run my first race','Get to the start line ready. Just finish, or chase a time.','flag','var(--c-race)'],
+  ['faster','Run a race faster',"You've raced before. Your best and where you want to get to.",'clock','var(--c-orange)']];
+const SU_LEVELS=[[10,'Getting going','2 or 3 short runs. Building the habit.'],[20,'Regular runner','3 runs, one a bit longer. 5K and 10K ready.'],[35,'Committed','4 runs with a proper long run. Half marathon ready.'],[50,'Serious','5 runs. Marathon base, needs time most days.']];
+function needsSetup(){
+  if(state.app)return false;
+  return _sectionEmpty('user')&&!(state.userName||'').trim()&&!state.race&&!state.yearRunGoal&&!(state.customGoals||[]).length;
+}
+function openSetup(redo){
+  if(redo&&state.app){_su=_suFromState();_suShow();return;}
+  _su={i:0,name:state.userName||'',hr:null,mods:{gym:false,habits:false,meals:false,nicotine:false,body:false},habits:[],own:'',
+    goal:null,kmMode:'weekly',weeklyKm:null,ownKm:'',totalKm:'',best:'',fitRuns:3,now:{runs:null,km:'',longest:'',dist:'5K',time:''},
+    days:_FULL_AVAIL(),daysTouched:false,gym:2};
+  _suShow();
+}
+function _suShow(){
+  let el=document.getElementById('setup');
+  if(!el){el=document.createElement('div');el.id='setup';el.className='su';document.body.appendChild(el);}
+  el.hidden=false;el.scrollTop=0;setupRender();
+}
+// Run set-up again: the same steps, filled in from what this phone already has. Habits already
+// made stay (remove one from Goals); nothing logged is touched.
+function _suFromState(){
+  const A=state.app,G=A.goal||{},N=A.now||{},yg=state.yearRunGoal;
+  const mine=(state.customGoals||[]).filter(g=>g.type==='daily').map(g=>g.name);
+  const lv=SU_LEVELS.map(l=>l[0]),wk=+G.weeklyKm||null;
+  return{redo:true,i:0,name:state.userName||'',hr:A.hr===true,mods:Object.fromEntries(APP_MODS.map(k=>[k,modOn(k)])),
+    habits:[...(A.steps?['10k steps']:[]),...mine],had:mine,own:'',
+    goal:G.type==='kmWeekly'||G.type==='kmTotal'?'kmMore':(G.type||null),kmMode:G.type==='kmTotal'?'total':'weekly',
+    weeklyKm:wk,ownKm:wk&&!lv.includes(wk)?String(wk):'',totalKm:yg&&yg.targetKm?String(yg.targetKm):'',best:G.best||'',fitRuns:G.runsPerWeek||3,
+    now:{runs:N.runs!=null?N.runs:null,km:N.kmWeek?String(N.kmWeek):'',longest:N.longest?String(N.longest):'',dist:N.recent&&N.recent.dist||'5K',time:N.recent&&N.recent.time||''},
+    days:getAvail().map(d=>({run:!!d.run,long:!!(d.run&&d.long),gym:!!d.gym})),daysTouched:!!state.availCustom,gym:gymPerWeek()||2};
+}
+function setupCancel(){const el=document.getElementById('setup');if(el){el.hidden=true;el.innerHTML='';}_su=null;haptic('light');}
+// The steps, in order, for the answers so far. The bar counts six: a follow-up shares its step's number.
+function _suSteps(){
+  const s=[['welcome',1],['logging',2],['parts',3]];
+  if(_su.mods.habits)s.push(['habits',3]);
+  s.push(['goal',4]);
+  if(_su.goal==='race'||_su.goal==='faster')s.push(['race',4]);
+  else if(_su.goal==='kmMore')s.push(['km',4]);
+  else if(_su.goal==='fitness')s.push(['fitness',4]);
+  s.push(['now',5],['week',6]);
+  return s;
+}
+function setupGo(d){
+  const S=_suSteps();
+  if(d>0&&!_suOk(S[_su.i][0]))return;
+  _su.i=Math.max(0,Math.min(S.length-1,_su.i+d));haptic('light');setupRender();
+  const el=document.getElementById('setup');if(el)el.scrollTop=0;
+}
+function _suOk(k){
+  if(k==='welcome'&&!_su.name.trim()){toastMsg('What should we call you?');return false;}
+  if(k==='goal'&&!_su.goal){toastMsg('Pick one to start with');return false;}
+  if(k==='race'&&!state.race){toastMsg('Add your race first');return false;}
+  if(k==='km'&&_su.kmMode==='weekly'&&!(+_su.weeklyKm>0)){toastMsg('Pick a weekly number');return false;}
+  if(k==='km'&&_su.kmMode==='total'&&!(+_su.totalKm>0)){toastMsg('Enter a total in km');return false;}
+  return true;
+}
+function _suSet(k,v,re){
+  const p=k.split('.');let o=_su;while(p.length>1)o=o[p.shift()];o[p[0]]=v;
+  if(re!==false){haptic('light');setupRender();}
+}
+function _suToggleHabit(h){if((_su.had||[]).includes(h))return;const a=_su.habits,i=a.indexOf(h);if(i>=0)a.splice(i,1);else a.push(h);haptic('light');setupRender();}
+function _suAddOwn(){const v=(_su.own||'').trim();if(!v)return;if(!_su.habits.includes(v))_su.habits.push(v);_su.own='';setupRender();}
+// A day: free to run, then long run ok, then busy (no running). Gym days have their own row.
+function _suDay(i){const d=_su.days[i];if(d.run&&!d.long)d.long=true;else if(d.run){d.run=false;d.long=false;}else d.run=true;_su.daysTouched=true;haptic('light');setupRender();}
+function _suLift(i){_su.days[i].gym=!_su.days[i].gym;_su.daysTouched=true;haptic('light');setupRender();}
+const _suIc={
+  heart:'<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
+  trend:'<polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>',
+  flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  tick:'<polyline points="20 6 9 17 4 12"/>',lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',back:'<polyline points="15 18 9 12 15 6"/>',
+  plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>'};
+const _suSvg=(k,sz,sw)=>`<svg width="${sz||22}" height="${sz||22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw||2.2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_suIc[k]}</svg>`;
+function setupRender(){
+  const el=document.getElementById('setup');if(!el||!_su)return;
+  const S=_suSteps();_su.i=Math.min(_su.i,S.length-1);
+  const [k,n]=S[_su.i],last=_su.i===S.length-1;
+  const bar=`<div class="su-bar">${[1,2,3,4,5,6].map(x=>`<i class="${x<=n?'on':''}"></i>`).join('')}</div>`;
+  const top=`<div class="su-top">${_su.i?`<button class="su-back" onclick="setupGo(-1)" aria-label="Back">${_suSvg('back',22,2.5)}</button>`:'<span class="su-brand">Form</span>'}<span><span class="su-step">Step ${n} of 6</span>${_su.redo?`<button class="su-link su-x" onclick="setupCancel()">Cancel</button>`:''}</span></div>`;
+  const head=(eye,t,p)=>`<div>${eye?`<div class="su-eye">${eye}</div>`:''}<h1>${t}</h1>${p?`<p class="su-p">${p}</p>`:''}</div>`;
+  const seg=(key,opts,cur)=>`<div class="su-seg">${opts.map(([v,l])=>`<button class="${cur===v?'on':''}" onclick="_suSet('${key}',${JSON.stringify(v).replace(/"/g,'&quot;')})">${l}</button>`).join('')}</div>`;
+  const inp=(key,val,ph,type,extra)=>`<input class="su-input" ${type?`type="${type}"`:''} ${extra||''} value="${esc(val||'')}" placeholder="${esc(ph)}" oninput="_suSet('${key}',this.value,false)">`;
+  let body='',next='Next';
+  if(k==='welcome'){
+    const pic=state.profilePic;
+    body=head('',_su.redo?'Set-up again':'Welcome to Form',_su.redo?"Your answers are filled in. Change what you like; nothing you've logged is touched.":'Your running coach. About two minutes to set up, and all of it can be changed later.')+`
+      <div class="su-av"><button class="c" onclick="document.getElementById('avatar-file-input').click()" aria-label="Add a photo">${pic?`<img src="${pic}" alt="">`:_suSvg('user',34,1.8)}</button>
+        <button class="su-pill" onclick="document.getElementById('avatar-file-input').click()">${pic?'Change photo':'Add a photo · optional'}</button></div>
+      <div><div class="su-lbl">Your name</div>${inp('name',_su.name,'Your first name','text','autocomplete="given-name" enterkeyhint="next"')}</div>
+      ${_su.redo?'':`<div class="su-note">${_suSvg('lock',20)}<span>Everything you log stays on this phone. Nothing is sent anywhere, so save a backup file now and then from Settings.</span></div>
+      <p class="su-sm" style="text-align:center;">Moving from another phone? <button class="su-link" onclick="document.getElementById('import-file').click()">Restore a backup</button></p>`}`;
+    next=_su.redo?'Next':'Get started';
+  }else if(k==='logging'){
+    body=head('Logging runs','How your runs get in','After each run, tap <b>Log</b> and copy a few numbers from your watch or phone app. About 20 seconds.')+`
+      <div class="su-box"><div class="su-lbl">What a run needs</div>
+        <div class="su-chips"><span class="su-chip on">Distance</span><span class="su-chip on">Time</span><span class="su-chip on">How it felt</span><span class="su-chip">Heart rate</span><span class="su-chip">Start time</span></div>
+        <p class="su-sm">The first three, always. On a day with a planned run, the coach's run fills the form in one tap.</p></div>
+      <div><div class="su-lbl">Does your watch show average heart rate?</div>${seg('hr',[[true,'Yes'],[false,'No, or not sure']],_su.hr)}
+      <p class="su-sm">No is fine: heart rate becomes optional, and your training paces come from a recent race or timed run instead.</p></div>`;
+  }else if(k==='parts'){
+    const opt=([id,t,d])=>`<button class="su-opt${_su.mods[id]?' on':''}" onclick="_suSet('mods.${id}',${!_su.mods[id]})"><span class="su-tick">${_su.mods[id]?_suSvg('tick',14,3.5):''}</span><span class="t"><b>${t}</b><em>${d}</em></span></button>`;
+    body=head('',"What's in your app?",'Running is the core. Tick anything else you want. Change it any time in Settings.')+`
+      <div class="su-opts">
+        <div class="su-opt fixed"><span class="su-tick">${_suSvg('tick',14,3.5)}</span><span class="t"><b>Running</b><em>Logging, the coach and your plan, races, PBs, trends and trophies</em></span><span class="su-al">Always</span></div>
+        <div class="su-opt fixed"><span class="su-tick">${_suSvg('tick',14,3.5)}</span><span class="t"><b>Morning check-in</b><em>How you feel and how you slept. Fill it in when you like; skip it and nothing breaks.</em></span><span class="su-al">Always</span></div>
+      </div>
+      <div><div class="su-lbl">Add if you want</div><div class="su-opts">${SU_PARTS.map(opt).join('')}</div></div>`;
+  }else if(k==='habits'){
+    body=head('Daily habits','Pick your habits','Tap any to add. You can edit, add or remove them later.')+`
+      <div class="su-chips">${[...SU_HABITS,..._su.habits.filter(h=>!SU_HABITS.includes(h))].map(h=>`<button class="su-chip${_su.habits.includes(h)?' on':''}" ${(_su.had||[]).includes(h)?'disabled':`onclick='_suToggleHabit(${JSON.stringify(h).replace(/'/g,"&#39;")})'`}>${esc(h)}</button>`).join('')}</div>
+      <div style="display:flex;gap:8px;">${inp('own',_su.own,'Add your own','text','enterkeyhint="done" onkeydown="if(event.key===\'Enter\'){_suAddOwn();}"')}<button class="su-pill" onclick="_suAddOwn()">Add</button></div>
+      <p class="su-sm">${(_su.had||[]).length?'Faded ones you already have; edit or remove them in Me › Goals. ':''}Each one is a daily tick. A habit with a note, or one for so many times a week, can be added later from Me.</p>`;
+    if(!_su.habits.length)next='Skip for now';
+  }else if(k==='goal'){
+    body=head('','What are we training for?','Pick one. A race can be added on top of any of them later.')+`
+      <div class="su-opts">${SU_GOALS.map(([id,t,d,ic,col])=>`<button class="su-opt${_su.goal===id?' on':''}" onclick="_suSet('goal','${id}')"><span style="width:40px;height:40px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;color:${col};background:color-mix(in srgb,${col} 14%,transparent);">${_suSvg(ic,20)}</span><span class="t"><b>${t}</b><em>${d}</em></span>${_su.goal===id?`<span class="su-tick" style="border-radius:50%;background:var(--text);border-color:var(--text);color:var(--bg);">${_suSvg('tick',13,3.5)}</span>`:''}</button>`).join('')}</div>`;
+  }else if(k==='race'){
+    const R=state.race,fast=_su.goal==='faster';
+    body=head(fast?'Run a race faster':'Run my first race','Your race',fast?'The race you want to run faster, then your best at that distance.':'Leave the goal time empty and the coach plans for you to finish comfortably. Fill it in and it plans for the time.')+`
+      ${R?`<div class="su-race"><div><b>${esc(R.name||'Your race')}</b><em>${new Date(R.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}${R.km?` · ${fmtKm(R.km)} km`:''}${R.goalTime?` · goal ${esc(R.goalTime)}`:' · just finish'}</em></div><button class="su-pill" onclick="openRaceModal('main')">Edit</button></div>`
+        :`<button class="su-go" style="margin-top:0;background:var(--surface);color:var(--text);border:1px solid var(--border);" onclick="openRaceModal('main')">Add your race</button>`}
+      ${fast?`<div><div class="su-lbl">Your best at this distance</div>${inp('best',_su.best,'e.g. 54:49','text','inputmode="numeric"')}<p class="su-sm">Roughly is fine. The coach uses it to tell you how big the jump is.</p></div>`:''}`;
+  }else if(k==='km'){
+    const W=_su.kmMode==='weekly';
+    body=head('Run more kilometres',W?'How much a week?':'How far this year?','')+`
+      ${seg('kmMode',[['weekly','A weekly habit'],['total','A total for '+today().getFullYear()]],_su.kmMode)}
+      ${W?`<div class="su-opts">${SU_LEVELS.map(([v,t,d])=>`<button class="su-opt${+_su.weeklyKm===v&&!_su.ownKm?' on':''}" onclick="_su.ownKm='';_suSet('weeklyKm',${v})"><span style="font-family:var(--display);font-weight:800;font-size:30px;width:44px;">${v}</span><span class="t"><b>${t}</b><em>${d}</em></span></button>`).join('')}</div>
+        <div><div class="su-lbl">Or your own number, km a week</div>${inp('ownKm',_su.ownKm,'e.g. 25','number','inputmode="decimal" oninput="_su.ownKm=this.value;_su.weeklyKm=+this.value||null;"')}</div>
+        <p class="su-sm">Pick about where you are now or one small step up. A missed week is just gone, not owed.</p>`
+      :`<div><div class="su-lbl">Total for ${today().getFullYear()}, km</div>${inp('totalKm',_su.totalKm,'e.g. 1000','number','inputmode="decimal"')}<p class="su-sm">The coach works out the weekly km, builds to it safely and makes up busy weeks later without spikes.</p></div>`}`;
+  }else if(k==='fitness'){
+    body=head('General fitness','Fitter, without a finish line','')+`
+      <div><div class="su-lbl">Runs a week that feel realistic</div>${seg('fitRuns',[[2,'2'],[3,'3'],[4,'4'],[5,'5+']],_su.fitRuns)}</div>
+      <div class="su-box"><b style="font-size:15px;">How the coach plans it</b><p class="su-sm"><b>Consistency first:</b> the same runs every week before anything gets longer. <b>Builds gently</b>, with every fourth week lighter. <b>Backs off when life does:</b> mark a busy or rough week and it re-plans.</p></div>`;
+  }else if(k==='now'){
+    const N=_su.now;
+    body=head('','Where are you now?','So week one fits you from day one, not after a month of guessing.')+`
+      <div><div class="su-lbl">Runs a week, lately</div>${seg('now.runs',[[0,'None yet'],[1,'1–2'],[3,'3–4'],[5,'5+']],N.runs)}</div>
+      ${N.runs===0?`<div class="su-tip"><b>Brand new to running?</b> Welcome. The coach starts gently: short, easy runs, walking breaks allowed.</div>`
+      :`<div class="su-two"><div class="su-box"><div class="su-lbl">Km a week</div>${inp('now.km',N.km,'e.g. 18','number','inputmode="decimal"')}<p class="su-sm">roughly is fine</p></div>
+        <div class="su-box"><div class="su-lbl">Longest run</div>${inp('now.longest',N.longest,'e.g. 10','number','inputmode="decimal"')}<p class="su-sm">km, last month</p></div></div>
+      <div><div class="su-lbl">A recent race or timed run? Optional</div><div class="su-two">
+        <select class="su-input" onchange="_suSet('now.dist',this.value,false)">${['5K','10K','Half','Marathon'].map(d=>`<option${N.dist===d?' selected':''}>${d}</option>`).join('')}</select>
+        ${inp('now.time',N.time,'Time, e.g. 26:30','text','inputmode="numeric"')}</div>
+        <p class="su-sm">Gives the coach your training paces straight away.${_su.hr===false?' Without heart rate, this is where paces come from.':''}</p></div>`}`;
+  }else if(k==='week'){
+    const D=_su.days,nm=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+    const runs=D.filter(d=>d.run).length;
+    body=head('','Your usual week','Any days you can never run? Tap a day to change it. Leave it alone and the coach can use any day.')+`
+      <div><div class="su-lbl">Running · ${runs} day${runs===1?'':'s'} free</div>
+        <div class="su-days">${D.map((d,i)=>`<button class="${d.run?(d.long?'long':'run'):'busy'}" onclick="_suDay(${i})"><span>${nm[i]}</span><b>${d.run?(d.long?'Long':'Run'):'Busy'}</b></button>`).join('')}</div>
+        <p class="su-sm">Tap to cycle: free to run, long run ok, busy.</p></div>
+      ${_su.mods.gym?`<div><div class="su-lbl">Gym sessions a week</div>${seg('gym',[[1,'1'],[2,'2'],[3,'3']],_su.gym)}</div>
+        <div><div class="su-lbl">Days you can lift</div><div class="su-days">${D.map((d,i)=>`<button class="${d.gym?'lift':'no'}" onclick="_suLift(${i})"><span>${nm[i]}</span><b>${d.gym?'Gym':'No'}</b></button>`).join('')}</div>
+        <p class="su-sm">The coach keeps gym off the day before a long run or hard session.</p></div>`:''}
+      <p class="su-sm">A one-off busy day or a week away? Mark it on Today and that week re-plans. Your usual week stays as it is.</p>`;
+    next=_su.redo?'Save changes':'Build my plan';
+  }
+  el.innerHTML=`<div class="su-in">${top}${bar}${body}<button class="su-go" onclick="${last?'setupFinish()':'setupGo(1)'}">${next}</button></div>`;
+}
+function setupFinish(){
+  if(!_su)return;
+  const S=_su,td=dk(today());
+  state.userName=S.name.trim();
+  const goal={type:S.goal==='kmMore'?(S.kmMode==='total'?'kmTotal':'kmWeekly'):S.goal};
+  if(goal.type==='kmWeekly')goal.weeklyKm=+S.weeklyKm||null;
+  if(goal.type==='faster'&&S.best.trim())goal.best=normTime(S.best.trim());
+  if(goal.type==='fitness')goal.runsPerWeek=S.fitRuns;
+  const N=S.now,now={runs:N.runs};
+  if(N.runs){if(+N.km>0)now.kmWeek=+N.km;if(+N.longest>0)now.longest=+N.longest;if(N.time.trim())now.recent={dist:N.dist,time:normTime(N.time.trim())};}
+  const steps=S.mods.habits?S.habits.includes('10k steps'):!!(S.redo&&state.app&&state.app.steps);
+  const old=S.redo&&state.app||{};
+  state.app={...old,v:1,at:old.at||Date.now(),mods:{...S.mods},steps,hr:S.hr===true,goal,now,...(S.redo?{redoneAt:Date.now()}:{})};
+  if(S.mods.habits){
+    const cg=Array.isArray(state.customGoals)?state.customGoals:[];
+    S.habits.filter(h=>h!=='10k steps'&&!(S.had||[]).includes(h)).forEach((name,i)=>cg.push({id:'cg_'+(Date.now()+i),name,type:'daily',inputStyle:'check',effectiveFrom:td}));
+    state.customGoals=cg;
+  }
+  state.builtinTargets=state.builtinTargets||{};state.builtinTargets.gym=S.mods.gym?S.gym:0;
+  state.planMode='coach';state.gymProg1=1;   // the old gym-target migration must not touch the number picked here
+  if(S.daysTouched){state.availCustom=true;state.avail=S.days.map(d=>({run:!!d.run,long:!!(d.run&&d.long),gym:!!d.gym}));}
+  _cwMemo={};
+  if(goal.type==='kmTotal'&&+S.totalKm>0){const t=Math.round(+S.totalKm),yg=state.yearRunGoal;
+    if(!S.redo||!yg||yg.year!==today().getFullYear()||yg.targetKm!==t)startYearGoal(t);}
+  _flushState();
+  const el=document.getElementById('setup');if(el){el.hidden=true;el.innerHTML='';}
+  _su=null;
+  applyAppMods();showPage('today');renderToday();
+  toastMsg(S.redo?'Saved. Your plan is updated':`All set${state.userName?', '+state.userName:''}`);haptic('success');
+}
+
+// ── WHAT'S IN YOUR APP (a set-up phone only) ──
+// The same switches as set-up, any time. Switching a part on explains what it adds and asks the
+// one or two things it needs; switching one off asks first. Data is never deleted, only hidden.
+function appGoalName(){
+  const A=state.app,G=A&&A.goal||{},R=state.race,yg=state.yearRunGoal;
+  if(G.type==='kmWeekly')return'Run more km'+(G.weeklyKm?` · ${G.weeklyKm} km a week`:' · a weekly habit');
+  if(G.type==='kmTotal')return'Run more km'+(yg&&yg.targetKm?` · ${yg.targetKm.toLocaleString('en-GB')} km in ${yg.year}`:' · a total for the year');
+  if(G.type==='race')return R&&R.name?`First race · ${R.name}`:'Run my first race';
+  if(G.type==='faster')return R&&R.name?`Faster · ${R.name}${G.best?`, from ${G.best}`:''}`:'Run a race faster';
+  if(G.type==='fitness')return'General fitness'+(G.runsPerWeek?` · ${G.runsPerWeek} runs a week`:'');
+  return'Not set';
+}
+function openAppSettings(){
+  if(!state.app)return;
+  const A=state.app,G=A.goal||{};
+  const row=([id,t,d])=>`<button class="su-opt${modOn(id)?' on':''}" onclick="appPartTap('${id}','settings')"><span class="su-tick">${modOn(id)?_suSvg('tick',14,3.5):''}</span><span class="t"><b>${t}</b><em>${d}</em></span></button>`;
+  const gw=modOn('gym')?`<div class="su-lbl" style="margin-top:16px;">Gym sessions a week</div><div class="su-seg">${[1,2,3].map(v=>`<button class="${gymPerWeek()===v?'on':''}" onclick="setAppGym(${v})">${v}</button>`).join('')}</div>`:'';
+  const wk=G.type==='kmWeekly'?`<div class="su-lbl" style="margin-top:16px;">Km a week</div><div class="su-seg">${[10,20,35,50].map(v=>`<button class="${+G.weeklyKm===v?'on':''}" onclick="setAppWeeklyKm(${v})">${v}</button>`).join('')}</div>`:'';
+  document.getElementById('session-detail-content').innerHTML=`<h3>What's in your app</h3>
+    <p class="su-sm" style="margin:0 0 12px;">Running and the morning check-in are always on. Tap a part to add it or hide it; anything you logged stays.</p>
+    <div class="su-opts">${SU_PARTS.map(row).join('')}</div>${gw}
+    <div class="su-lbl" style="margin-top:16px;">Heart rate on runs</div>
+    <div class="su-seg"><button class="${A.hr?'on':''}" onclick="setAppHr(true)">Always add it</button><button class="${A.hr?'':'on'}" onclick="setAppHr(false)">Optional</button></div>
+    <div class="su-lbl" style="margin-top:16px;">Running goal</div><div class="su-race"><div><b>${esc(appGoalName())}</b></div></div>${wk}
+    <button class="su-pill ps-wide" style="margin-top:16px;" onclick="closeModal('session-detail-modal');openSetup(true)">Run set-up again</button>
+    <p class="su-sm" style="text-align:center;">The six steps, filled in with your answers. Nothing gets deleted.</p>`;
+  openModal('session-detail-modal');
+}
+// The Me card: the parts at a glance, the goal, and the ways to change them.
+function renderAppCard(){
+  if(!state.app)return'';
+  const short={gym:'Gym',habits:'Habits',meals:'Food',nicotine:'Nicotine',body:'Weight'};
+  const chip=(on,t,k)=>`<button class="ap-chip${on?' on':''}${k?'':' fixed'}" ${k?`onclick="appPartTap('${k}','card')"`:'disabled'}>${on?_suSvg('tick',12,3.5):_suSvg('plus',12,3)}${t}</button>`;
+  return`<div class="chart-card ap-card" style="margin-bottom:10px;">
+    <div class="chart-card-header"><span class="chart-card-title">Your app</span><button class="ap-change" onclick="openAppSettings()">Change</button></div>
+    <div class="ap-chips">${chip(true,'Running')}${chip(true,'Check-in')}${APP_MODS.map(k=>chip(modOn(k),short[k],k)).join('')}</div>
+    <div class="pb-sub" style="margin-top:8px;">Tap a part to add it or hide it. Anything you log stays.</div>
+    <div class="ap-goal"><span>Running goal</span><b>${esc(appGoalName())}</b></div>
+    <button class="tl-more" onclick="openSetup(true)">Run set-up again</button>
+  </div>`;
+}
+const PART_INFO={
+  gym:{name:'Gym',hide:'Hide gym?',on:"Gym's on",
+    adds:['Gym days in your weekly plan, kept off the day before a long run or hard session','<b>Log › Gym</b> for workouts, sets and weights','<b>Trends › Gym</b>, and the strength trophies'],
+    keeps:'Your sessions and programmes stay. Gym days come out of your plan.'},
+  habits:{name:'Daily habits',hide:'Hide daily habits?',on:'Habits are on',
+    adds:["A habits lane on Today's track, next to running",'A tick for each habit every day, with streaks','The perfect-day trophies'],
+    keeps:'Your habits and every tick stay.'},
+  meals:{name:'Food planner',hide:'Hide the food planner?',on:"Food planner's on",
+    adds:["Today shows the day's meals, matched to the training: run day, long run or rest",'You bring the plan: copy a prompt into a nutrition chat, then paste back what it gives you'],
+    keeps:'Your meal plan stays.'},
+  nicotine:{name:'Nicotine',hide:'Hide nicotine?',on:"Nicotine's on",
+    adds:['<b>Log › Nicotine</b> to log what you use in a few taps','<b>Trends › Wellness</b>: daily use, and a plan to cut down to a quit date','The nicotine-free trophies'],
+    keeps:'Your log and any plan stay.'},
+  body:{name:'Weight',hide:'Hide weight?',on:"Weight's on",
+    adds:['<b>Log › Weigh-in</b> for your weight, with body fat if you have it','<b>Trends › Wellness</b>: your weight line and a target','The weigh-in trophies'],
+    keeps:'Your weigh-ins stay.'}
+};
+var _ps=null;   // the open part sheet: which part, where it came from, its answers so far
+function appPartTap(k,from){if(!state.app||!PART_INFO[k])return;_ps=null;haptic('light');if(modOn(k))confirmPartOff(k,from);else openPartSheet(k,from);}
+function _psBack(){const f=_ps&&_ps.from;_ps=null;if(f==='settings')openAppSettings();else closeModal('session-detail-modal');}
+function openPartSheet(k,from){
+  const P=PART_INFO[k];if(!P||!state.app)return;
+  if(!_ps||_ps.k!==k){
+    const mine=(state.customGoals||[]).filter(g=>g.type==='daily').map(g=>g.name);
+    _ps={k,from:from||'card',gym:(state.builtinTargets&&state.builtinTargets.gym)||2,days:getAvail().map(d=>({...d})),daysTouched:false,
+      had:[...(state.app.steps?['10k steps']:[]),...mine],habits:[],own:''};
+  }
+  const S=_ps,nm=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  let ask='',go=`<button class="su-go" onclick="partOn('${k}')">Switch on ${P.name.toLowerCase()}</button>`;
+  if(k==='gym'){
+    ask=`<div class="su-lbl" style="margin-top:16px;">Sessions a week</div><div class="su-seg">${[1,2,3].map(v=>`<button class="${S.gym===v?'on':''}" onclick="_ps.gym=${v};openPartSheet('gym')">${v}</button>`).join('')}</div>
+      <div class="su-lbl" style="margin-top:16px;">Days you can lift</div><div class="su-days">${S.days.map((d,i)=>`<button class="${d.gym?'lift':'no'}" onclick="_psLift(${i})"><span>${nm[i]}</span><b>${d.gym?'Gym':'No'}</b></button>`).join('')}</div>
+      <p class="su-sm">Tap a day to rule it out. The coach picks the best of the rest.</p>`;
+  }else if(k==='habits'){
+    const all=[...S.had,...SU_HABITS.filter(h=>!S.had.includes(h)),...S.habits.filter(h=>!SU_HABITS.includes(h)&&!S.had.includes(h))];
+    ask=`<div class="su-lbl" style="margin-top:16px;">Pick your habits</div>
+      <div class="su-chips">${all.map(h=>{const had=S.had.includes(h),on=had||S.habits.includes(h);return`<button class="su-chip${on?' on':''}" ${had?'disabled':`onclick='_psHabit(${JSON.stringify(h).replace(/'/g,"&#39;")})'`}>${esc(h)}</button>`;}).join('')}</div>
+      <div style="display:flex;gap:8px;margin-top:10px;"><input class="su-input" id="ps-own" value="${esc(S.own)}" placeholder="Add your own" enterkeyhint="done" oninput="_ps.own=this.value" onkeydown="if(event.key==='Enter')_psAddOwn()"><button class="su-pill" onclick="_psAddOwn()">Add</button></div>
+      <p class="su-sm">${S.had.length?'The faded ones you already have. ':''}Edit or remove any later in Me › Plan &amp; settings › Goals.</p>`;
+  }else{
+    const first={nicotine:['log','Switch on and log today'],body:['log','Switch on and log a weigh-in'],meals:['import','Switch on and import a plan']}[k];
+    go=`<button class="su-go" onclick="partOn('${k}','${first[0]}')">${first[1]}</button><button class="su-pill ps-wide" style="margin-top:8px;" onclick="partOn('${k}')">Just switch it on</button>`;
+  }
+  document.getElementById('session-detail-content').innerHTML=`<h3>${P.name}</h3>
+    <div class="su-lbl" style="margin-top:4px;">What it adds</div><ul class="ps-list">${P.adds.map(a=>`<li>${a}</li>`).join('')}</ul>${ask}
+    <div style="margin-top:18px;">${go}</div>
+    ${S.from==='settings'?`<button class="su-link ps-wide" style="margin-top:12px;" onclick="_psBack()">Back</button>`:''}`;
+  openModal('session-detail-modal');
+}
+function _psLift(i){_ps.days[i].gym=!_ps.days[i].gym;_ps.daysTouched=true;haptic('light');openPartSheet('gym');}
+function _psHabit(h){const a=_ps.habits,i=a.indexOf(h);if(i>=0)a.splice(i,1);else a.push(h);haptic('light');openPartSheet('habits');}
+function _psAddOwn(){const v=(_ps.own||'').trim();if(!v)return;if(!_ps.habits.includes(v)&&!_ps.had.includes(v))_ps.habits.push(v);_ps.own='';openPartSheet('habits');}
+// Show where the new part lives: a page, then a card on it, scrolled into view.
+function _goShow(page,id,tab){
+  if(page==='today'&&id==='plan-cal-wrap'&&isFolded('plan',true)){state.folds=state.folds||{};state.folds.plan={ds:dk(today()),open:true};saveState();}
+  showPage(page);if(tab)switchTrendsTab(tab);
+  setTimeout(()=>{const e=id&&document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});else window.scrollTo({top:0,behavior:'smooth'});},120);
+}
+function partOn(k,then){
+  const A=state.app,S=_ps,P=PART_INFO[k];if(!A||!S||!P)return;
+  A.mods={...(A.mods||{}),[k]:true};
+  let msg=P.on;
+  if(k==='gym'){
+    state.builtinTargets=state.builtinTargets||{};state.builtinTargets.gym=S.gym;state.gymProg1=1;
+    if(S.daysTouched){state.availCustom=true;state.avail=getAvail().map((d,i)=>({run:!!d.run,long:!!d.long,gym:!!S.days[i].gym}));}
+    msg=`Gym's on: ${S.gym} session${S.gym>1?'s':''} a week in your plan`;
+  }else if(k==='habits'){
+    const add=S.habits.filter(h=>!S.had.includes(h)),td=dk(today());
+    if(add.includes('10k steps'))A.steps=true;
+    const cg=Array.isArray(state.customGoals)?state.customGoals:[];
+    add.filter(h=>h!=='10k steps').forEach((name,i)=>cg.push({id:'cg_'+(Date.now()+i),name,type:'daily',inputStyle:'check',effectiveFrom:td}));
+    state.customGoals=cg;
+    const n=S.had.length+add.length;
+    msg=n?`Habits are on: ${n} on Today`:'Habits are on. Add some in Me › Goals';
+  }
+  _cwMemo={};_ps=null;saveState();applyAppMods();haptic('success');closeModal('session-detail-modal');
+  if(k==='gym')_goShow('today','plan-cal-wrap');
+  else if(k==='habits')_goShow('today','goal-stack');
+  else if(then==='log'){refreshActivePage();if(k==='nicotine')openVapingModal();else openHealthModal();}
+  else if(then==='import'){refreshActivePage();openMealPlanSettings();}
+  else if(k==='meals'){refreshActivePage();msg+='. Import a plan from Settings › Meal plan';}
+  else{_goShow('trends',null,'wellness');msg+='. Log it from the Log button';}
+  toastMsg(msg);
+}
+function confirmPartOff(k,from){
+  const P=PART_INFO[k];if(!P)return;
+  _ps={k,from:from||'card',off:true};
+  document.getElementById('session-detail-content').innerHTML=`<h3>${P.hide}</h3>
+    <p class="su-p" style="margin:0 0 18px;">${P.keeps} Switch it back on any time.</p>
+    <button class="su-go" onclick="partOff('${k}')">Hide it</button>
+    <button class="su-pill ps-wide" style="margin-top:8px;" onclick="_psBack()">Keep it</button>`;
+  openModal('session-detail-modal');
+}
+function partOff(k){
+  const A=state.app,P=PART_INFO[k];if(!A||!P)return;
+  const from=_ps&&_ps.from;_ps=null;
+  A.mods={...(A.mods||{}),[k]:false};_cwMemo={};saveState();applyAppMods();haptic('light');
+  if(from==='settings')openAppSettings();else closeModal('session-detail-modal');
+  refreshActivePage();toastMsg(`${P.name} hidden. Switch it back on from Me`);
+}
+function setAppGym(v,quiet){state.builtinTargets=state.builtinTargets||{};state.builtinTargets.gym=v;_cwMemo={};saveState();if(!quiet){haptic('light');openAppSettings();refreshActivePage();}}
+function setAppHr(v){if(!state.app)return;state.app.hr=!!v;saveState();haptic('light');openAppSettings();}
+function setAppWeeklyKm(v){if(!state.app||!state.app.goal)return;state.app.goal.weeklyKm=v;saveState();haptic('light');openAppSettings();refreshActivePage();}
+
 // ── INIT ──
+applyAppMods();
 renderToday();
+if(needsSetup())openSetup();
 _garminHeaderBtn();
 setTimeout(garminAutoSync,600);
 setTimeout(garminEraCheck,1500);

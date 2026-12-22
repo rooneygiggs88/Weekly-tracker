@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="324">
+<meta name="app-version" content="325">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2596,6 +2596,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .su-chip{padding:11px 15px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:600;cursor:pointer;}
 .su-chip.on{background:var(--text);border-color:var(--text);color:var(--bg);}
 .su-seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;}
+.su-seg.two{grid-auto-flow:row;grid-template-columns:1fr 1fr;}
 .su-seg button{padding:13px 6px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:700;cursor:pointer;}
 .su-seg button.on{background:var(--text);border-color:var(--text);color:var(--bg);}
 .su-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
@@ -16842,10 +16843,11 @@ function buildTemplatePlan(id,runner,weeks,_noFlag){
     return{id,name:T.name,weeks:out,flag:null};
   }
   const race=T.dist!=null,taper=race?T.taper:0,pre=weeks-taper-(race?1:0);
-  // A recent injury (runner.inj: 'past', healed; 'now', still there): no hard running for the first few weeks,
+  // A recent injury (runner.inj: 'past', back for under three months; 'now', still sore; 'ok' is long enough back
+  // to change nothing): no hard running for the first few weeks,
   // one hard session a week at most after that, and each longer distance run twice before the next. If there
   // isn't time to build the distance that way, it builds as usual and only the hard running waits.
-  const inj=race&&runner.inj||null,quiet=!inj?0:inj==='now'?Math.min(6,Math.round(pre/2)):Math.min(4,Math.round(pre/3));
+  const inj=race&&_injOn(runner.inj),quiet=!inj?0:inj==='now'?Math.min(6,Math.round(pre/2)):Math.min(4,Math.round(pre/3));
   let twice=!!inj;const testFrom=quiet?quiet+2:0;   // (a flat-out 5K isn't the first hard thing after an injury)
   if(inj&&runner._twice!=null)twice=runner._twice;
   else if(inj){const top=t=>{const p=buildTemplatePlan(id,{...runner,live:null,_twice:t},weeks,true);return Math.max(...p.weeks.filter(x=>x.phase!=='race').map(x=>x.long));};
@@ -17064,7 +17066,7 @@ const _beforeRaceKm=(n,easy)=>n>0?(n-1)*easy+Math.min(3,easy):0;
 // them; they never swell to fill a week. A week mostly missed holds them; a week off steps back.
 // weeks: the plan's, from _raceWeeks; ran(i): runs done in week i, or null if it isn't over yet.
 function _easyPlan(weeks,runner,first,runs,ran){
-  const r=runs<=3?0.5:runs===4?0.42:runs===5?0.38:0.34,step=e=>(e<8?0.5:1)*(runner.inj?0.5:1);   // (after an injury, half as fast)
+  const r=runs<=3?0.5:runs===4?0.42:runs===5?0.38:0.34,step=e=>(e<8?0.5:1)*(_injOn(runner.inj)?0.5:1);   // (after an injury, half as fast)
   const e0=Math.max(3,Math.min(12,((runner.weeklyKm||0)-first)/Math.max(1,runs-1)));
   let e=e0,big=0,tap=0,held=true;
   return weeks.map((t,i)=>{
@@ -17190,6 +17192,7 @@ function syncOpenPlan(){
   if(P.target!==target)done({...P,target});
 }
 // A step up for a week of this size: about a tenth, half that after an injury
+const INJ_WEEKS=12;   // on a plan with no end, easing in stops after about three months
 const _openStep=(v,inj)=>v+Math.max(inj?0.75:1.5,v*(inj?0.05:0.1));
 // A week of easy runs that adds up to exactly `vol`: the long run about its share, never past `most`
 function _openFit(vol,n,want,most){
@@ -17217,13 +17220,13 @@ function _openWeeks(P){
   const inWk=(m,r)=>r.date>=dk(m)&&r.date<=dk(addDays(m,6)),wkOf=m=>{const R=runs.filter(r=>inWk(m,r));return{long:Math.max(0,...R.map(r=>+r.km||0)),km:R.reduce((a,r)=>a+(+r.km||0),0),n:R.length,runs:R};};
   const races=getRaces(),list=[],T={dist:5},fit=P.kind==='fitness';
   let r={...(P.never?{longest:4.5,weeklyKm:13.5}:P.runner)};
-  const inj=!P.never&&r.inj||null,quiet=!inj?0:inj==='now'?6:4;
+  const inj0=P.never?null:_injOn(r.inj),quiet=!inj0?0:inj0==='now'?6:4;
   const share=n=>({2:0.55,3:0.42,4:0.36,5:0.32}[n]||0.3),nMax=Math.min(6,avail),runsFor=v=>Math.max(2,Math.min(nMax,Math.max(Math.min(n0,Math.floor(v/2.75)),Math.ceil(v/10.5))));
   const K=fit?Math.max(OPEN_FIT[Math.max(2,Math.min(6,n0))],Math.round(Math.min(+r.weeklyKm||0,60))):P.target;
   let vol=Math.min(K,Math.max(fit?8:Math.min(K,6),+r.weeklyKm||0)),rw=0,b=0,since=0,held=false,hist=[r.longest],lv={},turn=0,steady=null,tests=0;
   const est=([run,walk,reps])=>_halfKm(10/10.5+(run*reps)/7.5+(walk*reps)/10.5);
   for(let w=0;w<k+OPEN_AHEAD;w++){
-    const m=at(w),mk=dk(m),past=w<k,now=w===k,A=past||now?wkOf(m):null,first=w===0?7-_dowOf(P.start):7;
+    const inj=w<INJ_WEEKS?inj0:null,m=at(w),mk=dk(m),past=w<k,now=w===k,A=past||now?wkOf(m):null,first=w===0?7-_dowOf(P.start):7;
     let S,kind='build',phase,note='',did=[];
     if(P.never&&rw<=8){   // run/walk first; a week moves on once two of its three are done
       const c=C25K_WEEKS[rw];phase=rw<8?'run/walk':'goal';
@@ -17268,10 +17271,10 @@ function _openWeeks(P){
       note=`${esc(o.name||'A race')} on ${new Date(o.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long'})}: it stands in for the long run and the hard session.`;}
     list.push({mon:mk,days:first,runDays:S.runs,cap:null,kind:kd,phase,wk:w+1,note,race:rc,longCap:null,fixed:true,target:Math.round(S.km*10)/10,spec:S,did});
   }
-  const f=inj&&list.find(x=>x.wk>quiet&&x.spec.q.length);
+  const f=inj0&&list.find(x=>x.wk>quiet&&x.spec.q.length);
   // Still building at the end of the weeks shown? Roughly when it gets there
-  let arrive=steady;if(!arrive){let v2=vol,i=k+OPEN_AHEAD,c=since;while(v2<K-0.05&&i<k+80){if(c===3)c=0;else{v2=Math.min(K,_openStep(v2,inj));c++;}i++;}arrive=dk(at(i));}
-  const v={list,open:true,arrive,kind:P.kind,K,steady,N:list.length,flag:null,race:null,weak:null,gp:null,gentle:inj?{kind:inj,quiet,twice:true,from:f?f.mon:null,none:!fit}:null,endDs:dk(addDays(at(k+OPEN_AHEAD),-1))};
+  let arrive=steady;if(!arrive){let v2=vol,i=k+OPEN_AHEAD,c=since;while(v2<K-0.05&&i<k+80){if(c===3)c=0;else{v2=Math.min(K,_openStep(v2));c++;}i++;}arrive=dk(at(i));}
+  const v={list,open:true,arrive,kind:P.kind,K,steady,N:list.length,flag:null,race:null,weak:null,gp:null,gentle:inj0&&k<INJ_WEEKS?{kind:inj0,quiet,twice:true,from:f?f.mon:null,none:!fit}:null,endDs:dk(addDays(at(k+OPEN_AHEAD),-1))};
   _rpMemo={key,v};return v;
 }
 function _openGoalDriver(P){
@@ -17302,14 +17305,18 @@ function openGoalSheet(key){
   _su={newGoal:true,race:r?_raceKey(r):null,aim:P&&r&&_raceKey(P.race)===_raceKey(r)?(/faster/.test(P.tmpl)?'faster':'first'):null,runs:P&&P.runs||Math.max(3,Math.min(6,n||4)),start:P&&P.wait?P.start:null,inj:P&&P.runner&&P.runner.inj||''};
   _suShow();
 }
-// Any running injury lately? The answer makes the plan gentler, and it says there and then what that means.
+// An injury in the last six months, and how long they've been back: the risk is highest in the first three months,
+// so only 'past' (back for less) and 'now' (still sore) make the plan gentler. docs/pace-evidence.md
+const _injOn=v=>v==='past'||v==='now'?v:null;
 function _injAskHtml(key,v){
   const b=(k,l)=>`<button class="${(v||'')===k?'on':''}" onclick="_suSet('${key}','${k}')">${l}</button>`;
-  return`<div><div class="su-lbl">A running injury in the last year?</div><div class="su-seg">${b('','No')}${b('past','Yes, healed')}${b('now','Still sore')}</div>
-    ${v?`<div class="su-tip" style="margin-top:10px;"><b>Then we start more gently.</b> ${_injRules(v)}${v==='now'?' <b>See a physio first</b> if it hurts while you run, makes you limp, or hasn\'t eased in two weeks. A plan can go easy on an injury, but it can\'t fix one.':''}</div>`
-      :'<p class="su-sm">One that made you stop or cut back for a week or more.</p>'}</div>`;
+  const T={ok:['Then you get the normal plan.','You\'ve done your easing in. If the old pain comes back, tell the app and it backs off.'],
+    past:['Then we start gently.','No hard running for up to the first four weeks, then one hard session a week at most. Longer runs go up more slowly too, if there\'s time.'],
+    now:['Then we start very gently.','No hard running for up to the first six weeks, then one hard session a week at most. Longer runs go up more slowly too, if there\'s time. <b>See a physio first</b> if it hurts while you run, makes you limp, or hasn\'t eased in two weeks.']}[v];
+  return`<div><div class="su-lbl">Has an injury stopped or cut back your running in the last 6 months?</div><div class="su-seg two">${b('','No')}${b('ok','Yes, back 3+ months')}${b('past','Yes, back under 3')}${b('now','Still sore')}</div>
+    ${T?`<div class="su-tip" style="margin-top:10px;"><b>${T[0]}</b> ${T[1]} If it was a stress fracture or you had surgery, follow your physio's advice over ours.</div>`
+      :'<p class="su-sm">"Back" means running about as much as you did before it.</p>'}</div>`;
 }
-const _injRules=v=>`${v==='now'?'No hard running for up to the first six weeks':'No hard running for up to the first four weeks'}, then one hard session a week at most. Longer runs go up more slowly too, if there's time.`;
 function _goalPick(){
   const L=planRaces(),r=L.find(x=>_raceKey(x)===_su.race)||L[0];if(!r)return null;
   const S=_planStarts(r);return{r,L,S,aim:_su.aim||(_didDistance(+r.km)?'faster':'first'),start:S.out.includes(_su.start)?_su.start:S.def};
@@ -17852,9 +17859,10 @@ function weekWhyHtml(w,id){
     ${runs?`<button type="button" class="pwhy-t" aria-expanded="${open}" onclick="toggleFold('${key}',true,event)">What each run is for<i>${open?'‹':'›'}</i></button>${open?`<ul class="pwhy-r">${runs}</ul>`:''}`:''}</div>`;
 }
 // What's gentler after an injury, for how long, and how sure anyone is that it helps
+const _INJ_OK=['A normal plan, with an eye on the old injury',"You've been back for three months or more, so there's no need to ease in again. If the old pain comes back, tap <b>Not 100%?</b> and pick Niggle."];
 function _gentleItem(g){
   const w=g.quiet;
-  return[g.kind==='now'?'Gentler, while your injury settles':'Gentler, after your injury',`${g.from?`No hard running until the week of ${_dMon(g.from)}`:'No hard running'}, so your legs get ${w} week${w===1?'':'s'} of easy running first. After that, one hard session a week at most. ${g.twice?'Each longer distance is run twice before the next one.':"The long run still builds at the usual speed, because the race is too close to go slower."} Runners who've been hurt in the last year are about twice as likely to get hurt again. Nobody has shown that a slower build prevents it, so this is sensible caution, not a guarantee.${g.kind==='now'?' If it hurts while you run or makes you limp, stop and see a physio.':' If the old pain comes back, tap <b>Not 100%?</b> and pick Niggle.'}`];
+  return[g.kind==='now'?'Gentler, while your injury settles':'Gentler, after your injury',`${g.from?`No hard running until the week of ${_dMon(g.from)}`:'No hard running'}, so your legs get ${w} week${w===1?'':'s'} of easy running first. After that, one hard session a week at most. ${g.twice?'Each longer distance is run twice before the next one.':"The long run still builds at the usual speed, because the race is too close to go slower."} The first three months back are when runners seem most likely to get hurt again. Nobody has shown that a slower build prevents it, so this is sensible caution, not a guarantee.${g.kind==='now'?' If it hurts while you run or makes you limp, stop and see a physio.':' If the old pain comes back, tap <b>Not 100%?</b> and pick Niggle.'}`];
 }
 // The line in a week that's different because of it
 function _gentleWeek(W,x){
@@ -17870,7 +17878,7 @@ function _approachHtml(){
   const li=[];
   li.push(['Start from where you are',P.never?`You're new to running, so it starts with short runs and walking breaks. Nobody's legs are ready for more on day one, however fit the rest of you is.`
     :`You run about ${k(r.weeklyKm)} km a week, and your longest lately is ${k(r.longest)} km. ${w1.days===7?`So week one is ${k(w1.target)} km, with ${w1.spec.long!=null?`a long run of ${k(w1.spec.long)} km`:'easy runs only'}.`:'So the first few days are easy, and the full weeks start on Monday.'} It should feel manageable. That's the point.`]);
-  if(W.gentle)li.push(_gentleItem(W.gentle));
+  if(W.gentle)li.push(_gentleItem(W.gentle));else if(P.runner&&P.runner.inj==='ok')li.push(_INJ_OK);
   if(lg.length)li.push(['Make the long run longer, slowly',`This is the run that gets you to ${k(km)} km. It goes up in small steps to ${k(pk)} km, because jumping well past what you've run lately is a common way to get hurt.${W.flag?'':pk<km-0.5?` You don't need to run the full ${k(km)} km in training: it would take too long to recover from, and rested legs on race day carry you the rest.`:pk>km+0.5?` That's further than the race, so ${k(km)} km feels well within reach on the day.`:''}`]);
   li.push([`${n} runs a week, mostly easy`,`${n>1&&lg.length?`${n>2?'The shorter runs':'The other run'} between long runs build endurance without wearing you out, and the days off are when your body adapts. `:'The days between are when your body adapts. '}Easy means you could hold a conversation. Most people run these too fast.`]);
   if(hard)li.push([hard>1?'Two faster sessions, once you\'re ready':'One faster session, once you\'re ready',`Tempo and race-pace running make your race pace feel easier. ${hard>1?'They come':'It comes'} in after the base weeks and never the day after a long run, so you do ${hard>1?'them':'it'} on fresh legs.`]);
@@ -17949,7 +17957,8 @@ function _openGoalHtml(){
 function _openApproach(){
   const G=activeGoal(),W=G.W,P=G.P,L=W.list,k=_k1,fit=W.kind==='fitness',r=P.runner||{},w1=L[0],full=L.find(x=>x.days===7&&!x.spec.all),n=Math.max(...L.map(x=>x.spec.runs)),li=[],grows=L.some(x=>x.phase==='grow');
   li.push(['Start from where you are',P.never?"You're new to running, so it starts with short runs and walking breaks. Nobody's legs are ready for more on day one, however fit the rest of you is.":`You run about ${k(r.weeklyKm)} km a week, and your longest lately is ${k(r.longest)} km. ${w1.days<7?'So the first few days are easy, and the full weeks start on Monday.':`So week one is ${k(w1.target)} km.`} It should feel manageable. That's the point.`]);
-  if(W.gentle)li.push([W.gentle.kind==='now'?'Gentler, while your injury settles':'Gentler, after your injury',`The week grows half as fast, and each longer distance is run twice before the next one.${fit&&W.gentle.from?` No hard running until the week of ${_dMon(W.gentle.from)}.`:''} Runners who've been hurt in the last year are about twice as likely to get hurt again. Nobody has shown that a slower build prevents it, so this is sensible caution, not a guarantee.${W.gentle.kind==='now'?' If it hurts while you run or makes you limp, stop and see a physio.':' If the old pain comes back, tap <b>Not 100%?</b> and pick Niggle.'}`]);
+  if(!W.gentle&&r.inj==='ok')li.push(_INJ_OK);
+  if(W.gentle)li.push([W.gentle.kind==='now'?'Gentler, while your injury settles':'Gentler, after your injury',`For the first three months the week grows half as fast, and each longer distance is run twice before the next one.${fit&&W.gentle.from?` No hard running until the week of ${_dMon(W.gentle.from)}.`:''} The first three months back are when runners seem most likely to get hurt again. Nobody has shown that a slower build prevents it, so this is sensible caution, not a guarantee.${W.gentle.kind==='now'?' If it hurts while you run or makes you limp, stop and see a physio.':' If the old pain comes back, tap <b>Not 100%?</b> and pick Niggle.'}`]);
   if(grows)li.push([fit?'Build the week, then hold it':`Build to ${k(W.K)} km`,`The week grows by about ${W.gentle?'a twentieth':'a tenth'} at a time to ${fit?'about ':''}${k(W.K)} km, ${W.steady?'in':'around'} the week of ${_dMon(W.arrive)}. ${fit?`That's a good level for ${n} runs. More km isn't the only way to get fitter.`:'Big jumps from one week to the next are what tend to catch runners out.'}`]);
   else li.push([`Hold ${k(W.K)} km`,"You already run that much, so nothing needs to build. It's about doing it every week."]);
   if(fit){li.push(['One faster session a week','It takes turns: tempo one week, intervals the next. Hard running builds fitness in less time than easy km, which helps when you only run a few times a week. The rest stays easy enough to chat, so you recover for it.']);

@@ -7,7 +7,9 @@ Not built: strength work tied to the plan, and "why did a past race go wrong" (f
 What v324 settled:
 - **Rough mornings.** `_roughWeek` works the week out as eased and as planned, and says what changed: on Today with "Easy today" and
   "Keep it normal", and under "Why this week". The choice is kept in `state.rough[date]` for 14 days. `node tests/rough.js`.
-- **Injury in the last year.** Asked in set-up (`state.app.now.injury`) and "Train for a race" (`racePlan.runner.inj`): 'past' or 'now'.
+- **Injury in the last six months** (v325; was a year). Asked in set-up (`state.app.now.injury`) and "Train for a race" (`racePlan.runner.inj`):
+  'ok' (back to normal three months or more: the normal plan and a note), 'past' (back for less) or 'now' (still sore).
+  The last two ease in. On a plan with no race that ends after 12 weeks (`INJ_WEEKS`).
   No hard running for the first weeks, one hard session a week at most, each longer distance twice unless there isn't time.
   `W.gentle` says what applied, and the plan page and Plan card explain it. No answer, no change. `node tests/injury.js`.
 - **No race.** `state.openPlan` {kind:'fitness'|'km', start, target, never, runner} is a third plug (`_openGoalDriver`, `_openWeeks`),

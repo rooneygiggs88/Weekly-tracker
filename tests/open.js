@@ -8,7 +8,7 @@ let bad=0;
 const setUp=o=>{openSetup();Object.assign(_su,{name:'Test',hr:false,goal:o.km?'kmMore':'fitness',kmMode:'weekly',weeklyKm:o.km||null,fitRuns:o.runs||3,runsWk:o.runs||null});Object.assign(_su.now,{runs:o.now[0],km:o.now[1]||'',longest:o.now[2]||'',inj:o.inj||''});if(o.time){_su.now.dist='5K';_su.now.time=o.time;}
   setupFinish();const page=document.getElementById('setup').innerText;return page;};
 const look=()=>{renderToday();const G=activeGoal();if(!G||G.kind!=='open')return null;const x=_rpWeek(dk(getMonday(today()))),w=getCalendarWeek(0),L=G.W.list,i=L.indexOf(x);
-  return{mon:x.mon,phase:x.phase,kind:x.kind,target:x.target,long:x.spec.long,easy:x.spec.easy,n:x.spec.runs,q:x.spec.q.map(q=>q.detail),K:G.W.K,steady:G.W.steady,arrive:G.W.arrive,next:L[i+1].target,nextCal:getYearGoalWeek(1).target,v:state.pace&&state.pace.v,why:JSON.stringify(_weekWhy(x.mon)),all:L.map(y=>JSON.stringify(_weekWhy(y.mon))).join(' '),
+  return{mon:x.mon,phase:x.phase,kind:x.kind,target:x.target,long:x.spec.long,easy:x.spec.easy,n:x.spec.runs,q:x.spec.q.map(q=>q.detail),K:G.W.K,gentle:!!G.W.gentle,steady:G.W.steady,arrive:G.W.arrive,next:L[i+1].target,nextCal:getYearGoalWeek(1).target,v:state.pace&&state.pace.v,why:JSON.stringify(_weekWhy(x.mon)),all:L.map(y=>JSON.stringify(_weekWhy(y.mon))).join(' '),
     days:w.days.map(d=>d.planned.map(s=>({ds:d.ds,i:d.i,type:s.type,title:s.title,km:s.km,why:s.why}))).flat(),card:document.getElementById('plan-cal-wrap').innerText,today:document.getElementById('today-plan-cell').innerText,habit:document.getElementById('year-goal-wrap').innerText};};
 const train=h=>{const R=loadRunData();getCalendarWeek(0).days.forEach(d=>d.planned.forEach((s,j)=>{if(h.off||(h.half&&d.i%2))return;const hard=s.type==='Tempo',chk=s.title==='5K test',r={date:d.ds,km:s.km,time:fmtDurationFromSecs(Math.round(s.km*(hard?330:400))),effort:s.type==='Long'?'Long Run':hard?'Tempo':'Easy',note:'',ts:1,loggedAt:+new Date(d.ds+'T09:00')+j};
   if(hard&&!chk&&h.how){r.how=h.how;const x=_rpWeek(dk(getMonday(today()))).spec.q[0];r.hk=x&&x.kind;}if(chk&&h.test)r.test={km:5,secs:h.test};R.push(r);}));saveRunData(R);_flushState();};
@@ -19,6 +19,7 @@ const C={
   'fitness, from nothing':{o:{runs:3,now:[0]},h:()=>({how:'good',test:1900}),K:22},
   'fitness, misses weeks':{o:{runs:3,now:[3,'18','7'],time:'28:00'},h:i=>i%5===2?{off:1}:i%5===3?{half:1}:{how:'ok'},K:22},
   'fitness, injured':{o:{runs:4,now:[3,'20','8'],inj:'past'},h:()=>({how:'good',test:1650}),K:28,inj:1},
+  'fitness, back 3 months':{o:{runs:4,now:[3,'20','8'],inj:'ok'},h:()=>({how:'good',test:1650}),K:28,ok:1},
   'fitness, 2 runs':{o:{runs:2,now:[1,'8','4']},h:()=>({how:'good',test:1800}),K:12},
   'km 10 from nothing':{o:{km:10,now:[0]},h:()=>({}),K:10,reach:1},
   'km 20':{o:{km:20,now:[1,'8','4']},h:()=>({}),K:20,reach:1},
@@ -33,7 +34,7 @@ const C={
   const one=async([n,c])=>{const say=[n],ok=(v,m)=>{if(!v){bad++;say.push('  ✗ '+m);}},ctx=await b.newContext({viewport:{width:390,height:844},serviceWorkers:'block',colorScheme:'dark',deviceScaleFactor:shots?2:1});await ctx.route(/^https?:\/\/(?!localhost)/,r=>r.abort());
     const p=await ctx.newPage(),errs=[];p.on('pageerror',e=>errs.push(e.message));await p.clock.setFixedTime(new Date('2027-01-04T06:30'));await p.goto(`http://localhost:${port}/index.html`);await p.waitForTimeout(100);
     const odd=t=>(t.match(/.{0,50}(undefined|NaN|null|Infinity|race day|the race\b|31 Dec|year goal|\((?:T|I|R)\)).{0,30}/)||[])[0],page=await p.evaluate(setUp,c.o);
-    ok(/Here's your plan/i.test(page)&&/The approach/i.test(page)&&/Your first week/i.test(page),'no plan page at the end of set-up');ok(!odd(page),'plan page: '+odd(page));ok(!c.inj||/not a guarantee/.test(page),'the injury isn\'t explained');
+    ok(/Here's your plan/i.test(page)&&/The approach/i.test(page)&&/Your first week/i.test(page),'no plan page at the end of set-up');ok(!odd(page),'plan page: '+odd(page));ok(!c.inj||/not a guarantee/.test(page),'the injury isn\'t explained');ok(!c.ok||/A normal plan, with an eye/.test(page)&&!/Gentler/.test(page),'back three months: normal plan, and say so');
     const pic=async(sel,f)=>{if(shots)await p.locator(sel).screenshot({path:path.join(shots,f+'.png')});};
     if(shots&&/3 runs$|km 35$/.test(n)){await p.evaluate(()=>{document.getElementById('setup').style.cssText='position:static;height:auto;overflow:visible';});await pic('#setup','open-page-'+n.slice(0,2));}
     await p.evaluate(()=>setupClose());let prev=null,reached=null,tests=0,big=+c.o.now[2]||0;const N=30;
@@ -45,7 +46,7 @@ const C={
       const o=odd([w.why,w.all,w.card,w.today,w.habit,...w.days.map(d=>d.why)].join(' '));ok(!o,`${ds}: odd words: ${o}`);
       const H=w.days.filter(d=>['Long','Tempo'].includes(d.type)).map(d=>d.i);H.forEach((d,j)=>ok(!j||d-H[j-1]>1||w.days.length>5,`${ds}: hard days back to back`));
       w.days.forEach(d=>ok(d.why&&d.why.length>10,`${ds}: ${d.title} has no reason`));if(c.o.km)ok(!w.days.some(d=>d.type==='Tempo'),`${ds}: a hard session on a km goal`);
-      if(c.inj&&i<4)ok(!w.q.length,`${ds}: hard running after an injury`);
+      if(c.inj&&i<4)ok(!w.q.length,`${ds}: hard running after an injury`);if(c.inj)ok(w.gentle===(i<12),`${ds}: easing in ${w.gentle}`);
       if(prev&&w.kind==='build'&&prev.t&&!/run\/walk|goal/.test(prev.phase+w.phase)&&!prev.off){const up=w.target-prev.t;ok(up<=Math.max(3,prev.t*0.16),`${ds}: up from ${prev.t} to ${w.target}`);}
       if(w.long&&w.long>big+0.1){if(big)ok(w.long<=big+(big<15?1.5:2),`${ds}: long run from ${big} to ${w.long}`);big=w.long;}
       if(w.q.some(q=>/as fast as/.test(q)))tests++;if(!reached&&w.kind==='build'&&w.target>=c.K-0.01)reached=i+1;

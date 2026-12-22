@@ -1,4 +1,4 @@
-const CACHE = 'tracker-v324';
+const CACHE = 'tracker-v325';
 const ASSETS = [
   '/Weekly-tracker/',
   '/Weekly-tracker/index.html',

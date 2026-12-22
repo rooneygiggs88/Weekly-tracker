@@ -15,12 +15,13 @@ const RACES={'5K':{now:['24','9'],race:['2027-03-28',5,'22:45']},'10K':{now:['32
   const read=p=>p.evaluate(()=>{setupFinish();const page=document.getElementById('setup').innerText;setupClose();const W=activeGoal().W;
     return{page,gentle:W.gentle,card:document.getElementById('plan-cal-wrap').innerText,W:W.list.filter(x=>x.wk&&x.phase!=='race').map(x=>({mon:x.mon,wk:x.wk,phase:x.phase,kind:x.kind,long:x.spec.long,lg:x.spec.longGoal,easy:x.spec.easy,q:x.spec.q.filter(q=>q.kind!=='medium').map(q=>q.kind+' '+q.detail),why:(_weekWhy(x.mon)||{}).change}))};});
   await Promise.all(Object.entries(RACES).map(async([n,o])=>{
-    const R={};for(const inj of['','past','now']){const x=await open(o,inj);ok(/A running injury in the last year\?/i.test(x.ask),`${n}: not asked`);ok(!inj||/start more gently/.test(x.ask),`${n}: doesn't say what it means`);
+    const R={};for(const inj of['','ok','past','now']){const x=await open(o,inj);ok(/cut back your running in the last 6 months\?/i.test(x.ask),`${n}: not asked`);ok(!inj||{ok:/get the normal plan/,past:/start gently/,now:/start very gently/}[inj].test(x.ask)&&/stress fracture/.test(x.ask),`${n}: doesn't say what it means`);
       if(inj==='now')ok(/See a physio first/.test(x.ask),'should send them to a physio');
       if(shots&&n==='half'&&inj==='now'){await x.p.evaluate(()=>{document.getElementById('setup').style.cssText='position:static;height:auto;overflow:visible';});await x.p.locator('#setup').screenshot({path:path.join(shots,'inj-ask.png')});}
       R[inj]=await read(x.p);if(shots&&n==='marathon'&&inj==='past'){await x.p.evaluate(()=>{_su={plan:true,view:true};_suShow();document.getElementById('setup').style.cssText='position:static;height:auto;overflow:visible';});await x.p.locator('#setup').screenshot({path:path.join(shots,'inj-plan.png')});}
       ok(!x.errs.length,`${n} ${inj}: ${x.errs}`);
       if(print){console.log(`${n} [${inj||'none'}] ${JSON.stringify(R[inj].gentle)}`);R[inj].W.forEach(w=>console.log(`   ${w.mon} ${w.phase.padEnd(21)} ${String(w.long).padStart(4)}${w.lg?`(${w.lg})`:''} easy ${w.easy}  ${w.q.join(' + ')}`));}}
+    ok(JSON.stringify(R.ok.W)===JSON.stringify(R[''].W)&&!R.ok.gentle,`${n}: back three months should be the normal plan`);ok(/A normal plan, with an eye on the old injury/.test(R.ok.page),`${n}: back three months gets no word on the page`);
     const N=R[''];ok(!N.gentle&&!/injury/i.test(N.page.replace(/get hurt/g,'')),`${n}: gentler without an injury`);
     for(const inj of['past','now']){const G=R[inj],g=G.gentle,at=`${n} ${inj}`;ok(g&&g.quiet>=2,`${at}: ${JSON.stringify(g)}`);if(!g)continue;
       ok(G.W.every(w=>w.wk>g.quiet||!w.q.length&&!w.lg),`${at}: hard running in the quiet weeks`);ok(G.W.every(w=>w.q.length<=1),`${at}: two hard sessions in a week`);

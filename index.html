@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="316">
+<meta name="app-version" content="317">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -5517,8 +5517,11 @@ function calPick(mon,key){_calPick=_calPick&&_calPick.key===key&&_calPick.mon===
 function calMove(mon,key,i){state.calMoves=state.calMoves||{};state.calMoves[mon]=state.calMoves[mon]||{};state.calMoves[mon][key]=i;_calPick=null;if(_plSel&&_plSel.mon===mon)_plSel={mon,i};saveState();haptic('light');refreshPlanViews();}
 // Back to the coach's week: clears your moves, run edits and busy days for that week.
 function resetWeekAll(mon){
-  if(!confirm('Reset this week to the coach\'s plan? Your moves, edits and busy days for it are cleared.'))return;
+  // This week's reset ends a Not-100% period too: it reshapes the week more than any edit.
+  const low=mon===dk(getMonday(today()))&&!!lowInfo(dk(today()));
+  if(!confirm(`Reset this week to the coach\'s plan? Your moves, edits and busy days for it are cleared${low?', and "Not 100%" is switched off':''}.`))return;
   ['calMoves','weekSlotEdits','weekDays'].forEach(k=>{if(state[k])delete state[k][mon];});
+  if(low)state.low=null;
   _cwMemo={};saveState();haptic('light');toastMsg('Week reset to the coach\'s plan');refreshPlanViews();
 }
 function calReset(mon){if(state.calMoves)delete state.calMoves[mon];saveState();refreshPlanViews();}
@@ -5654,7 +5657,10 @@ function _plWeek(w){
     if(wd)b.push(`<button class="yg-link" onclick="resetWeekDays(${w.weekOffset},event)">Back to usual</button>`);
     if(reshaped)b.push(`<button class="yg-link" onclick="event.stopPropagation();promoteUsualWeek(${w.weekOffset})">Make this my usual week</button>`);
   }
-  if(moved||ed||wd)b.push(`<button class="yg-link" onclick="event.stopPropagation();resetWeekAll('${w.mon}')">Reset week</button>`);
+  // The way out of Not 100% sits with the plan it changes, whatever today's card is showing
+  const li=w.weekOffset===0?lowInfo(dk(today())):null;
+  if(li)b.push(`<button class="yg-link" onclick="endN100(event)">${li.phase==='low'?'I\'m fine now: full plan':'Back to normal'}</button>`);
+  if(moved||ed||wd||li)b.push(`<button class="yg-link" onclick="event.stopPropagation();resetWeekAll('${w.mon}')">Reset week</button>`);
   // Optional runs with no day of their own still get a way in
   const loose=c.optional.filter(x=>x.day==null).map(x=>`<div class="pc-item opt"><b>Optional ${esc(x.type.toLowerCase())} run</b>${slotEditorHtml(w.mon,x,Math.round(x.left))}</div>`).join('');
   // The coach's word on the week. This week the readout below already lists the runs left
@@ -16107,11 +16113,12 @@ function _todayDoneHtml(d,nxTxt){
   if(ds===dk(today())&&isFolded('done',true)){const r0=runs[0],db0=r0&&getRunDebrief(r0);
     const what=[...runs.map(r=>`${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}`),...gyms.map(g=>esc(g.type||'Gym'))].join(' + ');
     return`<div class="fold-line" onclick="toggleFold('done',true,event)" role="button"><span class="fold-t">Today's plan</span><span class="fold-v wrap"><b style="color:var(--st-go);">Done ✓</b> ${what}${db0?` · <span style="color:${db0.col};white-space:nowrap;">${esc(db0.head)}</span>`:''}</span><span class="fold-go">›</span></div>
-      ${goalRunPanels(ds)}${nxTxt?`<div class="today-plan-meta" style="margin-top:10px;">${nxTxt}</div>`:''}`;}
+      ${goalRunPanels(ds)}${nxTxt?`<div class="today-plan-meta" style="margin-top:10px;">${nxTxt}</div>`:''}${n100Html()}`;}
   return`<div class="today-plan-lbl">Today's plan<button class="fold-btn" style="float:right;" onclick="toggleFold('done',true,event)">Fold ‹</button></div><div class="today-plan-type">Done</div>
     <div class="td-list">${items.join('')}</div>
     ${goalRunPanels(ds)}
     ${nxTxt?`<div class="today-plan-meta" style="margin-top:10px;">${nxTxt}</div>`:''}
+    ${n100Html()}
     ${hard?`<div class="tp-why">A big day: eat well tonight and get to bed on time; that's when it turns into fitness.</div>`:''}
     <button class="today-plan-cta done" onclick="openDayModal('${ds}')">See today in full</button>`;
 }

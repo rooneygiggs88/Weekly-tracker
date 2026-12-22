@@ -1,7 +1,21 @@
 # Coach overhaul: agreed plan (handover)
 
-Status: stages 0 to 4 are built for race goals, plus the first part of stage 5: "Train for a race" on the owner's phone (v323).
-All are waiting for the owner's go-ahead for `main`. Next: proper plans for the goals without a race (fitness, weekly km).
+Status: stages 0 to 4 are built, plus the first part of stage 5: "Train for a race" on the owner's phone (v323), and v324's
+rough mornings, injury history and plans without a race. All are waiting for the owner's go-ahead for `main`.
+Not built: strength work tied to the plan, and "why did a past race go wrong" (faded, hit the wall). Not tried by real runners yet.
+
+What v324 settled:
+- **Rough mornings.** `_roughWeek` works the week out as eased and as planned, and says what changed: on Today with "Easy today" and
+  "Keep it normal", and under "Why this week". The choice is kept in `state.rough[date]` for 14 days. `node tests/rough.js`.
+- **Injury in the last year.** Asked in set-up (`state.app.now.injury`) and "Train for a race" (`racePlan.runner.inj`): 'past' or 'now'.
+  No hard running for the first weeks, one hard session a week at most, each longer distance twice unless there isn't time.
+  `W.gentle` says what applied, and the plan page and Plan card explain it. No answer, no change. `node tests/injury.js`.
+- **No race.** `state.openPlan` {kind:'fitness'|'km', start, target, never, runner} is a third plug (`_openGoalDriver`, `_openWeeks`),
+  set-up phones only. Same week shape as a race plan, 12 weeks ahead, replayed from the run log. Fitness builds to a level that
+  fits the runs a week, then holds it with one faster session and a 5K test about every eight weeks. Weekly km builds to the
+  number, all easy, and holds it. Every fourth week is lighter in both. A race in the week replaces the long run and hard
+  session. `isRacePlan()` means "a plan made of whole weeks" and is true for both; `isOpenPlan()` tells them apart. `node tests/open.js`.
+- Plan weeks avoid three days running when another day will do.
 
 Training for a time (stages 3 and 4, v323), one plan for 5K, 10K, half and marathon:
 - `LADDER` holds each hard session small to big. `buildTemplatePlan` replays the weeks gone by from the run log (`_sessMatch`),

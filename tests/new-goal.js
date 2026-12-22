@@ -35,7 +35,9 @@ const plan=()=>JSON.stringify([0,1].map(i=>{const w=getCalendarWeek(i);return w&
     ok(/Manchester Marathon/i.test(await p.txt('#goal-plan-wrap')),'no card for the race');await p.shot('g1','#goal-plan-wrap');
     await p.locator('#goal-plan-wrap button',{hasText:'Plan it'}).click();const sh=await p.txt('#setup');
     ok(/15 weeks to race day/.test(sh)&&/Until Monday 4 January/.test(sh),'should start on 4 January by default: '+sh);
-    ok(await p.evaluate(()=>[...document.querySelectorAll('#setup .su-seg .on')].map(e=>e.innerText).join())==='Run it faster,4,4 Jan',`defaults: ${await p.evaluate(()=>[...document.querySelectorAll('#setup .su-seg .on')].map(e=>e.innerText).join())}`);await p.shot('g2','#setup');
+    ok(await p.evaluate(()=>[...document.querySelectorAll('#setup .su-seg .on')].map(e=>e.innerText).join())==='Run it faster,4,No,4 Jan',`defaults: ${await p.evaluate(()=>[...document.querySelectorAll('#setup .su-seg .on')].map(e=>e.innerText).join())}`);await p.shot('g2','#setup');
+    await p.tap('Yes, healed');ok(/start more gently/.test(await p.txt('#setup')),'the injury question says nothing');await p.shot('g2i','#setup');await p.tap('See the plan');ok(/Gentler, after your injury/.test(await p.txt('#setup')),'preview should be gentler');
+    await p.evaluate(()=>_suSet&&(document.getElementById('setup').hidden=true));await p.evaluate(()=>openGoalSheet());
     await p.tap('See the plan');const pv=await p.txt('#setup');await p.shot('g3','#setup');
     ok(/Starts on Monday 4 January/.test(pv)&&/22 to 32 km/.test(pv),'preview: '+pv.slice(0,300));ok(/YOUR PACES/i.test(pv)&&/1:44:20/.test(pv)&&/goal pace/i.test(pv),'preview has no paces from the half');ok(!/undefined|NaN|told us/.test(pv),'odd words in the preview');
     ok(await st(p)===s0,'looking changed something');ok(await p.evaluate(plan)===was,'looking changed this week');

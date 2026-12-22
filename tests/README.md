@@ -31,3 +31,10 @@ the weeks before it alone, the plan follows its race, stopping puts everything b
 weeks or aim too high. Race pace has to build, repeat or step back to match, and the goal must never change itself.
 
     node tests/goal.js                       # must print "all good"   (--print shows every week)
+
+`rough.js` checks a low check-in: the day is eased, says why, can be kept as planned, and the week remembers.
+`injury.js` checks the gentler plan after an injury at all four distances, and that no injury means no change.
+`open.js` trains fifteen runners for half a year without a race: general fitness and weekly km, from nothing, missing weeks,
+injured, a month off, and a race or an ill morning on the way.
+
+    node tests/rough.js; node tests/injury.js; node tests/open.js     # each must print "all good"

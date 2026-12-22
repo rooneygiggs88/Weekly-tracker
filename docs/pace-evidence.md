@@ -92,7 +92,8 @@ G11 [Smyth 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8133477) · G12 [marat
 
 # Rough mornings, injury history and plans without a race (v324)
 
-Read from search extracts and abstracts, not the full papers. "Judgement" means nobody has tested our number.
+Opened and checked: H3, H4, H6b, H9 (which also reports H8's numbers) and H13. The rest are from search extracts, because their sites
+block automated reading. "Judgement" means nobody has tested our number.
 
 | What it does | Our number | What the evidence says | How sure |
 |---|---|---|---|
@@ -100,11 +101,11 @@ Read from search extracts and abstracts, not the full papers. "Judgement" means 
 | Shorter as well as easier | About 60% of the easy run; 5 km at most when ill | Nothing found | Judgement |
 | Rest with a fever | Said on the card | Don't train with a fever, and nothing supports going back before it has gone [H4]. The "above the neck" rule has no evidence behind it [H5], so we don't use it | Good on fever |
 | The runner can say "Keep it normal" | Always offered | Nothing found either way | Judgement |
-| Asks about an injury in the last 12 months | Healed, or still sore | The most consistent risk factor [H6]. One cohort put it at 1.9 times the rate, and the true figure could be 1.2 to 3.2 [H7] | Good |
+| Asks about an injury in the last 12 months | Healed, or still sore | The most consistent risk factor [H6]. One cohort put it at 1.9 times the rate, and the true figure could be 1.2 to 3.2 [H7]. A fifth of new injuries were in the same place as the last one [H6b] | Good |
 | Builds more gently after one | 4 or 6 weeks with no hard running, one hard session a week, each longer distance twice | A slower build did **not** cut injuries in 532 new runners: 20.8% against 20.3% [H8]. Nothing found on previously injured runners | Judgement, and the app says so |
-| The week grows about a tenth at a time | 10%, at least 1.5 km; half that after an injury | The 10% rule isn't backed by evidence [H9]. Weekly jumps of 20-60% went with more injuries than under 20% [H10]; over 30% in two weeks looked worse but wasn't clearly so [H11] | Fair for staying under 20%, judgement for 10% |
+| The week grows about a tenth at a time | 10%, at least 1.5 km; half that after an injury | The 10% rule isn't backed by evidence [H9]. Weekly jumps of 20-60% went with more injuries than under 20% [H10]; over 30% in two weeks looked 1.6 times as risky, but that could be chance [H11] | Fair for staying under 20%, judgement for 10% |
 | Every fourth week lighter | About a fifth less | Common practice, not tested on its own | Judgement |
-| One faster session a week for fitness | Tempo and intervals in turn | Fitness holds for up to 15 weeks on two sessions a week if they stay hard [H12]. Reviews of intervals against steady running find a slight edge or none [H13] | Fair |
+| One faster session a week for fitness | Tempo and intervals in turn | Fitness holds for up to 15 weeks on two sessions a week if they stay hard [H12]. Short intervals raise fitness by about 6% in active people, and whether that beats steady running is unclear (-1.6%, give or take 4.3) [H13]. So the case is time saved, not a bigger gain | Fair |
 | How many km for fitness | 12, 22, 28, 34 or 40 km for 2 to 6 runs | Health advice is 75-150 minutes of vigorous or 150-300 of moderate exercise a week [H14]. Our numbers sit in or above that | Judgement |
 | A 5K test about every eight weeks | In a lighter week; within 1% counts as "about the same" | A 5 km varies by 1% to 3.4% from run to run [G9] | Fair |
 
@@ -113,6 +114,6 @@ Read from search extracts and abstracts, not the full papers. "Judgement" means 
 
 Sources: H1 [2021 review](https://pubmed.ncbi.nlm.nih.gov/34489178/) · H2 [HRV-guided training](https://pmc.ncbi.nlm.nih.gov/articles/PMC8507742/) · H3 [Saw 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4789708) ·
 H4 [illness and training](https://pmc.ncbi.nlm.nih.gov/articles/PMC4000470) · H5 [return after illness](https://www.up.ac.za/Sport-Exercise-Medicine-and-Lifestyle-Institute/news/post_3042925-medical-guidance-for-athletes-returning-to-sport-after-an-acute-respiratory-illness) ·
-H6 [risk factor review](https://pubmed.ncbi.nlm.nih.gov/24809248/) · H7 [one-year cohort](https://pubmed.ncbi.nlm.nih.gov/33356768/) · H8 [graded programme trial](https://research.rug.nl/en/publications/no-effect-of-a-graded-training-program-on-the-number-of-running-r/) ·
-H9 [10% rule](https://pmc.ncbi.nlm.nih.gov/articles/PMC9528699) · H10 [half-marathon build](https://events.lih.lu/crp/publication/the-association-between-changes-in-weekly-running-distance-and-running-related-injury-preparing-for-a-half-marathon-11906) · H11 [Nielsen 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4060311) ·
+H6 [risk factor review](https://pubmed.ncbi.nlm.nih.gov/24809248/) · H6b [runners with a past injury](https://pmc.ncbi.nlm.nih.gov/articles/PMC10503541) · H7 [one-year cohort](https://pubmed.ncbi.nlm.nih.gov/33356768/) · H8 [graded programme trial](https://research.rug.nl/en/publications/no-effect-of-a-graded-training-program-on-the-number-of-running-r/) ·
+H9 [10% rule](https://pmc.ncbi.nlm.nih.gov/articles/PMC9528699) · H10 [half-marathon build](https://events.lih.lu/crp/publication/the-association-between-changes-in-weekly-running-distance-and-running-related-injury-preparing-for-a-half-marathon-11906) · H11 [Nielsen 2014](https://vbn.aau.dk/da/publications/excessive-progression-in-weekly-running-distance-and-risk-of-runn) ·
 H12 [keeping fitness](https://pubmed.ncbi.nlm.nih.gov/33629972/) · H13 [interval review](https://pmc.ncbi.nlm.nih.gov/articles/PMC4072920) · H14 [WHO guidelines](https://bjsm.bmj.com/content/54/24/1451)

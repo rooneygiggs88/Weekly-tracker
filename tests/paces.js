@@ -44,7 +44,7 @@ function train({from,to,how}){
    T('set-up race time',async n=>{const x=await open(n,'2027-01-04',{recent:['10K','54:00'],race:['Half','2027-04-18',21.1,'1:58:00']});const q=await x.pace();
      x.ok(q&&q.kind==='setup'&&near(q.v,36.5,0.3),`10K in 54:00 gave ${JSON.stringify(q)}`);x.ok(/YOUR PACES/i.test(x.page)&&/Tempo/.test(x.page)&&/54:00/.test(x.page),'the plan page has no paces');
      x.ok(/On today's fitness you'd run about/.test(x.page),'the plan page says nothing about the goal');x.log(q,x.page.match(/YOUR GOAL[\s\S]*?YOUR FIRST/i)[0].replace(/\n+/g,' | '));
-     const wk=await x.p.evaluate(()=>[0,1,2,3,4,5,6].flatMap(i=>getCalendarWeek(i).days.flatMap(d=>d.planned.filter(s=>s.type==='Tempo').map(s=>s.desc))));x.ok(wk.length&&wk.every(d=>/\d:\d\d\/km/.test(d)),'tempo sessions have no pace: '+wk[0]);x.log(wk[0]);return x;}),
+     const wk=await x.p.evaluate(()=>[0,1,2,3,4,5,6].flatMap(i=>getCalendarWeek(i).days.flatMap(d=>d.planned.filter(s=>s.type==='Tempo'&&s.title!=='5K test').map(s=>s.desc))));x.ok(wk.length&&wk.every(d=>/\d:\d\d\/km/.test(d)),'tempo sessions have no pace: '+wk[0]);x.log(wk[0]);return x;}),
    T('nothing known, then easy runs',async n=>{const x=await open(n,'2027-01-04',{});x.ok(!(await x.pace()),'paces out of nowhere');x.ok(/go by how it feels/.test(x.page),'the plan page should say go by feel');
      await x.run('2027-01-04',4,'26:40','Easy');await x.run('2027-01-06',4,'26:40','Easy');await x.at('2027-01-07');x.ok(!(await x.pace()),'two easy runs are too few');
      await x.run('2027-01-07',4,'26:40','Easy');await x.at('2027-01-08');const q=await x.pace();x.ok(q&&q.kind==='easy',`easy runs gave ${JSON.stringify(q)}`);

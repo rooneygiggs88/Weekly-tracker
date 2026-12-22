@@ -26,3 +26,8 @@ The research behind its numbers is in `docs/pace-evidence.md`.
 the weeks before it alone, the plan follows its race, stopping puts everything back, and the year goal takes over again.
 
     node tests/new-goal.js                   # must print "all good"
+
+`goal.js` trains runners for a goal time at all four distances, week by week: some hit every session, some struggle, miss
+weeks or aim too high. Race pace has to build, repeat or step back to match, and the goal must never change itself.
+
+    node tests/goal.js                       # must print "all good"   (--print shows every week)

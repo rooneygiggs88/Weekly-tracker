@@ -1,7 +1,14 @@
 # Coach overhaul: agreed plan (handover)
 
-Status: stages 0, 1 and 2 are built, plus the first part of stage 5: "Train for a race" on the owner's phone (v322). All are
-waiting for the owner's go-ahead for `main`. Next: stage 3.
+Status: stages 0 to 4 are built for race goals, plus the first part of stage 5: "Train for a race" on the owner's phone (v323).
+All are waiting for the owner's go-ahead for `main`. Next: proper plans for the goals without a race (fitness, weekly km).
+
+Training for a time (stages 3 and 4, v323), one plan for 5K, 10K, half and marathon:
+- `LADDER` holds each hard session small to big. `buildTemplatePlan` replays the weeks gone by from the run log (`_sessMatch`),
+  so nothing about progress is stored except the answer on the run itself (`run.how`: good, ok, cut; `run.hk`: which kind).
+- `run.test={km,secs}` is a 5K test inside a longer run. `racePlan.v0` is the fitness the route is drawn from.
+- `goalCourse` says ahead, within reach, on course, a stretch or too far. The goal is never changed for the runner.
+- `node tests/goal.js` runs 25 seasons: four distances, nailing it, struggling, missing weeks, aiming too high.
 
 "Train for a race" (phones without set-up): a card on Today for an A race 4 to 26 weeks away, a button in the race form, and a
 link on the Plan card once it runs. It writes the same `state.racePlan` (with its own `runs` and `name`, and `wait` until its

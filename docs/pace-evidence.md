@@ -54,3 +54,38 @@ our own: a full-effort 5K every 4 to 6 weeks (stage 4) replaces all the inferenc
 - Houmard 1992: https://pubmed.ncbi.nlm.nih.gov/1487339/ · Coyle 1984: https://pubmed.ncbi.nlm.nih.gov/6511559/
 - HRV-guided training: https://pubmed.ncbi.nlm.nih.gov/34489178/ and https://www.pubmed.gov/34639599/
 - Run Clever 2018: https://bmjopensem.bmj.com/content/4/1/e000333.abstract
+
+---
+
+# Training for a goal time (v323)
+
+How the plan builds race pace, answers back, and says whether the goal is on course. Read the same way as above:
+abstracts, extracts and secondary notes, not full papers.
+
+| Rule | What we do | What it rests on | Strength |
+|---|---|---|---|
+| Mostly easy, hard work in small amounts | One hard session a week, two at most, plus a long run | Reviews of runners: pyramidal and polarised training both do better than threshold-heavy training; no clear winner between them [G1, G2] | Firm |
+| Marathon pace inside long runs | 3-5 km midweek first, then 8-10 km, then 14 (16 on 5+ runs) at the end of a 22 km run; the last 5 of a 30-32 km run (8 if they fade) | Sits between published plans: 5-10 km in 4-day plans, up to 16 km midweek (Hansons), 19-24 km for advanced runners (Pfitzinger) [G3]. Marathon-pace-type work is about 13-17% of the km in 92 low and middle volume plans [G4] | Fair for the shape, judgement for the km |
+| Half: blocks at goal pace, 4 to 10 km | From the build weeks on | Published plans have 6-8 mile goal-pace runs at the advanced end [G5]; no trial of race pace against tempo in recreational half marathoners was found | Judgement |
+| 5K and 10K: repeats at race pace, up to about the race distance (8 km for a 10K) | With longer intervals (3-4 min and up) alongside | Intervals of 2 minutes or more raise VO2max and time trials more than short ones [G6]; 5-10 week blocks improve recreational runners [G7] | Fair |
+| Hard km as a share of the week | Tempo and race pace up to 22%, intervals 14%, fast reps 7% | Daniels' limits are lower (10, 8 and 5%), but at 25-45 km a week they leave very little; ours are a compromise | Judgement |
+| Sessions step up, repeat or step back | One question after each; one ladder moves at a time | Adjusting load to how runners respond: 10 km times improved 6.2% against 2.9% on a fixed plan, 30 runners, one trial, using heart-rate variability and perceived recovery, not our question [G8] | Fair for the idea, judgement for the steps |
+| Distance before pace | A long run never gets longer and faster at once | The long-run jump is what is linked to injury (see the plan's own sources); keeping pace out of new distances is ours | Judgement |
+| 5K test every 4-8 weeks, in a lighter week | Skipped if there was a race or full effort in the last three weeks | A 5 km varies by about 1% in trained runners and 3.4% in recreational ones [G9], so within 2% of the target counts as on it | Fair |
+| On course, a stretch, too far | A point of fitness per 8 weeks is average, per 4 weeks the best responders; one point (about 2%) of slack | The improvement rate above; slack for how unsure predictions are | Judgement |
+| What you need most | Best times at a short and a long distance compared; 1.5 points apart (2 for a marathon) counts | Personal fatigue factors do vary, but estimating them from a few races is unreliable [G10] | Judgement, so it only nudges the mix |
+| Start steady, hold even | In the session tips | Fast starts go with slower finishes and late collapse in millions of marathon results; observational [G11] | Fair |
+| Practise fuel on long runs | Said on marathon long runs | Common guidance and small studies, not a trial against finish time [G12] | Fair |
+| Missed weeks | Pick up where you left off | 7+ days off goes with finishes 5-8% slower in 292,000 runners [G13] | Fair |
+
+Also changed: the marathon taper's midweek runs were 16 and 8 km, too long next to a 21 km long run, and are now 10 and 6.
+
+**Weakest point:** the exact km at race pace in each week, and the three-way answer. Nobody has tested this ladder. It is
+built to be cautious: it never climbs more than a rung, and the runner's answer can only slow it down.
+
+Sources: G1 [Kenneally 2018](https://pubmed.ncbi.nlm.nih.gov/29182410/) · G2 [2024 meta-analysis](https://link.springer.com/content/pdf/10.1007/s40279-024-02034-z.pdf) ·
+G3 [McMillan and others, via search](https://www.thesfmarathon.com/blog/2021/07/21/the-long-run-part-2-m-pace-workouts/) · G4 [92 marathon plans](https://pmc.ncbi.nlm.nih.gov/articles/PMC11065819/) ·
+G5 [half marathon plans](https://marathonhandbook.com/wp-content/uploads/Half-Marathon-Training-Plans.pdf) · G6 [HIIT review](https://www.frontiersin.org/articles/10.3389/fphys.2024.1486526/full) ·
+G7 [Garcia-Pinillos 2017](https://doaj.org/article/29497470558241589d664bfd2aa127f0) · G8 [Nuuttila 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9473708) ·
+G9 [5 and 10 km reliability](https://www.redalyc.org/pdf/4013/401341527002.pdf) · G10 [Vickers & Vertosick 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC5000509) ·
+G11 [Smyth 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8133477) · G12 [marathon fuelling](https://www.trainingpeaks.com/blog/a-complete-guide-to-proper-marathon-nutrition/) · G13 [Feely 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC9871827)

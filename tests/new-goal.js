@@ -69,7 +69,7 @@ const plan=()=>JSON.stringify([0,1].map(i=>{const w=getCalendarWeek(i);return w&
     await p.locator('#goal-plan-wrap button',{hasText:'Not now'}).click();ok(!(await p.txt('#goal-plan-wrap')),'Not now did not hide it');
     await p.evaluate(()=>openRaceModal('main'));await p.locator('#race-plan-btn').click();await p.waitForTimeout(100);ok(/TRAIN FOR A RACE/i.test(await p.txt('#setup')),'no way in from the race');await p.context().close();};
   const none=async()=>{
-    console.log('No race, and a set-up phone');const p=await open('2026-12-21');await p.evaluate(()=>{state.race=null;saveState();_flushState();});await p.at('2026-12-21');ok(!(await p.txt('#goal-plan-wrap')),'a card with no race');
+    console.log('No race, and a set-up phone');const p=await open('2026-12-21');await p.evaluate(()=>{state.race=null;saveState();_flushState();});await p.at('2026-12-21');ok(/Build a plan/i.test(await p.txt('#goal-plan-wrap')),'no way in without a race');await p.locator('#goal-plan-wrap button',{hasText:'Not now'}).click();ok(!(await p.txt('#goal-plan-wrap')),'Not now did not hide it with no race');
     await p.evaluate(()=>openGoalSheet());ok(/Add a race/i.test(await p.txt('#setup')),'the sheet should ask for a race');await p.tap('Cancel');
     await p.evaluate(()=>{state.race={name:'M',date:'2027-04-18',km:42.2,priority:'A'};state.app={v:1,at:1,mods:{},goal:{type:'fitness'},now:{runs:3},hr:false};saveState();_flushState();});await p.at('2026-12-21');ok(!(await p.txt('#goal-plan-wrap')),'a set-up phone should not see it');await p.context().close();};
   await Promise.all([main(),edits(),none(),xmas()].map(x=>x.catch(e=>ok(false,String(e).slice(0,400)))));

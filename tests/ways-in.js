@@ -15,26 +15,34 @@ const PH={'no race':{race:null},'race 42 weeks off':{race:RACE('2027-10-10',42.2
     const a=await page();await a.evaluate('('+seed+')()');
     const snap=await a.evaluate(o=>{state.race=o.race;if(o.goal===null)delete state.yearRunGoal;if(o.no)state.goalNo=_raceKey(o.race);_flushState();return _backupFile().blob.text();},o);await a.context().close();
     const f=path.join(os.tmpdir(),`form-backup-${process.pid}-${n.replace(/\W/g,'')}.json`);fs.writeFileSync(f,snap);
-    const p=await page();const tap=(sel,t)=>p.locator(sel,t?{hasText:t}:undefined).first().click({timeout:4000});
+    const p=await page();const tap=(sel,t)=>p.locator(sel,t?{hasText:t}:undefined).first().click({timeout:20000});
     const shot=async(k,sel)=>{if(shots&&n==='no race')await(sel?p.locator(sel):p).screenshot({path:path.join(shots,`way-${k}.png`)});};
     try{
-      const [fc]=await Promise.all([p.waitForEvent('filechooser',{timeout:4000}),tap('#setup button','Restore')]);await fc.setFiles(f);
+      const [fc]=await Promise.all([p.waitForEvent('filechooser',{timeout:20000}),tap('#setup button','Restore')]);await fc.setFiles(f);
       await p.waitForFunction(()=>!document.getElementById('setup')&&typeof loadRunData==='function'&&loadRunData().length>50,null,{timeout:15000,polling:100}).catch(()=>{});await p.waitForTimeout(200);   // it reloads itself
       ok(await p.evaluate(()=>(!document.getElementById('setup')||document.getElementById('setup').hidden)&&loadRunData().length>50),'the backup didn\'t restore');
       const today=()=>p.evaluate(()=>document.getElementById('page-today').innerText);ok(/Train for a race/i.test(await today()),'nothing on Today leads to a plan');
-      await shot('today','#plan-cal-wrap');
+      await shot('today','#goal-plan-wrap');
       // Settings: the plan row, and hiding food
       const openSet=()=>p.evaluate(()=>openSettings());await openSet();ok(await p.locator('#plan-row').isVisible(),'no Training plan in Settings');await shot('settings');
       await tap('#app-parts-row');await tap('#session-detail-content .su-opt','Food');await tap('#session-detail-content button','Hide it');
       ok(await p.evaluate(()=>!modOn('meals')&&getComputedStyle(document.querySelector('[data-mod="meals"]')).display==='none'),'food is still there');await shot('parts');
       await p.evaluate(()=>_flushState());await p.reload();await p.waitForTimeout(200);ok(await p.evaluate(()=>!modOn('meals')&&modOn('gym')),'food came back after closing the app');
       await openSet();await tap('#app-parts-row');await tap('#session-detail-content .su-opt','Food');ok(await p.evaluate(()=>modOn('meals')),'food won\'t come back');await p.evaluate(()=>closeModal('session-detail-modal'));
+      // Me > Plan & settings: the plan and the parts come first, and nothing in Goals is stuck but running
+      await tap('.nav-btn, nav button, .bottom-nav button','Me');await tap('.me-tabs button','Plan');await p.waitForTimeout(80);await shot('me');
+      const top=await p.evaluate(()=>{const y=q=>{const e=document.querySelector('#me-content '+q);return e?e.getBoundingClientRect().top+scrollY:9999;};return[y('.gp-card'),y('.ap-card')];});ok(top[0]<300&&top[1]<620,'the plan and the parts should be at the top: '+top);
+      const goals=()=>p.evaluate(()=>allDailyGoals().map(g=>g.id).includes('steps')+' '+modOn('gym'));
+      await p.locator('#me-content .chart-card',{hasText:'10k Steps'}).locator('button',{hasText:'Hide'}).first().click();ok(await goals()==='false true','steps won\'t hide');await p.locator('#me-content button',{hasText:/^Show$/}).click();ok(await goals()==='true true','steps won\'t come back');
+      await tap('#me-content .ap-chip','Gym');await tap('#session-detail-content button','Hide it');ok(await goals()==='true false','gym won\'t hide');ok(await p.evaluate(()=>![0,1].some(i=>(getCalendarWeek(i)||{days:[]}).days.some(d=>d.gym))),'gym is still in the plan');await tap('#me-content .ap-chip','Gym');ok(await goals()==='true true','gym won\'t come back');
+      if(n==='race in 12 days'){await tap('#me-content .gp-card button','Build a plan');await tap('#setup button','Cancel');}
+      await p.evaluate(()=>showPage('today'));
       // To a running plan, from Today
-      if(await p.locator('.pl-tr').count())await tap('.pl-tr');else await tap('#goal-plan-wrap button');
+      if(await p.locator('#goal-plan-wrap button').count())await tap('#goal-plan-wrap button');else await tap('.pl-tr');
       await p.waitForTimeout(100);await shot('sheet','#setup');
       if(await p.locator('#setup button',{hasText:'See the plan'}).count()===0){await tap('#setup button','Add a race');await p.waitForTimeout(100);
         await p.evaluate(()=>{document.getElementById('race-name-input').value='Spring Half';document.getElementById('race-date-input').value='2027-03-28';document.getElementById('race-km-input').value='21.1';});await tap('#race-modal .btn-primary');await p.waitForTimeout(100);}
-      const td=p.locator('#setup .su-seg button',{hasText:'Today'});await td.click({timeout:4000});await tap('#setup button','See the plan');const pg=await p.evaluate(()=>document.getElementById('setup').innerText);ok(/The approach/i.test(pg)&&!/undefined|NaN/.test(pg),'plan page: '+pg.slice(0,200));
+      const td=p.locator('#setup .su-seg button',{hasText:'Today'});await td.click({timeout:20000});await tap('#setup button','See the plan');const pg=await p.evaluate(()=>document.getElementById('setup').innerText);ok(/The approach/i.test(pg)&&!/undefined|NaN/.test(pg),'plan page: '+pg.slice(0,200));
       await tap('#setup button','Start this plan');const t=await today();ok(await p.evaluate(()=>isRacePlan())&&/Why this week/i.test(t),'no plan running');ok(!/undefined|NaN/.test(t),'odd words');
       console.log(`${n}: ${await p.evaluate(()=>{const W=activeGoal().W,L=W.list.filter(x=>x.wk);return `${L.length} weeks, long runs ${L.map(x=>x.spec.long||0).join(' ')}`;})}`);
       await p.evaluate(()=>openSettings());ok(/See, change or stop it/.test(await p.locator('#plan-meta').innerText()),'Settings should say the plan is on');

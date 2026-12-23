@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="317">
+<meta name="app-version" content="318">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -272,6 +272,8 @@ body{font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-seri
 .gx-bbar{height:8px;border-radius:4px;background:var(--surface);overflow:hidden;margin:2px 0 4px;}
 .gx-bbar i{display:block;height:100%;border-radius:4px;background:var(--green);}
 .gx-bank em{font-style:normal;font-size:12.5px;color:var(--text2);line-height:1.4;}
+.gx-buse{margin:4px 0;}
+.gx-buse .yp-seg button{flex:1;padding:9px 6px;}
 .gx-bank em.gx-bhow{font-size:11.5px;color:var(--text3);}
 .gx-odds{justify-content:center;gap:2px;padding:10px 14px;}
 .gx-tile{border-radius:12px;background:var(--surface2);padding:10px 12px;display:flex;flex-direction:column;min-width:0;}
@@ -14815,7 +14817,7 @@ function oddsLine(p){
   const o=goalOdds(p);if(o>=100)return'';
   const CD=_countdownModel(p,p.remaining,false);
   if(CD){const fk=v=>Math.round(v),col=o>=60?'var(--green)':o>=35?'var(--orange)':'var(--red)';
-    const cush=CD.PR-p.remaining,plan=`The plan has ${fk(CD.PR)} km of runs left for your ${fk(p.remaining)}${cush>=0.5?` (${fk(cush)} of them your bank)`:cush<=-0.5?`, ${fk(-cush)} km short`:''}.`;
+    const cush=CD.PR-p.remaining,plan=`The plan has ${fk(CD.PR)} km of runs left for your ${fk(p.remaining)}${cush>=0.5?` (${fk(cush)} ${(goalBank()||{}).km>0?'of them your bank':'to spare'})`:cush<=-0.5?`, ${fk(-cush)} km short`:''}.`;
     const rec=CD.P>0?`Day by day, you've run ${fk(CD.A/CD.P*100)}% of what it asked this month (${fk(CD.A)} of ${fk(CD.P)} km, each day counted up to its plan: km over a day's plan put you ahead on the ribbon but don't count here)`:`None of this month's planned runs have come round yet`;
     const lean=CD.P<60&&CD.C?`; with ${CD.n<=1?'so little':'only '+CD.n+' runs'} in, the coach still leans on your year (best ${fk(CD.C.cap)} km a week against the ${fk(CD.rate)} it asks now)`:'';
     return`<b>Coach's odds:</b> <span style="color:${col};font-weight:800;">${o}%</span> to finish. ${plan} ${rec}${lean}. Every planned run you do moves it up; a skipped one moves it down.`;}
@@ -15247,7 +15249,7 @@ function finalLapHtml(p){
   const now=today(),ahead=_plannedAhead(),n=ahead.length,km=ahead.reduce((a,r)=>a+r.km,0),days=`${p.daysLeft} day${p.daysLeft===1?'':'s'}`;
   const rem=Math.ceil(p.remaining);
   if(rem<=FINAL_PUSH_KM){
-    const gap=Math.round(rem-km),status=n===0?'No runs planned yet':km>=rem-0.5?`${n} run${n===1?'':'s'} planned (${Math.round(km)} km): enough to get there`:`${n} run${n===1?'':'s'} planned (${Math.round(km)} km): ${gap} km short of the line`;
+    const gap=Math.round(rem-km),status=n===0?'No runs planned yet':km>=rem-0.5?`${n} run${n===1?'':'s'} planned (${Math.round(km)} km${km-rem>=0.5?`, ${Math.round(km-rem)} spare`:''}): enough to get there`:`${n} run${n===1?'':'s'} planned (${Math.round(km)} km): ${gap} km short of the line`;
     return`<div class="fl push"><b>The final push</b><span>${rem} km to go · ${days}</span><div class="fl-bar" role="img" aria-label="${FINAL_PUSH_KM-rem} of the last ${FINAL_PUSH_KM} km done"><i style="width:${Math.max(2,(FINAL_PUSH_KM-rem)/FINAL_PUSH_KM*100).toFixed(0)}%"></i></div><em>${status}</em></div>`;
   }
   if(now.getMonth()!==11||now.getDate()<24)return'';
@@ -15463,7 +15465,7 @@ function renderGoalDecember(p){
     cells+=`<div class="gd-c ${cls}${D?(D.earned?' earned':' short'):''}${d===25?' xmas':''}${tk?' tkt':''}${sp?' spare':''}"${km>0?` onclick="openDoor('${ds}',event)" role="button" aria-label="Open door ${d}"`:''}><span>${d}</span><b>${mid}</b>${deco?`<i>${deco}</i>`:''}${gt&&(km>0||pl>0)?`<u class="gd-gm${gd?' d':''}">${DUMBBELL}</u>`:''}</div>`;}
   return`<div class="gd"><div class="gd-h"><span>The December 31</span><em>${Math.round(kmD)} km in ${ranD} run${ranD===1?'':'s'} so far</em></div>
     <div class="gd-w">${['M','T','W','T','F','S','S'].map(x=>`<i>${x}</i>`).join('')}</div><div class="gd-g">${cells}</div>
-    <div class="gd-key"><span><i class="k ran earned"></i>hit the plan</span><span><i class="k ran short"></i>ran, but shorter</span><span><i class="k gym"></i>gym done</span>${fr?'<span><i class="k tkt"></i>golden ticket</span>':''}${spares?`<span><i class="k spare"></i>spare: your bank</span>`:''}<span>tap a door to open it</span></div></div>`;
+    <div class="gd-key"><span><i class="k ran earned"></i>hit the plan</span><span><i class="k ran short"></i>ran, but shorter</span><span><i class="k gym"></i>gym done</span>${fr?'<span><i class="k tkt"></i>golden ticket</span>':''}${spares?`<span><i class="k spare"></i>spare${(goalBank()||{}).km>0?': your bank':''}</span>`:''}<span>tap a door to open it</span></div></div>`;
 }
 function renderYearGoalCard(){
   const wrap=document.getElementById('year-goal-wrap');
@@ -16531,6 +16533,9 @@ function goalBank(){
     const ranToday=loadRunData().some(r=>r.date===td&&r.loggedAt>=g.startedAt);
     g.bank={year:g.year,from:ranToday?dk(addDays(now,1)):td,km:km0};saveState();
   }
+  // Spent (setBankUse): nothing spare is planned in; what was in it is kept in case it's put back
+  const U=g.bankUse;
+  if(U&&U.year===g.year&&td>=U.ds){const cap=_bankCap(rem);return{km:0,cap,day:null,used:true,saved:Math.min(cap,U.km)};}
   const runs=loadRunData().filter(r=>r.loggedAt&&r.loggedAt>=g.startedAt&&r.date>=g.bank.from&&r.date<=td);
   const key=[td,g.bank.from,g.bank.km,rem,runs.length,runs.reduce((a,r)=>a+goalKm(r),0),_asOfDepth].join('|');
   if(_bankMemo.key===key)return _bankMemo.v;
@@ -16550,6 +16555,37 @@ function goalSlackKm(){
   const g=state.yearRunGoal;if(!g)return 0;const now=today();if(now.getFullYear()!==g.year)return 0;
   const b=goalBank();return b?b.km:0;
 }
+// Using the bank (owner, v318: "a toggle that says use the bank, and it would adjust the runs"). On, the
+// spare km come out of the runs ahead, so they add up to exactly what's left; from then on a long run
+// shortens the runs ahead and a short one lengthens them. Off, the spare km are planned back in, up to
+// what a full bank holds by then. state.yearRunGoal.bankUse = {year, ds, km, rem} while it's on.
+function setBankUse(on,e){
+  if(e)e.stopPropagation();
+  const g=state.yearRunGoal,b=goalBank();if(!b||!!b.used===on)return;
+  const tile=e&&e.target.closest('.gx-bank'),top=tile?tile.getBoundingClientRect().top:null;
+  const now=today(),td=dk(now),rem=Math.max(0,g.startRemaining-getGoalRunKm(g));
+  if(on)g.bankUse={year:g.year,ds:td,km:b.km,rem};
+  else{
+    // Changed your mind with nothing run in between: the bank is as it was. Otherwise it reopens from here.
+    const same=g.bankUse.ds===td&&g.bankUse.rem===rem;delete g.bankUse;
+    if(!same)g.bank={year:g.year,from:loadRunData().some(r=>r.date===td&&r.loggedAt>=g.startedAt)?dk(addDays(now,1)):td,km:b.saved};
+  }
+  _cwMemo={};saveState();haptic('light');refreshPlanViews();
+  if(top!=null)_planReanchor({sel:'.gx-bank',i:0,top});
+}
+// The plan and the odds with the bank the other way round, for the two buttons. Nothing is saved.
+function _bankOther(p,b){
+  const g=state.yearRunGoal,use=g.bankUse,bank=g.bank,_s=saveState,tp=state.todayPlan,ms=state.mealSnap;
+  const sum=()=>Math.round(_plannedAhead().reduce((a,r)=>a+r.km,0));
+  const cur={km:sum(),odds:goalOdds(p)};let alt=cur;
+  try{
+    saveState=()=>{};_cwMemo={};
+    if(b.used){delete g.bankUse;g.bank={year:g.year,from:dk(addDays(today(),1)),km:b.saved};}
+    else g.bankUse={year:g.year,ds:dk(today()),km:b.km};
+    alt={km:sum(),odds:goalOdds(p)};
+  }finally{saveState=_s;_cwMemo={};g.bank=bank;if(use)g.bankUse=use;else delete g.bankUse;state.todayPlan=tp;state.mealSnap=ms;}
+  return b.used?{use:cur,keep:alt}:{use:alt,keep:cur};
+}
 // What the bank covers: the smallest run still to come (a race doesn't count).
 function _bankCover(b){
   const runs=_plannedAhead().filter(r=>r.x.type!=='Race'&&r.ds>dk(today())).map(r=>Math.round(r.km));
@@ -16557,14 +16593,19 @@ function _bankCover(b){
 }
 function bankTile(){
   const b=goalBank();if(!b||!(b.cap>0))return'';
+  const p=getYearGoalProgress(),O=b.km>0||b.saved>0?_bankOther(p,b):null;
+  const seg=O?`<div class="gx-buse"><span class="yp-seg"><button class="${b.used?'':'on'}" aria-pressed="${!b.used}" onclick="setBankUse(false,event)">Keep it spare · ${O.keep.km} km</button><button class="${b.used?'on':''}" aria-pressed="${!!b.used}" onclick="setBankUse(true,event)">Use the bank · ${O.use.km} km</button></span></div>`:'';
+  if(b.used)return`<div class="gx-tile gx-bank"><div class="gx-bh"><span class="gx-l">Spare km bank</span><b>In use</b></div>${seg}
+    <em>The runs ahead have no spare km in them: ${O?O.use.km:Math.round(p.remaining)} km planned for the ${Math.round(p.remaining)} left. A missed or short run goes back into the days after.</em>
+    ${O?`<em class="gx-bhow">Keeping it spare plans ${O.keep.km} km. Coach's odds: ${O.keep.odds}% that way, ${O.use.odds}% this way.</em>`:''}</div>`;
   const C=_bankCover(b),full=b.km>=b.cap,pct=Math.min(100,b.km/b.cap*100);
   const line=b.km<=0?'Empty: a short run now goes back into the plan, and the runs ahead grow.'
     :C.last?'The last run carries it: anything past the line is spare.'
     :C.covers?(full?'Full: miss any one run and you still finish.':`Covers a missed ${C.min} km run. ${b.cap-b.km} km more fills it.`)
     :`Covers short runs; a missed ${C.min} km run would leave ${C.min-b.km} km to find.${full?'':` ${b.cap-b.km} km over the plan fills it.`}`;
   return`<div class="gx-tile gx-bank"><div class="gx-bh"><span class="gx-l">Spare km bank</span><b>${b.km}<small> / ${b.cap} km</small></b></div>
-    <div class="gx-bbar"><i style="width:${pct.toFixed(1)}%"></i></div><em>${line}</em>
-    <em class="gx-bhow">Km over a day's plan go in, km short come out. Past full, extra km shorten the runs ahead.</em></div>`;
+    <div class="gx-bbar"><i style="width:${pct.toFixed(1)}%"></i></div>${seg}<em>${line}</em>
+    <em class="gx-bhow">Km over a day's plan go in, km short come out. Past full, extra km shorten the runs ahead.${O?` Using it cuts the runs ahead from ${O.keep.km} to ${O.use.km} km, with nothing spare. Coach's odds: ${O.keep.odds}% → ${O.use.odds}%.`:''}</em></div>`;
 }
 function buildYearPlan(startMon,R,opts){
   const g=state.yearRunGoal,S=opts&&opts.slack>0?opts.slack:0;

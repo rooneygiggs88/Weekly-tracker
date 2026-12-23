@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="326">
+<meta name="app-version" content="327">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -3008,8 +3008,12 @@ html.mod-off-gym .yr-teaser{grid-template-columns:repeat(2,1fr);}
       <button class="seg-tab" data-theme-pref="dark" onclick="setThemePref('dark')">Dark</button>
     </div>
     <div class="chart-card" style="padding:0 0;">
-      <div class="settings-row" id="app-parts-row" style="display:none;padding:16px 20px;" onclick="closeModal('settings-modal');openAppSettings()">
-        <div><div class="settings-row-label">What's in your app</div><div class="settings-row-meta">Gym, habits, food, nicotine, weight; your running goal</div></div>
+      <div class="settings-row" id="plan-row" style="display:none;padding:16px 20px;" onclick="closeModal('settings-modal');openGoalSheet()">
+        <div><div class="settings-row-label">Training plan</div><div class="settings-row-meta" id="plan-meta">Build one for a race</div></div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </div>
+      <div class="settings-row" id="app-parts-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openAppSettings()">
+        <div><div class="settings-row-label">What's in your app</div><div class="settings-row-meta" id="parts-meta">Gym, habits, food, nicotine, weight; your running goal</div></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
       <div class="settings-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openGelSettings()">
@@ -3556,7 +3560,10 @@ const BUILTIN_SESSIONS=[{id:'gym',name:'Gym',type:'weekly',weeklyTarget:2},{id:'
 //   state.app = {v:1, mods:{gym,habits,meals,nicotine,body}, steps, hr, goal:{type,…}, now:{…}}
 // Running and the morning check-in are always on. A part switched off keeps its data; it's only hidden.
 const APP_MODS=['gym','habits','meals','nicotine','body'];
-function modOn(k){const a=state.app;return !a||!a.mods||a.mods[k]!==false;}
+// A phone from before set-up can switch parts off too, in Settings: state.parts = {gym:false,…}, absent = all on.
+function _mods(){return state.app?state.app.mods:state.parts;}
+function _setMod(k,v){if(state.app)state.app.mods={...(state.app.mods||{}),[k]:v};else state.parts={...(state.parts||{}),[k]:v};}
+function modOn(k){const m=_mods();return !m||m[k]!==false;}
 function appGoalType(){const a=state.app;return a&&a.goal&&a.goal.type||null;}
 // Gym sessions the coach places in a normal week: 2 on a phone without set-up, as always
 function gymPerWeek(){if(!modOn('gym'))return 0;const a=state.app,t=state.builtinTargets&&state.builtinTargets.gym;return a&&t!=null?t:2;}
@@ -4334,7 +4341,7 @@ function getTrophies(){
   // A part switched off on this phone: its trophies still to win go (any already earned stay)
   const offT=t=>(!modOn('gym')&&(t.cat==='Strength'||/^(gymwk|both)/.test(t.id)))||(!modOn('habits')&&/^(perfect|pstreak)/.test(t.id))
     ||(!modOn('nicotine')&&/^(vape|nicfree)/.test(t.id))||(!modOn('body')&&/^weigh/.test(t.id));
-  return state.app?T.filter(t=>t.earned||!offT(t)):T;
+  return _mods()?T.filter(t=>t.earned||!offT(t)):T;
 }
 function medalFace(ic){const [a,b]=String(ic).split('|');return`<b>${esc(a)}</b>${b?`<i>${esc(b)}</i>`:''}`;}
 const TROPHY_TIER_COL={bronze:'#c98a4b',silver:'#9aa7b8',gold:'#e0b43a',plat:'#7fd6e8',diamond:'#b88cff'};
@@ -5928,7 +5935,7 @@ function renderPlanCalendar(){
     ${_noFitHtml(Y,f1)}
     ${_plWeek(w0)}
     ${renderYearGoalWeek()}${spec?goalHtml()+weekWhyHtml(w0,'this')+planPacesHtml():''}
-    <div class="pl-rows">${nextRow}${allRow}${howRow}</div>
+    <div class="pl-rows">${nextRow}${allRow}${howRow}${!state.app&&!state.racePlan?`<div class="pl-row pl-tr" role="button" onclick="event.stopPropagation();openGoalSheet()"><b>Train for a race</b><span>build a plan for it</span><i>›</i></div>`:''}</div>
     ${spec?`<div class="pl-wbtn"><button class="yg-link" onclick="openPlanPage()">The whole plan, and why</button>${state.app?'':'<button class="yg-link" onclick="openGoalSheet()">Change or stop it</button>'}</div>`:''}
   </div>`;
   _runTicks(el);
@@ -14736,7 +14743,10 @@ function setThemePref(t){
 const APP_BUILD=(()=>{const m=document.querySelector('meta[name="app-version"]');return m?m.content:'';})();
 function openSettings(){
   const b=document.getElementById('app-build');if(b)b.textContent=APP_BUILD;
-  {const r=document.getElementById('app-parts-row');if(r)r.style.display=state.app?'':'none';}
+  // (a set-up phone's plan comes with its goal, under What's in your app)
+  {const P=state.racePlan;document.getElementById('plan-row').style.display=state.app?'none':'';
+    document.getElementById('plan-meta').textContent=P?`${P.name||'Your race'}${P.start>dk(today())?`, starts ${_dayLong(P.start)}`:''}. See, change or stop it`:'Build one for a race, from 5K to marathon';
+    document.getElementById('parts-meta').textContent=state.app?'Gym, habits, food, nicotine, weight; your running goal':'Show or hide gym, habits, food, nicotine, weight';}
   const bm=document.getElementById('backup-meta');
   if(bm){const d=state.lastBackupAt?Math.floor((today()-new Date(state.lastBackupAt+'T12:00:00'))/864e5):null;
     bm.innerHTML=`${d==null?'Never backed up':d<=0?'Backed up today':`Last backup ${d} day${d===1?'':'s'} ago`} · ${_storagePersisted?'storage protected':'storage not yet protected'}`;
@@ -17428,6 +17438,8 @@ function renderGoalPlanCard(){
   if(P){if(P.start<=dk(today()))return;
     el.innerHTML=card('Coming up',`${esc(P.name||'Your race')} plan`,`Starts on ${_dayLong(P.start)}. Until then nothing changes.`,`<button class="su-pill" onclick="openGoalSheet()">See or change it</button>`);return;}
   const r=planRaces().find(x=>x.priority!=='B'&&daysUntil(x.date)>=28&&daysUntil(x.date)<=182);
+  // No year goal means no Plan card, so its "Train for a race" line needs a home of its own
+  if(!r&&!activeGoal()){el.innerHTML=card('Training plan','Train for a race','Pick a race from 5K to marathon and get a plan built for it, with a reason for every run.','<button class="su-pill gp-go" onclick="openGoalSheet()">Build a plan</button>');return;}
   if(!r||state.goalNo===_raceKey(r))return;
   const w=Math.round(daysUntil(r.date)/7);
   el.innerHTML=card('Your next big one',esc(r.name||'Your race'),`${w} weeks away. Want a plan built for it? Long runs, harder sessions and paces, each with a reason.`,`<button class="su-pill gp-go" onclick="openGoalSheet('${_raceKey(r)}')">Plan it</button><button class="su-link" onclick="state.goalNo='${_raceKey(r)}';saveState();renderToday();">Not now</button>`);
@@ -18713,7 +18725,7 @@ function buildWeekReview(mon){
   // Gym + PBs (heaviest weight or best e1RM vs everything before this week)
   const gymAll=loadGymData();
   const gymWk=gymAll.filter(s=>inWk(s.date||''));
-  const gymTarget=state.app?gymPerWeek():(state.builtinTargets&&state.builtinTargets.gym)||2;
+  const gymTarget=state.app||!modOn('gym')?gymPerWeek():(state.builtinTargets&&state.builtinTargets.gym)||2;
   const prior={};
   gymAll.filter(s=>(s.date||'')<monStr).forEach(s=>(s.exercises||[]).forEach(e=>(e.sets||[]).filter(x=>!x.warmup&&!x.technique&&parseFloat(x.weight||0)>0).forEach(x=>{
     const w=parseFloat(x.weight),r=parseFloat(x.reps||0),est=r===1?w:w*(1+r/30);
@@ -18747,7 +18759,7 @@ function buildWeekReview(mon){
     return{name:g.name,done,days};
   }).filter(h=>h.days>0);
   // Verdict + one focus line, from the weakest area
-  const runHit=runTarget?km>=runTarget-0.05:null,gymHit=state.app&&!gymTarget?null:gymWk.length>=gymTarget;
+  const runHit=runTarget?km>=runTarget-0.05:null,gymHit=(state.app||!modOn('gym'))&&!gymTarget?null:gymWk.length>=gymTarget;
   const hits=[runHit,gymHit].filter(x=>x===true).length,checks=[runHit,gymHit].filter(x=>x!==null).length;
   const verdict=!checks?(km>0?'A week in the bank.':'Quiet week. Next one starts fresh.'):hits===checks?(runHit&&km>runTarget*1.05?'Strong week. Running target beaten.':'Strong week. Targets hit.')
     :hits>0?(runHit===false?'Solid week. Running came up short.':'Solid week. Gym came up short.')
@@ -22453,19 +22465,18 @@ function appGoalName(){
   return'Not set';
 }
 function openAppSettings(){
-  if(!state.app)return;
-  const A=state.app,G=A.goal||{};
+  const A=state.app||{},G=A.goal||{};
   const row=([id,t,d])=>`<button class="su-opt${modOn(id)?' on':''}" onclick="appPartTap('${id}','settings')"><span class="su-tick">${modOn(id)?_suSvg('tick',14,3.5):''}</span><span class="t"><b>${t}</b><em>${d}</em></span></button>`;
   const gw=modOn('gym')?`<div class="su-lbl" style="margin-top:16px;">Gym sessions a week</div><div class="su-seg">${[1,2,3].map(v=>`<button class="${gymPerWeek()===v?'on':''}" onclick="setAppGym(${v})">${v}</button>`).join('')}</div>`:'';
   const wk=G.type==='kmWeekly'?`<div class="su-lbl" style="margin-top:16px;">Km a week</div><div class="su-seg">${[10,20,35,50].map(v=>`<button class="${+G.weeklyKm===v?'on':''}" onclick="setAppWeeklyKm(${v})">${v}</button>`).join('')}</div>`:'';
   document.getElementById('session-detail-content').innerHTML=`<h3>What's in your app</h3>
     <p class="su-sm" style="margin:0 0 12px;">Running and the morning check-in are always on. Tap a part to add it or hide it; anything you logged stays.</p>
-    <div class="su-opts">${SU_PARTS.map(row).join('')}</div>${gw}
+    <div class="su-opts">${SU_PARTS.map(row).join('')}</div>${!state.app?'':`${gw}
     <div class="su-lbl" style="margin-top:16px;">Heart rate on runs</div>
     <div class="su-seg"><button class="${A.hr?'on':''}" onclick="setAppHr(true)">Always add it</button><button class="${A.hr?'':'on'}" onclick="setAppHr(false)">Optional</button></div>
     <div class="su-lbl" style="margin-top:16px;">Running goal</div><div class="su-race"><div><b>${esc(appGoalName())}</b></div></div>${wk}${raceGoalOn()||G.type==='fitness'||G.type==='kmWeekly'?`<div class="su-lbl" style="margin-top:16px;">Runs a week</div><div class="su-seg">${[2,3,4,5,6].map(v=>`<button class="${runsPerWeek()===v?'on':''}" onclick="setAppRuns(${v})">${v}</button>`).join('')}</div>`:''}
     <button class="su-pill ps-wide" style="margin-top:16px;" onclick="closeModal('session-detail-modal');openSetup(true)">Run set-up again</button>
-    <p class="su-sm" style="text-align:center;">The six steps, filled in with your answers. Nothing gets deleted.</p>`;
+    <p class="su-sm" style="text-align:center;">The six steps, filled in with your answers. Nothing gets deleted.</p>`}`;
   openModal('session-detail-modal');
 }
 // The Me card: the parts at a glance, the goal, and the ways to change them.
@@ -22499,7 +22510,13 @@ const PART_INFO={
     keeps:'Your weigh-ins stay.'}
 };
 var _ps=null;   // the open part sheet: which part, where it came from, its answers so far
-function appPartTap(k,from){if(!state.app||!PART_INFO[k])return;_ps=null;haptic('light');if(modOn(k))confirmPartOff(k,from);else openPartSheet(k,from);}
+function appPartTap(k,from){
+  if(!PART_INFO[k])return;_ps=null;haptic('light');
+  if(modOn(k))return confirmPartOff(k,from);
+  if(state.app)return openPartSheet(k,from);
+  // A phone from before set-up had it all along, so it just comes back as it was
+  _setMod(k,true);_cwMemo={};saveState();applyAppMods();openAppSettings();refreshActivePage();toastMsg(PART_INFO[k].on);
+}
 function _psBack(){const f=_ps&&_ps.from;_ps=null;if(f==='settings')openAppSettings();else closeModal('session-detail-modal');}
 function openPartSheet(k,from){
   const P=PART_INFO[k];if(!P||!state.app)return;
@@ -22577,11 +22594,11 @@ function confirmPartOff(k,from){
   openModal('session-detail-modal');
 }
 function partOff(k){
-  const A=state.app,P=PART_INFO[k];if(!A||!P)return;
+  const P=PART_INFO[k];if(!P)return;
   const from=_ps&&_ps.from;_ps=null;
-  A.mods={...(A.mods||{}),[k]:false};_cwMemo={};saveState();applyAppMods();haptic('light');
+  _setMod(k,false);_cwMemo={};saveState();applyAppMods();haptic('light');
   if(from==='settings')openAppSettings();else closeModal('session-detail-modal');
-  refreshActivePage();toastMsg(`${P.name} hidden. Switch it back on from Me`);
+  refreshActivePage();toastMsg(`${P.name} hidden. Switch it back on from ${state.app?'Me':'Settings'}`);
 }
 function setAppGym(v,quiet){state.builtinTargets=state.builtinTargets||{};state.builtinTargets.gym=v;_cwMemo={};saveState();if(!quiet){haptic('light');openAppSettings();refreshActivePage();}}
 function setAppHr(v){if(!state.app)return;state.app.hr=!!v;saveState();haptic('light');openAppSettings();}

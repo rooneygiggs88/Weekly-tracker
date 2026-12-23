@@ -46,3 +46,8 @@ last year's bank never touches the plan, "I'm fine now" brings it back whole, an
 
 The coach snapshot was accepted again in v326, because exact km moves the 2027 year goal. The new plans were checked to be the
 same, byte for byte, as `main` v319 with only exact km added.
+
+`ways-in.js` restores a backup on a fresh phone and taps its way to a running plan, whatever races are saved, and hides and
+brings back a part of the app. It exists because the plan could once only be found from a card that most phones never showed.
+
+    node tests/ways-in.js                    # must print "all good"

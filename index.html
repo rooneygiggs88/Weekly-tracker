@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="318">
+<meta name="app-version" content="319">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -14749,8 +14749,8 @@ function _goalOddsModel(p,rem,days){
 // the line this month?" Weeks out, your year is the best guide; in the last 28 days the plan is laid
 // out run by run, so the question becomes "will you run what's on it?". The evidence is how much of
 // what the plan asked for you've run this month (each day's plan as it stood that morning, the
-// doors' record; race days aside; km beyond a day's plan don't raise the rate, they're already off
-// what's left). Until there's enough of the month in, it leans on your year: the prior is your
+// doors' record; race days aside; since v319 km beyond a day's plan make up for short days, up to 100%
+// of the plan, at the owner's ask). Until there's enough of the month in, it leans on your year: the prior is your
 // best rate against the rate the plan asks, worth about four runs (COUNTDOWN_PRIOR_KM), so one
 // run either way moves it but doesn't swing it.
 // Expected km = that rate × the plan's km still to come (cushion included), plus a little make-up
@@ -14773,11 +14773,12 @@ function _countdownModel(p,rem,extraOnly){
   // (A "what if" that takes today's run away again, as the odds before it do, is still the day's plan less what's supposed.)
   const tLeft=L>0&&Th>=L-0.05?Math.max(0,_plannedAhead().filter(r=>r.ds===td).reduce((a,r)=>a+r.km,0)-(Th-L)):Math.max(0,tp-Th);
   const PR=ahead+tLeft,nDays=new Set(AH.map(r=>r.ds)).size+(tLeft>0.5?1:0);
-  // This month's record: planned km against what was run, day by day
+  // This month's record: planned km against what was run, extra km and rest-day runs included
   let P=0,A=0,n=0;
   for(let x=new Date(m1+'T12:00:00');dk(x)<td;x=addDays(x,1)){const ds=dk(x);if(_calRaceOn(ds))continue;
-    const pl=+planOn(ds)||0;if(pl>0){P+=pl;A+=Math.min(kmOn(ds),pl);n++;}}
-  if(tp>0&&Th>0&&!_calRaceOn(td)){P+=tp;A+=Math.min(Th,tp);n++;}
+    const pl=+planOn(ds)||0;A+=kmOn(ds);if(pl>0){P+=pl;n++;}}
+  if(Th>0&&!_calRaceOn(td)){A+=Th;if(tp>0){P+=tp;n++;}}
+  A=Math.min(A,P);   // extra km make up for short days, but don't take the record past 100%
   // The prior: your year's best weekly rate against what the plan asks a week from here: km per run
   // day still to come × the goal's run days a week, so a day going by, run or rest, doesn't move it
   // on its own (a rolling window did: a rest day leaving it read as the plan getting harder)
@@ -14818,9 +14819,9 @@ function oddsLine(p){
   const CD=_countdownModel(p,p.remaining,false);
   if(CD){const fk=v=>Math.round(v),col=o>=60?'var(--green)':o>=35?'var(--orange)':'var(--red)';
     const cush=CD.PR-p.remaining,plan=`The plan has ${fk(CD.PR)} km of runs left for your ${fk(p.remaining)}${cush>=0.5?` (${fk(cush)} ${(goalBank()||{}).km>0?'of them your bank':'to spare'})`:cush<=-0.5?`, ${fk(-cush)} km short`:''}.`;
-    const rec=CD.P>0?`Day by day, you've run ${fk(CD.A/CD.P*100)}% of what it asked this month (${fk(CD.A)} of ${fk(CD.P)} km, each day counted up to its plan: km over a day's plan put you ahead on the ribbon but don't count here)`:`None of this month's planned runs have come round yet`;
+    const rec=CD.P>0?CD.A>=CD.P-0.05?`You've run all ${fk(CD.P)} km it asked this month, race days aside, with extra km making up for any short days`:`You've run ${Math.min(99,fk(CD.A/CD.P*100))}% of what it asked this month (${fk(CD.A)} of ${fk(CD.P)} km, race days aside; extra km make up for short days)`:`None of this month's planned runs have come round yet`;
     const lean=CD.P<60&&CD.C?`; with ${CD.n<=1?'so little':'only '+CD.n+' runs'} in, the coach still leans on your year (best ${fk(CD.C.cap)} km a week against the ${fk(CD.rate)} it asks now)`:'';
-    return`<b>Coach's odds:</b> <span style="color:${col};font-weight:800;">${o}%</span> to finish. ${plan} ${rec}${lean}. Every planned run you do moves it up; a skipped one moves it down.`;}
+    return`<b>Coach's odds:</b> <span style="color:${col};font-weight:800;">${o}%</span> to finish. ${plan} ${rec}${lean}. ${o>=90?'Keep to the plan and it holds':'Every planned run you do moves it up'}; a skipped one moves it down.`;}
   const{best,need}=_goalOddsParts(p),fk=v=>Math.round(v),shown=p.perWeekNeeded!=null?p.perWeekNeeded:need;
   const M=p.daysLeft>7?_goalOddsModel(p,p.remaining,_goalDaysEff(p)):null;
   let why;

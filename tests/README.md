@@ -38,3 +38,11 @@ weeks or aim too high. Race pace has to build, repeat or step back to match, and
 injured, a month off, and a race or an ill morning on the way.
 
     node tests/rough.js; node tests/injury.js; node tests/open.js     # each must print "all good"
+
+`live-bits.js` checks what came from `main` (the bank switch, "Not 100%" off switch, exact km from 2027) next to a race plan:
+last year's bank never touches the plan, "I'm fine now" brings it back whole, and the year goal counts every 10 m.
+
+    node tests/live-bits.js                  # must print "all good"
+
+The coach snapshot was accepted again in v326, because exact km moves the 2027 year goal. The new plans were checked to be the
+same, byte for byte, as `main` v319 with only exact km added.

@@ -2,6 +2,7 @@
 
 Status: stages 0 to 4 are built, plus the first part of stage 5: "Train for a race" on the owner's phone (v323), and v324's
 rough mornings, injury history and plans without a race. All are waiting for the owner's go-ahead for `main`.
+v326 joins in `main` up to v319 and the exact-km change (`claude/eager-curie-loof87`), so this branch now holds everything.
 Not built: strength work tied to the plan, and "why did a past race go wrong" (faded, hit the wall). Not tried by real runners yet.
 
 What v324 settled:

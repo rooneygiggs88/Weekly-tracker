@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="329">
+<meta name="app-version" content="330">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -3568,11 +3568,12 @@ function stepsOn(){return state.app?!!state.app.steps:!(state.parts&&state.parts
 function modOn(k){const m=_mods();return !m||m[k]!==false;}
 function appGoalType(){const a=state.app;return a&&a.goal&&a.goal.type||null;}
 // Gym sessions the coach places in a normal week: 2 on a phone without set-up, as always
-function gymPerWeek(){if(!modOn('gym'))return 0;const a=state.app,t=state.builtinTargets&&state.builtinTargets.gym;return a&&t!=null?t:2;}
+// 0 with gym switched on: nothing planned and no target, but sessions can still be logged
+function gymPerWeek(){if(!modOn('gym'))return 0;const a=state.app||state.gymSet,t=state.builtinTargets&&state.builtinTargets.gym;return a&&t!=null?t:2;}
 function applyAppMods(){const c=document.documentElement.classList;APP_MODS.forEach(k=>c.toggle('mod-off-'+k,!modOn(k)));}
 function allDailyGoals(){if(!modOn('habits'))return[];const cg=Array.isArray(state.customGoals)?state.customGoals:[];return[...(stepsOn()?BUILTIN_DAILY:[]),...cg.filter(g=>g.type==='daily')];}
 function runHrNeeded(){return !state.app||state.app.hr===true;}
-function allSessionGoals(){const cg=Array.isArray(state.customGoals)?state.customGoals:[];return[...BUILTIN_SESSIONS.filter(g=>g.id!=='gym'||modOn('gym')),...(modOn('habits')?cg.filter(g=>g.type==='weekly'):[])];}
+function allSessionGoals(){const cg=Array.isArray(state.customGoals)?state.customGoals:[];return[...BUILTIN_SESSIONS.filter(g=>g.id!=='gym'||gymPerWeek()>0),...(modOn('habits')?cg.filter(g=>g.type==='weekly'):[])];}
 function allGoals(){return[...allDailyGoals(),...allSessionGoals()];}
 
 // ── CHECKS ──
@@ -5071,7 +5072,7 @@ function getCoachBriefing(){
   }
   const gym=loadGymData();const lastGym=gym.length?gym[gym.length-1].date:null;
   const gymGap=lastGym?Math.round((new Date(td+'T12:00:00')-new Date(lastGym+'T12:00:00'))/864e5):null;
-  const gymLine=getGymCoachLine();
+  const gymLine=gymPerWeek()?getGymCoachLine():'';
   if(gymLine)out.push({ic:'dumbbell',t:gymLine,go:"showPage('train');switchTrainTab('gym')"});
   const sl=getSleepCoachLine();if(sl)out.push({ic:'moon',t:sl,go:"showPage('trends');switchTrendsTab('wellness')"});
   const hb=getHabitCoachLine();if(hb)out.push({ic:'habits',t:hb,go:"document.getElementById('goal-stack').scrollIntoView({behavior:'smooth',block:'center'})"});
@@ -5511,7 +5512,7 @@ function _getCalendarWeek(weekOffset){
     return{mon:monK,weekOffset,kind:W.kind,target:W.target,days,raceBefore,coach:W.coach};
   }
   const keyIdx=new Set(days.filter(d=>d.planned.some(p=>p.type==='Long'||p.type==='Tempo'||p.type==='Race')).map(d=>d.i));
-  const wantGym=W.kind==='race'||W.kind==='taper'?1:2;
+  const wantGym=Math.min(gymPerWeek(),W.kind==='race'||W.kind==='taper'?1:3);
   const afterRace=raceBefore?Math.round((new Date(raceBefore.date+'T12:00:00')-mon)/864e5)+1:null;
   const planGym=!!tmpl||tGym.some(Boolean);
   const gymLoggedOn=new Set(loadGymData().map(x=>x.date));
@@ -5658,7 +5659,7 @@ function undoUsualWeek(){
 }
 function setAvail(i,k,v,e){
   if(e)e.stopPropagation();
-  if(!state.availCustom){state.availCustom=true;state.avail=_FULL_AVAIL();}
+  if(!state.availCustom){state.avail=getAvail();state.availCustom=true;delete state.gymDays;}
   const A=state.avail;A[i][k]=v;
   if(k==='run'&&!v)A[i].long=false;
   if(k==='long'&&v)A[i].run=true;
@@ -6947,7 +6948,7 @@ function renderNextWeekHandover(){
   const pw=w.plan.weeks[0];if(!pw)return'';
   const runs=w.slots.filter(x=>Math.round(x.left||x.km||0)>0).map(x=>`${_planKm(x.left!=null?x.left:x.km)} ${x.type==='Long'?'long':x.type.toLowerCase()}`);
   const kind=_PL_KIND[pw.kind==='build'?_weekKind(getCalendarWeek(1))||'build':pw.kind]||'Next week';
-  const gymTxt=!gymPerWeek()?'':pw.kind==='race'||pw.kind==='taper'?'Gym: one short upper-body session, early in the week.':pw.kind==='recovery'?'Gym: back to normal from midweek if your legs feel good.':'Gym: two sessions, keeping legs away from the long run.';
+  const gymTxt=!gymPerWeek()?'':pw.kind==='race'||pw.kind==='taper'?'Gym: one short upper-body session, early in the week.':pw.kind==='recovery'?'Gym: back to normal from midweek if your legs feel good.':`Gym: ${['','one session','two sessions','three sessions'][gymPerWeek()]||gymPerWeek()+' sessions'}, keeping legs away from the long run.`;
   return`<div class="wr-next"><div class="wr-next-h">${kind} · ${w.target} km</div>
     ${runs.length?`<div class="wr-next-runs">${runs.map(r=>`<span>${r}</span>`).join('')}</div>`:''}
     <p>${pw.note||''} ${gymTxt}</p></div>`;
@@ -7011,8 +7012,8 @@ function renderGymTrendsCoach(){
   const since=_dsAgo(27),prev=_dsAgo(55);
   const g4=gym.filter(g=>g.date>=since),g8=gym.filter(g=>g.date>=prev&&g.date<since);
   // Only what calls for something (owner, Dec 2026): how often you go is in the tiles above
-  if(g4.length===0)lines.push(`<b>No gym sessions in 4 weeks</b> (${g8.length} in the 4 before). Strength fades slowly at first; two short sessions a week gets it back.`);
-  else if(g4.length<4)lines.push(`<b>${g4.length} gym session${g4.length===1?'':'s'} in 4 weeks</b>: two a week is the sweet spot alongside this much running.`);
+  if(g4.length===0&&gymPerWeek())lines.push(`<b>No gym sessions in 4 weeks</b> (${g8.length} in the 4 before). Strength fades slowly at first; two short sessions a week gets it back.`);
+  else if(g4.length<gymPerWeek()*2)lines.push(`<b>${g4.length} gym session${g4.length===1?'':'s'} in 4 weeks</b>: two a week is the sweet spot alongside this much running.`);
   // Sets per muscle per week (last 4 weeks) against the targets the session coach uses.
   const sets={};
   ALL_MUSCLE_GROUPS.forEach(m=>sets[m]=0);g4.forEach(s=>(s.exercises||[]).forEach(e=>_tallySets(sets,e.name,(e.sets||[]).filter(x=>!x.warmup).length)));
@@ -14470,9 +14471,9 @@ function renderCustomGoalsList(){
     ${goalAvatarInline(g.name,34)}
     <div style="flex:1;min-width:0;">
       <div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.name)}</div>
-      <div style="font-size:11px;color:var(--text3);margin-top:1px;">${g.type==='daily'?'Daily · '+(g.inputStyle==='check'?'Checkbox':'Note'):'Weekly · '+g.weeklyTarget+'× per week'}</div>
+      <div style="font-size:11px;color:var(--text3);margin-top:1px;">${g.type==='daily'?'Daily · '+(g.inputStyle==='check'?'Checkbox':'Note'):g.id==='gym'?_gymGoalLine():g.id==='run'?`The coach plans it · ${(state.builtinTargets||{}).run||g.weeklyTarget}+ a week keeps your streak`:'Weekly · '+g.weeklyTarget+'× per week'}</div>
     </div>
-    ${editable?`<button onclick="openGoalModal('${esc(g.id)}')" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">Edit</button>`:g.id==='steps'?`<button onclick="setSteps(${!stepsOn()})" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">${stepsOn()?'Hide':'Show'}</button>`:g.id==='gym'?`<button onclick="appPartTap('gym','card')" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">Hide</button>`:`<span style="font-size:10px;font-weight:700;color:var(--text3);padding:3px 8px;border-radius:8px;background:var(--surface2);flex-shrink:0;">Always on</span>`}
+    ${editable?`<button onclick="openGoalModal('${esc(g.id)}')" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">Edit</button>`:g.id==='steps'?`<button onclick="setSteps(${!stepsOn()})" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">${stepsOn()?'Hide':'Show'}</button>`:g.id==='gym'?`<button onclick="openGymSheet('card')" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">Edit</button>`:`<span style="font-size:10px;font-weight:700;color:var(--text3);padding:3px 8px;border-radius:8px;background:var(--surface2);flex-shrink:0;">Always on</span>`}
   </div>`;
   return`<div class="chart-card" style="margin-bottom:10px;">
     <div class="chart-card-header"><span class="chart-card-title">Goals</span><button onclick="openGoalModal()" style="padding:6px 14px;border-radius:16px;border:none;background:var(--surface2);color:var(--text);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">+ Add</button></div>
@@ -16115,7 +16116,7 @@ function setPlanMode(m,e){if(e)e.stopPropagation();state.planMode=m;getAvail();_
 const _FULL_AVAIL=()=>[0,1,2,3,4,5,6].map(i=>({run:true,long:i>=5,gym:true}));
 function availCustom(){return(state.planMode||'coach')==='coach'&&!!state.availCustom;}
 function getAvail(){
-  if((state.planMode||'coach')==='coach'&&!state.availCustom)return _FULL_AVAIL();
+  if((state.planMode||'coach')==='coach'&&!state.availCustom){const g=state.gymDays;return Array.isArray(g)&&g.length===7?_FULL_AVAIL().map((d,i)=>({...d,gym:!!g[i]})):_FULL_AVAIL();}
   if(Array.isArray(state.avail)&&state.avail.length===7)return state.avail;
   const p=Array.isArray(state.weekPlan)?state.weekPlan:null;
   state.avail=[0,1,2,3,4,5,6].map(i=>{
@@ -16483,7 +16484,9 @@ function _coachWeek(o,mode,monK,td,rkAs){
     const auto=!state.availCustom;
     const restC=[0,1,2,3,4,5,6].filter(i=>inR(i)&&ds(i)>=td&&!runOn(i));
     const hadRest=[0,1,2,3,4,5,6].some(i=>inR(i)&&ds(i)<td&&!byDay(i).length&&!loggedGym.has(ds(i)));
-    const restDay=auto&&!hadRest&&restC.length?restC.sort((a,b)=>((/Long|B2B|Race/.test(typeOn(b-1)||'')||(b===0&&prevKey.includes(-1)))?1:0)-((/Long|B2B|Race/.test(typeOn(a-1)||'')||(a===0&&prevKey.includes(-1)))?1:0))[0]:null;
+    // Gym days you picked: rest goes on one of the others if it can
+    const restP=state.gymDays?restC.filter(i=>!A[i].gym):[],restF=restP.length?restP:restC;
+    const restDay=auto&&!hadRest&&restF.length?restF.sort((a,b)=>((/Long|B2B|Race/.test(typeOn(b-1)||'')||(b===0&&prevKey.includes(-1)))?1:0)-((/Long|B2B|Race/.test(typeOn(a-1)||'')||(a===0&&prevKey.includes(-1)))?1:0))[0]:null;
     const cand=[0,1,2,3,4,5,6].filter(i=>inR(i)&&ds(i)>=td&&A[i].gym&&!(state.gymSkip||{})[ds(i)]&&i!==restDay&&!loggedGym.has(ds(i))&&!key.has(i)&&ds(i)!==afterRaceDay&&!(rI!=null&&(i===rI||i===rI-1)));
     if(restDay!=null)rest.push(restDay);
     const upperOn=i=>kind==='taper'||kind==='race'||key.has(i+1);
@@ -18730,7 +18733,7 @@ function buildWeekReview(mon){
   // Gym + PBs (heaviest weight or best e1RM vs everything before this week)
   const gymAll=loadGymData();
   const gymWk=gymAll.filter(s=>inWk(s.date||''));
-  const gymTarget=state.app||!modOn('gym')?gymPerWeek():(state.builtinTargets&&state.builtinTargets.gym)||2;
+  const gymTarget=state.app||state.gymSet||!modOn('gym')?gymPerWeek():(state.builtinTargets&&state.builtinTargets.gym)||2;
   const prior={};
   gymAll.filter(s=>(s.date||'')<monStr).forEach(s=>(s.exercises||[]).forEach(e=>(e.sets||[]).filter(x=>!x.warmup&&!x.technique&&parseFloat(x.weight||0)>0).forEach(x=>{
     const w=parseFloat(x.weight),r=parseFloat(x.reps||0),est=r===1?w:w*(1+r/30);
@@ -18764,7 +18767,7 @@ function buildWeekReview(mon){
     return{name:g.name,done,days};
   }).filter(h=>h.days>0);
   // Verdict + one focus line, from the weakest area
-  const runHit=runTarget?km>=runTarget-0.05:null,gymHit=(state.app||!modOn('gym'))&&!gymTarget?null:gymWk.length>=gymTarget;
+  const runHit=runTarget?km>=runTarget-0.05:null,gymHit=!gymTarget?null:gymWk.length>=gymTarget;
   const hits=[runHit,gymHit].filter(x=>x===true).length,checks=[runHit,gymHit].filter(x=>x!==null).length;
   const verdict=!checks?(km>0?'A week in the bank.':'Quiet week. Next one starts fresh.'):hits===checks?(runHit&&km>runTarget*1.05?'Strong week. Running target beaten.':'Strong week. Targets hit.')
     :hits>0?(runHit===false?'Solid week. Running came up short.':'Solid week. Gym came up short.')
@@ -18803,7 +18806,7 @@ function renderWeekReviewBody(r,{showNext}={}){
       ${r.runTarget?`<div class="wr-bar"><div style="width:${pct.toFixed(1)}%;background:${r.km>=r.runTarget-0.05?'var(--green)':'var(--orange)'};"></div></div>`:''}
       <div class="wr-line">${r.runCount} run${r.runCount===1?'':'s'}${r.runCount?` · longest ${f1(r.longest)}km`:''}${goalLine}</div></div>
     <div class="wr-sec" data-mod="gym"><div class="wr-sec-h">Gym</div>
-      <div class="wr-line"><strong>${r.gymCount} / ${r.gymTarget}</strong> sessions${r.pbs.length?` · ${r.pbs.length} new PB${r.pbs.length===1?'':'s'}`:''}</div>
+      <div class="wr-line"><strong>${r.gymCount}${r.gymTarget?` / ${r.gymTarget}`:''}</strong> session${!r.gymTarget&&r.gymCount===1?'':'s'}${r.pbs.length?` · ${r.pbs.length} new PB${r.pbs.length===1?'':'s'}`:''}</div>
       ${r.pbs.slice(0,4).map(p=>`<div class="wr-line">PB · ${esc(p.name)} <strong>${p.detail}</strong></div>`).join('')}</div>
     ${r.rec.days?`<div class="wr-sec"><div class="wr-sec-h">Recovery <span style="float:right;font-weight:700;letter-spacing:0;text-transform:none;">vs last week</span></div>
       <div class="wr-row"><span>Sleep score</span><span><strong>${r.rec.sleep!=null?Math.round(r.rec.sleep):'–'}</strong> &nbsp;${delta(r.rec.sleep,r.recPrev.sleep,'')}</span></div>
@@ -20355,7 +20358,7 @@ let _cdCache={k:'',t:0,v:null};
 function _coachDays(offset){
   if(_planBusy||(state.planMode||'coach')!=='coach'||!(state.racePlan||state.yearRunGoal))return null;
   let rl='',gl='';try{rl=(localStorage.getItem('run_data_v2')||'').length;gl=(localStorage.getItem('gym_data_v1')||'').length;}catch(e){}
-  const k=[offset,dk(today()),rl,gl,JSON.stringify([state.weekDays,state.weekSlotEdits,state.low,state.availCustom,state.avail,state.calMoves,state.extraRaces,state.race,state.racePlan,state.app&&state.app.runs])].join('|');
+  const k=[offset,dk(today()),rl,gl,JSON.stringify([state.weekDays,state.weekSlotEdits,state.low,state.availCustom,state.avail,state.gymDays,state.builtinTargets,state.calMoves,state.extraRaces,state.race,state.racePlan,state.app&&state.app.runs])].join('|');
   if(_cdCache.k===k&&Date.now()-_cdCache.t<5000)return _cdCache.v;
   const cw=getCalendarWeek(offset);
   const map={Long:'Long',B2B:'Long',Tempo:'Tempo',Intervals:'Intervals',Sharpener:'Tempo',Recovery:'Easy',Shakeout:'Easy',Strides:'Easy',Easy:'Easy'};
@@ -20833,7 +20836,7 @@ function _liftBest(name,from,to){let b=0,top=null;loadGymData().forEach(s=>{if(s
 function renderGymProgrammeCard(){
   if(!gymProgOn())return`<div class="gpc gpc-off"><span>Running the old splits.</span><button onclick="setGymProgramme('hybrid')">Use the programme</button></div>`;
   const gym=loadGymData(),now=today(),mon=getMonday(now),monK=dk(mon),td=dk(now);
-  const target=(state.builtinTargets&&state.builtinTargets.gym)||2;
+  const want=state.app||state.gymSet?gymPerWeek():(state.builtinTargets&&state.builtinTargets.gym)||2,target=want||1;
   // This week: each programme session done, planned (and when), or still open.
   const cw=(()=>{try{return getCalendarWeek(0);}catch(e){return null;}})();
   const wk=gym.filter(s=>s.date>=monK&&s.date<=td);
@@ -20877,7 +20880,7 @@ function renderGymProgrammeCard(){
     const recomp=lbf&&glbm&&glbm>=lbf-0.5&&g.weight<lw;
     fuel=`<b>${lo}–${hi} g protein a day</b> (1.6–2.2 g per kg at ${_kg(lw)}), spread over 3 or 4 meals. ${recomp?`Your goal (${_kg(+g.weight)} at ${g.bodyFat}%) means losing fat while keeping muscle, so aim for the top of that range and lose no faster than ${(lw*0.005).toFixed(1)} kg a week.`:''}${perWk!=null?` Last 8 weeks: ${perWk<=-0.05?`down ${Math.abs(perWk).toFixed(1)} kg a week`:perWk>=0.05?`up ${perWk.toFixed(1)} kg a week`:'weight steady'}${perWk<-(lw*0.0075)?', faster than strength likes. Eat a little more on lifting days':''}.`:''}`;}
   return`<div class="gpc">
-    <div class="gpc-h"><div><span class="rd-eyebrow">The programme</span><h3>Two full-body sessions a week</h3></div><div class="gpc-n"><b>${doneDays}</b><i>of ${target}</i></div></div>
+    <div class="gpc-h"><div><span class="rd-eyebrow">The programme</span><h3>Two full-body sessions a week</h3></div><div class="gpc-n"><b>${doneDays}</b><i>${want?`of ${want}`:'this week'}</i></div></div>
     <div class="gpc-week">${GYM_PROG_TYPES.map(chip).join('')}</div>
     <div class="gpc-sec"><span class="rd-eyebrow">Consistency · 8 weeks</span>
       <div class="gpc-con">${weeks.map(w=>`<div class="${w.now?'now':''}" title="${w.n} session${w.n===1?'':'s'}">${[3,2,1].map(k=>`<i class="${w.n>=k?(k<=target?'on':'xtra'):k===target?'tgt':''}"></i>`).join('')}</div>`).join('')}</div>
@@ -22472,11 +22475,11 @@ function appGoalName(){
 function openAppSettings(){
   const A=state.app||{},G=A.goal||{};
   const row=([id,t,d])=>`<button class="su-opt${modOn(id)?' on':''}" onclick="appPartTap('${id}','settings')"><span class="su-tick">${modOn(id)?_suSvg('tick',14,3.5):''}</span><span class="t"><b>${t}</b><em>${d}</em></span></button>`;
-  const gw=modOn('gym')?`<div class="su-lbl" style="margin-top:16px;">Gym sessions a week</div><div class="su-seg">${[1,2,3].map(v=>`<button class="${gymPerWeek()===v?'on':''}" onclick="setAppGym(${v})">${v}</button>`).join('')}</div>`:'';
+  const gw=modOn('gym')?`<button class="su-pill ps-wide" style="margin-top:10px;" onclick="openGymSheet('settings')">Gym: how often and which days</button>`:'';
   const wk=G.type==='kmWeekly'?`<div class="su-lbl" style="margin-top:16px;">Km a week</div><div class="su-seg">${[10,20,35,50].map(v=>`<button class="${+G.weeklyKm===v?'on':''}" onclick="setAppWeeklyKm(${v})">${v}</button>`).join('')}</div>`:'';
   document.getElementById('session-detail-content').innerHTML=`<h3>What's in your app</h3>
-    <p class="su-sm" style="margin:0 0 12px;">Running and the morning check-in are always on. Tap a part to add it or hide it; anything you logged stays.</p>
-    <div class="su-opts">${SU_PARTS.map(row).join('')}</div>${!state.app?'':`${gw}
+    <p class="su-sm" style="margin:0 0 12px;">Running and the morning check-in are always on. Tap a part to add, change or hide it; anything you logged stays.</p>
+    <div class="su-opts">${SU_PARTS.map(row).join('')}</div>${gw}${!state.app?'':`
     <div class="su-lbl" style="margin-top:16px;">Heart rate on runs</div>
     <div class="su-seg"><button class="${A.hr?'on':''}" onclick="setAppHr(true)">Always add it</button><button class="${A.hr?'':'on'}" onclick="setAppHr(false)">Optional</button></div>
     <div class="su-lbl" style="margin-top:16px;">Running goal</div><div class="su-race"><div><b>${esc(appGoalName())}</b></div></div>${wk}${raceGoalOn()||G.type==='fitness'||G.type==='kmWeekly'?`<div class="su-lbl" style="margin-top:16px;">Runs a week</div><div class="su-seg">${[2,3,4,5,6].map(v=>`<button class="${runsPerWeek()===v?'on':''}" onclick="setAppRuns(${v})">${v}</button>`).join('')}</div>`:''}
@@ -22499,7 +22502,7 @@ function renderAppCard(){
   return`<div class="chart-card ap-card" style="margin-bottom:10px;">
     <div class="chart-card-header"><span class="chart-card-title">Your app</span><button class="ap-change" onclick="openAppSettings()">Change</button></div>
     <div class="ap-chips">${chip(true,'Running')}${chip(true,'Check-in')}${APP_MODS.map(k=>chip(modOn(k),short[k],k)).join('')}</div>
-    <div class="pb-sub" style="margin-top:8px;">Tap a part to add it or hide it. Anything you log stays.</div>
+    <div class="pb-sub" style="margin-top:8px;">Tap a part to add, change or hide it. Anything you log stays.</div>
     ${!state.app?'':`<div class="ap-goal"><span>Running goal</span><b>${esc(appGoalName())}</b></div>
     <button class="tl-more" onclick="openSetup(true)">Run set-up again</button>`}
   </div>`;
@@ -22507,7 +22510,7 @@ function renderAppCard(){
 const PART_INFO={
   gym:{name:'Gym',hide:'Hide gym?',on:"Gym's on",
     adds:['Gym days in your weekly plan, kept off the day before a long run or hard session','<b>Log › Gym</b> for workouts, sets and weights','<b>Trends › Gym</b>, and the strength trophies'],
-    keeps:'Your sessions and programmes stay. Gym days come out of your plan.'},
+    keeps:'This takes gym out of your plan and out of Log. Your sessions and programmes are kept.'},
   habits:{name:'Daily habits',hide:'Hide daily habits?',on:'Habits are on',
     adds:["A habits lane on Today's track, next to running",'A tick for each habit every day, with streaks','The perfect-day trophies'],
     keeps:'Your habits and every tick stay.'},
@@ -22524,7 +22527,7 @@ const PART_INFO={
 var _ps=null;   // the open part sheet: which part, where it came from, its answers so far
 function appPartTap(k,from){
   if(!PART_INFO[k])return;_ps=null;haptic('light');
-  if(modOn(k))return confirmPartOff(k,from);
+  if(modOn(k))return k==='gym'?openGymSheet(from):confirmPartOff(k,from);
   if(state.app)return openPartSheet(k,from);
   // A phone from before set-up had it all along, so it just comes back as it was
   _setMod(k,true);_cwMemo={};saveState();applyAppMods();if(from==='settings')openAppSettings();refreshActivePage();toastMsg(PART_INFO[k].on);
@@ -22612,7 +22615,42 @@ function partOff(k){
   if(from==='settings')openAppSettings();else closeModal('session-detail-modal');
   refreshActivePage();toastMsg(`${P.name} hidden. Switch it back on from Me`);
 }
-function setAppGym(v,quiet){state.builtinTargets=state.builtinTargets||{};state.builtinTargets.gym=v;_cwMemo={};saveState();if(!quiet){haptic('light');openAppSettings();refreshActivePage();}}
+// ── GYM: HOW OFTEN AND WHICH DAYS ──
+const _gymDayNames=()=>getAvail().map((d,i)=>d.gym?['Mon','Tue','Wed','Thu','Fri','Sat','Sun'][i]:null).filter(Boolean);
+function _gymGoalLine(){
+  const n=gymPerWeek(),D=_gymDayNames();if(!n)return'No target · log it whenever you like';
+  return`Weekly · ${n}× per week${planMode()==='coach'&&D.length<7?` · ${D.join(', ')||'no days picked'}`:''}`;
+}
+let _gs=null;   // the open gym sheet: sessions, days, where it came from
+function openGymSheet(from){_ps=null;_gs={from:from||'card',n:gymPerWeek(),days:getAvail().map(d=>!!d.gym),touched:false};haptic('light');_gymSheet();}
+function _gymSheet(){
+  const S=_gs,nm=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],free=S.days.filter(Boolean).length,coach=planMode()==='coach';
+  const days=!S.n?'':coach?`<div class="su-lbl" style="margin-top:18px;">Days you can lift</div>
+      <div class="su-days">${S.days.map((g,i)=>`<button class="${g?'lift':'no'}" onclick="_gs.days[${i}]=!_gs.days[${i}];_gs.touched=true;haptic('light');_gymSheet()"><span>${nm[i]}</span><b>${g?'Gym':'No'}</b></button>`).join('')}</div>
+      <p class="su-sm">${free<S.n?`<b>Only ${free||'no'} day${free===1?'':'s'} left on for ${S.n} session${S.n===1?'':'s'}.</b> Turn on at least ${S.n}.`:free===S.n&&free<7?`Always ${S.days.map((g,i)=>g?nm[i]:null).filter(Boolean).join(' and ')}. The coach only skips one if it lands on a hard run or a race.`:`The coach picks the best ${S.n===1?'one':S.n} around your runs. Want fixed days? Leave on only the ones you want.`}</p>`
+    :`<p class="su-sm">You're setting your own days, so pick the gym ones on the Plan card. <button class="su-link" onclick="closeModal('session-detail-modal');openUsualWeek()">Pick gym days</button></p>`;
+  document.getElementById('session-detail-content').innerHTML=`<h3>Gym</h3>
+    <div class="su-lbl" style="margin-top:4px;">Sessions a week</div>
+    <div class="su-seg">${[[0,'Just log it'],[1,'1'],[2,'2'],[3,'3']].map(([v,l])=>`<button class="${S.n===v?'on':''}" onclick="_gs.n=${v};haptic('light');_gymSheet()">${l}</button>`).join('')}</div>
+    <p class="su-sm">${S.n?'The coach puts them in your week, away from hard runs. Race weeks and the taper have one at most.':'No gym days in your plan and no target to hit. You can still log a session whenever you do one.'}</p>
+    ${days}
+    <button class="su-go" style="margin-top:14px;" ${S.n&&coach&&free<S.n?'disabled':''} onclick="saveGymSheet()">Save</button>
+    <button class="su-link ps-wide" style="margin-top:14px;" onclick="confirmPartOff('gym','${S.from}')">Hide gym from the app</button>`;
+  openModal('session-detail-modal');
+}
+function saveGymSheet(){
+  const S=_gs;if(!S)return;_gs=null;
+  state.builtinTargets=state.builtinTargets||{};state.builtinTargets.gym=S.n;state.gymSet=true;state.gymProg1=1;
+  if(S.touched&&planMode()==='coach'){
+    if(state.availCustom)state.avail=getAvail().map((d,i)=>({...d,gym:S.days[i]}));
+    else if(S.days.every(Boolean))delete state.gymDays;else state.gymDays=S.days.slice();
+  }
+  _resetPlanMemos();saveState();haptic('success');
+  if(S.from==='settings')openAppSettings();else closeModal('session-detail-modal');
+  refreshActivePage();
+  const w=S.n?getCalendarWeek(0):null,D=w?w.days.filter(d=>d.gym).map(d=>_CAL_DAY[d.i]):[];
+  toastMsg(!S.n?'Gym is out of your plan. Log it whenever you like':`Gym: ${S.n} a week${D.length?`. Still to come this week: ${D.join(' and ')}`:''}`);
+}
 function setAppHr(v){if(!state.app)return;state.app.hr=!!v;saveState();haptic('light');openAppSettings();}
 function setAppRuns(v){const A=state.app;if(!A)return;A.runs=v;if(A.goal&&A.goal.type==='fitness')A.goal.runsPerWeek=v;_cwMemo={};saveState();haptic('light');openAppSettings();refreshActivePage();}
 function setAppWeeklyKm(v){if(!state.app||!state.app.goal)return;state.app.goal.weeklyKm=v;saveState();haptic('light');openAppSettings();refreshActivePage();}

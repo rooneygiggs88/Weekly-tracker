@@ -51,3 +51,8 @@ same, byte for byte, as `main` v319 with only exact km added.
 brings back a part of the app. It exists because the plan could once only be found from a card that most phones never showed.
 
     node tests/ways-in.js                    # must print "all good"
+
+`gym.js` changes how often gym is planned and on which days, from Me > Goals, on a phone with a year goal, one with a race
+plan, one that went through set-up and one that sets its own days. The runs mustn't move.
+
+    node tests/gym.js                        # must print "all good"

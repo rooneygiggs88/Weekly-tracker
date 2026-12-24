@@ -34,7 +34,7 @@ const PH={'no race':{race:null},'race 42 weeks off':{race:RACE('2027-10-10',42.2
       const top=await p.evaluate(()=>{const y=q=>{const e=document.querySelector('#me-content '+q);return e?e.getBoundingClientRect().top+scrollY:9999;};return[y('.gp-card'),y('.ap-card')];});ok(top[0]<300&&top[1]<620,'the plan and the parts should be at the top: '+top);
       const goals=()=>p.evaluate(()=>allDailyGoals().map(g=>g.id).includes('steps')+' '+modOn('gym'));
       await p.locator('#me-content .chart-card',{hasText:'10k Steps'}).locator('button',{hasText:'Hide'}).first().click();ok(await goals()==='false true','steps won\'t hide');await p.locator('#me-content button',{hasText:/^Show$/}).click();ok(await goals()==='true true','steps won\'t come back');
-      await tap('#me-content .ap-chip','Gym');await tap('#session-detail-content button','Hide it');ok(await goals()==='true false','gym won\'t hide');ok(await p.evaluate(()=>![0,1].some(i=>(getCalendarWeek(i)||{days:[]}).days.some(d=>d.gym))),'gym is still in the plan');await tap('#me-content .ap-chip','Gym');ok(await goals()==='true true','gym won\'t come back');
+      await tap('#me-content .ap-chip','Gym');await tap('#session-detail-content button','Hide gym');await tap('#session-detail-content button','Hide it');ok(await goals()==='true false','gym won\'t hide');ok(await p.evaluate(()=>![0,1].some(i=>(getCalendarWeek(i)||{days:[]}).days.some(d=>d.gym))),'gym is still in the plan');await tap('#me-content .ap-chip','Gym');ok(await goals()==='true true','gym won\'t come back');
       if(n==='race in 12 days'){await tap('#me-content .gp-card button','Build a plan');await tap('#setup button','Cancel');}
       await p.evaluate(()=>showPage('today'));
       // To a running plan, from Today

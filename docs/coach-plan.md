@@ -1,7 +1,7 @@
 # Coach overhaul: agreed plan (handover)
 
 Status: stages 0 to 4 are built, plus the first part of stage 5: "Train for a race" on the owner's phone (v323), and v324's
-rough mornings, injury history and plans without a race. All are waiting for the owner's go-ahead for `main`.
+rough mornings, injury history and plans without a race. All live on `main` from v329.
 v326 joins in `main` up to v319 and the exact-km change (`claude/eager-curie-loof87`), so this branch now holds everything.
 Not built: strength work tied to the plan, and "why did a past race go wrong" (faded, hit the wall). Not tried by real runners yet.
 
@@ -126,12 +126,7 @@ asks height, age and sex; weekly habit / fitness templates need a target number.
   - Strides / hills: indirect evidence only.
   - Keep interval menus simple. Second quality session only for "faster" plans with 4+ runs.
 
-## Owner test case (Manchester Marathon, Sun 18 Apr 2027)
-- Not the first marathon (2 done), so `marathon-faster`. 15 weeks from Mon 4 Jan 2027. 4+ runs/week.
-  Normal 45–50 km/week.
+## Marathon test case
+- A second or third marathon, so `marathon-faster`: 15 weeks, 4+ runs a week, from 45-50 km a week and a recent half.
 - Long runs: 22 24 26 28 30 (22) 32 22 32 (24) 22 32 | 21 16 Race.
-- PBs: half 1:44:20 (6 Dec 2026), 10K 46:46, marathon 4:07:30 (May 2026: on sub-4 pace, hit the wall at 38 km,
-  a fuelling issue).
-- App race fitness 42.0, which predicts a 3:40 marathon.
-- Tiers: 3:50 / 3:40 / 3:35; 3:30 just beyond stretch.
-- Train at 3:40 MP (5:13/km). Let the February/March checkpoints decide the race-day target.
+- Train at the goal's marathon pace. Let the checkpoints decide the race-day target.

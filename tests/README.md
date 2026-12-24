@@ -71,3 +71,8 @@ questions, a first step on Today for each part ticked (gone once done, or put aw
 running, and a phone from before set-up. Each part's page must know if you're new to it, using it or coming back.
 
     node tests/parts.js                      # must print "all good"
+
+`trophies.js` wins some: the banner on Today opens New, which says what earned each one; passing through Me doesn't use it
+up, it's still there two weeks later, and an old run typed in late counts too.
+
+    node tests/trophies.js                   # must print "all good"

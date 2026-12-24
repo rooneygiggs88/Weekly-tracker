@@ -1090,6 +1090,21 @@ button.tr-tile{width:100%;border:0;text-align:left;color:var(--text);font:inheri
 .tc-chip{flex:0 0 auto;font-family:inherit;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;}
 .tc-chip i{font-style:normal;font-weight:600;opacity:0.6;margin-left:5px;}
 .tc-chip.on{background:var(--text);color:var(--surface);border-color:var(--text);}
+.tc-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c-gold);margin-right:6px;vertical-align:1px;}
+.tr-row{display:flex;align-items:center;gap:14px;width:100%;padding:12px 0;background:none;border:none;border-top:1px solid var(--border);text-align:left;font-family:inherit;color:var(--text);cursor:pointer;}
+.me-sub-h+.tr-row{border-top:none;}
+.tr-row .tc-medal{flex:none;padding:3px;}
+.tr-t{flex:1;min-width:0;display:block;}
+.tr-t b{display:block;font-size:17px;line-height:1.25;}
+.tr-t b em{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:99px;background:var(--hi);color:var(--hi-ink);font-style:normal;font-size:11.5px;font-weight:700;vertical-align:2px;}
+.tr-t span{display:block;font-size:14px;line-height:1.4;color:var(--text2);margin-top:2px;}
+.tr-t i{display:block;font-style:normal;font-size:13px;font-weight:700;color:var(--text);margin-top:3px;}
+.tr-one{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding-bottom:8px;}
+.tr-one .tc-medal.big{padding:26px 0 30px;transform:scale(1.7);pointer-events:none;}
+.tr-one h3{margin:0;}
+.tr-one p{margin:0;font-size:16px;line-height:1.45;color:var(--text2);}
+.tr-one>b{font-size:16px;margin-top:4px;}
+.tr-one .tc-bar{width:100%;margin-top:10px;}
 .tc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;}
 .tc-medal{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:none;padding:4px 0;font-family:inherit;cursor:pointer;color:var(--text);min-width:0;}
 .tc-ic{width:50px;height:50px;font-size:23px;}
@@ -4471,40 +4486,77 @@ function getNewTrophies(){
   if(!seen){try{lsSet('trophies_seen_v1',JSON.stringify(earned.map(t=>t.id)));}catch(e){}return[];}
   return earned.filter(t=>!seen.includes(t.id));
 }
-function markTrophiesSeen(){try{lsSet('trophies_seen_v1',JSON.stringify(getTrophies().filter(t=>t.earned).map(t=>t.id)));}catch(e){}}
+// Seen once you've been to them (from Today, or by using the cabinet), not just by passing through Me. The day each one was
+// found is kept for a month, so "New" still has it however old the run that earned it.
+function markTrophiesSeen(){
+  const nw=getNewTrophies();if(!nw.length)return;
+  const td=dk(today()),old=_dsAgo(30),N={};Object.entries(state.trophyNew||{}).forEach(([k,d])=>{if(d>old)N[k]=d;});nw.forEach(t=>{N[t.id]=td;});state.trophyNew=N;saveState();
+  try{lsSet('trophies_seen_v1',JSON.stringify(getTrophies().filter(t=>t.earned).map(t=>t.id)));}catch(e){}
+}
 function renderTrophyBanner(){
   const el=document.getElementById('trophy-banner');if(!el)return;
   const nw=getNewTrophies();
   if(!nw.length){el.innerHTML='';return;}
-  const t=nw[nw.length-1];
-  el.innerHTML=`<button class="tb-banner" onclick="markTrophiesSeen();openTrophyCabinet()">
+  const t=_trophyNews(nw)[0];   // the one at the top of the list it opens
+  el.innerHTML=`<button class="tb-banner" onclick="openTrophyCabinet()">
     <span class="tb-medal" style="--tc:${TROPHY_TIER_COL[t.tier]};">${medalFace(t.ic)}</span>
     <span class="tb-text"><span class="tb-eyebrow">New trophy${nw.length>1?` · ${nw.length} new`:''}</span><b>${esc(t.name)}</b><span>${esc(t.desc)}</span></span>
     <span class="brief-go">›</span></button>`;
   _celebrateOnce('trophy-'+nw.map(x=>x.id).join(','));
 }
-function openTrophyCabinet(){showPage('me');meSetTab('overview');setTimeout(()=>{const c=document.getElementById('trophy-cabinet');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});},80);}
+function openTrophyCabinet(){markTrophiesSeen();_tcCat='New';_tcOpen=false;showPage('me');meSetTab('overview');setTimeout(()=>{const c=document.getElementById('trophy-cabinet');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});},80);}
 let _tcOpen=false;
-function toggleTrophyCabinet(){_tcOpen=!_tcOpen;const c=document.getElementById('trophy-cabinet');if(c)c.outerHTML=renderTrophyCabinet();}
+function toggleTrophyCabinet(){markTrophiesSeen();_tcOpen=!_tcOpen;const c=document.getElementById('trophy-cabinet');if(c)c.outerHTML=renderTrophyCabinet();}
+// The last month's, latest first, with any not looked at yet on top
+function _trophyNews(All){
+  const un=new Set(getNewTrophies().map(t=>t.id)),N=state.trophyNew||{},old=_dsAgo(30),at=t=>[t.earned,N[t.id]||''].sort()[1];
+  return All.filter(t=>t.earned&&(un.has(t.id)||at(t)>old)).sort((a,b)=>un.has(b.id)-un.has(a.id)||at(b).localeCompare(at(a))||b.earned.localeCompare(a.earned)||TROPHY_RANK[b.tier]-TROPHY_RANK[a.tier]);
+}
+// What earned it: the run (or gym session) of that day, for the ones a session earns
+function _trophyHow(t){
+  if(!t.earned)return'';
+  const d=new Date(t.earned+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',...(t.earned.slice(0,4)===String(today().getFullYear())?{}:{year:'numeric'})}).replace('Sept','Sep');
+  if(['Distance','Volume','Racing','Fun'].includes(t.cat)){
+    const D={t5k:5,t10k:10,thalf:21.0975,tfull:42.195}[(t.id.match(/^t(5k|10k|half|full)/)||[])[0]],R=loadRunData().filter(r=>r.date===t.earned&&+r.km>0);
+    const r=(D?R.filter(r=>+r.km>=D*0.99).sort((a,b)=>a.km-b.km):R.sort((a,b)=>b.km-a.km))[0];
+    if(r)return`${d}: ${r.name&&r.name.trim()?esc(r.name.trim())+', ':''}${fmtKm(+r.km)} km${r.time?` in ${esc(String(r.time))}`:''}`;
+  }
+  if(t.cat==='Strength'){const g=loadGymData().find(x=>x.date===t.earned);if(g)return`${d}: ${esc(g.type||'Gym')} session`;}
+  return`Earned ${d}`;
+}
+const _trophyMedal=(t,c)=>`<span class="tc-medal${t.earned?'':' locked'}${t.tier==='diamond'?' dia':''} ${c||''}" style="--tc:${TROPHY_TIER_COL[t.tier]};"><span class="tc-ic">${medalFace(t.ic)}</span></span>`;
 function showTrophy(id){
   const t=getTrophies().find(x=>x.id===id);if(!t)return;
-  toastMsg(t.earned?`${t.name} (${TROPHY_TIER_NAME[t.tier]}): earned ${_pbDate(t.earned)}`:`${t.name} (${TROPHY_TIER_NAME[t.tier]}): ${t.need}`);
+  haptic('light');
+  document.getElementById('session-detail-content').innerHTML=`<div class="tr-one">${_trophyMedal(t,'big')}<div class="pl-eye">${TROPHY_TIER_NAME[t.tier]} · ${t.cat}</div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>
+    ${t.earned?`<b>${_trophyHow(t)}</b>`:`<b>${esc(t.need)}</b><div class="tc-bar"><div style="width:${(t.prog*100).toFixed(0)}%;background:${TROPHY_TIER_COL[t.tier]};"></div></div>`}</div>`;
+  openModal('session-detail-modal');_sheetTop();
 }
 const TROPHY_CATS=['Distance','Volume','Racing','Streaks','Steps','Strength','Wellness','Habits','Fun'];
 let _tcCat='All';
-function setTrophyCat(c){_tcCat=c;const el=document.getElementById('trophy-cabinet');if(el)el.outerHTML=renderTrophyCabinet();}
+function setTrophyCat(c){markTrophiesSeen();_tcCat=c;const el=document.getElementById('trophy-cabinet');if(el)el.outerHTML=renderTrophyCabinet();}
 function renderTrophyCabinet(){
-  const All=getTrophies();const T=_tcCat==='All'?All:All.filter(t=>t.cat===_tcCat);
+  const All=getTrophies(),news=_trophyNews(All),un=getNewTrophies().length;
+  if(un)_tcCat='New';else if(_tcCat==='New'&&!news.length)_tcCat='All';
+  const T=_tcCat==='All'?All:All.filter(t=>t.cat===_tcCat);
   const earned=T.filter(t=>t.earned).sort((a,b)=>TROPHY_RANK[b.tier]-TROPHY_RANK[a.tier]||b.earned.localeCompare(a.earned));
   const locked=T.filter(t=>!t.earned).sort((a,b)=>TROPHY_RANK[b.tier]-TROPHY_RANK[a.tier]||b.prog-a.prog);
   const next=T.filter(t=>!t.earned&&t.prog>0).sort((a,b)=>b.prog-a.prog).slice(0,4);
   const medal=t=>`<button class="tc-medal${t.earned?'':' locked'}${t.tier==='diamond'?' dia':''}" style="--tc:${TROPHY_TIER_COL[t.tier]};" onclick="showTrophy('${t.id}')" aria-label="${esc(t.name)}"><span class="tc-ic">${medalFace(t.ic)}</span><span class="tc-n">${esc(t.name)}</span></button>`;
   const shown=_tcCat!=='All'||_tcOpen?[...earned,...locked]:earned.slice(0,8);
   const chip=c=>{const l=c==='All'?All:All.filter(t=>t.cat===c);return`<button class="tc-chip${_tcCat===c?' on':''}" onclick="setTrophyCat('${c}')">${c}<i>${l.filter(t=>t.earned).length}/${l.length}</i></button>`;};
-  markTrophiesSeen();
+  const newChip=news.length?`<button class="tc-chip${_tcCat==='New'?' on':''}" onclick="setTrophyCat('New')">${un?'<span class="tc-dot"></span>':''}New<i>${news.length}</i></button>`:'';
+  const fresh=new Set(getNewTrophies().map(t=>t.id)),td=dk(today()),N=state.trophyNew||{};
+  if(_tcCat==='New')return`<div class="chart-card" id="trophy-cabinet">
+    <div class="chart-card-header"><span class="chart-card-title">Trophy cabinet</span><span class="chart-card-val">${All.filter(t=>t.earned).length} of ${All.length}</span></div>
+    <div class="tc-chips">${newChip}${['All',...TROPHY_CATS.filter(c=>All.some(t=>t.cat===c))].map(chip).join('')}</div>
+    <div class="me-sub-h">Your latest</div>
+    ${news.map(t=>`<button class="tr-row" onclick="showTrophy('${t.id}')">${_trophyMedal(t)}<span class="tr-t"><b>${esc(t.name)}${fresh.has(t.id)||N[t.id]===td?'<em>New</em>':''}</b><span>${esc(t.desc)}</span><i>${_trophyHow(t)}</i></span></button>`).join('')}
+    <button class="tl-more" onclick="setTrophyCat('All')">See the whole cabinet</button>
+  </div>`;
   return`<div class="chart-card" id="trophy-cabinet">
     <div class="chart-card-header"><span class="chart-card-title">Trophy cabinet</span><span class="chart-card-val">${All.filter(t=>t.earned).length} of ${All.length}</span></div>
-    <div class="tc-chips">${['All',...TROPHY_CATS.filter(c=>All.some(t=>t.cat===c))].map(chip).join('')}</div>
+    <div class="tc-chips">${newChip}${['All',...TROPHY_CATS.filter(c=>All.some(t=>t.cat===c))].map(chip).join('')}</div>
     ${next.length?`<div class="me-sub-h">Next up</div>${next.map(t=>`<div class="tc-next"><span class="tc-next-ic" style="--tc:${TROPHY_TIER_COL[t.tier]};">${medalFace(t.ic)}</span><div style="flex:1;min-width:0;"><div class="tc-next-top"><b>${esc(t.name)}</b><span>${Math.round(t.prog*100)}%</span></div><div class="tc-need">${esc(t.need)}</div><div class="tc-bar"><div style="width:${(t.prog*100).toFixed(0)}%;background:${TROPHY_TIER_COL[t.tier]};"></div></div></div></div>`).join('')}`:''}
     ${shown.length?`${next.length?'<div class="me-sub-h">'+(_tcCat==='All'&&!_tcOpen?'Earned':_tcCat==='All'?'All trophies':_tcCat)+'</div>':''}<div class="tc-grid">${shown.map(medal).join('')}</div>`:'<div class="pb-sub">Your first trophies are a run or two away.</div>'}
     ${_tcCat==='All'?`<button class="tl-more" onclick="toggleTrophyCabinet()">${_tcOpen?'Show fewer':`See all ${All.length} trophies`}</button>`:''}

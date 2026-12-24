@@ -22804,7 +22804,7 @@ function _bkCover(b){
 }
 const _bkImg=(b,w,x='')=>`<img class="bk-cv" ${b.img?'':`data-bk="${esc(b.title)}"`} src="${_bkCover(b)}" alt="${esc(b.title)}" style="width:${w}px;height:${w*1.5}px;${x}">`;
 // ── the cover search: Open Library, only when you tap Find it ──
-// Sends the words you typed and nothing else. Its covers allow being saved from another site (checked Dec 2026), so the one
+// Sends the words you typed and the book you pick (and, like any visit, the phone's address and this site's). Its covers allow being saved from another site (checked Dec 2026), so the one
 // you pick is kept on the phone and the shelf needs no signal. Every cover asks with crossorigin: a copy the phone cached
 // without it can't be saved. The search is slow (3 to 8 seconds) and drops the odd one, so it's tried twice.
 const OL='https://openlibrary.org',_olCov=(id,z)=>`https://covers.openlibrary.org/b/id/${id}-${z}.jpg?default=false`;
@@ -22878,7 +22878,7 @@ function _bkFindPaint(keep){
     +(F.msg?`<p class="su-sm">${F.msg}</p>`:'')
     +(F.hits&&F.hits.length?`<div class="su-lbl">Which book?</div><div class="bk-hits">${F.hits.map((h,i)=>`<button onclick="bookPick(${i})">${h.cov?_olImg(h.cov,h.title):_bkImg({title:h.title},44)}<span><b>${esc(h.title)}</b>${esc([h.author,h.year,h.pages?_pl(h.pages,'page'):''].filter(Boolean).join(' · '))}</span></button>`).join('')}</div><button class="su-link" style="margin-top:10px;" onclick="_bf.hits=null;_bkFindPaint()">None of these</button>`:'')
     +(F.eds==='wait'?`<div class="bk-busy"><i></i>Getting the other covers…</div>`:E?`<div class="su-lbl">Which cover is yours?</div><div class="bk-eds">${E.map((e,i)=>`<button class="${F.cov===e.cov?'on':''}" aria-label="Cover ${i+1}${e.yr?`, ${e.yr}`:''}" onclick="bookEdition(${i})">${_olImg(e.cov)}<span>${e.yr||'&nbsp;'}</span></button>`).join('')}</div>`:'')
-    +`<p class="su-sm bk-ol">The title goes to <a href="${OL}" target="_blank" rel="noopener">Open Library</a>, a free book catalogue. Nothing else does.</p>`;
+    +`<p class="su-sm bk-ol">This searches <a href="${OL}" target="_blank" rel="noopener">Open Library</a>, a free book catalogue. They see the title and the book you pick, plus what any website sees when you visit. Nothing from your log is sent.</p>`;
   const n=el.querySelector('.bk-eds');if(n)n.scrollLeft=x;
 }
 // ── Today ──

@@ -22,31 +22,31 @@ let bad=0;const ok=(v,m)=>{if(!v){bad++;console.log('  ✗ '+m);}};
     ok(/Read 12 books in 2027/i.test(await p.card()),'not offered to someone with a reading habit');ok(!(await p.evaluate(()=>booksOn())),'on before set-up');
     await p.evaluate(()=>{showPage('me');meSetTab('body');});ok(/Reading/.test(await p.locator('.ap-chips').innerText()),'no Reading chip on Me');await p.tap('.ap-chip','Reading');
     ok(/Books in 2027\s+−\s*12/i.test((await p.sh()).replace(/\n/g,' ')),'should plan 12 for 2027');await p.shot('b1');await p.tap('#session-detail-content .su-go');
-    ok(await p.locator('#bf-go').isDisabled(),'a book with no title');await p.fill('#bf-title','The Quiet Mile');await p.fill('#bf-pages','310');ok(/About 15 pages a night, 5 nights/.test(await p.sh()),'pages a night: '+await p.sh());await p.shot('b2');
-    await p.tap('#bf-go');let B=await p.B();ok(B.list[0].start==='2027-01-01'&&B.list[0].by==='2027-01-31','should run 1 to 31 January: '+JSON.stringify(B.list[0]));ok(/Starts 1 January/.test(await p.card()),'waiting: '+await p.card());
+    ok(await p.locator('#bf-go').isDisabled(),'a book with no title');await p.fill('#bf-title','The Quiet Mile');await p.fill('#bf-pages','310');ok(/14 pages a night\.\s*Done by 1 February/i.test(await p.sh())&&/14 a night Coach's pick\s*Done by 1 February · on for 12/.test(await p.sh())&&/20 a night\s*Done by 22 January/.test(await p.sh()),'the coach: '+await p.sh());ok(!(await p.locator('#session-detail-content input[type=date]').count()),'a date to fill in');await p.shot('b2');
+    await p.tap('#bf-go');let B=await p.B();ok(B.list[0].start==='2027-01-01'&&B.list[0].by==='2027-02-01'&&B.list[0].rate===14,'should run 1 January to 1 February: '+JSON.stringify(B.list[0]));ok(/Starts 1 January/.test(await p.card()),'waiting: '+await p.card());
     // 1 January, evening: see the pages, phone down
-    await p.at('2027-01-01T21:30:00');let t=await p.card();ok(/15\s*pages tonight/i.test(t)&&/Stop at page 15/.test(t)&&/0 of 3 nights/.test(t),'the evening card: '+t);
+    await p.at('2027-01-01T21:30:00');let t=await p.card();ok(/14\s*pages tonight/i.test(t)&&/Stop at page 14/.test(t)&&/0 of 3 nights/.test(t),'the evening card: '+t);
     ok(await p.evaluate(()=>{const o=[...document.querySelector('.today-hero').children].map(e=>e.id);return o.indexOf('today-book')<o.indexOf('today-plan-cell');}),'the book should lead at reading time');await p.shot('b3','#today-book');
     await p.tap('#today-book .su-go');ok(/Phone down/.test(await p.card())&&/morning/.test(await p.card()),'after phone down');await p.shot('b4','#today-book');
     await p.at('2027-01-02T00:40:00');ok(/Phone down/.test(await p.card()),'should not ask at 00:40');
     await p.at('2027-01-02T08:00:00');ok(/Did you read last night/i.test(await p.card()),'the morning after: '+await p.card());await p.shot('b5','#today-book');
-    await p.tap('#today-book .su-go');B=await p.B();ok(B.list[0].page===15&&B.log.length===1&&B.log[0].ds==='2027-01-01','one tap should log last night: '+JSON.stringify(B.log));
+    await p.tap('#today-book .su-go');B=await p.B();ok(B.list[0].page===14&&B.log.length===1&&B.log[0].ds==='2027-01-01','one tap should log last night: '+JSON.stringify(B.log));
     ok(await p.evaluate(()=>state.data['2027-01-01:check:cg_1']===true&&!state.data['2027-01-02:check:cg_1']),'Reading should be ticked for last night only');
     // Not tapped the night before: never asks, and can still be added later
     await p.at('2027-01-03T08:00:00');ok(!/Did you read/i.test(await p.card()),'asked without the tap');
-    await p.tap('#today-book .su-link','Log pages');ok(await p.evaluate(()=>_bl.ds)==='2027-01-02','before noon it is last night');await spin(p,35);await p.shot('b6');ok(/20 pages/.test(await p.sh()),'the log sheet: '+await p.sh());await p.tap('#session-detail-content button','Fri');await p.tap('#session-detail-content button','Last night');await p.tap('#bl-go');
+    await p.tap('#today-book .su-link','Log pages');ok(await p.evaluate(()=>_bl.ds)==='2027-01-02','before noon it is last night');await spin(p,35);await p.shot('b6');ok(/21 pages/.test(await p.sh()),'the log sheet: '+await p.sh());await p.tap('#session-detail-content button','Fri');await p.tap('#session-detail-content button','Last night');await p.tap('#bl-go');
     B=await p.B();ok(B.log[1].ds==='2027-01-02'&&B.log[1].to===35,'later log: '+JSON.stringify(B.log));
     // Said yes, didn't
     await p.at('2027-01-03T22:00:00');await p.tap('#today-book .su-go');await p.at('2027-01-04T07:30:00');await p.tap('#today-book button',"Didn't happen");ok(!(await p.B()).going&&!(await p.evaluate(()=>state.data['2027-01-03:check:cg_1'])),'"didn\'t happen" ticked something');
     // A slip put right unticks what the pages ticked, and nothing else
-    await p.evaluate(()=>{state.data['2026-12-31:check:cg_1']=true;});await p.read('2027-01-02',15);ok(await p.evaluate(()=>!state.data['2027-01-02:check:cg_1']&&state.data['2027-01-01:check:cg_1']&&state.data['2026-12-31:check:cg_1']),'undoing pages and ticks');await p.read('2027-01-02',35);
+    await p.evaluate(()=>{state.data['2026-12-31:check:cg_1']=true;});await p.read('2027-01-02',14);ok(await p.evaluate(()=>!state.data['2027-01-02:check:cg_1']&&state.data['2027-01-01:check:cg_1']&&state.data['2026-12-31:check:cg_1']),'undoing pages and ticks');await p.read('2027-01-02',35);
     // One page isn't two; the habit chip opens the sheet
     await p.at('2027-01-04T21:00:00');await p.read('2027-01-04',36);ok(!(await p.evaluate(()=>_bkRead('2027-01-04'))),'one page counted');
     await p.evaluate(()=>{const c=document.querySelector('#goal-stack [data-gid="cg_1"]');c.click();});ok(/What page/i.test(await p.sh()),'the habit should ask for the page');await p.tap('#bl-tick button');ok(await p.evaluate(()=>getCheck('2027-01-04','cg_1')),'just tick it');
     // Four nights off
     await p.at('2027-01-09T21:00:00');t=await p.card();ok(/2\s*pages is a win/i.test(t)&&/not catching up/.test(t),'after four nights off: '+t);await p.shot('b7','#today-book');await p.tap('#today-book .su-link','Pause it');ok(/Paused until 16 January/.test(await p.card()),'pause: '+await p.card());await p.tap('#today-book .su-pill');ok(!/Paused/.test(await p.card()),'carry on');
     // Too late to be sensible: offers a date
-    await p.at('2027-01-28T21:00:00');await p.read('2027-01-26',40);await p.evaluate(()=>renderToday());t=await p.card();ok(/a lot for one night/.test(t),'too much: '+t);await p.tap('#today-book .bk-p .su-link');ok(!/a lot for one night/.test(await p.card()),'more time: '+await p.card());
+    await p.at('2027-01-28T21:00:00');await p.read('2027-01-26',40);await p.evaluate(()=>renderToday());t=await p.card();ok(/Catching up would take \d+ a night\. Don't: stick with 14 and finish by/.test(t)&&/14\s*pages tonight/i.test(t),'too much: '+t);await p.shot('d1','#today-book');await p.tap('#today-book .bk-p .su-link');ok(!/Catching up/.test(await p.card())&&/14\s*pages tonight/i.test(await p.card()),'more time: '+await p.card());
     // Finish, rate, shelf
     await p.tap('#today-book .su-link','Log pages');await p.tap('#session-detail-content button','I finished it');ok(/Finished/i.test(await p.sh())&&/Book 1 of 12/i.test(await p.sh()),'finish sheet');await p.tap('.bk-stars button:nth-child(4)');await p.fill('#session-detail-content textarea','Slow start, brilliant last hundred pages.');await p.shot('b8');await p.tap('#session-detail-content .su-go');
     t=await p.locator('#trends-content').innerText();ok(/1 OF 12/i.test(t)&&/On course/.test(t)&&/★★★★/.test(t),'the shelf: '+t.slice(0,120));ok(/Pick the next one/i.test(await p.evaluate(()=>{showPage('today');return document.getElementById('today-book').innerText;})),'should ask for the next one');
@@ -65,7 +65,7 @@ let bad=0;const ok=(v,m)=>{if(!v){bad++;console.log('  ✗ '+m);}};
   (async()=>{ // nobody else notices
     const p=await open('2026-12-28T18:00:00',false,()=>{state.customGoals=[{id:'a',name:'Check readiness',type:'daily',inputStyle:'check'}];});ok(!(await p.card()).trim()&&!(await p.evaluate(()=>!!state.books)),'shown to someone without a reading habit');ok(!(await p.locator('#trends-tabs [data-tab=books]').isVisible()),'a Books tab nobody asked for');
     // A lunchtime reader, already on page 50, typing habit
-    await p.evaluate(()=>{state.customGoals=[{id:'r',name:'Read a book',type:'daily',inputStyle:'text'}];openBookPlan();});await p.tap('#session-detail-content .su-opt','lunch');await p.tap('#session-detail-content .su-go');await p.fill('#bf-title','A Very Long Title About Absolutely Everything, Volume Two');await p.fill('#bf-pages','250');await p.fill('#bf-page','50');await p.tap('#session-detail-content .su-seg button','Today');await p.shot('b11');await p.tap('#bf-go');
+    await p.evaluate(()=>{state.customGoals=[{id:'r',name:'Read a book',type:'daily',inputStyle:'text'}];openBookPlan();});await p.tap('#session-detail-content .su-opt','lunch');await p.tap('#session-detail-content .su-go');await p.fill('#bf-title','A Very Long Title About Absolutely Everything, Volume Two');await p.fill('#bf-pages','250');await p.tap('#session-detail-content button','Already part way');await p.fill('#bf-page','50');await p.tap('#session-detail-content .su-seg button','Today');ok(/200 pages left/.test(await p.sh())&&await p.inputValue('#bf-page')==='50','part way: '+await p.sh());await p.shot('b11');await p.tap('#bf-go');
     ok(/pages today/i.test(await p.card()),'day words: '+await p.card());await p.tap('#today-book .su-link','Log pages');await spin(p,62);await p.tap('#bl-go');ok(await p.evaluate(()=>getTextEntry('2026-12-28','r'))==='12 pages','a typed habit');ok(/12 pages today/.test(await p.card()),'done today: '+await p.card());await p.shot('b12','#today-book');await p.context().close();})()
   ,(async()=>{ // the cover search
     const p=await open('2027-01-01T21:00:00',false,habit),asked=[];let mode='ok';
@@ -89,6 +89,20 @@ let bad=0;const ok=(v,m)=>{if(!v){bad++;console.log('  ✗ '+m);}};
     // A photo of your own copy wins
     await p.evaluate(async()=>{openBook(state.books.list[1].id);const c=document.createElement('canvas');c.width=600;c.height=900;const bl=await new Promise(r=>c.toBlob(r,'image/jpeg'));await bookPhoto(new File([bl],'a.jpg',{type:'image/jpeg'}));});await p.tap('#bf-go');b=(await p.B()).list[1];ok(!b.cov&&b.img,'the photo should replace the found cover: '+JSON.stringify({...b,img:(b.img||'').length}));
     await p.evaluate(()=>{openBook(state.books.list[1].id);});await p.fill('#bf-title','nothing');await p.tap('#bf-find button');await p.locator('#bf-find .su-sm',{hasText:"Couldn't find"}).waitFor();await p.context().close();})()
+  ,(async()=>{ // the coach's maths
+    const p=await open('2027-01-01T21:00:00',false,habit);await setUp(p);
+    const C=(at,o,left)=>p.evaluate(([at,o,left])=>{const k=state.books;state.books={...k,year:2027,nights:5,target:12,log:[],list:[],...o};const c=_bkCoach(left,at);state.books=k;return{pick:c.pick,need:c.need,over:c.over,o:c.opts.map(x=>[x.p,x.end,x.books])};},[at,o,left]);
+    const shelf=(n,pages=300)=>Array.from({length:n},(_,i)=>({id:'x'+i,title:'x',pages,page:pages,done:'2027-0'+(i%8+1)+'-10',y:2027}));
+    let a=await C('2027-01-01',{},310),big=await C('2027-01-01',{},700),small=await C('2027-01-01',{},150);ok(a.pick===14&&big.pick===16&&small.pick===14&&big.o.find(x=>x[0]===16)[1]>'2027-02-25'&&small.o.find(x=>x[0]===14)[1]<'2027-01-20','longer books get longer: '+JSON.stringify([a,big,small]));
+    ok(a.o.map(x=>x[0]).join()==='10,14,20,30'&&a.o[0][2]<12&&a.o[1][2]===12&&a.o[3][2]>20,'what each pace does to the year: '+JSON.stringify(a.o));
+    let ahead=await C('2027-05-01',{list:shelf(8)},300),behind=await C('2027-09-01',{list:shelf(2)},300),done=await C('2027-10-01',{list:shelf(12)},300),late=await C('2027-12-28',{list:shelf(3)},300);
+    ok(ahead.pick<10&&behind.over&&behind.pick===30&&behind.need>30&&done.pick===12&&!done.over&&late.pick===30,'ahead, behind, done, late: '+JSON.stringify([ahead,behind,done,late]));
+    // The one you pick is the one that shows, all the way through
+    for(const n of[10,20,30]){const v=await p.evaluate(n=>{const c=_bkCur();c.page=0;c.rate=n;c.by=_bkEnd(310,n,'2027-01-01');return _bkPace(c).per;},n);ok(v===n,`${n} a night shows ${v}`);}
+    await p.evaluate(()=>openBook(_bkCur().id));await p.tap('.bk-coach .su-opt','20 a night');await p.shot('d2');await p.tap('#bf-go');ok((await p.B()).list[0].rate===20&&/20\s*pages tonight/i.test(await p.card()),'changing the pace: '+await p.card());
+    // A new goal moves the pace
+    await p.evaluate(()=>openBookPlan());for(let i=0;i<6;i++)await p.tap('.bk-step button >> nth=0');await p.tap('#session-detail-content .su-go');ok((await p.B()).list[0].rate===7,'6 books should be gentler: '+(await p.B()).list[0].rate);
+    await p.evaluate(()=>{state.books.target=12;state.books.list.push(...[1,2].map(i=>({id:'z'+i,title:'z',pages:300,page:300,done:'2027-03-0'+i,y:2027})));state.books.list[0].dropped='2027-03-01';_flushState();});await p.at('2027-09-20T21:00:00');await p.evaluate(()=>openBookAdd());await p.fill('#bf-title','Middlemarch');await p.fill('#bf-pages','880');ok(/that's a slog/.test(await p.sh()),'too far behind: '+await p.sh());await p.shot('d3');await p.context().close();})()
   ].map(x=>x.catch(e=>ok(false,String(e.message).split('\n').slice(0,4).join(' ')))));
   await b.close();srv.close();console.log(bad?`${bad} problem${bad===1?'':'s'}`:'all good');process.exitCode=bad?1:0;
 })();

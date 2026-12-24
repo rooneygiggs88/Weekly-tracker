@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="332">
+<meta name="app-version" content="333">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2721,6 +2721,11 @@ textarea.su-input{resize:none;}
 .bk-stats{display:flex;justify-content:space-between;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);}
 .bk-stats b{display:block;font-family:var(--display);font-weight:800;font-size:26px;line-height:1.1;}
 .bk-stats span{font-size:12.5px;color:var(--text2);}
+.bk-coach{margin-top:18px;padding-top:16px;border-top:1px solid var(--border);}
+.bk-coach .su-opts{margin-top:12px;}
+.bk-coach .su-opt{padding:11px 14px;}
+.bk-coach .su-opt.on{padding:10px 13px;}
+.bk-coach i{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:99px;background:var(--hi);color:var(--hi-ink);font-style:normal;font-size:11.5px;font-weight:700;vertical-align:1px;}
 #bf-find{margin-top:14px;}
 #bf-find>.su-lbl{margin-top:4px;}
 .bk-ol a{color:inherit;}
@@ -22742,19 +22747,29 @@ function _bkMissed(c){let n=0,ds=_bkAdd(dk(today()),-1);while(n<60&&ds>=c.start&
 // Pages a night to finish by the date, over the nights you mean to read
 function _bkPer(left,from,by,nights){let d=0;for(let ds=from;ds<=by&&d<800;ds=_bkAdd(ds,1))if(!state.books||!_bkPaused(ds))d++;return{days:d,per:Math.max(1,Math.ceil(left/Math.max(1,Math.round(d*nights/7))))};}
 function _bkPace(c){
-  const td=dk(today()),B=state.books,left=c.pages-c.page,from=c.start>td?c.start:_bkRead(td)?_bkAdd(td,1):td,p=_bkPer(left,from,c.by,B.nights);
-  const late=c.by<from,tooMuch=left>0&&(late||p.per>Math.max(25,(c.rate||0)*1.6));
-  // A date that fits the pace you started at
-  const nights=Math.ceil(left/Math.max(8,c.rate||12)),fair=_bkAdd(from,Math.max(3,Math.ceil(nights*7/B.nights)));
-  return{...p,left,late,tooMuch,fair};
+  const td=dk(today()),B=state.books,left=c.pages-c.page,from=c.start>td?c.start:_bkRead(td)?_bkAdd(td,1):td,p=_bkPer(left,from,c.by,B.nights),rate=c.rate||12;
+  // Behind: catching up on a book is how it becomes a chore, so past a bit extra the date moves, not the pages
+  const late=c.by<from,tooMuch=left>0&&(late||p.per>rate+5&&p.per>rate*1.4),fair=_bkEnd(left,rate,from);
+  return{per:Math.max(p.per,rate),catchUp:p.per,left,late,tooMuch,fair,rate,ends:!late&&fair<c.by?fair:c.by};
 }
-// When the next book should be done: an even share of what's left of the year (month ends, for 12)
-function _bkBy(start){
-  const B=state.books,T=B.target,left=T-_bkDone(B.year).length,days=_bkDays(start,`${B.year}-12-31`)+1;
-  if(left<1||days<7)return _bkAdd(start,29);
-  const by=new Date(_bkAdd(start,Math.max(6,Math.round(days/left)-1))+'T12:00:00');
-  if(T===12)for(const m of[0,1]){const e=new Date(by.getFullYear(),by.getMonth()+m,0,12);if(Math.abs(e-by)<6.5*864e5&&dk(e)>=_bkAdd(start,14))return dk(e);}
-  return dk(by);
+// The day a book ends at so many pages a night, on the nights you read
+function _bkEnd(left,per,from){return _bkAdd(from,Math.max(1,Math.ceil((Math.ceil(left/per)-.5)*7/state.books.nights))-1);}
+// What you've really been reading a night lately, once there's enough to go on
+function _bkLately(){
+  const td=dk(today()),a=_bkAdd(td,-27),d={};state.books.log.forEach(l=>{if(l.ds>=a)d[l.ds]=(d[l.ds]||0)+l.to-l.from;});
+  const v=Object.values(d).filter(x=>x>0);return v.length>=5?Math.round(v.reduce((x,y)=>x+y,0)/v.length):0;
+}
+// ── the coach's pace for a book ──
+// Every page the goal still needs (this book, then the rest at your usual length: 300 until yours say otherwise) over the
+// reading nights left in the year. So a long book gets longer and a short one less, and the year still adds up. A pace
+// nobody keeps isn't a plan: past 30 a night (or a bit over what you really do) it says so and suggests less.
+function _bkCoach(left,start,curId){
+  const B=state.books,done=_bkDone(B.year),all=B.list.filter(b=>b.done&&b.id!==curId),typ=(600+all.reduce((s,b)=>s+b.pages,0))/(2+all.length),T=B.target,n=done.length;
+  const nights=Math.max(1,Math.round((_bkDays(start,`${B.year}-12-31`)+1)*B.nights/7)),more=T-n-1,lately=_bkLately(),cap=Math.max(30,Math.round(lately*1.25));
+  const need=more<0?0:Math.max(5,Math.ceil((left+more*typ)/nights)),pick=need?Math.min(need,cap):lately||12;
+  const at=p=>({p,end:_bkEnd(left,p,start),books:n+Math.max(0,Math.floor(1+(nights*p-left)/typ+.02))});
+  const opts=[10,20,30].filter(p=>Math.abs(p-pick)>3).concat(pick).sort((a,b)=>a-b).map(at);
+  return{T,n,need,pick,lately,over:need>cap,opts,at};
 }
 function _bkStand(y){
   const B=state.books,done=_bkDone(y).length,c=_bkCur(),s=B.from>`${y}-01-01`?B.from:`${y}-01-01`,td=dk(today());
@@ -22771,7 +22786,9 @@ function _bkAsk(){
   return over&&n<=3?{ds:g.ds,to:Math.min(c.pages,Math.max(g.to,c.page+1)),n}:null;
 }
 const _bkNight=()=>{const n=today(),td=dk(n);return n.getHours()<4&&_bkU()==='night'?_bkAdd(td,-1):td;};   // 00:30 is still tonight
-function _bkTarget(c){const P=_bkPace(c),B=state.books;return Math.min(c.pages,c.page+(_bkMissed(c)>=3?B.min:P.late?c.rate||12:P.per));}
+// Tonight's pages: a little extra when a bit behind, never more than that
+const _bkTon=(c,P)=>Math.min(P.left,P.tooMuch?P.rate:P.per);
+function _bkTarget(c){const P=_bkPace(c),B=state.books;return Math.min(c.pages,c.page+(_bkMissed(c)>=3?B.min:_bkTon(c,P)));}
 function bookGoing(){const c=_bkCur();if(!c)return;state.books.going={ds:_bkNight(),b:c.id,to:_bkTarget(c),at:Date.now()};_bkSaved();}
 function bookGoingOff(){delete state.books.going;_bkSaved();}
 function bookYes(){
@@ -22917,15 +22934,15 @@ function renderBookCard(){
   const week=wk>=need?`${_pl(wk,U)} this week. That's your ${need} done.`:`${wk} of ${need} ${U}s this week.`;
   const P=_bkPace(c);
   if(_bkRead(td))return wrap(eye,row(`${pg?`${_pl(pg,'page')} ${T} ✓`:`Ticked ${T} ✓`} · page ${c.page} of ${c.pages}`,`<button class="su-pill" onclick="openBookLog()">${pg?'More':'Add pages'}</button>`)+_bkDots()+`<p class="bk-p">${week}</p>`);
-  const back=_bkMissed(c)>=3,per=back?Math.min(B.min,P.left):Math.min(P.per,P.left);
-  const more=P.tooMuch&&!back?`<p class="bk-p">${P.late?`${_bkDate(c.by)} has been and gone.`:`That's a lot for one ${U}.`} <button class="su-link" onclick="bookMoreTime()">Finish it by ${_bkDate(P.fair)} instead</button></p>`:'';
-  wrap(eye,`<div class="bk-main"><button class="bk-tap" onclick="openBook('${c.id}')" aria-label="${esc(c.title)}">${_bkImg(c,98)}</button><div><div class="bk-t">${esc(c.title)}</div><span>Page ${c.page} of ${c.pages}</span><div class="bk-bar"><i style="width:${(c.page/c.pages*100).toFixed(1)}%"></i></div><div class="bk-n">${P.late&&!back?Math.min(P.left,c.rate||12):per}<em>${back?`page${per===1?'':'s'} is a win`:`page${per===1?'':'s'} ${T}`}</em></div><span>Stop at page ${_bkTarget(c)}</span></div></div>
-    ${_bkDots()}<p class="bk-p">${back?`${U==='night'?'Tonight':'Today'} is about picking it up, not catching up. The missed pages are shared over the ${U}s ahead.`:`${week}${P.tooMuch?'':` On course to finish by ${_bkDate(c.by)}.`}`}</p>${more}
+  const back=_bkMissed(c)>=3,per=back?Math.min(B.min,P.left):_bkTon(c,P);
+  const more=P.tooMuch&&!back?`<p class="bk-p">${P.late?`${_bkDate(c.by)} has been and gone. No drama:`:`Catching up would take ${P.catchUp} a ${U}. Don't:`} stick with ${P.rate} and finish by ${_bkDate(P.fair)}. <button class="su-link" onclick="bookMoreTime()">Do that</button></p>`:'';
+  wrap(eye,`<div class="bk-main"><button class="bk-tap" onclick="openBook('${c.id}')" aria-label="${esc(c.title)}">${_bkImg(c,98)}</button><div><div class="bk-t">${esc(c.title)}</div><span>Page ${c.page} of ${c.pages}</span><div class="bk-bar"><i style="width:${(c.page/c.pages*100).toFixed(1)}%"></i></div><div class="bk-n">${per}<em>${back?`page${per===1?'':'s'} is a win`:`page${per===1?'':'s'} ${T}`}</em></div><span>Stop at page ${_bkTarget(c)}</span></div></div>
+    ${_bkDots()}<p class="bk-p">${back?`${U==='night'?'Tonight':'Today'} is about picking it up, not catching up. The missed pages are shared over the ${U}s ahead.`:`${week}${P.tooMuch?'':` ${P.ends<c.by?'Ahead: at this rate you finish by':'On course to finish by'} ${_bkDate(P.ends)}.`}`}</p>${more}
     <button class="su-go" onclick="bookGoing()">Phone down, reading now</button><button class="su-link ps-wide" style="margin-top:14px;" onclick="openBookLog()">Log pages</button>${back?`<button class="su-link ps-wide" style="margin-top:14px;" onclick="bookPause(7)">Busy spell? Pause it for a week</button>`:''}`);
 }
 function _bkSaved(msg){saveState();haptic('success');refreshActivePage();if(msg)toastMsg(msg);}
-function bookStartNow(){const c=_bkCur();if(!c)return;c.start=dk(today());c.rate=_bkPer(c.pages-c.page,c.start,c.by,state.books.nights).per;_bkSaved();}
-function bookMoreTime(){const c=_bkCur();if(!c)return;c.by=_bkPace(c).fair;_bkSaved(`New finish: ${_bkDate(c.by)}`);}
+function bookStartNow(){const c=_bkCur();if(!c)return;c.start=dk(today());c.by=_bkEnd(c.pages-c.page,c.rate,c.start);_bkSaved();}
+function bookMoreTime(){const c=_bkCur();if(!c)return;c.by=_bkPace(c).fair;_bkSaved(`Now ${_bkDate(c.by)}, at ${c.rate} a ${_bkU()}`);}
 function bookPause(d){const td=dk(today());state.books.pause={from:td,to:_bkAdd(td,d-1)};closeModal('session-detail-modal');_bkSaved(`Paused until ${_bkDate(_bkAdd(td,d))}`);}
 function bookResume(){const p=state.books.pause;if(p){p.to=_bkAdd(dk(today()),-1);if(p.to<p.from)delete state.books.pause;}closeModal('session-detail-modal');_bkSaved('Back to it');}
 const _bkSheet=h=>{document.getElementById('session-detail-content').innerHTML=h;openModal('session-detail-modal');};
@@ -22951,8 +22968,12 @@ function _bkPlanSheet(){
 function saveBookPlan(){
   const S=_bp;if(!S)return;_bp=null;const was=booksOn(),td=dk(today());
   if(!state.books)state.books={from:td>`${S.year}-01-01`?td:`${S.year}-01-01`,list:[],log:[],auto:{}};
-  Object.assign(state.books,{on:true,year:S.year,target:S.target,when:S.when,nights:S.nights,min:S.min});
-  applyAppMods();closeModal('session-detail-modal');_bkSaved(was?'Saved':'');
+  const B=state.books,moved=was&&(B.target!==S.target||B.nights!==S.nights),c=_bkCur();
+  Object.assign(B,{on:true,year:S.year,target:S.target,when:S.when,nights:S.nights,min:S.min});
+  // A new goal or a different week: the book you're on gets the coach's new pace
+  let msg=was?'Saved':'';
+  if(moved&&c&&c.page<c.pages){const s=c.start>td?c.start:_bkRead(td)?_bkAdd(td,1):td,C=_bkCoach(c.pages-c.page,s,c.id);c.rate=C.pick;c.by=C.at(C.pick).end;msg=`Now ${_pl(c.rate,'page')} a ${_bkU()}, done by ${_bkDate(c.by)}`;}
+  applyAppMods();closeModal('session-detail-modal');_bkSaved(msg);
   if(!was&&!_bkCur())openBookAdd();else if(!was)toastMsg("Reading's back");
 }
 function hideBooks(){state.books.on=false;applyAppMods();closeModal('session-detail-modal');_bkSaved('Reading hidden. Your books are kept: bring it back from Me');}
@@ -22961,11 +22982,11 @@ let _bf=null;   // the open form: {id?, title, pages, page, start, by, byHand, i
 function openBookAdd(){
   const B=state.books;if(!booksOn())return openBookPlan();
   const td=dk(today()),s=B.from>td?B.from:td;
-  _bf={title:'',pages:'',page:'',start:s,later:B.from>td,by:_bkBy(s),img:null,src:null,z:1};_bkForm();
+  _bf={title:'',pages:'',page:'',start:s,later:B.from>td,pace:0,img:null,src:null,z:1};_bkForm();
 }
 function openBook(id){
   const b=state.books.list.find(x=>x.id===id);if(!b)return;
-  _bf={...b,src:null,z:1,byHand:true};haptic('light');_bkForm();
+  _bf={...b,src:null,z:1,was:b.pages,pace:b.done?0:b.rate};haptic('light');_bkForm();
 }
 function _bkForm(){
   const F=_bf,ed=!!F.id,shelf=!!F.done,td=dk(today()),v=x=>esc(x==null?'':x);
@@ -22973,28 +22994,40 @@ function _bkForm(){
     <div class="bk-form"><div><div id="bf-cv"></div><button class="su-link" onclick="document.getElementById('bf-file').click()">${F.img?'New photo':'Photo of my copy'}</button><input type="file" id="bf-file" accept="image/*" hidden onchange="bookPhoto(this.files[0]);this.value=''"></div>
       <div><label class="su-lbl" for="bf-title">Title</label><input class="su-input" id="bf-title" value="${v(F.title)}" maxlength="90" autocomplete="off" enterkeyhint="search" onkeydown="if(event.key==='Enter')bookFind()" oninput="_bf.title=this.value;_bkPaint()">
       <label class="su-lbl" for="bf-pages" style="margin-top:12px;">Pages</label><input class="su-input" id="bf-pages" type="text" inputmode="numeric" value="${v(F.pages)}" placeholder="310" maxlength="4" oninput="_bf.pages=this.value;_bkPaint()"></div></div>
+    <p class="su-sm" id="bf-say" aria-live="polite"></p>
     <div id="bf-find"></div>
     <div id="bf-z"></div>
     ${shelf?`<div class="su-lbl" style="margin-top:16px;">Your rating</div>${_bkStars(F.stars)}<textarea class="su-input" id="bf-note" rows="2" maxlength="200" placeholder="What did you think?" oninput="_bf.note=this.value">${v(F.note)}</textarea><p class="su-sm">${F.author?`By ${v(F.author)}. `:''}Finished ${_bkDate(F.done)}.</p>`
     :`${ed?'':`${F.later?`<div class="su-lbl" style="margin-top:16px;">Start</div><div class="su-seg"><button class="${F.start>td?'on':''}" onclick="_bkFrom(state.books.from)">${_bkDate(state.books.from)}</button><button class="${F.start<=td?'on':''}" onclick="_bkFrom('${td}')">Today</button></div>`:''}
-      <label class="su-lbl" for="bf-page" style="margin-top:16px;">Already on page</label><input class="su-input" id="bf-page" type="text" inputmode="numeric" value="${v(F.page)}" placeholder="0, if you're starting fresh" maxlength="4" oninput="_bf.page=this.value;_bkPaint()">`}
-      <label class="su-lbl" for="bf-by" style="margin-top:16px;">Finish it by</label><input class="su-input" id="bf-by" type="date" value="${F.by}" min="${td}" onchange="_bf.by=this.value;_bf.byHand=true;_bkPaint()">`}
-    <p class="su-sm" id="bf-say" aria-live="polite"></p>
+      ${F.mid?`<label class="su-lbl" for="bf-page" style="margin-top:16px;">What page are you on?</label><input class="su-input" id="bf-page" type="text" inputmode="numeric" value="${v(F.page)}" maxlength="4" oninput="_bf.page=this.value;_bkPaint()">`:`<button class="su-link" style="margin-top:14px;" onclick="_bf.mid=true;_bkForm();document.getElementById('bf-page').focus()">Already part way through it?</button>`}`}
+      <div id="bf-coach"></div>`}
     <button class="su-go" id="bf-go" style="margin-top:14px;" onclick="saveBook()">${ed?'Save':'Start this book'}</button>
     ${shelf?`<button class="su-link ps-wide" style="margin-top:14px;" onclick="bookRemove()">Take it off the shelf</button>`:ed?`<button class="su-link ps-wide" style="margin-top:14px;" onclick="bookDrop()">Not for me. Pick another</button>`:`<button class="su-link ps-wide" style="margin-top:14px;" onclick="saveBook(true)">I've already finished this one</button>`}`);
   _bkPaint();_bkFindPaint();
 }
-function _bkFrom(ds){_bf.start=ds;if(!_bf.byHand)_bf.by=_bkBy(ds);haptic('light');_bkForm();}
+function _bkFrom(ds){_bf.start=ds;haptic('light');_bkForm();}
+// How much a night: the coach's pick, the reason, and what the others would do to the year
+function _bkCoachPaint(left){
+  const el=document.getElementById('bf-coach'),F=_bf;if(!el||!F)return null;
+  if(!(left>0)){el.innerHTML='';return null;}
+  const td=dk(today()),B=state.books,U=_bkU(),s=F.start>td?F.start:F.id&&_bkRead(td)?_bkAdd(td,1):td,C=_bkCoach(left,s,F.id),on=F.pace||C.pick,opts=C.opts.some(o=>o.p===on)?C.opts:[...C.opts,C.at(on)].sort((a,b)=>a.p-b.p);
+  const O=opts.find(o=>o.p===on),yr=o=>C.n>=C.T?'':o.books===C.T||o.p===C.need?` · on for ${C.T}`:` · about ${o.books} by December`,pg=_pl(left,'page')+(F.id||_bkNum(F.page)?' left':'');
+  const why=!C.need?`${C.n} of ${C.T} done, so this one's a bonus.${C.lately?` You've been reading about ${C.lately} a ${U}.`:''}`
+    :C.over?`${C.T} books would take ${C.need} pages a ${U} from here, and that's a slog. I'd go for ${C.pick}, which gets you to about ${C.at(C.pick).books}.`
+    :`${pg}. ${C.n?`${C.n} of ${C.T} done, and`:`${C.T} books in ${B.year},`} ${B.nights} ${U}s a week: that's about ${C.pick} a ${U}.${C.lately&&Math.abs(C.lately-C.pick)>2?` You've been doing about ${C.lately}.`:''}`;
+  el.innerHTML=`<div class="bk-coach"><div class="su-lbl">Coach</div><div class="bk-t">${_pl(on,'page')} a ${U}.<br>Done by ${_bkDate(O.end)}.</div><p class="su-sm">${why}</p>
+    <div class="su-opts">${opts.map(o=>`<button class="su-opt${o.p===on?' on':''}" onclick="_bf.pace=${o.p};haptic('light');_bkPaint()"><span class="su-tick">${o.p===on?_suSvg('tick',14,3.5):''}</span><span class="t"><b>${o.p} a ${U}${o.p===C.pick?' <i>Coach\'s pick</i>':''}</b><em>Done by ${_bkDate(o.end)}${yr(o)}</em></span></button>`).join('')}</div></div>`;
+  return{pace:on,by:O.end};
+}
 const _bkNum=x=>/^\d+$/.test(String(x).trim())?+x:0;
 function _bkPaint(){
   const F=_bf;if(!F)return;const pages=_bkNum(F.pages),page=_bkNum(F.page),cv=document.getElementById('bf-cv'),say=document.getElementById('bf-say'),go=document.getElementById('bf-go');
   if(cv)cv.innerHTML=F.cov&&!F.img?`<div class="bk-pre">${_olImg(F.cov,F.title||'Your book')}</div>`:_bkImg({title:F.title||'Your book',img:F.img},104);
   const z=document.getElementById('bf-z');if(z)z.innerHTML=F.src?`<div class="su-seg" style="margin-top:12px;">${[[1,'Whole photo'],[1.3,'Closer'],[1.7,'Closest']].map(([k,l])=>`<button class="${F.z===k?'on':''}" onclick="_bf.z=${k};_bkCrop()">${l}</button>`).join('')}</div>`:'';
-  const ok=F.title.trim()&&pages>0&&pages<=5000&&page<pages+(F.id?1:0)&&(F.done||F.by);if(go)go.disabled=!ok;
-  if(say&&!F.done){const td=dk(today()),s=F.start>td?F.start:td,p=pages>page?_bkPer(pages-page,s,F.by||s,state.books.nights):null;
-    say.textContent=page&&pages&&page>=pages&&!F.id?'That page is past the end of the book.':p&&F.by?`About ${_pl(p.per,'page')} a ${_bkU()}, ${state.books.nights} ${_bkU()}s a week.${p.per>30?' That\'s a lot. A later date would be easier to keep.':''}`
-      :'The page count is on the last numbered page.';
-    if(F.med&&p)say.textContent+=' Check the pages against your copy: the last numbered one.';}
+  const ok=F.title.trim()&&pages>0&&pages<=5000&&page<pages+(F.id?1:0);if(go)go.disabled=!ok;
+  if(F.done)return;
+  F.plan=_bkCoachPaint(ok&&page<pages?pages-page:0);
+  if(say)say.textContent=page&&pages&&page>=pages&&!F.id?'That page is past the end of the book.':!pages?"Add the pages (the last numbered one) and I'll work out how much to read.":F.med?'Check the pages against your copy: the last numbered one.':'';
 }
 async function bookPhoto(file){
   if(!file||!_bf)return;
@@ -23010,10 +23043,9 @@ function saveBook(finished){
   if(F.id){const b=B.list.find(x=>x.id===F.id);if(!b)return;
     if(F.cov!==b.cov&&!F.img)delete b.img;if(!F.cov)delete b.cov;
     Object.assign(b,{title,pages:Math.max(pages,b.page)},put,F.done?{stars:F.stars||0,note:(F.note||'').trim()}:{});
-    if(b.done)b.page=b.pages;else if(F.by&&F.by!==b.by){b.by=F.by;b.rate=_bkPace(b).per;}
+    if(b.done)b.page=b.pages;else if(F.plan&&(F.plan.pace!==b.rate||pages!==F.was)){b.rate=F.plan.pace;b.by=F.plan.by;}
     _bf=null;closeModal('session-detail-modal');return _bkSaved('Saved');}
-  const page=Math.min(pages-1,_bkNum(F.page)),td=dk(today()),b={id:`bk_${Date.now()}_${B.list.length}`,title,pages,page:finished?pages:page,start:finished?td:F.start,by:F.by,y:B.year,...put};
-  b.rate=_bkPer(Math.max(1,pages-page),b.start,b.by,B.nights).per;
+  const page=Math.min(pages-1,_bkNum(F.page)),td=dk(today()),b={id:`bk_${Date.now()}_${B.list.length}`,title,pages,page:finished?pages:page,start:finished?td:F.start,by:F.plan?F.plan.by:td,rate:F.plan?F.plan.pace:12,y:B.year,...put};
   B.list.push(b);_bf=null;closeModal('session-detail-modal');
   if(finished){b.quick=1;saveState();return openBookFinish();}
   _bkSaved(b.start>td?`Ready for ${_bkDate(b.start)}`:`${_pl(b.rate,'page')} a ${_bkU()} and it's done by ${_bkDate(b.by)}`);showPage('today');

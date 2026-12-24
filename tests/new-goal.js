@@ -19,7 +19,7 @@ function seed(){
 const plan=()=>JSON.stringify([0,1].map(i=>{const w=getCalendarWeek(i);return w&&w.days.map(d=>[d.ds,d.planned.map(s=>[s.type,s.km,s.title,s.desc,s.why])]);}));
 (async()=>{
   const b=await chromium.launch();
-  const open=async day=>{const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:shots?2:1,colorScheme:'dark',serviceWorkers:'block'});await c.route(/^https?:\/\/(?!localhost)/,r=>r.abort());const p=await c.newPage();
+  const open=async day=>{const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:shots?2:1,colorScheme:'dark',serviceWorkers:'block'});await c.route(/^https?:\/\/(?!localhost)/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(12000);
     p.on('pageerror',e=>ok(false,'error: '+e.message));p.on('dialog',d=>d.accept());
     p.at=async d=>{await p.clock.setFixedTime(new Date(d+'T07:30:00'));await p.reload();await p.waitForTimeout(120);await p.evaluate(()=>renderToday());};
     p.txt=q=>p.evaluate(q=>{const e=document.querySelector(q);return e&&!e.hidden?e.innerText:'';},q);
@@ -29,12 +29,12 @@ const plan=()=>JSON.stringify([0,1].map(i=>{const w=getCalendarWeek(i);return w&
     await p.clock.setFixedTime(new Date(day+'T07:30:00'));await p.goto(`http://localhost:${port}/index.html`);await p.waitForTimeout(150);await p.evaluate(seed);await p.at(day);return p;};
   const st=p=>p.evaluate(()=>{const c=JSON.parse(JSON.stringify(state));['todayPlan','decPlan','mealSnap','gx'].forEach(k=>delete c[k]);return JSON.stringify(c);});
   const longs=p=>p.evaluate(()=>activeGoal().W.list.map(x=>x.spec.long).filter(Boolean));
-  const start=async p=>{await p.locator('#goal-plan-wrap button',{hasText:'Plan it'}).click();await p.tap('See the plan');await p.tap('Start');};
+  const start=async p=>{await p.locator('.pl-tr, #page-today .gp-go').first().click();await p.tap('See the plan');await p.tap('Start');};
   const main=async()=>{
     console.log('December: look, wait, start');const p=await open('2026-12-21'),was=await p.evaluate(plan),s0=await st(p);
-    ok(/Manchester Marathon/i.test(await p.txt('#goal-plan-wrap')),'no card for the race');await p.shot('g1','#goal-plan-wrap');
-    await p.locator('#goal-plan-wrap button',{hasText:'Plan it'}).click();const sh=await p.txt('#setup');
-    ok(/15 weeks to race day/.test(sh)&&/Until Monday 4 January/.test(sh),'should start on 4 January by default: '+sh);
+    ok(!(await p.txt('#goal-plan-wrap')),'a second plan offered while one is running');ok(/takes over from this plan/i.test(await p.txt('.pl-tr')),'the line should say what it does');
+    await p.locator('.pl-tr').click();const sh=await p.txt('#setup');
+    ok(/15 weeks to race day/.test(sh)&&/Until Monday 4 January/.test(sh)&&/1,610 km plan carries on to 31 December/.test(sh),'should start on 4 January by default: '+sh);
     ok(await p.evaluate(()=>[...document.querySelectorAll('#setup .su-seg .on')].map(e=>e.innerText).join())==='Run it faster,4,No,4 Jan',`defaults: ${await p.evaluate(()=>[...document.querySelectorAll('#setup .su-seg .on')].map(e=>e.innerText).join())}`);await p.shot('g2','#setup');
     await p.tap('Yes, back under 3');ok(/start gently/.test(await p.txt('#setup')),'the injury question says nothing');await p.shot('g2i','#setup');await p.tap('See the plan');ok(/Gentler, after your injury/.test(await p.txt('#setup')),'preview should be gentler');
     await p.evaluate(()=>_suSet&&(document.getElementById('setup').hidden=true));await p.evaluate(()=>openGoalSheet());
@@ -45,11 +45,11 @@ const plan=()=>JSON.stringify([0,1].map(i=>{const w=getCalendarWeek(i);return w&
     ok(/Starts on Monday 4 January/.test(await p.txt('#goal-plan-wrap')),'no waiting card');ok(await p.evaluate(plan)===was,'starting later changed this week');
     ok(await p.evaluate(()=>!state.pace&&activeGoal().kind==='year'),'the year goal should still be in charge');
     await p.at('2026-12-31');ok(await p.evaluate(()=>activeGoal().kind)==='year','31 December should still be the year goal');
-    await p.at('2027-01-02');ok(!/undefined|NaN/.test(await p.txt('#page-today')),'odd words on 2 January');
+    await p.at('2027-01-02');{const t=await p.txt('#page-today');ok(!/undefined|NaN/.test(t),'odd words on 2 January');ok(!/behind,|off goal|What's next/i.test(t)&&/Nothing's planned until then/.test(t)&&/A distance for 2027 too/i.test(t),'2 January, waiting: '+t.slice(-700));}
     await p.at('2027-01-04');const L=await longs(p);
     ok(await p.evaluate(()=>isRacePlan()&&!state.racePlan.wait&&state.pace&&state.pace.kind==='effort'),'should have started with paces: '+await p.evaluate(()=>JSON.stringify([state.racePlan,state.pace])));
     ok(L.join(' ')==='22 24 26 28 30 22 32 22 32 24 22 32 21 16'||L[0]>=18&&Math.max(...L)===32,'long runs '+L.join(' '));console.log('  long runs',L.join(' '),'| fitness',await p.evaluate(()=>state.pace.v));
-    ok(!(await p.txt('#goal-plan-wrap')),'the card should have gone');
+    ok(!(await p.txt('#goal-plan-wrap')),'the card should have gone');{const t=await p.txt('#page-today');ok(/week 1 of 15 · 104 days to go/.test(t)&&!/behind,|off goal/i.test(t),'the old race box is still there');}
     await p.evaluate(()=>startYearGoal(1700));await p.at('2027-01-05');const yc=await p.txt('#year-goal-wrap');ok(/plan is in charge until/.test(yc)&&/km a week/.test(yc),'year card: '+yc);console.log('  '+yc.replace(/\n+/g,' | '));await p.shot('g5','#year-goal-wrap');
     await p.locator('button',{hasText:'The whole plan, and why'}).click();ok(/YOUR PLAN/i.test(await p.txt('#setup'))&&/THIS WEEK/i.test(await p.txt('#setup')),'the plan page');await p.tap('Close');
     await p.at('2027-05-12');ok(await p.evaluate(()=>!state.racePlan&&!state.pace&&activeGoal().kind==='year'),'should hand back after recovery');await p.context().close();};
@@ -66,12 +66,22 @@ const plan=()=>JSON.stringify([0,1].map(i=>{const w=getCalendarWeek(i);return w&
     await p.evaluate(()=>{state.race=null;saveState();_flushState();});await p.at('2027-01-07');ok(await p.evaluate(()=>!state.racePlan),'kept a plan for a race that has gone');await p.context().close();
     p=await open('2026-12-21');const was=await p.evaluate(plan),s0=await st(p);await start(p);await p.locator('#goal-plan-wrap button',{hasText:'See or change'}).click();await p.tap('Stop this plan');
     ok(await p.evaluate(plan)===was,'stopping did not put the weeks back');ok(await st(p)===s0,'stopping left something behind');
-    await p.locator('#goal-plan-wrap button',{hasText:'Not now'}).click();ok(!(await p.txt('#goal-plan-wrap')),'Not now did not hide it');
     await p.evaluate(()=>openRaceModal('main'));await p.locator('#race-plan-btn').click();await p.waitForTimeout(100);ok(/TRAIN FOR A RACE/i.test(await p.txt('#setup')),'no way in from the race');await p.context().close();};
+  // 1 January with nothing picked: one card, both ways to go, and each one works
+  const next=async()=>{
+    const p=await open('2027-01-01');const c=await p.txt('.nx-card'),t=await p.txt('#page-today');await p.shot('g6','.nx-card');
+    ok(/What's next for 2027/i.test(c)&&/1,\d\d\d km|\d+ km in 2026/.test(c)&&/Manchester Marathon is 15 weeks away/.test(c)&&/Run a distance/.test(c)&&/Do both/.test(c),'the card: '+c);
+    ok(!/behind,|off goal|Taper starts/i.test(t)&&!(await p.txt('#goal-plan-wrap'))&&!(await p.txt('.pl-card')),'something else is asking too');
+    await p.locator('.nx-card .np-pick button').first().click();await p.waitForTimeout(100);ok(await p.evaluate(()=>activeGoal().kind==='year')&&/takes over/i.test(await p.txt('.pl-tr'))&&!(await p.txt('.nx-card')),'the distance did not start');
+    await start(p);await p.at('2027-01-04');const y=await p.txt('#page-today');ok(await p.evaluate(()=>isRacePlan())&&/plan is in charge until/.test(y),'both together');
+    // Finished with nothing planned after: the card again, without last year's numbers
+    await p.evaluate(()=>{delete state.racePlan;delete state.yearRunGoal;state.race=null;_flushState();});await p.at('2027-01-05');const n=await p.txt('.nx-card');ok(/What's next\?/i.test(n)&&/5K to marathon/.test(n)&&!/2026|undefined|NaN/.test(n),'no goal at all: '+n);await p.context().close();};
+  // The race-pace bars: nothing drawn for a week with none
+  const bars=async()=>{const p=await open('2027-01-04');await start(p);await p.evaluate(()=>openPlanPage());const B=await p.evaluate(()=>{const L=[...document.querySelectorAll('#setup .pch-g>div')];return{n:L.length,drawn:L.filter(d=>d.querySelector('i')).length,small:L.filter(d=>d.querySelector('i')&&d.querySelector('i').offsetHeight<4).length,cap:document.querySelector('#setup .pch-gt').innerText};});ok(B.n>=14&&B.drawn>3&&B.drawn<B.n&&!B.small&&/A gap is a week with none|None until week/.test(B.cap),'race-pace bars '+JSON.stringify(B));await p.context().close();};
   const none=async()=>{
-    console.log('No race, and a set-up phone');const p=await open('2026-12-21');await p.evaluate(()=>{state.race=null;saveState();_flushState();});await p.at('2026-12-21');ok(/Build a plan/i.test(await p.txt('#goal-plan-wrap')),'no way in without a race');await p.locator('#goal-plan-wrap button',{hasText:'Not now'}).click();ok(!(await p.txt('#goal-plan-wrap')),'Not now did not hide it with no race');
+    console.log('No race, and a set-up phone');const p=await open('2026-12-21');await p.evaluate(()=>{state.race=null;saveState();_flushState();});await p.at('2026-12-21');ok(/takes over/i.test(await p.txt('.pl-tr')),'no way in without a race');
     await p.evaluate(()=>openGoalSheet());ok(/Add a race/i.test(await p.txt('#setup')),'the sheet should ask for a race');await p.tap('Cancel');
     await p.evaluate(()=>{state.race={name:'M',date:'2027-04-18',km:42.2,priority:'A'};state.app={v:1,at:1,mods:{},goal:{type:'fitness'},now:{runs:3},hr:false};saveState();_flushState();});await p.at('2026-12-21');ok(!(await p.txt('#goal-plan-wrap')),'a set-up phone should not see it');await p.context().close();};
-  await Promise.all([main(),edits(),none(),xmas()].map(x=>x.catch(e=>ok(false,String(e).slice(0,400)))));
+  await Promise.all([main(),edits(),none(),xmas(),next(),bars()].map(x=>x.catch(e=>ok(false,String(e).slice(0,400)))));
   await b.close();srv.close();console.log(bad?`${bad} problem${bad===1?'':'s'}`:'all good');process.exitCode=bad?1:0;
 })();

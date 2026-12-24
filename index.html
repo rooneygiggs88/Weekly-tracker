@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="328">
+<meta name="app-version" content="329">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1265,6 +1265,7 @@ i.tl-gym{display:inline-block;border-radius:3px;}
 .gp-card{margin-bottom:12px;}
 .gp-t{font-family:var(--display);font-weight:800;font-size:26px;line-height:1.05;text-transform:uppercase;color:var(--text);margin:2px 0 6px;}
 .gp-card p{margin:0 0 12px;font-size:15px;line-height:1.5;color:var(--text2);}
+.nx{border-top:1px solid var(--border);padding:14px 0;}.nx>b{display:block;font-size:16px;color:var(--text);}.nx>span{display:block;font-size:14px;line-height:1.45;color:var(--text2);margin:3px 0 12px;}.nx .np-pick{margin-top:0;}.nx-card p.nx-both{border-top:1px solid var(--border);padding-top:12px;margin:0;font-size:13.5px;}
 .gp-b{display:flex;align-items:center;gap:14px;}
 .pcs{list-style:none;margin:4px 0 0;padding:0;}
 .pcs li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--border);}
@@ -1292,7 +1293,7 @@ i.tl-gym{display:inline-block;border-radius:3px;}
 .pch-ph em{display:block;line-height:16px;font-style:normal;font-size:12px;font-weight:600;color:var(--text2);white-space:nowrap;}
 .pch-ph .on em{color:var(--text);}
 .pch-ph .race{border-color:var(--c-race);display:flex;justify-content:flex-end;}
-.pch-g{height:52px;}.pch-g i{background:var(--c-race);opacity:.6;}.pch-gt{margin:10px 0 0;}
+.pch-g{height:52px;border-bottom:1px solid var(--border);}.pch-g i{background:var(--c-race);opacity:.6;}.pch-gt{margin:10px 0 0;}
 .gl-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;}.gl-h .pwhy-h{margin:0;}
 .gl-t{display:flex;gap:28px;margin-bottom:8px;}
 .gl-t span{display:block;font-size:12.5px;color:var(--text2);}
@@ -5936,7 +5937,7 @@ function renderPlanCalendar(){
     ${_noFitHtml(Y,f1)}
     ${_plWeek(w0)}
     ${renderYearGoalWeek()}${spec?goalHtml()+weekWhyHtml(w0,'this')+planPacesHtml():''}
-    <div class="pl-rows">${nextRow}${allRow}${howRow}${!state.app&&!state.racePlan?`<div class="pl-row pl-tr" role="button" onclick="event.stopPropagation();openGoalSheet()"><b>Train for a race</b><span>build a plan for it</span><i>›</i></div>`:''}</div>
+    <div class="pl-rows">${nextRow}${allRow}${howRow}${!state.app&&!state.racePlan?`<div class="pl-row pl-tr" role="button" onclick="event.stopPropagation();openGoalSheet()"><b>Train for a race</b><span>takes over from this plan</span><i>›</i></div>`:''}</div>
     ${spec?`<div class="pl-wbtn"><button class="yg-link" onclick="openPlanPage()">The whole plan, and why</button>${state.app?'':'<button class="yg-link" onclick="openGoalSheet()">Change or stop it</button>'}</div>`:''}
   </div>`;
   _runTicks(el);
@@ -7752,13 +7753,14 @@ function renderToday(){
     if(state.race&&state.race.date){
       const days=daysUntil(state.race.date);
       if(days>=0){
-        const statusLines=getRaceStatusLines();
+        // "Behind" needs a week that was planned: with none, or a plan waiting to start, it's just the countdown
+        const quiet=!activeGoal()||!!state.racePlan,statusLines=quiet?null:getRaceStatusLines();
         const statusColor=ot=>ot===true?'var(--green)':ot===false?'var(--orange)':'var(--text3)';
         const statusHtml=statusLines?`<div style="margin-top:6px;">
           <div style="font-size:11px;font-weight:700;color:${statusColor(statusLines.volume.onTrack)};">${esc(statusLines.volume.text)}</div>
           <div style="font-size:11px;font-weight:700;color:${statusColor(statusLines.pace.onTrack)};">${esc(statusLines.pace.text)}</div>
         </div>`:'';
-        const phase=getRacePhaseLine();
+        const _ph=getRacePhaseLine(),phase=quiet&&_ph&&/^Taper starts/.test(_ph.text)?null:_ph;
         raceRowHtml=`<div class="week-race-row" style="flex-direction:column;align-items:stretch;cursor:pointer;" onclick="openRaceModal()">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <span class="week-race-row-name">${esc(state.race.name||'Race')}</span>
@@ -7770,7 +7772,7 @@ function renderToday(){
       }
     }
 
-    const planShown=yearGoalActive&&!!document.getElementById('plan-cal-wrap')&&!!getCalendarWeek(0);
+    const planShown=(yearGoalActive||(isRacePlan()&&!isOpenPlan()))&&!!document.getElementById('plan-cal-wrap')&&!!getCalendarWeek(0);
     wrap.innerHTML=!planShown&&(gymRowHtml||runRowHtml||raceRowHtml)?`<div class="week-card">
       <div class="week-card-head"><span>This week</span><span>${daysLeft>0?`${daysLeft} day${daysLeft===1?'':'s'} left`:'Last day'}</span></div>
       ${gymRowHtml}${runRowHtml}${raceRowHtml}
@@ -15829,27 +15831,7 @@ function renderYearGoalCard(){
   if(state.app&&gt!=='kmTotal'){wrap.innerHTML=gt==='kmWeekly'?weeklyHabitCard():'';return;}
   const nowYear=today().getFullYear();
   const p=getYearGoalProgress();
-  if(p&&!p.isCurrentYear&&p.year<nowYear){
-    // New Year: last year's result and a one-tap goal for this one.
-    const done=Math.round(p.done),hit=done>=p.g.targetKm-0.5;
-    const loggedNow=loadRunData().filter(r=>r.date.startsWith(String(nowYear))).reduce((a,r)=>a+(parseFloat(r.km)||0),0);
-    const opt=k=>`<button onclick="startYearGoal(${k},event)"><b>${k.toLocaleString('en-GB')} km</b><span>${k===Math.round(done/10)*10?`about your ${p.year}`:k>done?`+${Math.round((k/done-1)*100)}% on ${p.year}`:''}</span></button>`;
-    const r1=Math.round(done/10)*10,r2=Math.round(done*1.1/10)*10,r3=Math.round(done*1.2/10)*10;
-    wrap.innerHTML=`<div class="year-goal-card">
-      <div class="year-goal-head"><span>${p.year} in the books</span></div>
-      <div style="font-size:15px;line-height:1.5;color:var(--text2);margin-bottom:12px;"><b style="color:var(--text);">${done.toLocaleString('en-GB')} km</b> against a ${p.g.targetKm.toLocaleString('en-GB')} km goal${hit?': done.':`, ${Math.round(p.g.targetKm-done)} short.`} Pick a ${nowYear} goal and the coach picks up straight away${loggedNow>=1?` (the ${fmtKm(loggedNow)} km you've run this year count)`:''}.</div>
-      <div class="np-pick">${opt(r1)}${opt(r2)}${opt(r3)}</div>
-      <button class="tl-more" onclick="openYearGoalModal()">Something else</button>
-    </div>`;
-    return;
-  }
-  if(!p||!p.isCurrentYear){
-    wrap.innerHTML=`<div class="year-goal-card" onclick="openYearGoalModal()" style="cursor:pointer;">
-      <div class="year-goal-head"><span>${nowYear} running goal</span></div>
-      <div style="font-size:14px;font-weight:700;color:var(--text2);">${p?`Your ${p.year} goal is done and dusted.`:'No yearly goal yet.'} <span style="color:var(--accent2);">Set your ${nowYear} target →</span></div>
-    </div>`;
-    return;
-  }
+  if(!p||!p.isCurrentYear){wrap.innerHTML=whatsNextCard(p&&p.year<nowYear?p:null);return;}
   const fmt=v=>Math.round(v).toLocaleString('en-GB');
   const fmt1=v=>(Math.round(v*10)/10).toLocaleString('en-GB',{maximumFractionDigits:1});
   const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -17360,7 +17342,7 @@ function _goalSheetHtml(){
   const top=`<div class="su-top"><span class="su-brand">Form</span><button class="su-link su-x" onclick="setupClose()">Cancel</button></div>`;
   const stop=P?`<button class="su-link su-later" onclick="stopRacePlan()">Stop this plan</button>`:'';
   if(!g)return`<div class="su-in">${top}<div><h1>Train for a race</h1><p class="su-p">Add the race first, at least a week away and up to a marathon.</p></div><button class="su-go" onclick="openRaceModal('new')">Add a race</button>${stop}</div>`;
-  const{r,L,S,aim,start}=g,td=dk(today()),wk=Math.max(1,Math.round((getMonday(new Date(r.date+'T12:00:00'))-getMonday(new Date(start+'T12:00:00')))/(7*864e5))+1),yg=state.yearRunGoal;
+  const{r,L,S,aim,start}=g,td=dk(today()),wk=Math.max(1,Math.round((getMonday(new Date(r.date+'T12:00:00'))-getMonday(new Date(start+'T12:00:00')))/(7*864e5))+1);
   const which=x=>x===state.race?`'main'`:(state.extraRaces||[]).indexOf(x);
   const short=ds=>ds===td?'Today':new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
   return`<div class="su-in">${top}
@@ -17370,8 +17352,8 @@ function _goalSheetHtml(){
     <div><div class="su-lbl">What are you after?</div>${seg('aim',[['first','Finish it'],['faster','Run it faster']],aim)}</div>
     <div><div class="su-lbl">Runs a week</div>${seg('runs',[[3,'3'],[4,'4'],[5,'5'],[6,'6']],_su.runs)}<p class="su-sm">What you can keep up most weeks. Days you've marked busy stay free.</p></div>
     ${_injAskHtml('inj',_su.inj)}
-    <div><div class="su-lbl">Start</div>${seg('start',S.out.map(d=>[d,short(d)]),start)}<p class="su-sm">${wk} weeks to race day.${start>td?` Until ${_dayLong(start)}, your weeks stay exactly as they are.`:''}</p></div>
-    ${yg?`<p class="su-sm">Your year goal keeps counting every km. The plan just decides the weeks until the race and its recovery are done, then hands back.</p>`:''}
+    <div><div class="su-lbl">Start</div>${seg('start',S.out.map(d=>[d,short(d)]),start)}<p class="su-sm">${wk} weeks to race day.${start>td?activeGoal()?` Until ${_dayLong(start)}, your weeks stay exactly as they are.`:` Nothing's planned until ${_dayLong(start)}.`:''}</p></div>
+    ${P&&P.start<=td?'':_yearGoalNote(start)?`<p class="su-sm">${_yearGoalNote(start)}</p>`:''}
     <button class="su-go" onclick="_su.show=true;setupRender();document.getElementById('setup').scrollTop=0;">See the plan</button>${stop}</div>`;
 }
 function _goalDraft(){
@@ -17433,18 +17415,39 @@ function syncOwnPlan(){
     P.runner={longest:n.longest,weeklyKm:Math.max(n.weeklyKm,Math.round(was.weeklyKm*keep)),...(was.inj?{inj:was.inj}:{})};delete P.wait;_resetPlanMemos();saveState();}
 }
 // Today's card: a race worth a plan, or the one that's waiting to start
+// The race worth a plan next: a main one, 4 to 26 weeks away
+function _nextBigRace(){return planRaces().find(x=>x.priority!=='B'&&daysUntil(x.date)>=28&&daysUntil(x.date)<=182)||null;}
+// What a race plan does to the year goal, in a sentence
+function _yearGoalNote(start){
+  const g=state.yearRunGoal,y=today().getFullYear();if(!g||g.year!==y)return'';
+  const km=g.targetKm.toLocaleString('en-GB');
+  return start&&+start.slice(0,4)>y?`Your ${km} km plan carries on to 31 December. This one comes after it.`:`It takes over from your ${km} km plan until the race and its recovery are done. Every km still counts towards the ${km}.`;
+}
+// A race plan waiting to start. (With a plan running, the way in is a line on its card; with none, "What's next?")
 function renderGoalPlanCard(){
   const el=document.getElementById('goal-plan-wrap');if(!el)return;el.innerHTML='';
-  if(state.app)return;
-  const P=state.racePlan,card=(eye,t,p,b)=>`<div class="chart-card gp-card"><div class="pl-eye">${eye}</div><div class="gp-t">${t}</div><p>${p}</p><div class="gp-b">${b}</div></div>`;
-  if(P){if(P.start<=dk(today()))return;
-    el.innerHTML=card('Coming up',`${esc(P.name||'Your race')} plan`,`Starts on ${_dayLong(P.start)}. Until then nothing changes.`,`<button class="su-pill" onclick="openGoalSheet()">See or change it</button>`);return;}
-  const r=planRaces().find(x=>x.priority!=='B'&&daysUntil(x.date)>=28&&daysUntil(x.date)<=182);
-  // No race that fits: say it can be done anyway. "Not now" leaves the line on the Plan card
-  if(!r){if(state.goalNo!=='any')el.innerHTML=card('Training plan','Train for a race','Pick a race from 5K to marathon and get a plan built for it, with paces and a reason for every run.',`<button class="su-pill gp-go" onclick="openGoalSheet()">Build a plan</button><button class="su-link" onclick="state.goalNo='any';saveState();renderToday();">Not now</button>`);return;}
-  if(state.goalNo===_raceKey(r))return;
-  const w=Math.round(daysUntil(r.date)/7);
-  el.innerHTML=card('Your next big one',esc(r.name||'Your race'),`${w} weeks away. Want a plan built for it? Long runs, harder sessions and paces, each with a reason.`,`<button class="su-pill gp-go" onclick="openGoalSheet('${_raceKey(r)}')">Plan it</button><button class="su-link" onclick="state.goalNo='${_raceKey(r)}';saveState();renderToday();">Not now</button>`);
+  const P=state.racePlan;if(state.app||!P||P.start<=dk(today()))return;
+  el.innerHTML=`<div class="chart-card gp-card"><div class="pl-eye">Coming up</div><div class="gp-t">${esc(P.name||'Your race')} plan</div><p>Starts on ${_dayLong(P.start)}. ${activeGoal()?'Until then nothing changes.':"Nothing's planned until then, so rest, or run easy if you fancy it."}</p><div class="gp-b"><button class="su-pill" onclick="openGoalSheet()">See or change it</button></div></div>`;
+}
+// Nothing planning the weeks: one card with both ways to go. `last` is the year just finished, if there was a goal
+function whatsNextCard(last){
+  const y=today().getFullYear(),P=state.racePlan,r=_nextBigRace(),n=v=>v.toLocaleString('en-GB');
+  let res='',opts=`<button class="su-pill" onclick="openYearGoalModal()">Set a distance</button>`;
+  if(last){
+    const done=Math.round(last.done),r1=Math.round(done/10)*10;
+    const opt=k=>`<button onclick="startYearGoal(${k},event)"><b>${n(k)} km</b><span>${k===r1?`about your ${last.year}`:k>done?`+${Math.round((k/done-1)*100)}% on ${last.year}`:''}</span></button>`;
+    res=`<b>${n(done)} km</b> in ${last.year} against a ${n(last.g.targetKm)} km goal${done>=last.g.targetKm-0.5?': done.':`, ${n(Math.round(last.g.targetKm-done))} short.`} `;
+    opts=`<div class="np-pick">${opt(r1)}${opt(Math.round(done*1.1/10)*10)}${opt(Math.round(done*1.2/10)*10)}</div><button class="tl-more" onclick="openYearGoalModal()">Something else</button>`;
+  }
+  const run=loadRunData().filter(x=>x.date.startsWith(String(y))).reduce((a,x)=>a+(parseFloat(x.km)||0),0),cnt=run>=1?` The ${fmtKm(run)} km you've run this year count.`:'';
+  const eye=last?`${last.year} in the books`:'Your running';
+  if(P)return`<div class="chart-card gp-card nx-card"><div class="pl-eye">${eye}</div><div class="gp-t">A distance for ${y} too?</div><p>${res}Your race plan sets the weeks, and every km counts towards the year.${cnt}</p>${opts}</div>`;
+  const wk=r?Math.round(daysUntil(r.date)/7):0;
+  return`<div class="chart-card gp-card nx-card"><div class="pl-eye">${eye}</div><div class="gp-t">What's next${last?` for ${y}`:''}?</div>
+    <p>${res}Nothing's planned from here, so pick one and the coach takes it on.</p>
+    <div class="nx"><b>Train for a race</b><span>${r?`${esc(r.name||'Your race')} is ${wk} weeks away. `:'5K to marathon. '}A plan built for it, with paces and a reason for every run.</span><button class="su-pill gp-go" onclick="openGoalSheet(${r?`'${_raceKey(r)}'`:''})">Build a plan</button></div>
+    <div class="nx"><b>Run a distance</b><span>A total for ${y}, shared out over the weeks.${cnt}</span>${opts}</div>
+    <p class="nx-both">Want both? Do both: the race plan sets your weeks, and every km still counts towards the year.</p></div>`;
 }
 // ── THE PACE ENGINE ──
 // How fast each run should be, for a phone with a race plan or one that went through set-up. (A phone
@@ -17790,13 +17793,13 @@ function planChart(mon){
   const G=activeGoal();if(!G||G.kind!=='race')return'';
   const L=G.W.list.filter(x=>x.wk),km=L.map(x=>_rpLong(x,G.P)),top=Math.max(...km,1),pk=Math.max(...km.slice(0,-1),0),iPk=km.lastIndexOf(pk),now=L.findIndex(x=>x.mon===mon);
   const lbl=i=>i===0||i===iPk||i===now||i===L.length-1;
-  const gk=L.map(x=>x.phase==='race'?0:x.spec.goalKm||(x.did||[]).filter(d=>d.how).reduce((a,d)=>a+(d.gk||0),0)),gTop=Math.max(0,...gk);
+  const gk=L.map(x=>x.phase==='race'?0:x.spec.goalKm||(x.did||[]).filter(d=>d.how).reduce((a,d)=>a+(d.gk||0),0)),gTop=Math.max(0,...gk),g1=gk.findIndex(v=>v>0);
   const ph=_rpPhases(G.W).filter(p=>p.k!=='race'),few=L.length<=18;
   // A label only where its stretch of weeks is wide enough for it (the taper also has to clear "Race")
   const fits=p=>(p.to-p.from+1)/L.length*310>=_PH_WHY[p.k][0].length*7+(p.k==='taper'&&310/L.length<30?14:0);
   return`<div class="pch" role="img" aria-label="Longest run each week: starts at ${fmtKm(km[0])} km, peaks at ${fmtKm(pk)} km in week ${iPk+1}, race in week ${L.length}.${gTop?` Running at race pace builds to ${fmtKm(Math.round(gTop*10)/10)} km in a week.`:''}">
     <div class="pch-bars">${L.map((x,i)=>`<div class="${x.phase==='race'?'race':i===now?'now':/^lighter/.test(x.phase)?'light':''}"><b>${(few||i===now||i===iPk||i===L.length-1)&&lbl(i)&&!(i!==now&&Math.abs(i-now)===1&&i!==L.length-1)?fmtKm(Math.round(km[i]*10)/10):''}</b><i style="height:calc((100% - 18px)*${Math.max(0.05,km[i]/top).toFixed(3)})"></i></div>`).join('')}</div>
-    ${gk.some(v=>v>0)?`<div class="pch-cap pch-gt">Km at race pace, inside the week's runs</div><div class="pch-bars pch-g">${L.map((x,i)=>`<div class="${i===now?'now':''}"><b>${gk[i]&&(gk[i]===gTop&&gk.indexOf(gTop)===i||i===gk.findIndex(v=>v>0)||i===now)?fmtKm(Math.round(gk[i]*10)/10):''}</b><i style="height:${gk[i]?`calc((100% - 18px)*${Math.max(0.12,gk[i]/gTop).toFixed(3)})`:'2px'}"></i></div>`).join('')}</div>`:''}
+    ${gk.some(v=>v>0)?`<div class="pch-cap pch-gt">Km at race pace, inside the week's runs. ${g1>=3?`None until week ${g1+1}, on purpose.`:gk.slice(g1,-1).some(v=>!v)?'A gap is a week with none.':''}</div><div class="pch-bars pch-g">${L.map((x,i)=>`<div class="${i===now?'now':''}"><b>${gk[i]&&(gk[i]===gTop&&gk.indexOf(gTop)===i||i===gk.findIndex(v=>v>0)||i===now)?fmtKm(Math.round(gk[i]*10)/10):''}</b>${gk[i]?`<i style="height:calc((100% - 18px)*${Math.max(0.12,gk[i]/gTop).toFixed(3)})"></i>`:''}</div>`).join('')}</div>`:''}
     <div class="pch-ph" style="grid-template-columns:repeat(${L.length},1fr)">${ph.map(p=>`<span class="${now>=0&&L[now].wk>=p.from&&L[now].wk<=p.to?'on':''}" style="grid-column:${p.from}/${p.to+1}"><em>${fits(p)?_PH_WHY[p.k][0]:''}</em></span>`).join('')}<span class="race" style="grid-column:${L.length}/${L.length+1}"><em>${ph.some(p=>p.k==='taper'&&!fits(p))?'Taper, race':'Race'}</em></span></div>
   </div>`;
 }
@@ -18056,7 +18059,7 @@ function racePlanLine(){
   const T=COACH_TEMPLATES[G.P.tmpl],togo=W.N-(x.wk||W.N),nm=esc(W.race.name||'race day');
   const f=W.flag,d=T.dist,warn=!f||togo<3?'':f.start?`It's a short run-up from nothing: about ${f.weeks} weeks is the usual. Walk breaks on the day are completely fine.`
     :`Time is short: the long run only gets to about ${fmtKm(f.peak)} km, and ${fmtKm(G.P.race.km)} km wants about ${f.need}. ${f.weeks>W.N?`${f.weeks-W.N} more week${f.weeks-W.N===1?'':'s'} would do it, or start`:'Start'} easy and expect the end to be hard.`;
-  return`<div class="pl-race"><b>${G.P.never?'From nothing to '+nm:esc(T.name)}</b> · ${x.wk?`week ${x.wk} of ${W.N}`:'recovery'}</div>${warn?`<div class="pl-nofit">${warn}</div>`:''}`;
+  return`<div class="pl-race"><b>${G.P.never?'From nothing to '+nm:esc(T.name)}</b> · ${x.wk?`week ${x.wk} of ${W.N}${(n=>n>0?` · ${n} day${n===1?'':'s'} to go`:'')(daysUntil(W.race.date))}`:'recovery'}</div>${warn?`<div class="pl-nofit">${warn}</div>`:''}`;
 }
 // A template session as the app shows a run: how to do it, with your own paces once there's a fitness
 // to work them out from, and how it should feel until then.
@@ -22487,8 +22490,8 @@ function mePlanCard(){
   if(state.app)return'';
   const P=state.racePlan,on=P&&P.start<=dk(today());
   const card=(t,p,b)=>`<div class="chart-card gp-card"><div class="pl-eye">Training plan</div><div class="gp-t">${t}</div><p>${p}</p><div class="gp-b">${b}</div></div>`;
-  if(!P)return card('Train for a race','Pick a race from 5K to marathon and get a plan built for it, with paces and a reason for every run.','<button class="su-pill gp-go" onclick="openGoalSheet()">Build a plan</button>');
-  return card(esc(P.name||'Your race'),on?`Running since ${_dayLong(P.start)}. It decides your weeks until the race.`:`Starts on ${_dayLong(P.start)}. Until then nothing changes.`,`${on?'<button class="su-pill gp-go" onclick="openPlanPage()">See the plan</button>':''}<button class="${on?'su-link':'su-pill'}" onclick="openGoalSheet()">Change or stop it</button>`);
+  if(!P)return card('Train for a race','Pick a race from 5K to marathon and get a plan built for it, with paces and a reason for every run. '+_yearGoalNote(),'<button class="su-pill gp-go" onclick="openGoalSheet()">Build a plan</button>');
+  return card(esc(P.name||'Your race'),on?`Running since ${_dayLong(P.start)}. It decides your weeks until the race.`:`Starts on ${_dayLong(P.start)}. ${activeGoal()?'Until then nothing changes.':"Nothing's planned until then."}`,`${on?'<button class="su-pill gp-go" onclick="openPlanPage()">See the plan</button>':''}<button class="${on?'su-link':'su-pill'}" onclick="openGoalSheet()">Change or stop it</button>`);
 }
 function renderAppCard(){
   const short={gym:'Gym',habits:'Habits',meals:'Food',nicotine:'Nicotine',body:'Weight'};

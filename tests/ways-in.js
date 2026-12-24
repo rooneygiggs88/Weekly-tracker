@@ -22,7 +22,7 @@ const PH={'no race':{race:null},'race 42 weeks off':{race:RACE('2027-10-10',42.2
       await p.waitForFunction(()=>!document.getElementById('setup')&&typeof loadRunData==='function'&&loadRunData().length>50,null,{timeout:15000,polling:100}).catch(()=>{});await p.waitForTimeout(200);   // it reloads itself
       ok(await p.evaluate(()=>(!document.getElementById('setup')||document.getElementById('setup').hidden)&&loadRunData().length>50),'the backup didn\'t restore');
       const today=()=>p.evaluate(()=>document.getElementById('page-today').innerText);ok(/Train for a race/i.test(await today()),'nothing on Today leads to a plan');
-      await shot('today','#goal-plan-wrap');
+      await shot('today',n==='no race, no goal'?'.nx-card':'.pl-card');ok(await p.evaluate(()=>document.querySelectorAll('#page-today .pl-tr,#page-today .gp-go').length)===1,'should be exactly one way in on Today');
       // Settings: the plan row, and hiding food
       const openSet=()=>p.evaluate(()=>openSettings());await openSet();ok(await p.locator('#plan-row').isVisible(),'no Training plan in Settings');await shot('settings');
       await tap('#app-parts-row');await tap('#session-detail-content .su-opt','Food');await tap('#session-detail-content button','Hide it');
@@ -38,7 +38,7 @@ const PH={'no race':{race:null},'race 42 weeks off':{race:RACE('2027-10-10',42.2
       if(n==='race in 12 days'){await tap('#me-content .gp-card button','Build a plan');await tap('#setup button','Cancel');}
       await p.evaluate(()=>showPage('today'));
       // To a running plan, from Today
-      if(await p.locator('#goal-plan-wrap button').count())await tap('#goal-plan-wrap button');else await tap('.pl-tr');
+      if(await p.locator('#page-today .gp-go').count())await tap('#page-today .gp-go');else await tap('.pl-tr');
       await p.waitForTimeout(100);await shot('sheet','#setup');
       if(await p.locator('#setup button',{hasText:'See the plan'}).count()===0){await tap('#setup button','Add a race');await p.waitForTimeout(100);
         await p.evaluate(()=>{document.getElementById('race-name-input').value='Spring Half';document.getElementById('race-date-input').value='2027-03-28';document.getElementById('race-km-input').value='21.1';});await tap('#race-modal .btn-primary');await p.waitForTimeout(100);}

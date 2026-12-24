@@ -1090,6 +1090,8 @@ button.tr-tile{width:100%;border:0;text-align:left;color:var(--text);font:inheri
 .tc-chip{flex:0 0 auto;font-family:inherit;font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;}
 .tc-chip i{font-style:normal;font-weight:600;opacity:0.6;margin-left:5px;}
 .tc-chip.on{background:var(--text);color:var(--surface);border-color:var(--text);}
+/* Where the app takes you to: clear of the top edge, and of an iPhone's camera cut-out */
+#trophy-cabinet,#me-goals,#plan-cal-wrap,#goal-stack,#today-book,#today-starts,#today-meals{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 34px);}
 .tc-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c-gold);margin-right:6px;vertical-align:1px;}
 .tr-row{display:flex;align-items:center;gap:14px;width:100%;padding:12px 0;background:none;border:none;border-top:1px solid var(--border);text-align:left;font-family:inherit;color:var(--text);cursor:pointer;}
 .me-sub-h+.tr-row{border-top:none;}
@@ -4504,7 +4506,7 @@ function renderTrophyBanner(){
     <span class="brief-go">›</span></button>`;
   _celebrateOnce('trophy-'+nw.map(x=>x.id).join(','));
 }
-function openTrophyCabinet(){markTrophiesSeen();_tcCat='New';_tcOpen=false;showPage('me');meSetTab('overview');setTimeout(()=>{const c=document.getElementById('trophy-cabinet');if(c)c.scrollIntoView({behavior:'smooth',block:'start'});},80);}
+function openTrophyCabinet(){markTrophiesSeen();_tcCat='New';_tcOpen=false;showPage('me');meSetTab('overview');setTimeout(()=>{const c=document.getElementById('trophy-cabinet');if(c)c.scrollIntoView({behavior:_calm()?'auto':'smooth',block:'start'});},80);}
 let _tcOpen=false;
 function toggleTrophyCabinet(){markTrophiesSeen();_tcOpen=!_tcOpen;const c=document.getElementById('trophy-cabinet');if(c)c.outerHTML=renderTrophyCabinet();}
 // The last month's, latest first, with any not looked at yet on top

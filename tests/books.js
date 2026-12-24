@@ -1,7 +1,7 @@
 // Reading: setting it up, finding the cover (against a pretend Open Library), "phone down" and the morning after, pages, the drift, a finished book, the shelf, the year turning.
 //   node tests/books.js      must print "all good"   (--shots DIR saves the screens)
 const http=require('http'),fs=require('fs'),path=require('path'),{chromium}=require('playwright');
-const file=process.env.PAGE||path.join(__dirname,'..','index.html'),si=process.argv.indexOf('--shots'),shots=si>0?process.argv[si+1]:null,port=9900+Math.floor(Math.random()*90);
+const file=process.env.PAGE||path.join(__dirname,'..','index.html'),si=process.argv.indexOf('--shots'),shots=si>0?process.argv[si+1]:null,port=20000+Math.floor(Math.random()*20000);
 const srv=http.createServer((q,s)=>{const p=q.url.split('?')[0],f=p==='/'?file:path.join(__dirname,'..',path.normalize(p));fs.readFile(f,(e,d)=>{if(e){s.writeHead(404);return s.end();}s.writeHead(200,{'Content-Type':p==='/'?'text/html':p.endsWith('.woff2')?'font/woff2':'application/octet-stream'});s.end(d);});}).listen(port);
 const seed=/function seed\(\)\{[\s\S]*?\n\}/.exec(fs.readFileSync(path.join(__dirname,'new-goal.js'),'utf8'))[0];
 let bad=0;const ok=(v,m)=>{if(!v){bad++;console.log('  ✗ '+m);}};

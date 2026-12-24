@@ -61,3 +61,8 @@ plan, one that went through set-up and one that sets its own days. The runs must
 finishes a book, fills the shelf, shares it and turns the year. The cover search runs against a pretend Open Library. A phone without a reading habit mustn't notice any of it.
 
     node tests/books.js                      # must print "all good"
+
+`setup-parts.js` goes through "What's in your app?" in set-up as a new person: every part explained and tickable, Reading's
+questions, a first step on Today for each part ticked (gone once done, or put away), and nothing sent anywhere unasked.
+
+    node tests/setup-parts.js                # must print "all good"

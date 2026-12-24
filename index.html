@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="333">
+<meta name="app-version" content="334">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2638,6 +2638,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .ps-wide{display:block;width:100%;text-align:center;}
 .ps-list{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:14px;line-height:1.4;color:var(--text);}
 .ps-list b{font-weight:800;}
+.ps-need{margin:0;font-size:14px;line-height:1.45;color:var(--text);}
+.su-part{position:relative;border-radius:12px;border:1px solid var(--border);background:var(--surface);padding:1px;}
+.su-part.on{border:2px solid var(--text);padding:0;}
+.su-part .su-opt{border:none;background:none;padding:14px 14px 4px;align-items:flex-start;}
+.su-part.on .su-tick{background:var(--text);border-color:var(--text);color:var(--bg);}
+.su-how{display:block;margin-left:36px;padding:8px 14px 13px;background:none;border:none;color:var(--accent2);font:inherit;font-size:14px;font-weight:700;cursor:pointer;}
+.su-info{padding:14px;border-top:1px solid var(--border);}
 .ap-chips{display:flex;flex-wrap:wrap;gap:6px;}
 .ap-chip{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:999px;border:1px dashed var(--text3);background:none;color:var(--text2);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
 .ap-chip.on{border:1px solid var(--text);background:var(--text);color:var(--bg);}
@@ -2784,6 +2791,7 @@ html.mod-off-books [data-mod~="books"]{display:none!important;}
     <div id="today-meals"></div>
     <div class="goal-stack chart-card meals-card" id="goal-stack" data-mod="habits"></div>
     <div id="today-book"></div>
+    <div id="today-starts"></div>
     <div id="today-brief"></div>
     <div id="alerts-slot"></div>
     <div id="week-review-wrap"></div>
@@ -3109,7 +3117,7 @@ html.mod-off-books [data-mod~="books"]{display:none!important;}
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
       <div class="settings-row" id="app-parts-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openAppSettings()">
-        <div><div class="settings-row-label">What's in your app</div><div class="settings-row-meta" id="parts-meta">Gym, habits, food, nicotine, weight; your running goal</div></div>
+        <div><div class="settings-row-label">What's in your app</div><div class="settings-row-meta" id="parts-meta">Gym, habits, reading, food, weight, nicotine; your running goal</div></div>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
       </div>
       <div class="settings-row" style="padding:16px 20px;" onclick="closeModal('settings-modal');openGelSettings()">
@@ -5233,7 +5241,7 @@ function fillRunWeather(){
   }).catch(()=>{el.innerHTML='<div class="rc-wx"><p>Weather unavailable right now.</p></div>';});
 }
 function setWeatherLocation(){
-  const done=(lat,lon,name)=>{state.weatherLoc={lat:Math.round(lat*100)/100,lon:Math.round(lon*100)/100,name};saveState();try{lsDel('wx_cache_v1');}catch(e){}fillRunWeather();};
+  const done=(lat,lon,name)=>{state.weatherLoc={lat:Math.round(lat*100)/100,lon:Math.round(lon*100)/100,name};saveState();try{lsDel('wx_cache_v1');}catch(e){}fillRunWeather();renderStarts();toastMsg('Weather added: open a planned run to see it');};
   const byTown=()=>{const q=prompt('Your town, for the running forecast:');if(!q)return;
     fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1`).then(r=>r.json()).then(j=>{const g=j.results&&j.results[0];if(!g){toastMsg('Town not found');return;}done(g.latitude,g.longitude,g.name);}).catch(()=>toastMsg('Could not look that up'));};
   if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>done(p.coords.latitude,p.coords.longitude,'your location'),byTown,{timeout:8000,maximumAge:3600e3});
@@ -6873,8 +6881,8 @@ function openMealPlanSettings(){
   const P=state.mealPlan;
   const sum=P?Object.entries(P.dayTypes).map(([k,v])=>`${MEAL_DAY_TYPES[k]}: ${v.length} meal${v.length>1?'s':''}, ${v.reduce((a,m)=>a+m.kcal,0)} kcal`).join('<br>'):'';
   document.getElementById('session-detail-content').innerHTML=`<h3>Meal plan</h3>
-    ${P?`<div class="rm-tip" style="margin-top:0;"><b>${esc(P.title||'Your meal plan')}</b> (imported ${_pbDate(P.importedAt)})<br>${sum}</div>`:`<div class="rm-tip" style="margin-top:0;">Bring in a meal plan from your nutrition chat. Today then shows the right meals at times that fit your training, and the shopping list follows the coach's plan.</div>`}
-    <button class="btn-ghost" style="width:100%;margin-top:10px;" onclick="copyMealPrompt()">1. Copy the prompt for your nutrition chat</button>
+    ${P?`<div class="rm-tip" style="margin-top:0;"><b>${esc(P.title||'Your meal plan')}</b> (imported ${_pbDate(P.importedAt)})<br>${sum}</div>`:`<div class="rm-tip" style="margin-top:0;"><b>Form doesn't write the meal plan, it runs it.</b> Ask an AI chat such as Claude or ChatGPT for one that suits you: rest days, easy runs, long runs and gym days. When you're happy with it, do these two steps in the same chat. Today then shows the right meals at times that fit your training, with a shopping list.</div>`}
+    <button class="su-pill ps-wide" style="margin-top:12px;" onclick="copyMealPrompt()">1. Copy the message for ${P?'your nutrition chat':'that chat'}</button>
     <label class="modal-label" style="margin-top:14px;display:block;">2. Paste what it gives you</label>
     <textarea id="meal-import" class="run-field" rows="6" style="font-size:13px;font-weight:500;font-family:var(--mono,monospace);" placeholder="Paste the meal plan here"></textarea>
     <div class="rr-hint" id="meal-import-err" style="color:var(--red);"></div>
@@ -7668,7 +7676,7 @@ function renderToday(){
   _card(renderAvatar);
   // (a morning that eased today is noted first, so the week's card can say so too)
   if(weekOffset===0)_card(()=>{const w=getCalendarWeek(0),R=w&&w.coach&&w.coach.rough;if(R&&!_asOfDepth&&_noteRough(R))saveState();});
-  _card(renderGoalPlanCard);
+  _card(renderGoalPlanCard);_card(renderStarts);
   _card(renderBookCard);
   _card(renderYearGoalCard);
   _card(renderWeekReviewCard);
@@ -8013,7 +8021,7 @@ function _todayOrder(r,viewingToday){
   const raceFirst=!viewingToday||d==null||d<=1||!!raceReportHtml();
   const book=booksOn()&&viewingToday&&(!!_bkAsk()||_bkSoon());   // reading time: the book leads
   return['gym-resume','today-rings','garmin-card','trophy-banner','prev-card',raceFirst&&'race-mode',rdFirst&&'readiness-hero',
-    book&&'today-book','today-plan-cell','today-meals','goal-stack',!book&&'today-book',!raceFirst&&'race-mode',!rdFirst&&'readiness-hero',
+    book&&'today-book','today-plan-cell','today-meals','goal-stack',!book&&'today-book','today-starts',!raceFirst&&'race-mode',!rdFirst&&'readiness-hero',
     'today-brief','alerts-slot','week-review-wrap','month-review-wrap','rest-day-nudge','story-card','week-strip',
     'plan-cal-wrap','goal-plan-wrap','year-goal-wrap','race-card-wrap','workout-suggestion-wrap','gym-week-wrap','session-card-wrap'].filter(Boolean);
 }
@@ -14852,7 +14860,7 @@ function openSettings(){
   // (a set-up phone's plan comes with its goal, under What's in your app)
   {const P=state.racePlan;document.getElementById('plan-row').style.display=state.app?'none':'';
     document.getElementById('plan-meta').textContent=P?`${P.name||'Your race'}${P.start>dk(today())?`, starts ${_dayLong(P.start)}`:''}. See, change or stop it`:'Build one for a race, from 5K to marathon';
-    document.getElementById('parts-meta').textContent=state.app?'Gym, habits, food, nicotine, weight; your running goal':'Show or hide gym, habits, food, nicotine, weight';}
+    document.getElementById('parts-meta').textContent=state.app?'Gym, habits, reading, food, weight, nicotine; your running goal':'Show or hide gym, habits, reading, food, weight, nicotine';}
   const bm=document.getElementById('backup-meta');
   if(bm){const d=state.lastBackupAt?Math.floor((today()-new Date(state.lastBackupAt+'T12:00:00'))/864e5):null;
     bm.innerHTML=`${d==null?'Never backed up':d<=0?'Backed up today':`Last backup ${d} day${d===1?'':'s'} ago`} · ${_storagePersisted?'storage protected':'storage not yet protected'}`;
@@ -22325,8 +22333,10 @@ var _storagePersisted=false;
 // state.app for the rest. A phone with any data never sees it, so nothing changes there.
 var _su=null;
 const SU_HABITS=['10k steps','Stretch 10 minutes','2 litres of water','No alcohol','In bed by 11','Read 10 minutes','Meditate','Physio exercises'];
-const SU_PARTS=[['gym','Gym','Workouts and programmes, with gym days placed in your plan'],['habits','Daily habits','Steps, stretching, water, anything you want to tick off daily'],
-  ['meals','Food planner','Meal plans for training days'],['nicotine','Nicotine','Track it and cut down with a plan'],['body','Weight and body comp','Weight, body fat and a target']];
+const SU_PARTS=[['gym','Gym','Strength sessions that fit round your running'],['habits','Daily habits','Small things to tick off each day, with streaks'],
+  ['books','Reading','More books this year, a few pages at a time'],['meals','Food planner',"Meals matched to the day's training. You bring the meal plan."],
+  ['body','Weight','Weigh-ins, body fat and a target'],['nicotine','Nicotine','Log your vaping and cut down to a quit date']];
+const _partOn=k=>k==='books'?booksOn():modOn(k);
 const SU_GOALS=[['fitness','General fitness','Run regularly and feel fitter. No race, no numbers to chase.','heart','var(--green)'],
   ['kmMore','Run more kilometres','A weekly habit with suggested levels, or a total for the year.','trend','var(--c-indigo)'],
   ['race','Run my first race','Get to the start line ready. Just finish, or chase a time.','flag','var(--c-race)'],
@@ -22338,7 +22348,7 @@ function needsSetup(){
 }
 function openSetup(redo){
   if(redo&&state.app){_su=_suFromState();_suShow();return;}
-  _su={i:0,name:state.userName||'',hr:null,mods:{gym:false,habits:false,meals:false,nicotine:false,body:false},habits:[],own:'',
+  _su={i:0,name:state.userName||'',hr:null,mods:{gym:false,habits:false,books:false,meals:false,nicotine:false,body:false},open:'',book:_bkPlanNow(),habits:[],own:'',
     goal:null,kmMode:'weekly',weeklyKm:null,ownKm:'',totalKm:'',best:'',fitRuns:3,now:{runs:null,km:'',longest:'',dist:'5K',time:'',inj:''},
     days:_FULL_AVAIL(),daysTouched:false,gym:2,runsWk:null};
   _suShow();
@@ -22354,7 +22364,7 @@ function _suFromState(){
   const A=state.app,G=A.goal||{},N=A.now||{},yg=state.yearRunGoal;
   const mine=(state.customGoals||[]).filter(g=>g.type==='daily').map(g=>g.name);
   const lv=SU_LEVELS.map(l=>l[0]),wk=+G.weeklyKm||null;
-  return{redo:true,i:0,name:state.userName||'',hr:A.hr===true,mods:Object.fromEntries(APP_MODS.map(k=>[k,modOn(k)])),
+  return{redo:true,i:0,name:state.userName||'',hr:A.hr===true,mods:Object.fromEntries(SU_PARTS.map(([k])=>[k,_partOn(k)])),open:'',book:_bkPlanNow(),
     habits:[...(A.steps?['10k steps']:[]),...mine],had:mine,own:'',
     goal:G.type==='kmWeekly'||G.type==='kmTotal'?'kmMore':(G.type||null),kmMode:G.type==='kmTotal'?'total':'weekly',
     weeklyKm:wk,ownKm:wk&&!lv.includes(wk)?String(wk):'',totalKm:yg&&yg.targetKm?String(yg.targetKm):'',best:G.best||'',fitRuns:G.runsPerWeek||3,
@@ -22371,6 +22381,7 @@ function _suSteps(){
   else if(_su.goal==='fitness')s.push(['fitness',2]);
   s.push(['now',3],['parts',4]);
   if(_su.mods.habits)s.push(['habits',4]);
+  if(_su.mods.books)s.push(['books',4]);
   s.push(['logging',5],['week',6]);
   return s;
 }
@@ -22425,7 +22436,7 @@ function setupRender(){
       <div class="su-av"><button class="c" onclick="document.getElementById('avatar-file-input').click()" aria-label="Add a photo">${pic?`<img src="${pic}" alt="">`:_suSvg('user',34,1.8)}</button>
         <button class="su-pill" onclick="document.getElementById('avatar-file-input').click()">${pic?'Change photo':'Add a photo · optional'}</button></div>
       <div><div class="su-lbl">Your name</div>${inp('name',_su.name,'Your first name','text','autocomplete="given-name" enterkeyhint="next"')}</div>
-      ${_su.redo?'':`<div class="su-note">${_suSvg('lock',20)}<span>Everything you log stays on this phone. Nothing is sent anywhere.${_isIOS()&&!isInstalled()?' <b>Best done from your Home Screen:</b> in Safari tap Share, then Add to Home Screen, and open Form from its icon. The icon keeps its own data, so set it up there.':''}</span></div>
+      ${_su.redo?'':`<div class="su-note">${_suSvg('lock',20)}<span>Everything you log stays on this phone. No account, no sign-up. It only goes online for things you ask for, like the weather for a run or a book's cover.${_isIOS()&&!isInstalled()?' <b>Best done from your Home Screen:</b> in Safari tap Share, then Add to Home Screen, and open Form from its icon. The icon keeps its own data, so set it up there.':''}</span></div>
       <div><button class="su-pill" style="width:100%;padding:14px;" onclick="document.getElementById('import-file').click()">Restore from a backup</button>
       <p class="su-sm" style="text-align:center;">New phone, or the app came up empty? Pick your backup file and everything comes back.</p></div>`}`;
     next=_su.redo?'Next':'Get started';
@@ -22437,16 +22448,25 @@ function setupRender(){
       <div><div class="su-lbl">Does your watch show average heart rate?</div>${seg('hr',[[true,'Yes'],[false,'No, or not sure']],_su.hr)}
       <p class="su-sm">No is fine: heart rate becomes optional, and your training paces come from a recent race or timed run instead.</p></div>`;
   }else if(k==='parts'){
-    const opt=([id,t,d])=>`<button class="su-opt${_su.mods[id]?' on':''}" onclick="_suSet('mods.${id}',${!_su.mods[id]})"><span class="su-tick">${_su.mods[id]?_suSvg('tick',14,3.5):''}</span><span class="t"><b>${t}</b><em>${d}</em></span></button>`;
-    body=head('',"What's in your app?",'Running is the core. Tick anything else you want. Change it any time in Settings.')+`
+    const opt=([id,t,d])=>{const on=_su.mods[id],o=_su.open===id;return`<div class="su-part${on?' on':''}"><button class="su-opt" aria-pressed="${!!on}" onclick="_suSet('mods.${id}',${!on})"><span class="su-tick">${on?_suSvg('tick',14,3.5):''}</span><span class="t"><b>${t}</b><em>${d}</em></span></button><button class="su-how" aria-expanded="${o}" aria-label="How ${t} works" onclick="_suSet('open','${o?'':id}')">${o?'Close':'How it works'}</button>${o?`<div class="su-info">${_partInfoHtml(id)}</div>`:''}</div>`;};
+    body=head('',"What's in your app?",'Running is the core. The rest is up to you: none of it is needed, and you can add or hide any of it later in Settings.')+`
       <div class="su-opts">
         <div class="su-opt fixed"><span class="su-tick">${_suSvg('tick',14,3.5)}</span><span class="t"><b>Running</b><em>Logging, the coach and your plan, races, PBs, trends and trophies</em></span><span class="su-al">Always</span></div>
-        <div class="su-opt fixed"><span class="su-tick">${_suSvg('tick',14,3.5)}</span><span class="t"><b>Morning check-in</b><em>How you feel and how you slept. Fill it in when you like; skip it and nothing breaks.</em></span><span class="su-al">Always</span></div>
+        <div class="su-opt fixed"><span class="su-tick">${_suSvg('tick',14,3.5)}</span><span class="t"><b>Morning check-in</b><em>How you slept and how you feel, in about 15 seconds. After a rough night the coach offers you an easier day. Skip it and nothing breaks.</em></span><span class="su-al">Always</span></div>
       </div>
       <div><div class="su-lbl">Add if you want</div><div class="su-opts">${SU_PARTS.map(opt).join('')}</div></div>`;
+  }else if(k==='books'){
+    const S=_su.book,U=BK_WHEN[S.when][2];
+    body=head('Reading','Read more','The coach does the maths from here. You add your first book on Today, once this is done.')+`
+      <div><div class="su-lbl">Books in ${S.year}</div><div class="bk-step"><button onclick="_suSet('book.target',${Math.max(1,S.target-1)})" aria-label="Fewer">−</button><b>${S.target}</b><button onclick="_suSet('book.target',${Math.min(99,S.target+1)})" aria-label="More">+</button></div>
+        <p class="su-sm">${_bkGuide(S)}</p></div>
+      <div><div class="su-lbl">When will you read?</div><div class="su-opts">${Object.entries(BK_WHEN).map(([w,[t,d]])=>`<button class="su-opt${S.when===w?' on':''}" onclick="_suSet('book.when','${w}')"><span class="su-tick">${S.when===w?_suSvg('tick',14,3.5):''}</span><span class="t"><b>${t}</b>${d?`<em>${d}</em>`:''}</span></button>`).join('')}</div>
+        <p class="su-sm">Pin it to something you do anyway. That's easier to keep than "at some point".</p></div>
+      <div><div class="su-lbl">${U==='night'?'Nights':'Days'} a week</div>${seg('book.nights',[3,4,5,6,7].map(n=>[n,String(n)]),S.nights)}
+        <p class="su-sm">Five is easier to keep up than seven. Missing one isn't failing.</p></div>`;
   }else if(k==='habits'){
     body=head('Daily habits','Pick your habits','Tap any to add. You can edit, add or remove them later.')+`
-      <div class="su-chips">${[...SU_HABITS,..._su.habits.filter(h=>!SU_HABITS.includes(h))].map(h=>`<button class="su-chip${_su.habits.includes(h)?' on':''}" ${(_su.had||[]).includes(h)?'disabled':`onclick='_suToggleHabit(${JSON.stringify(h).replace(/'/g,"&#39;")})'`}>${esc(h)}</button>`).join('')}</div>
+      <div class="su-chips">${[...SU_HABITS.filter(h=>!_su.mods.books||h!=='Read 10 minutes'||_su.habits.includes(h)),..._su.habits.filter(h=>!SU_HABITS.includes(h))].map(h=>`<button class="su-chip${_su.habits.includes(h)?' on':''}" ${(_su.had||[]).includes(h)?'disabled':`onclick='_suToggleHabit(${JSON.stringify(h).replace(/'/g,"&#39;")})'`}>${esc(h)}</button>`).join('')}</div>
       <div style="display:flex;gap:8px;">${inp('own',_su.own,'Add your own','text','enterkeyhint="done" onkeydown="if(event.key===\'Enter\'){_suAddOwn();}"')}<button class="su-pill" onclick="_suAddOwn()">Add</button></div>
       <p class="su-sm">${(_su.had||[]).length?'Faded ones you already have; edit or remove them in Me › Goals. ':''}Each one is a daily tick. A habit with a note, or one for so many times a week, can be added later from Me.</p>`;
     if(!_su.habits.length)next='Skip for now';
@@ -22537,12 +22557,14 @@ function setupFinish(){
   const runsWk=goal.type==='fitness'?S.fitRuns:goal.type==='race'||goal.type==='faster'||goal.type==='kmWeekly'?S.runsWk||_runsFromNow(N.runs):+old.runs||null;
   // New answers to the goal or "where are you now": the race plan starts again from them
   if(S.redo&&JSON.stringify([old.goal&&old.goal.type,old.now])!==JSON.stringify([goal.type,now])){delete state.racePlan;delete state.openPlan;}
-  state.app={...old,...(runsWk?{runs:runsWk}:{}),v:1,at:old.at||Date.now(),mods:{...S.mods},steps,hr:S.hr===true,goal,now,...(S.redo?{redoneAt:Date.now()}:{})};
+  state.app={...old,...(runsWk?{runs:runsWk}:{}),v:1,at:old.at||Date.now(),mods:Object.fromEntries(APP_MODS.map(k=>[k,!!S.mods[k]])),steps,hr:S.hr===true,goal,now,...(S.redo?{redoneAt:Date.now()}:{})};
   if(S.mods.habits){
     const cg=Array.isArray(state.customGoals)?state.customGoals:[];
     S.habits.filter(h=>h!=='10k steps'&&!(S.had||[]).includes(h)).forEach((name,i)=>cg.push({id:'cg_'+(Date.now()+i),name,type:'daily',inputStyle:'check',effectiveFrom:td}));
     state.customGoals=cg;
   }
+  if(S.mods.books)_bkPlanSet(S.book);else if(state.books)state.books.on=false;
+  delete state.app.startsNo;
   state.builtinTargets=state.builtinTargets||{};state.builtinTargets.gym=S.mods.gym?S.gym:0;
   state.planMode='coach';state.gymProg1=1;   // the old gym-target migration must not touch the number picked here
   if(S.daysTouched){state.availCustom=true;state.avail=S.days.map(d=>({run:!!d.run,long:!!(d.run&&d.long),gym:!!d.gym}));}
@@ -22575,12 +22597,12 @@ function appGoalName(){
 }
 function openAppSettings(){
   const A=state.app||{},G=A.goal||{};
-  const row=([id,t,d])=>`<button class="su-opt${(id==='books'?booksOn():modOn(id))?' on':''}" onclick="appPartTap('${id}','settings')"><span class="su-tick">${(id==='books'?booksOn():modOn(id))?_suSvg('tick',14,3.5):''}</span><span class="t"><b>${t}</b><em>${d}</em></span></button>`;
+  const row=([id,t,d])=>`<button class="su-opt${_partOn(id)?' on':''}" onclick="appPartTap('${id}','settings')"><span class="su-tick">${_partOn(id)?_suSvg('tick',14,3.5):''}</span><span class="t"><b>${t}</b><em>${d}</em></span></button>`;
   const gw=modOn('gym')?`<button class="su-pill ps-wide" style="margin-top:10px;" onclick="openGymSheet('settings')">Gym: how often and which days</button>`:'';
   const wk=G.type==='kmWeekly'?`<div class="su-lbl" style="margin-top:16px;">Km a week</div><div class="su-seg">${[10,20,35,50].map(v=>`<button class="${+G.weeklyKm===v?'on':''}" onclick="setAppWeeklyKm(${v})">${v}</button>`).join('')}</div>`:'';
   document.getElementById('session-detail-content').innerHTML=`<h3>What's in your app</h3>
     <p class="su-sm" style="margin:0 0 12px;">Running and the morning check-in are always on. Tap a part to add, change or hide it; anything you logged stays.</p>
-    <div class="su-opts">${SU_PARTS.map(row).join('')}${row(['books','Reading','Books in a year, a page at a time, with a shelf to fill'])}</div>${gw}${!state.app?'':`
+    <div class="su-opts">${SU_PARTS.map(row).join('')}</div>${gw}${!state.app?'':`
     <div class="su-lbl" style="margin-top:16px;">Heart rate on runs</div>
     <div class="su-seg"><button class="${A.hr?'on':''}" onclick="setAppHr(true)">Always add it</button><button class="${A.hr?'':'on'}" onclick="setAppHr(false)">Optional</button></div>
     <div class="su-lbl" style="margin-top:16px;">Running goal</div><div class="su-race"><div><b>${esc(appGoalName())}</b></div></div>${wk}${raceGoalOn()||G.type==='fitness'||G.type==='kmWeekly'?`<div class="su-lbl" style="margin-top:16px;">Runs a week</div><div class="su-seg">${[2,3,4,5,6].map(v=>`<button class="${runsPerWeek()===v?'on':''}" onclick="setAppRuns(${v})">${v}</button>`).join('')}</div>`:''}
@@ -22608,23 +22630,33 @@ function renderAppCard(){
     <button class="tl-more" onclick="openSetup(true)">Run set-up again</button>`}
   </div>`;
 }
+// adds = what turning it on gets you; need = what it asks of you. Set-up and the switch-on sheets both read these.
 const PART_INFO={
   gym:{name:'Gym',hide:'Hide gym?',on:"Gym's on",
-    adds:['Gym days in your weekly plan, kept off the day before a long run or hard session','<b>Log › Gym</b> for workouts, sets and weights','<b>Trends › Gym</b>, and the strength trophies'],
+    adds:['Gym days in your weekly plan, kept off the day before a long run or hard session','The coach builds each session: the lifts, sets and reps, then what to lift next time','<b>Log › Gym</b> to record it, and <b>Trends › Gym</b> to see yourself get stronger'],
+    need:'Pick how many sessions a week, and any days you can\'t.',
     keeps:'This takes gym out of your plan and out of Log. Your sessions and programmes are kept.'},
   habits:{name:'Daily habits',hide:'Hide daily habits?',on:'Habits are on',
-    adds:["A habits lane on Today's track, next to running",'A tick for each habit every day, with streaks','The perfect-day trophies'],
+    adds:['A tick for each habit every day on Today, with streaks',"A habits lane on Today's track, next to running",'The perfect-day trophies'],
+    need:'Pick a few. Two or three you keep beat eight you don\'t.',
     keeps:'Your habits and every tick stay.'},
+  books:{name:'Reading',
+    adds:['You say how many books this year. The coach works out how many pages a night, and the day each one will be done','<b>Phone down, reading now:</b> one tap at bedtime, then log your page in the morning','A shelf of covers that fills up through the year'],
+    need:'A book, and the page you got to. Miss a few nights and it moves the finish, not the pages.'},
   meals:{name:'Food planner',hide:'Hide the food planner?',on:"Food planner's on",
-    adds:["Today shows the day's meals, matched to the training: run day, long run or rest",'You bring the plan: copy a prompt into a nutrition chat, then paste back what it gives you'],
+    adds:["Today shows the day's meals, matched to the training: run day, long run or rest",'Meal times that fit round when you run','A shopping list for the week ahead'],
+    need:"Your own meal plan. Form doesn't write one. Ask an AI chat such as Claude or ChatGPT for one that suits you, then Form gives you a message to copy into that chat, and you paste back the answer.",
     keeps:'Your meal plan stays.'},
   nicotine:{name:'Nicotine',hide:'Hide nicotine?',on:"Nicotine's on",
-    adds:['<b>Log › Nicotine</b> to log what you use in a few taps','<b>Trends › Wellness</b>: daily use, and a plan to cut down to a quit date','The nicotine-free trophies'],
+    adds:['<b>Log › Nicotine</b> for the day\'s puffs and the strength of your vape','<b>Trends › Wellness</b>: how much you really have, and a plan that steps down to a quit date','The nicotine-free trophies'],
+    need:"A rough count of puffs each day. It's built for vapes, not cigarettes or pouches.",
     keeps:'Your log and any plan stay.'},
   body:{name:'Weight',hide:'Hide weight?',on:"Weight's on",
-    adds:['<b>Log › Weigh-in</b> for your weight, with body fat if you have it','<b>Trends › Wellness</b>: your weight line and a target','The weigh-in trophies'],
+    adds:['<b>Log › Weigh-in</b> for your weight, with body fat if you have it','<b>Trends › Wellness</b>: the trend, not the daily wobble, and a target if you want one','The weigh-in trophies'],
+    need:'A weigh-in when you like. Once a week is plenty.',
     keeps:'Your weigh-ins stay.'}
 };
+const _partInfoHtml=k=>`<div class="su-lbl">What it adds</div><ul class="ps-list">${PART_INFO[k].adds.map(a=>`<li>${a}</li>`).join('')}</ul><div class="su-lbl" style="margin-top:14px;">What it needs from you</div><p class="ps-need">${PART_INFO[k].need}</p>`;
 var _ps=null;   // the open part sheet: which part, where it came from, its answers so far
 function appPartTap(k,from){
   if(k==='books')return openBookPlan(from);
@@ -22660,7 +22692,7 @@ function openPartSheet(k,from){
     go=`<button class="su-go" onclick="partOn('${k}','${first[0]}')">${first[1]}</button><button class="su-pill ps-wide" style="margin-top:8px;" onclick="partOn('${k}')">Just switch it on</button>`;
   }
   document.getElementById('session-detail-content').innerHTML=`<h3>${P.name}</h3>
-    <div class="su-lbl" style="margin-top:4px;">What it adds</div><ul class="ps-list">${P.adds.map(a=>`<li>${a}</li>`).join('')}</ul>${ask}
+    ${_partInfoHtml(k)}${ask}
     <div style="margin-top:18px;">${go}</div>
     ${S.from==='settings'?`<button class="su-link ps-wide" style="margin-top:12px;" onclick="_psBack()">Back</button>`:''}`;
   openModal('session-detail-modal');
@@ -22717,6 +22749,25 @@ function partOff(k){
   if(from==='settings')openAppSettings();else closeModal('session-detail-modal');
   refreshActivePage();toastMsg(`${P.name} hidden. Switch it back on from Me`);
 }
+// ── FIRST STEPS ──
+// A part ticked in set-up that has nothing in it yet says so on Today, with the one tap that starts it. Each line goes
+// once it's done; "Not now" puts the card away for good (a part switched on later has its own sheet). Set-up phones only.
+function _starts(){
+  if(!state.app||state.app.startsNo)return[];
+  const L=[];
+  if(modOn('meals')&&!state.mealPlan)L.push(['Food planner',"Bring in your meal plan and each day's meals show up here.",'Add my meal plan','openMealPlanSettings()']);
+  if(modOn('body')&&!loadHealthData().some(x=>+x.weight>0))L.push(['Weight','One weigh-in to start from.','Log a weigh-in','openHealthModal()']);
+  if(modOn('nicotine')&&!loadVapingData().length)L.push(['Nicotine',"Log a few days first. Then pick a quit date and it sets each week's target.",'Log today','openVapingModal()']);
+  if(state.app.hr&&!getWatchZones())L.push(['Heart-rate zones',"Copy the zones from your watch, so the app and the watch agree on what's easy.",'Add my zones','openHrZoneSettings()']);
+  if(!state.weatherLoc)L.push(['Weather for your runs','The forecast on the days you run. It sends your rough location to Open-Meteo, a free weather service.','Add the weather','setWeatherLocation()']);
+  return L;
+}
+function renderStarts(){
+  const el=document.getElementById('today-starts');if(!el)return;
+  const L=weekOffset===0?_starts():[];
+  el.innerHTML=L.length?`<div class="chart-card gp-card"><div class="pl-eye">First steps</div><div class="gp-t">Finish setting up</div>${L.map(([t,d,b,f])=>`<div class="nx"><b>${t}</b><span>${d}</span><button class="su-pill" onclick="${f}">${b}</button></div>`).join('')}<button class="su-link ps-wide" onclick="startsNo()">Not now</button></div>`:'';
+}
+function startsNo(){state.app.startsNo=1;saveState();haptic('light');renderStarts();toastMsg("Put away. It's all in Log and Settings when you want it",2600);}
 // ── READING: BOOKS IN A YEAR ──
 // Off until you set it up. Pages are what's logged (a night counts from S.min pages), so the app can say how many
 // tonight finishes the book on time, share out missed ones, and drop to the smallest amount after three nights off.
@@ -22948,16 +22999,31 @@ function bookResume(){const p=state.books.pause;if(p){p.to=_bkAdd(dk(today()),-1
 const _bkSheet=h=>{document.getElementById('session-detail-content').innerHTML=h;openModal('session-detail-modal');};
 // ── the plan: how many, when, how often ──
 let _bp=null;
-function openBookPlan(from){
+function _bkPlanNow(){
   const B=state.books,n=today(),y=n.getFullYear()+(n.getMonth()===11?1:0);
-  _bp={from:from||'',target:B?B.target:n.getMonth()===11||n.getMonth()===0?12:12-n.getMonth(),when:B?B.when:'bed',nights:B?B.nights:5,min:B?B.min:2,year:B?Math.max(B.year,n.getFullYear()):y};
-  haptic('light');_bkPlanSheet();
+  return{target:B?B.target:n.getMonth()===11||n.getMonth()===0?12:12-n.getMonth(),when:B?B.when:'bed',nights:B?B.nights:5,min:B?B.min:2,year:B?Math.max(B.year,n.getFullYear()):y};
 }
+// What a number of books means a night, before there's a book to do it for: 300 pages is a usual one
+function _bkGuide(S){
+  const td=dk(today()),s=td>`${S.year}-01-01`?td:`${S.year}-01-01`,left=Math.max(0,S.target-_bkDone(S.year).length),n=Math.max(1,Math.round((_bkDays(s,`${S.year}-12-31`)+1)*S.nights/7)),p=Math.ceil(left*300/n);
+  return!left?"You're already there.":`About ${_pl(p,'page')} a ${BK_WHEN[S.when][2]}, if they're 300 pages each.${p>30?" That's a lot to keep up. Fewer books you finish beats more you don't.":''}`;
+}
+function _bkPlanSet(S){
+  const td=dk(today()),was=booksOn();
+  if(!state.books)state.books={from:td>`${S.year}-01-01`?td:`${S.year}-01-01`,list:[],log:[],auto:{}};
+  const B=state.books,moved=was&&(B.target!==S.target||B.nights!==S.nights),c=_bkCur();
+  Object.assign(B,{on:true,year:S.year,target:S.target,when:S.when,nights:S.nights,min:S.min});
+  // A new goal or a different week: the book you're on gets the coach's new pace
+  if(!moved||!c||c.page>=c.pages)return'';
+  const s=c.start>td?c.start:_bkRead(td)?_bkAdd(td,1):td,C=_bkCoach(c.pages-c.page,s,c.id);c.rate=C.pick;c.by=C.at(C.pick).end;
+  return`Now ${_pl(c.rate,'page')} a ${_bkU()}, done by ${_bkDate(c.by)}`;
+}
+function openBookPlan(from){_bp={from:from||'',..._bkPlanNow()};haptic('light');_bkPlanSheet();}
 function _bkPlanSheet(){
   const S=_bp,on=booksOn(),h=_bkHabit(),U=(BK_WHEN[S.when]||BK_WHEN.bed)[2],set=(k,v)=>`_bp.${k}=${v};haptic('light');_bkPlanSheet()`;
   const seg=(k,a,f)=>`<div class="su-seg">${a.map(v=>`<button class="${S[k]===v?'on':''}" onclick="${set(k,v)}">${f?f(v):v}</button>`).join('')}</div>`;
-  _bkSheet(`<h3>Read more</h3>
-    <div class="su-lbl">Books in ${S.year}</div><div class="bk-step"><button onclick="_bp.target=Math.max(1,_bp.target-1);haptic('light');_bkPlanSheet()" aria-label="Fewer">−</button><b>${S.target}</b><button onclick="_bp.target=Math.min(99,_bp.target+1);haptic('light');_bkPlanSheet()" aria-label="More">+</button></div>
+  _bkSheet(`<h3>${on?'Your reading':'Read more'}</h3>${on?'':`${_partInfoHtml('books')}`}
+    <div class="su-lbl"${on?'':' style="margin-top:18px;"'}>Books in ${S.year}</div><div class="bk-step"><button onclick="_bp.target=Math.max(1,_bp.target-1);haptic('light');_bkPlanSheet()" aria-label="Fewer">−</button><b>${S.target}</b><button onclick="_bp.target=Math.min(99,_bp.target+1);haptic('light');_bkPlanSheet()" aria-label="More">+</button></div><p class="su-sm">${_bkGuide(S)}</p>
     <div class="su-lbl" style="margin-top:18px;">When will you read?</div><p class="su-sm" style="margin:0 0 10px;">Pin it to something you do anyway. That's easier to keep than "at some point".</p>
     <div class="su-opts">${Object.entries(BK_WHEN).map(([k,[t,d]])=>`<button class="su-opt${S.when===k?' on':''}" onclick="${set('when',`'${k}'`)}"><span class="su-tick">${S.when===k?_suSvg('tick',14,3.5):''}</span><span class="t"><b>${t}</b>${d?`<em>${d}</em>`:''}</span></button>`).join('')}</div>
     <div class="su-lbl" style="margin-top:18px;">${U==='night'?'Nights':'Days'} a week</div>${seg('nights',[3,4,5,6,7])}<p class="su-sm">${S.nights===7?`Every ${U} leaves no room for a late one. Five is easier to keep up.`:`Leaves room for ${7-S.nights} off. Missing one isn't failing.`}</p>
@@ -22966,13 +23032,7 @@ function _bkPlanSheet(){
     ${on?`${_bkCur()?`<button class="su-pill ps-wide" style="margin-top:10px;" onclick="${_bkPaused(dk(today()))?'bookResume()':'bookPause(7)'}">${_bkPaused(dk(today()))?'Carry on reading':'Pause it for a week'}</button>`:''}<button class="su-link ps-wide" style="margin-top:14px;" onclick="hideBooks()">Hide reading from the app</button>`:''}`);
 }
 function saveBookPlan(){
-  const S=_bp;if(!S)return;_bp=null;const was=booksOn(),td=dk(today());
-  if(!state.books)state.books={from:td>`${S.year}-01-01`?td:`${S.year}-01-01`,list:[],log:[],auto:{}};
-  const B=state.books,moved=was&&(B.target!==S.target||B.nights!==S.nights),c=_bkCur();
-  Object.assign(B,{on:true,year:S.year,target:S.target,when:S.when,nights:S.nights,min:S.min});
-  // A new goal or a different week: the book you're on gets the coach's new pace
-  let msg=was?'Saved':'';
-  if(moved&&c&&c.page<c.pages){const s=c.start>td?c.start:_bkRead(td)?_bkAdd(td,1):td,C=_bkCoach(c.pages-c.page,s,c.id);c.rate=C.pick;c.by=C.at(C.pick).end;msg=`Now ${_pl(c.rate,'page')} a ${_bkU()}, done by ${_bkDate(c.by)}`;}
+  const S=_bp;if(!S)return;_bp=null;const was=booksOn(),msg=_bkPlanSet(S)||(was?'Saved':'');
   applyAppMods();closeModal('session-detail-modal');_bkSaved(msg);
   if(!was&&!_bkCur())openBookAdd();else if(!was)toastMsg("Reading's back");
 }

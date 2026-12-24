@@ -66,3 +66,8 @@ finishes a book, fills the shelf, shares it and turns the year. The cover search
 questions, a first step on Today for each part ticked (gone once done, or put away), and nothing sent anywhere unasked.
 
     node tests/setup-parts.js                # must print "all good"
+
+`parts.js` adds, changes, switches off and brings back parts of the app long after set-up: someone who starts with just
+running, and a phone from before set-up. Each part's page must know if you're new to it, using it or coming back.
+
+    node tests/parts.js                      # must print "all good"

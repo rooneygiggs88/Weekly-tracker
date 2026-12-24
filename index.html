@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="334">
+<meta name="app-version" content="335">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2638,6 +2638,12 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .ps-wide{display:block;width:100%;text-align:center;}
 .ps-list{margin:0;padding:0 0 0 18px;display:grid;gap:6px;font-size:14px;line-height:1.4;color:var(--text);}
 .ps-list b{font-weight:800;}
+.ps-now{margin:0;font-size:16px;font-weight:700;color:var(--text);}
+.ps-how{margin-top:18px;border-top:1px solid var(--border);padding-top:14px;}
+.ps-how summary{color:var(--accent2);font-size:14px;font-weight:700;cursor:pointer;list-style:none;text-align:center;}
+.ps-how summary::-webkit-details-marker{display:none;}
+.ps-how[open] summary{margin-bottom:12px;}
+.ap-add{flex:none;padding:6px 12px;border-radius:99px;background:var(--surface2);font-size:13px;font-weight:700;color:var(--text);}
 .ps-need{margin:0;font-size:14px;line-height:1.45;color:var(--text);}
 .su-part{position:relative;border-radius:12px;border:1px solid var(--border);background:var(--surface);padding:1px;}
 .su-part.on{border:2px solid var(--text);padding:0;}
@@ -13657,7 +13663,7 @@ function renderMe(){
   const tabs=`<div class="seg-track me-tabs"><button class="seg-tab${_meTab==='overview'?' active':''}" onclick="meSetTab('overview')">Overview</button><button class="seg-tab${_meTab==='body'?' active':''}" onclick="meSetTab('body')">Plan &amp; settings</button></div>`;
   document.getElementById('me-name-heading').textContent=_meTab==='overview'?'Me':(name||'Me');
   document.getElementById('me-subhead').textContent=_meTab==='overview'?'Your training at a glance':'Race, plan, goals & settings';
-  if(_meTab==='overview'){el.innerHTML=tabs+renderMeOverview()+meBackupLine();if(_pbView==='lift')renderPRs();return;}
+  if(_meTab==='overview'){el.innerHTML=tabs+renderMeOverview()+_meAppRow()+meBackupLine();if(_pbView==='lift')renderPRs();return;}
   const health=loadHealthData();
   const latestW=health.length?health[health.length-1].weight:null;
 
@@ -14584,7 +14590,7 @@ function renderCustomGoalsList(){
     </div>
     ${editable?`<button onclick="openGoalModal('${esc(g.id)}')" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">Edit</button>`:g.id==='steps'?`<button onclick="setSteps(${!stepsOn()})" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">${stepsOn()?'Hide':'Show'}</button>`:g.id==='gym'?`<button onclick="openGymSheet('card')" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">Edit</button>`:`<span style="font-size:10px;font-weight:700;color:var(--text3);padding:3px 8px;border-radius:8px;background:var(--surface2);flex-shrink:0;">Always on</span>`}
   </div>`;
-  return`<div class="chart-card" style="margin-bottom:10px;">
+  return`<div id="me-goals" class="chart-card" style="margin-bottom:10px;">
     <div class="chart-card-header"><span class="chart-card-title">Goals</span><button onclick="openGoalModal()" style="padding:6px 14px;border-radius:16px;border:none;background:var(--surface2);color:var(--text);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">+ Add</button></div>
     ${allG.map(g=>row(g,!!(state.customGoals||[]).find(c=>c.id===g.id))).join('')}${stepsOn()?'':`<div style="opacity:0.5;">${BUILTIN_DAILY.map(g=>row(g,false)).join('')}</div>`}${booksOn()?`<div style="display:flex;align-items:center;gap:12px;padding:12px 0;">${goalAvatarInline('Books',34)}<div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:700;">${_pl(state.books.target,'book')} in ${state.books.year}</div><div style="font-size:11px;color:var(--text3);margin-top:1px;">${state.books.nights} ${_bkU()}s a week · ${_pl(state.books.min,'page')} counts</div></div><button onclick="openBookPlan()" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">Edit</button></div>`:''}
   </div>`;
@@ -22597,12 +22603,13 @@ function appGoalName(){
 }
 function openAppSettings(){
   const A=state.app||{},G=A.goal||{};
-  const row=([id,t,d])=>`<button class="su-opt${_partOn(id)?' on':''}" onclick="appPartTap('${id}','settings')"><span class="su-tick">${_partOn(id)?_suSvg('tick',14,3.5):''}</span><span class="t"><b>${t}</b><em>${d}</em></span></button>`;
-  const gw=modOn('gym')?`<button class="su-pill ps-wide" style="margin-top:10px;" onclick="openGymSheet('settings')">Gym: how often and which days</button>`:'';
+  const row=([id,t,d])=>`<button class="su-opt" onclick="appPartTap('${id}','settings')"><span class="t"><b>${t}</b><em>${_partOn(id)?_partNow(id):_partUsed(id)?'Switched off. Everything you had is kept.':d}</em></span>${_partOn(id)?'':`<span class="ap-add">${_partUsed(id)?'Bring back':'Add'}</span>`}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>`;
+  const on=SU_PARTS.filter(x=>_partOn(x[0])),off=SU_PARTS.filter(x=>!_partOn(x[0]));
   const wk=G.type==='kmWeekly'?`<div class="su-lbl" style="margin-top:16px;">Km a week</div><div class="su-seg">${[10,20,35,50].map(v=>`<button class="${+G.weeklyKm===v?'on':''}" onclick="setAppWeeklyKm(${v})">${v}</button>`).join('')}</div>`:'';
   document.getElementById('session-detail-content').innerHTML=`<h3>What's in your app</h3>
-    <p class="su-sm" style="margin:0 0 12px;">Running and the morning check-in are always on. Tap a part to add, change or hide it; anything you logged stays.</p>
-    <div class="su-opts">${SU_PARTS.map(row).join('')}</div>${gw}${!state.app?'':`
+    <p class="su-sm" style="margin:0 0 12px;">Running and the morning check-in are always on. Everything else comes and goes as you like, and nothing you've logged is ever lost.</p>
+    ${on.length?`<div class="su-lbl">On now</div><div class="su-opts">${on.map(row).join('')}</div>`:''}
+    ${off.length?`<div class="su-lbl"${on.length?' style="margin-top:18px;"':''}>Add something</div><p class="su-sm" style="margin:0 0 10px;">Tap one to see how it works first. One at a time sticks best.</p><div class="su-opts">${off.map(row).join('')}</div>`:''}${!state.app?'':`
     <div class="su-lbl" style="margin-top:16px;">Heart rate on runs</div>
     <div class="su-seg"><button class="${A.hr?'on':''}" onclick="setAppHr(true)">Always add it</button><button class="${A.hr?'':'on'}" onclick="setAppHr(false)">Optional</button></div>
     <div class="su-lbl" style="margin-top:16px;">Running goal</div><div class="su-race"><div><b>${esc(appGoalName())}</b></div></div>${wk}${raceGoalOn()||G.type==='fitness'||G.type==='kmWeekly'?`<div class="su-lbl" style="margin-top:16px;">Runs a week</div><div class="su-seg">${[2,3,4,5,6].map(v=>`<button class="${runsPerWeek()===v?'on':''}" onclick="setAppRuns(${v})">${v}</button>`).join('')}</div>`:''}
@@ -22619,85 +22626,126 @@ function mePlanCard(){
   if(!P)return card('Train for a race','Pick a race from 5K to marathon and get a plan built for it, with paces and a reason for every run. '+_yearGoalNote(),'<button class="su-pill gp-go" onclick="openGoalSheet()">Build a plan</button>');
   return card(esc(P.name||'Your race'),on?`Running since ${_dayLong(P.start)}. It decides your weeks until the race.`:`Starts on ${_dayLong(P.start)}. ${activeGoal()?'Until then nothing changes.':"Nothing's planned until then."}`,`${on?'<button class="su-pill gp-go" onclick="openPlanPage()">See the plan</button>':''}<button class="${on?'su-link':'su-pill'}" onclick="openGoalSheet()">Change or stop it</button>`);
 }
+// The way in from the front of Me
+function _meAppRow(){
+  const on=['Running',...SU_PARTS.filter(x=>_partOn(x[0])).map(x=>x[1].toLowerCase())],more=on.length<=SU_PARTS.length;
+  return`<div class="chart-card" style="margin-bottom:10px;padding:0;"><div class="settings-row" id="me-app-row" style="padding:16px 20px;" onclick="openAppSettings()"><div><div class="settings-row-label">What's in your app</div><div class="settings-row-meta">${on.join(', ')}.${more?' Add or change something.':' Change or switch off any of it.'}</div></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--text3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div></div>`;
+}
 function renderAppCard(){
   const short={gym:'Gym',habits:'Habits',meals:'Food',nicotine:'Nicotine',body:'Weight'};
   const chip=(on,t,k)=>`<button class="ap-chip${on?' on':''}${k?'':' fixed'}" ${k?`onclick="appPartTap('${k}','card')"`:'disabled'}>${on?_suSvg('tick',12,3.5):_suSvg('plus',12,3)}${t}</button>`;
   return`<div class="chart-card ap-card" style="margin-bottom:10px;">
     <div class="chart-card-header"><span class="chart-card-title">Your app</span><button class="ap-change" onclick="openAppSettings()">Change</button></div>
     <div class="ap-chips">${chip(true,'Running')}${chip(true,'Check-in')}${APP_MODS.map(k=>chip(modOn(k),short[k],k)).join('')}${chip(booksOn(),'Reading','books')}</div>
-    <div class="pb-sub" style="margin-top:8px;">Tap a part to add, change or hide it. Anything you log stays.</div>
+    <div class="pb-sub" style="margin-top:8px;">Tap a part to see how it works, change it, or switch it on or off. Anything you log stays.</div>
     ${!state.app?'':`<div class="ap-goal"><span>Running goal</span><b>${esc(appGoalName())}</b></div>
     <button class="tl-more" onclick="openSetup(true)">Run set-up again</button>`}
   </div>`;
 }
 // adds = what turning it on gets you; need = what it asks of you. Set-up and the switch-on sheets both read these.
 const PART_INFO={
-  gym:{name:'Gym',hide:'Hide gym?',on:"Gym's on",
+  gym:{name:'Gym',hide:'Switch off gym?',on:"Gym's on",
     adds:['Gym days in your weekly plan, kept off the day before a long run or hard session','The coach builds each session: the lifts, sets and reps, then what to lift next time','<b>Log › Gym</b> to record it, and <b>Trends › Gym</b> to see yourself get stronger'],
     need:'Pick how many sessions a week, and any days you can\'t.',
     keeps:'This takes gym out of your plan and out of Log. Your sessions and programmes are kept.'},
-  habits:{name:'Daily habits',hide:'Hide daily habits?',on:'Habits are on',
+  habits:{name:'Daily habits',hide:'Switch off daily habits?',on:'Habits are on',
     adds:['A tick for each habit every day on Today, with streaks',"A habits lane on Today's track, next to running",'The perfect-day trophies'],
     need:'Pick a few. Two or three you keep beat eight you don\'t.',
     keeps:'Your habits and every tick stay.'},
-  books:{name:'Reading',
+  books:{name:'Reading',hide:'Switch off reading?',on:"Reading's on",keeps:"Your shelf stays, and so does your page in the book you're on.",
     adds:['You say how many books this year. The coach works out how many pages a night, and the day each one will be done','<b>Phone down, reading now:</b> one tap at bedtime, then log your page in the morning','A shelf of covers that fills up through the year'],
     need:'A book, and the page you got to. Miss a few nights and it moves the finish, not the pages.'},
-  meals:{name:'Food planner',hide:'Hide the food planner?',on:"Food planner's on",
+  meals:{name:'Food planner',hide:'Switch off the food planner?',on:"Food planner's on",
     adds:["Today shows the day's meals, matched to the training: run day, long run or rest",'Meal times that fit round when you run','A shopping list for the week ahead'],
     need:"Your own meal plan. Form doesn't write one. Ask an AI chat such as Claude or ChatGPT for one that suits you, then Form gives you a message to copy into that chat, and you paste back the answer.",
     keeps:'Your meal plan stays.'},
-  nicotine:{name:'Nicotine',hide:'Hide nicotine?',on:"Nicotine's on",
+  nicotine:{name:'Nicotine',hide:'Switch off nicotine?',on:"Nicotine's on",
     adds:['<b>Log › Nicotine</b> for the day\'s puffs and the strength of your vape','<b>Trends › Wellness</b>: how much you really have, and a plan that steps down to a quit date','The nicotine-free trophies'],
     need:"A rough count of puffs each day. It's built for vapes, not cigarettes or pouches.",
     keeps:'Your log and any plan stay.'},
-  body:{name:'Weight',hide:'Hide weight?',on:"Weight's on",
+  body:{name:'Weight',hide:'Switch off weight?',on:"Weight's on",
     adds:['<b>Log › Weigh-in</b> for your weight, with body fat if you have it','<b>Trends › Wellness</b>: the trend, not the daily wobble, and a target if you want one','The weigh-in trophies'],
     need:'A weigh-in when you like. Once a week is plenty.',
     keeps:'Your weigh-ins stay.'}
 };
 const _partInfoHtml=k=>`<div class="su-lbl">What it adds</div><ul class="ps-list">${PART_INFO[k].adds.map(a=>`<li>${a}</li>`).join('')}</ul><div class="su-lbl" style="margin-top:14px;">What it needs from you</div><p class="ps-need">${PART_INFO[k].need}</p>`;
 var _ps=null;   // the open part sheet: which part, where it came from, its answers so far
-function appPartTap(k,from){
-  if(k==='books')return openBookPlan(from);
-  if(!PART_INFO[k])return;_ps=null;haptic('light');
-  if(modOn(k))return k==='gym'?openGymSheet(from):confirmPartOff(k,from);
-  if(state.app)return openPartSheet(k,from);
-  // A phone from before set-up had it all along, so it just comes back as it was
-  _setMod(k,true);_cwMemo={};saveState();applyAppMods();if(from==='settings')openAppSettings();refreshActivePage();toastMsg(PART_INFO[k].on);
+// One page per part, whichever way you get to it. It knows which of three people you are: new to it (what it adds, what it
+// needs, its questions), using it (your settings, with how it works a tap away), or coming back (what's been kept, the
+// settings as you left them). Never through set-up again: that re-asks the running, and can restart the plan.
+const _hadHabits=()=>[...(stepsOn()?['10k steps']:[]),...(state.customGoals||[]).filter(g=>g.type==='daily').map(g=>g.name)];
+function _partUsed(k){
+  return k==='gym'?loadGymData().length>0:k==='habits'?_hadHabits().length>0:k==='books'?!!state.books:k==='meals'?!!state.mealPlan
+    :k==='nicotine'?loadVapingData().length>0:loadHealthData().some(x=>+x.weight>0);
 }
+// What's waiting for you if you bring it back
+function _partKept(k){
+  if(k==='gym')return`${_pl(loadGymData().length,'session')}, with every lift and best.`;
+  if(k==='habits'){const h=_hadHabits();return`${_pl(h.length,'habit')}: ${h.map(esc).join(', ')}. Every tick is kept.`;}
+  if(k==='books'){const c=_bkCur(),n=state.books.list.filter(b=>b.done).length;return[n?`${_pl(n,'book')} on the shelf.`:'',c?`You're on page ${c.page} of <b>${esc(c.title)}</b>. The coach sets a new finish date from today, so nothing's late.`:''].filter(Boolean).join(' ')||'Your plan, as you left it.';}
+  if(k==='meals')return`<b>${esc(state.mealPlan.title||'Your meal plan')}</b>, ready to go.`;
+  if(k==='nicotine')return`${_pl(new Set(loadVapingData().map(x=>x.date)).size,'day')} logged${state.nicPlan?', and your plan to cut down':''}.`;
+  const h=loadHealthData().filter(x=>+x.weight>0).sort((a,b)=>a.date.localeCompare(b.date)),l=h[h.length-1];return`${_pl(h.length,'weigh-in')}. The last was ${l.weight} kg on ${_bkDate(l.date)}.`;
+}
+// How it stands, in a line, for the ones you have
+function _partNow(k){
+  if(k==='gym'){const n=gymPerWeek();return n?`${_pl(n,'session')} a week in your plan`:'No target. Log it whenever you like.';}
+  if(k==='habits'){const h=_hadHabits();return h.length?h.slice(0,3).map(esc).join(', ')+(h.length>3?` and ${h.length-3} more`:''):'None picked yet';}
+  if(k==='books'){const B=state.books,c=_bkCur();return`${_bkDone(B.year).length} of ${B.target} books in ${B.year}${c?` · on ${esc(c.title)}`:''}`;}
+  if(k==='meals')return state.mealPlan?esc(state.mealPlan.title||'Meal plan in'):'No meal plan yet';
+  if(k==='nicotine'){const p=state.nicPlan;return p&&p.quit>=dk(today())?`Cutting down, to quit by ${_pbDate(p.quit)}`:loadVapingData().length?'Logging. No quit date.':'Nothing logged yet';}
+  const w=_latestWeight();return w?`Last weigh-in ${w} kg`:'No weigh-in yet';
+}
+let _psHow=false;
+const _howFold=k=>`<details class="ps-how"${_psHow?' open':''} ontoggle="_psHow=this.open"><summary>How it works</summary>${_partInfoHtml(k)}</details>`;
+// The top of any part's page
+function _partTop(k){
+  const on=_partOn(k),was=!on&&_partUsed(k);
+  return on?`<p class="ps-now">${_partNow(k)}</p>`:was?`<div class="su-tip"><b>Welcome back.</b> ${_partKept(k)}</div>`:_partInfoHtml(k);
+}
+const _partEnd=(k,from)=>`${_partOn(k)||_partUsed(k)?_howFold(k):''}${_partOn(k)?`<button class="su-link ps-wide" style="margin-top:16px;" onclick="confirmPartOff('${k}','${from}')">Switch off ${PART_INFO[k].name.toLowerCase()}</button>`:''}${from==='settings'?`<button class="su-link ps-wide" style="margin-top:14px;" onclick="openAppSettings();_sheetTop()">Back to your app</button>`:''}`;
+const _partGo=k=>_partUsed(k)?'Bring it back':`Add ${PART_INFO[k].name.toLowerCase()}`;
+function appPartTap(k,from){
+  if(!PART_INFO[k])return;_ps=null;_psHow=false;haptic('light');
+  if(k==='books')openBookPlan(from);else if(k==='gym')openGymSheet(from);else openPartSheet(k,from);
+  _sheetTop();
+}
+// A different page in the same sheet starts at its top, not where the last one was scrolled to
+function _sheetTop(){for(let e=document.getElementById('session-detail-content');e&&e.id!=='session-detail-modal';e=e.parentElement)e.scrollTop=0;}
 function _psBack(){const f=_ps&&_ps.from;_ps=null;if(f==='settings')openAppSettings();else closeModal('session-detail-modal');}
 function openPartSheet(k,from){
-  const P=PART_INFO[k];if(!P||!state.app)return;
-  if(!_ps||_ps.k!==k){
-    const mine=(state.customGoals||[]).filter(g=>g.type==='daily').map(g=>g.name);
-    _ps={k,from:from||'card',gym:(state.builtinTargets&&state.builtinTargets.gym)||2,days:getAvail().map(d=>({...d})),daysTouched:false,
-      had:[...(state.app.steps?['10k steps']:[]),...mine],habits:[],own:''};
-  }
-  const S=_ps,nm=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-  let ask='',go=`<button class="su-go" onclick="partOn('${k}')">Switch on ${P.name.toLowerCase()}</button>`;
-  if(k==='gym'){
-    ask=`<div class="su-lbl" style="margin-top:16px;">Sessions a week</div><div class="su-seg">${[1,2,3].map(v=>`<button class="${S.gym===v?'on':''}" onclick="_ps.gym=${v};openPartSheet('gym')">${v}</button>`).join('')}</div>
-      <div class="su-lbl" style="margin-top:16px;">Days you can lift</div><div class="su-days">${S.days.map((d,i)=>`<button class="${d.gym?'lift':'no'}" onclick="_psLift(${i})"><span>${nm[i]}</span><b>${d.gym?'Gym':'No'}</b></button>`).join('')}</div>
-      <p class="su-sm">Tap a day to rule it out. The coach picks the best of the rest.</p>`;
-  }else if(k==='habits'){
-    const all=[...S.had,...SU_HABITS.filter(h=>!S.had.includes(h)),...S.habits.filter(h=>!SU_HABITS.includes(h)&&!S.had.includes(h))];
-    ask=`<div class="su-lbl" style="margin-top:16px;">Pick your habits</div>
-      <div class="su-chips">${all.map(h=>{const had=S.had.includes(h),on=had||S.habits.includes(h);return`<button class="su-chip${on?' on':''}" ${had?'disabled':`onclick='_psHabit(${JSON.stringify(h).replace(/'/g,"&#39;")})'`}>${esc(h)}</button>`;}).join('')}</div>
+  const P=PART_INFO[k];if(!P)return;if(k==='gym')return openGymSheet(from);if(k==='books')return openBookPlan(from);
+  if(!_ps||_ps.k!==k)_ps={k,from:from||'card',had:_hadHabits(),habits:[],own:''};
+  const S=_ps,on=modOn(k),used=_partUsed(k),big=(t,f)=>`<button class="su-go" onclick="${f}">${t}</button>`,small=(t,f)=>`<button class="su-pill ps-wide" style="margin-top:8px;" onclick="${f}">${t}</button>`;
+  let ask='',go='';
+  if(k==='habits'){
+    const all=[...S.had,...SU_HABITS.filter(h=>!S.had.includes(h)&&(h!=='Read 10 minutes'||!booksOn())),...S.habits.filter(h=>!SU_HABITS.includes(h)&&!S.had.includes(h))];
+    ask=`<div class="su-lbl" style="margin-top:16px;">${on||used?'Add another':'Pick your habits'}</div>
+      <div class="su-chips">${all.filter(h=>!S.had.includes(h)).map(h=>`<button class="su-chip${S.habits.includes(h)?' on':''}" onclick='_psHabit(${JSON.stringify(h).replace(/'/g,"&#39;")})'>${esc(h)}</button>`).join('')}</div>
       <div style="display:flex;gap:8px;margin-top:10px;"><input class="su-input" id="ps-own" value="${esc(S.own)}" placeholder="Add your own" enterkeyhint="done" oninput="_ps.own=this.value" onkeydown="if(event.key==='Enter')_psAddOwn()"><button class="su-pill" onclick="_psAddOwn()">Add</button></div>
-      <p class="su-sm">${S.had.length?'The faded ones you already have. ':''}Edit or remove any later in Me › Plan &amp; settings › Goals.</p>`;
-  }else{
+      ${S.had.length?`<p class="su-sm"><button class="su-link" onclick="_psGoals()">Edit or remove the ones you have</button></p>`:''}`;
+    const n=S.habits.length;go=on?(n?big(`Add ${_pl(n,'habit')}`,"partOn('habits')"):''):big(_partGo(k),"partOn('habits')");
+  }else if(on){
+    go=k==='meals'?big(state.mealPlan?'Open your meal plan':'Add your meal plan','openMealPlanSettings()')
+      :k==='nicotine'?big('Log today',"_psOpen('log')")+small(state.nicPlan?'See your plan':'See your numbers, or plan to quit',"_psOpen('trends')")
+      :big('Log a weigh-in',"_psOpen('log')")+small(state.bodyCompGoal?'Change your target':'Set a target',"_psOpen('goal')");
+  }else if(used)go=big('Bring it back',`partOn('${k}')`);
+  else{
     if(k==='meals')ask=_bodyAskHtml('ps');
-    const first={nicotine:['log','Switch on and log today'],body:['log','Switch on and log a weigh-in'],meals:['import','Switch on and import a plan']}[k];
-    go=`<button class="su-go" onclick="partOn('${k}','${first[0]}')">${first[1]}</button><button class="su-pill ps-wide" style="margin-top:8px;" onclick="partOn('${k}')">Just switch it on</button>`;
+    const first={nicotine:['log','Add it and log today'],body:['log','Add it and log a weigh-in'],meals:['import','Add it and bring in my meal plan']}[k];
+    go=big(first[1],`partOn('${k}','${first[0]}')`)+small('Just add it',`partOn('${k}')`);
   }
-  document.getElementById('session-detail-content').innerHTML=`<h3>${P.name}</h3>
-    ${_partInfoHtml(k)}${ask}
-    <div style="margin-top:18px;">${go}</div>
-    ${S.from==='settings'?`<button class="su-link ps-wide" style="margin-top:12px;" onclick="_psBack()">Back</button>`:''}`;
+  document.getElementById('session-detail-content').innerHTML=`<h3>${P.name}</h3>${_partTop(k)}${ask}<div style="margin-top:18px;">${go}</div>${_partEnd(k,S.from)}`;
   openModal('session-detail-modal');
 }
-function _psLift(i){_ps.days[i].gym=!_ps.days[i].gym;_ps.daysTouched=true;haptic('light');openPartSheet('gym');}
+// Out of the sheet, to the thing itself
+function _psOpen(w){
+  const k=_ps&&_ps.k;_ps=null;closeModal('session-detail-modal');
+  if(w==='log')return k==='nicotine'?openVapingModal():openHealthModal();
+  if(w==='goal')return openBodyCompGoalModal();
+  _goShow('trends',null,'wellness');
+}
+function _psGoals(){_ps=null;closeModal('session-detail-modal');showPage('me');meSetTab('body');setTimeout(()=>{const e=document.getElementById('me-goals');if(e)e.scrollIntoView({behavior:_calm()?'auto':'smooth',block:'start'});},120);}
 function _psHabit(h){const a=_ps.habits,i=a.indexOf(h);if(i>=0)a.splice(i,1);else a.push(h);haptic('light');openPartSheet('habits');}
 function _psAddOwn(){const v=(_ps.own||'').trim();if(!v)return;if(!_ps.habits.includes(v)&&!_ps.had.includes(v))_ps.habits.push(v);_ps.own='';openPartSheet('habits');}
 // Show where the new part lives: a page, then a card on it, scrolled into view.
@@ -22707,29 +22755,25 @@ function _goShow(page,id,tab){
   setTimeout(()=>{const e=id&&document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'});else window.scrollTo({top:0,behavior:'smooth'});},120);
 }
 function partOn(k,then){
-  const A=state.app,S=_ps,P=PART_INFO[k];if(!A||!S||!P)return;
-  if(k==='meals'&&!_bodySave('ps'))return;
-  A.mods={...(A.mods||{}),[k]:true};
+  const A=state.app,S=_ps,P=PART_INFO[k];if(!S||!P)return;
+  const was=modOn(k);
+  if(k==='meals'&&document.getElementById('ps-h')&&!_bodySave('ps'))return;
+  _setMod(k,true);_startsAgain(k);
   let msg=P.on;
-  if(k==='gym'){
-    state.builtinTargets=state.builtinTargets||{};state.builtinTargets.gym=S.gym;state.gymProg1=1;
-    if(S.daysTouched){state.availCustom=true;state.avail=getAvail().map((d,i)=>({run:!!d.run,long:!!d.long,gym:!!S.days[i].gym}));}
-    msg=`Gym's on: ${S.gym} session${S.gym>1?'s':''} a week in your plan`;
-  }else if(k==='habits'){
+  if(k==='habits'){
     const add=S.habits.filter(h=>!S.had.includes(h)),td=dk(today());
-    if(add.includes('10k steps'))A.steps=true;
+    if(add.includes('10k steps')){if(A)A.steps=true;else if(state.parts)delete state.parts.steps;}
     const cg=Array.isArray(state.customGoals)?state.customGoals:[];
     add.filter(h=>h!=='10k steps').forEach((name,i)=>cg.push({id:'cg_'+(Date.now()+i),name,type:'daily',inputStyle:'check',effectiveFrom:td}));
     state.customGoals=cg;
     const n=S.had.length+add.length;
-    msg=n?`Habits are on: ${n} on Today`:'Habits are on. Add some in Me › Goals';
+    msg=was?`Added. ${_pl(n,'habit')} on Today`:n?`Habits are on: ${n} on Today`:'Habits are on. Add some in Me › Goals';
   }
   _cwMemo={};_ps=null;saveState();applyAppMods();haptic('success');closeModal('session-detail-modal');
-  if(k==='gym')_goShow('today','plan-cal-wrap');
-  else if(k==='habits')_goShow('today','goal-stack');
+  if(k==='habits')_goShow('today','goal-stack');
   else if(then==='log'){refreshActivePage();if(k==='nicotine')openVapingModal();else openHealthModal();}
   else if(then==='import'){refreshActivePage();openMealPlanSettings();}
-  else if(k==='meals'){refreshActivePage();msg+='. Import a plan from Settings › Meal plan';}
+  else if(k==='meals'){_goShow('today',state.mealPlan?'today-meals':'today-starts');if(!state.mealPlan)msg+='. Next, your meal plan';}
   else{_goShow('trends',null,'wellness');msg+='. Log it from the Log button';}
   toastMsg(msg);
 }
@@ -22737,37 +22781,50 @@ function confirmPartOff(k,from){
   const P=PART_INFO[k];if(!P)return;
   _ps={k,from:from||'card',off:true};
   document.getElementById('session-detail-content').innerHTML=`<h3>${P.hide}</h3>
-    <p class="su-p" style="margin:0 0 18px;">${P.keeps} Switch it back on any time.</p>
-    <button class="su-go" onclick="partOff('${k}')">Hide it</button>
+    <p class="su-p" style="margin:0 0 18px;">${P.keeps} Bring it back any time from Me.</p>
+    <button class="su-go" onclick="partOff('${k}')">Switch it off</button>
     <button class="su-pill ps-wide" style="margin-top:8px;" onclick="_psBack()">Keep it</button>`;
-  openModal('session-detail-modal');
+  openModal('session-detail-modal');_sheetTop();
 }
 function partOff(k){
   const P=PART_INFO[k];if(!P)return;
   const from=_ps&&_ps.from;_ps=null;
-  _setMod(k,false);_cwMemo={};saveState();applyAppMods();haptic('light');
+  if(k==='books')state.books.on=false;else _setMod(k,false);
+  _cwMemo={};saveState();applyAppMods();haptic('light');
   if(from==='settings')openAppSettings();else closeModal('session-detail-modal');
-  refreshActivePage();toastMsg(`${P.name} hidden. Switch it back on from Me`);
+  refreshActivePage();toastMsg('Switched off. Bring it back any time from Me',2600);
 }
 // ── FIRST STEPS ──
 // A part ticked in set-up that has nothing in it yet says so on Today, with the one tap that starts it. Each line goes
 // once it's done; "Not now" puts the card away for good (a part switched on later has its own sheet). Set-up phones only.
 function _starts(){
-  if(!state.app||state.app.startsNo)return[];
-  const L=[];
+  if(!state.app||state.app.startsNo===1)return[];
+  const L=[],no=state.app.startsNo||[];
   if(modOn('meals')&&!state.mealPlan)L.push(['Food planner',"Bring in your meal plan and each day's meals show up here.",'Add my meal plan','openMealPlanSettings()']);
   if(modOn('body')&&!loadHealthData().some(x=>+x.weight>0))L.push(['Weight','One weigh-in to start from.','Log a weigh-in','openHealthModal()']);
   if(modOn('nicotine')&&!loadVapingData().length)L.push(['Nicotine',"Log a few days first. Then pick a quit date and it sets each week's target.",'Log today','openVapingModal()']);
   if(state.app.hr&&!getWatchZones())L.push(['Heart-rate zones',"Copy the zones from your watch, so the app and the watch agree on what's easy.",'Add my zones','openHrZoneSettings()']);
   if(!state.weatherLoc)L.push(['Weather for your runs','The forecast on the days you run. It sends your rough location to Open-Meteo, a free weather service.','Add the weather','setWeatherLocation()']);
-  return L;
+  return L.filter(x=>!no.includes(x[0]));
+}
+// Someone who started with just running and has kept it up for three weeks: offered the rest, once. Not with a race close,
+// and gone for good once anything's added or they say no.
+function _addReady(){
+  const A=state.app;if(!A||A.addNo||!A.at||['gym','habits','books'].some(_partOn)||dk(new Date(A.at))>_dsAgo(21))return 0;
+  const r=planRaces().find(x=>daysUntil(x.date)>=0);if(r&&daysUntil(r.date)<=21)return 0;
+  const n=new Set(loadRunData().filter(x=>x.date>_dsAgo(21)).map(x=>x.date)).size;return n>=6?n:0;
 }
 function renderStarts(){
   const el=document.getElementById('today-starts');if(!el)return;
   const L=weekOffset===0?_starts():[];
+  if(!L.length&&weekOffset===0&&_addReady()){
+    const off=[['gym','Gym','Strength work helps you run more efficiently. The coach fits it round your runs.'],['books','Reading','Books in a year, a few pages at a time.'],['habits','Daily habits','Small things to tick off each day.']].filter(x=>!_partOn(x[0]));
+    el.innerHTML=`<div class="chart-card gp-card"><div class="pl-eye">${_pl(_addReady(),'run')} in three weeks</div><div class="gp-t">Running's sticking. Add anything?</div><p>Only if you want to. One at a time sticks best.</p>${off.map(([k,t,d])=>`<div class="nx"><b>${t}</b><span>${d}</span><button class="su-pill" onclick="appPartTap('${k}','card')">See how it works</button></div>`).join('')}<button class="su-link ps-wide" onclick="state.app.addNo=1;saveState();haptic('light');renderStarts();toastMsg('No problem. It\\'s all in Me when you want it',2600)">Just running, thanks</button></div>`;return;
+  }
   el.innerHTML=L.length?`<div class="chart-card gp-card"><div class="pl-eye">First steps</div><div class="gp-t">Finish setting up</div>${L.map(([t,d,b,f])=>`<div class="nx"><b>${t}</b><span>${d}</span><button class="su-pill" onclick="${f}">${b}</button></div>`).join('')}<button class="su-link ps-wide" onclick="startsNo()">Not now</button></div>`:'';
 }
-function startsNo(){state.app.startsNo=1;saveState();haptic('light');renderStarts();toastMsg("Put away. It's all in Log and Settings when you want it",2600);}
+const _startsAgain=k=>{const A=state.app;if(A&&A.startsNo)A.startsNo=(A.startsNo===1?['Food planner','Weight','Nicotine','Heart-rate zones','Weather for your runs']:A.startsNo).filter(t=>t!==PART_INFO[k].name);};
+function startsNo(){state.app.startsNo=[...new Set([...(state.app.startsNo||[]),..._starts().map(x=>x[0])])];saveState();haptic('light');renderStarts();toastMsg("Put away. It's all in Log and Settings when you want it",2600);}
 // ── READING: BOOKS IN A YEAR ──
 // Off until you set it up. Pages are what's logged (a night counts from S.min pages), so the app can say how many
 // tonight finishes the book on time, share out missed ones, and drop to the smallest amount after three nights off.
@@ -22794,7 +22851,7 @@ function _bkPages(ds){return state.books.log.reduce((s,l)=>l.ds===ds?s+l.to-l.fr
 function _bkCounts(ds){const B=state.books;return _bkPages(ds)>=B.min||B.log.some(l=>l.ds===ds&&l.fin);}
 function _bkRead(ds){const h=_bkHabit();return _bkCounts(ds)||!!(h&&goalDone(ds,h));}
 function _bkPaused(ds){const p=state.books.pause;return!!p&&ds>=p.from&&ds<=p.to;}
-function _bkMissed(c){let n=0,ds=_bkAdd(dk(today()),-1);while(n<60&&ds>=c.start&&!_bkRead(ds)&&!_bkPaused(ds)){n++;ds=_bkAdd(ds,-1);}return n;}
+function _bkMissed(c){let n=0,ds=_bkAdd(dk(today()),-1);while(n<60&&ds>=c.start&&ds>=(state.books.back||'')&&!_bkRead(ds)&&!_bkPaused(ds)){n++;ds=_bkAdd(ds,-1);}return n;}
 // Pages a night to finish by the date, over the nights you mean to read
 function _bkPer(left,from,by,nights){let d=0;for(let ds=from;ds<=by&&d<800;ds=_bkAdd(ds,1))if(!state.books||!_bkPaused(ds))d++;return{days:d,per:Math.max(1,Math.ceil(left/Math.max(1,Math.round(d*nights/7))))};}
 function _bkPace(c){
@@ -23008,12 +23065,19 @@ function _bkGuide(S){
   const td=dk(today()),s=td>`${S.year}-01-01`?td:`${S.year}-01-01`,left=Math.max(0,S.target-_bkDone(S.year).length),n=Math.max(1,Math.round((_bkDays(s,`${S.year}-12-31`)+1)*S.nights/7)),p=Math.ceil(left*300/n);
   return!left?"You're already there.":`About ${_pl(p,'page')} a ${BK_WHEN[S.when][2]}, if they're 300 pages each.${p>30?" That's a lot to keep up. Fewer books you finish beats more you don't.":''}`;
 }
+// Back after a break with the year shorter than it was: the number your old pace still gets you to
+function _bkEaser(S){
+  const B=state.books;if(!B)return'';
+  const c=_bkCur(),td=dk(today()),d=_bkDone(S.year).length,s=td>`${S.year}-01-01`?td:`${S.year}-01-01`,n=Math.round((_bkDays(s,`${S.year}-12-31`)+1)*S.nights/7),fit=Math.max(1,d+Math.floor(n*(c&&c.rate||14)/300));
+  return fit<S.target?` Your old pace gets you to about ${fit}. <button class="su-link" onclick="_bp.target=${fit};haptic('light');_bkPlanSheet()">Make it ${fit}</button>`:'';
+}
 function _bkPlanSet(S){
   const td=dk(today()),was=booksOn();
   if(!state.books)state.books={from:td>`${S.year}-01-01`?td:`${S.year}-01-01`,list:[],log:[],auto:{}};
-  const B=state.books,moved=was&&(B.target!==S.target||B.nights!==S.nights),c=_bkCur();
+  const B=state.books,moved=!was||B.target!==S.target||B.nights!==S.nights,c=_bkCur();
   Object.assign(B,{on:true,year:S.year,target:S.target,when:S.when,nights:S.nights,min:S.min});
-  // A new goal or a different week: the book you're on gets the coach's new pace
+  // A new goal, a different week or back from a break: the book you're on gets the coach's new pace
+  if(!was){delete B.pause;if(c)B.back=td;}   // a break isn't missed nights
   if(!moved||!c||c.page>=c.pages)return'';
   const s=c.start>td?c.start:_bkRead(td)?_bkAdd(td,1):td,C=_bkCoach(c.pages-c.page,s,c.id);c.rate=C.pick;c.by=C.at(C.pick).end;
   return`Now ${_pl(c.rate,'page')} a ${_bkU()}, done by ${_bkDate(c.by)}`;
@@ -23022,21 +23086,21 @@ function openBookPlan(from){_bp={from:from||'',..._bkPlanNow()};haptic('light');
 function _bkPlanSheet(){
   const S=_bp,on=booksOn(),h=_bkHabit(),U=(BK_WHEN[S.when]||BK_WHEN.bed)[2],set=(k,v)=>`_bp.${k}=${v};haptic('light');_bkPlanSheet()`;
   const seg=(k,a,f)=>`<div class="su-seg">${a.map(v=>`<button class="${S[k]===v?'on':''}" onclick="${set(k,v)}">${f?f(v):v}</button>`).join('')}</div>`;
-  _bkSheet(`<h3>${on?'Your reading':'Read more'}</h3>${on?'':`${_partInfoHtml('books')}`}
-    <div class="su-lbl"${on?'':' style="margin-top:18px;"'}>Books in ${S.year}</div><div class="bk-step"><button onclick="_bp.target=Math.max(1,_bp.target-1);haptic('light');_bkPlanSheet()" aria-label="Fewer">−</button><b>${S.target}</b><button onclick="_bp.target=Math.min(99,_bp.target+1);haptic('light');_bkPlanSheet()" aria-label="More">+</button></div><p class="su-sm">${_bkGuide(S)}</p>
+  _bkSheet(`<h3>Reading</h3>${_partTop('books')}
+    <div class="su-lbl" style="margin-top:18px;">Books in ${S.year}</div><div class="bk-step"><button onclick="_bp.target=Math.max(1,_bp.target-1);haptic('light');_bkPlanSheet()" aria-label="Fewer">−</button><b>${S.target}</b><button onclick="_bp.target=Math.min(99,_bp.target+1);haptic('light');_bkPlanSheet()" aria-label="More">+</button></div><p class="su-sm">${_bkGuide(S)}${on?'':_bkEaser(S)}</p>
     <div class="su-lbl" style="margin-top:18px;">When will you read?</div><p class="su-sm" style="margin:0 0 10px;">Pin it to something you do anyway. That's easier to keep than "at some point".</p>
     <div class="su-opts">${Object.entries(BK_WHEN).map(([k,[t,d]])=>`<button class="su-opt${S.when===k?' on':''}" onclick="${set('when',`'${k}'`)}"><span class="su-tick">${S.when===k?_suSvg('tick',14,3.5):''}</span><span class="t"><b>${t}</b>${d?`<em>${d}</em>`:''}</span></button>`).join('')}</div>
     <div class="su-lbl" style="margin-top:18px;">${U==='night'?'Nights':'Days'} a week</div>${seg('nights',[3,4,5,6,7])}<p class="su-sm">${S.nights===7?`Every ${U} leaves no room for a late one. Five is easier to keep up.`:`Leaves room for ${7-S.nights} off. Missing one isn't failing.`}</p>
     <div class="su-lbl" style="margin-top:18px;">Smallest amount that counts</div>${seg('min',[1,2,5],v=>_pl(v,'page'))}<p class="su-sm">For the bad ${U}s. It still counts${h?`, and ticks <b>${esc(h.name)}</b> in your habits`:''}.</p>
-    <button class="su-go" style="margin-top:16px;" onclick="saveBookPlan()">${on?'Save':"That's the plan"}</button>
-    ${on?`${_bkCur()?`<button class="su-pill ps-wide" style="margin-top:10px;" onclick="${_bkPaused(dk(today()))?'bookResume()':'bookPause(7)'}">${_bkPaused(dk(today()))?'Carry on reading':'Pause it for a week'}</button>`:''}<button class="su-link ps-wide" style="margin-top:14px;" onclick="hideBooks()">Hide reading from the app</button>`:''}`);
+    <button class="su-go" style="margin-top:16px;" onclick="saveBookPlan()">${on?'Save':_partGo('books')}</button>
+    ${on?`${_bkCur()?`<button class="su-pill ps-wide" style="margin-top:10px;" onclick="${_bkPaused(dk(today()))?'bookResume()':'bookPause(7)'}">${_bkPaused(dk(today()))?'Carry on reading':'Pause it for a week'}</button>`:''}`:''}${_partEnd('books',S.from)}`);
 }
 function saveBookPlan(){
   const S=_bp;if(!S)return;_bp=null;const was=booksOn(),msg=_bkPlanSet(S)||(was?'Saved':'');
   applyAppMods();closeModal('session-detail-modal');_bkSaved(msg);
-  if(!was&&!_bkCur())openBookAdd();else if(!was)toastMsg("Reading's back");
+  if(!was&&!_bkCur())openBookAdd();else if(!was)_goShow('today','today-book');
 }
-function hideBooks(){state.books.on=false;applyAppMods();closeModal('session-detail-modal');_bkSaved('Reading hidden. Your books are kept: bring it back from Me');}
+function hideBooks(){partOff('books');}
 // ── a book: add one, or change it ──
 let _bf=null;   // the open form: {id?, title, pages, page, start, by, byHand, img, src, z}
 function openBookAdd(){
@@ -23233,32 +23297,31 @@ function _gymGoalLine(){
   return`Weekly · ${n}× per week${planMode()==='coach'&&D.length<7?` · ${D.join(', ')||'no days picked'}`:''}`;
 }
 let _gs=null;   // the open gym sheet: sessions, days, where it came from
-function openGymSheet(from){_ps=null;_gs={from:from||'card',n:gymPerWeek(),days:getAvail().map(d=>!!d.gym),touched:false};haptic('light');_gymSheet();}
+function openGymSheet(from){_ps=null;const on=modOn('gym'),t=state.builtinTargets&&state.builtinTargets.gym;_gs={from:from||'card',n:on?gymPerWeek():state.gymSet&&t!=null&&_partUsed('gym')?t:t||2,days:getAvail().map(d=>!!d.gym),touched:false};haptic('light');_gymSheet();}
 function _gymSheet(){
   const S=_gs,nm=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],free=S.days.filter(Boolean).length,coach=planMode()==='coach';
   const days=!S.n?'':coach?`<div class="su-lbl" style="margin-top:18px;">Days you can lift</div>
       <div class="su-days">${S.days.map((g,i)=>`<button class="${g?'lift':'no'}" onclick="_gs.days[${i}]=!_gs.days[${i}];_gs.touched=true;haptic('light');_gymSheet()"><span>${nm[i]}</span><b>${g?'Gym':'No'}</b></button>`).join('')}</div>
       <p class="su-sm">${free<S.n?`<b>Only ${free||'no'} day${free===1?'':'s'} left on for ${S.n} session${S.n===1?'':'s'}.</b> Turn on at least ${S.n}.`:free===S.n&&free<7?`Always ${S.days.map((g,i)=>g?nm[i]:null).filter(Boolean).join(' and ')}. The coach only skips one if it lands on a hard run or a race.`:`The coach picks the best ${S.n===1?'one':S.n} around your runs. Want fixed days? Leave on only the ones you want.`}</p>`
     :`<p class="su-sm">You're setting your own days, so pick the gym ones on the Plan card. <button class="su-link" onclick="closeModal('session-detail-modal');openUsualWeek()">Pick gym days</button></p>`;
-  document.getElementById('session-detail-content').innerHTML=`<h3>Gym</h3>
-    <div class="su-lbl" style="margin-top:4px;">Sessions a week</div>
+  document.getElementById('session-detail-content').innerHTML=`<h3>Gym</h3>${_partTop('gym')}
+    <div class="su-lbl" style="margin-top:16px;">Sessions a week</div>
     <div class="su-seg">${[[0,'Just log it'],[1,'1'],[2,'2'],[3,'3']].map(([v,l])=>`<button class="${S.n===v?'on':''}" onclick="_gs.n=${v};haptic('light');_gymSheet()">${l}</button>`).join('')}</div>
     <p class="su-sm">${S.n?'The coach puts them in your week, away from hard runs. Race weeks and the taper have one at most.':'No gym days in your plan and no target to hit. You can still log a session whenever you do one.'}</p>
     ${days}
-    <button class="su-go" style="margin-top:14px;" ${S.n&&coach&&free<S.n?'disabled':''} onclick="saveGymSheet()">Save</button>
-    <button class="su-link ps-wide" style="margin-top:14px;" onclick="confirmPartOff('gym','${S.from}')">Hide gym from the app</button>`;
+    <button class="su-go" style="margin-top:14px;" ${S.n&&coach&&free<S.n?'disabled':''} onclick="saveGymSheet()">${modOn('gym')?'Save':_partGo('gym')}</button>${_partEnd('gym',S.from)}`;
   openModal('session-detail-modal');
 }
 function saveGymSheet(){
-  const S=_gs;if(!S)return;_gs=null;
+  const S=_gs;if(!S)return;_gs=null;const was=modOn('gym');if(!was)_setMod('gym',true);
   state.builtinTargets=state.builtinTargets||{};state.builtinTargets.gym=S.n;state.gymSet=true;state.gymProg1=1;
   if(S.touched&&planMode()==='coach'){
     if(state.availCustom)state.avail=getAvail().map((d,i)=>({...d,gym:S.days[i]}));
     else if(S.days.every(Boolean))delete state.gymDays;else state.gymDays=S.days.slice();
   }
-  _resetPlanMemos();saveState();haptic('success');
-  if(S.from==='settings')openAppSettings();else closeModal('session-detail-modal');
-  refreshActivePage();
+  _resetPlanMemos();saveState();applyAppMods();haptic('success');
+  if(was&&S.from==='settings')openAppSettings();else closeModal('session-detail-modal');
+  if(was||!S.n)refreshActivePage();else _goShow('today','plan-cal-wrap');
   const w=S.n?getCalendarWeek(0):null,D=w?w.days.filter(d=>d.gym).map(d=>_CAL_DAY[d.i]):[];
   toastMsg(!S.n?'Gym is out of your plan. Log it whenever you like':`Gym: ${S.n} a week${D.length?`. Still to come this week: ${D.join(' and ')}`:''}`);
 }

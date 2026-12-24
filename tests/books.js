@@ -1,4 +1,4 @@
-// Reading: setting it up, "phone down" and the morning after, pages, the drift, a finished book, the shelf, the year turning.
+// Reading: setting it up, finding the cover (against a pretend Open Library), "phone down" and the morning after, pages, the drift, a finished book, the shelf, the year turning.
 //   node tests/books.js      must print "all good"   (--shots DIR saves the screens)
 const http=require('http'),fs=require('fs'),path=require('path'),{chromium}=require('playwright');
 const file=process.env.PAGE||path.join(__dirname,'..','index.html'),si=process.argv.indexOf('--shots'),shots=si>0?process.argv[si+1]:null,port=9900+Math.floor(Math.random()*90);
@@ -67,6 +67,28 @@ let bad=0;const ok=(v,m)=>{if(!v){bad++;console.log('  ✗ '+m);}};
     // A lunchtime reader, already on page 50, typing habit
     await p.evaluate(()=>{state.customGoals=[{id:'r',name:'Read a book',type:'daily',inputStyle:'text'}];openBookPlan();});await p.tap('#session-detail-content .su-opt','lunch');await p.tap('#session-detail-content .su-go');await p.fill('#bf-title','A Very Long Title About Absolutely Everything, Volume Two');await p.fill('#bf-pages','250');await p.fill('#bf-page','50');await p.tap('#session-detail-content .su-seg button','Today');await p.shot('b11');await p.tap('#bf-go');
     ok(/pages today/i.test(await p.card()),'day words: '+await p.card());await p.tap('#today-book .su-link','Log pages');await spin(p,62);await p.tap('#bl-go');ok(await p.evaluate(()=>getTextEntry('2026-12-28','r'))==='12 pages','a typed habit');ok(/12 pages today/.test(await p.card()),'done today: '+await p.card());await p.shot('b12','#today-book');await p.context().close();})()
+  ,(async()=>{ // the cover search
+    const p=await open('2027-01-01T21:00:00',false,habit),asked=[];let mode='ok';
+    const jpg=Buffer.from(await p.evaluate(()=>{const c=document.createElement('canvas');c.width=370;c.height=500;const x=c.getContext('2d');x.fillStyle='#2a7';x.fillRect(0,0,370,500);return c.toDataURL('image/jpeg').split(',')[1];}),'base64'),H={'access-control-allow-origin':'*'};
+    await p.context().route(/openlibrary\.org/,async r=>{const u=r.request().url();asked.push(u);if(mode==='down')return r.abort();if(mode==='flaky'){mode='ok';return r.abort();}
+      if(/covers\./.test(u))return /\/b\/id\/999-/.test(u)?r.fulfill({status:404,headers:H}):r.fulfill({contentType:'image/jpeg',headers:H,body:jpg});
+      if(/editions\.json/.test(u))return r.fulfill({headers:H,json:{entries:[{covers:[11],number_of_pages:320,publish_date:'2018',languages:[{key:'/languages/eng'}],title:'Atomic Habits'},{covers:[12],number_of_pages:168,publish_date:'Oct 2019',title:'Atomic Habits'},{covers:[13],number_of_pages:352,publish_date:'2020',languages:[{key:'/languages/tur'}],title:'Atomik'},{covers:[-1],title:'Atomic Habits'},{covers:[14],physical_format:'audio cd',title:'Atomic Habits'},{covers:[15],number_of_pages:306,publish_date:'2021',title:'Atomic Habits'}]}});
+      return r.fulfill({headers:H,json:{docs:/nothing/.test(u)?[]:[{key:'/works/W1',title:'Atomic Habits',author_name:['James Clear'],cover_i:11,number_of_pages_median:323,first_publish_year:2016},{key:'/works/W2',title:'Summary of <b>Atomic Habits',cover_i:9},{key:'/works/W3',title:'Atomic <i>Physics',author_name:['A & B'],cover_i:999,number_of_pages_median:200}]}});});
+    await p.evaluate(()=>openBookPlan());await p.tap('#session-detail-content .su-go');ok(!asked.length,'asked before being told to');
+    await p.fill('#bf-title','atomic "habits');mode='flaky';await p.tap('#bf-find button');await p.locator('.bk-hits button').first().waitFor();ok(/q=atomic%20habits&/.test(asked[0]),'what was sent: '+asked[0]);
+    let t=await p.sh();ok(/Atomic Habits\s*James Clear · 2016 · 323 pages/.test(t)&&!/Summary/.test(t)&&/Atomic <i>Physics/.test(t),'the results: '+t);await p.waitForFunction(()=>[...document.querySelectorAll('.bk-hits img')].every(i=>i.naturalWidth>0)&&document.querySelectorAll('.bk-hits img')[1].src.startsWith('data:')).catch(()=>ok(false,'a missing cover should be drawn'));await p.shot('c1');
+    await p.tap('.bk-hits button');await p.locator('.bk-eds').waitFor();ok(await p.inputValue('#bf-title')==='Atomic Habits'&&await p.inputValue('#bf-pages')==='323','picking fills it in');
+    ok(await p.locator('.bk-eds button').count()===3,'only covers of English copies: '+await p.locator('.bk-eds button').count());await p.tap('.bk-eds button >> nth=1');ok(await p.inputValue('#bf-pages')==='306','the copy sets the pages');await p.tap('.bk-eds button >> nth=2');ok(await p.inputValue('#bf-pages')==='306','168 pages is a slip, not a short book');
+    await p.waitForFunction(()=>_bf.img);await p.tap('#bf-go');let b=(await p.B()).list[0];ok(b.cov===12&&b.author==='James Clear'&&/^data:image\/jpeg/.test(b.img)&&b.img.length<40000,'saved: '+JSON.stringify({...b,img:(b.img||'').length}));
+    ok(asked.every(u=>!/Owner|page=/.test(u)),'sent more than the title');
+    // No signal: says so, and the book still starts; the cover arrives when it can
+    await p.evaluate(()=>{state.books.list[0].done='2027-01-01';openBookAdd();});await p.fill('#bf-title','atomic habits');mode='down';await p.tap('#bf-find button');await p.locator('#bf-find .su-sm',{hasText:"didn't answer"}).waitFor();mode='ok';
+    await p.tap('#bf-find button');await p.locator('.bk-hits button').first().waitFor();await p.tap('.bk-hits button');await p.waitForFunction(()=>_bf.img);await p.tap('#bf-go');
+    await p.evaluate(()=>{delete state.books.list[1].img;renderToday();});b=(await p.B()).list[1];ok(b.cov===11&&await p.locator('#today-book img').first().evaluate(i=>i.src.startsWith('data:')),'should show a drawn cover meanwhile');
+    mode='ok';await p.at('2027-01-01T21:05:00');await p.waitForFunction(()=>state.books.list[1].img);
+    // A photo of your own copy wins
+    await p.evaluate(async()=>{openBook(state.books.list[1].id);const c=document.createElement('canvas');c.width=600;c.height=900;const bl=await new Promise(r=>c.toBlob(r,'image/jpeg'));await bookPhoto(new File([bl],'a.jpg',{type:'image/jpeg'}));});await p.tap('#bf-go');b=(await p.B()).list[1];ok(!b.cov&&b.img,'the photo should replace the found cover: '+JSON.stringify({...b,img:(b.img||'').length}));
+    await p.evaluate(()=>{openBook(state.books.list[1].id);});await p.fill('#bf-title','nothing');await p.tap('#bf-find button');await p.locator('#bf-find .su-sm',{hasText:"Couldn't find"}).waitFor();await p.context().close();})()
   ].map(x=>x.catch(e=>ok(false,String(e.message).split('\n').slice(0,4).join(' ')))));
   await b.close();srv.close();console.log(bad?`${bad} problem${bad===1?'':'s'}`:'all good');process.exitCode=bad?1:0;
 })();

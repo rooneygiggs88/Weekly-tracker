@@ -58,6 +58,6 @@ plan, one that went through set-up and one that sets its own days. The runs must
     node tests/gym.js                        # must print "all good"
 
 `books.js` sets up reading, taps "Phone down, reading now" and answers the morning after, logs late, slips and drifts,
-finishes a book, fills the shelf, shares it and turns the year. A phone without a reading habit mustn't notice any of it.
+finishes a book, fills the shelf, shares it and turns the year. The cover search runs against a pretend Open Library. A phone without a reading habit mustn't notice any of it.
 
     node tests/books.js                      # must print "all good"

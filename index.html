@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="331">
+<meta name="app-version" content="332">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2721,6 +2721,24 @@ textarea.su-input{resize:none;}
 .bk-stats{display:flex;justify-content:space-between;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--border);}
 .bk-stats b{display:block;font-family:var(--display);font-weight:800;font-size:26px;line-height:1.1;}
 .bk-stats span{font-size:12.5px;color:var(--text2);}
+#bf-find{margin-top:14px;}
+#bf-find>.su-lbl{margin-top:4px;}
+.bk-ol a{color:inherit;}
+.bk-busy{display:flex;align-items:center;justify-content:center;gap:10px;min-height:44px;font-size:14px;color:var(--text2);}
+.bk-busy i{width:18px;height:18px;box-sizing:border-box;border-radius:50%;border:2.5px solid var(--border);border-top-color:var(--text);animation:bkSpin .8s linear infinite;}
+@keyframes bkSpin{to{transform:rotate(360deg);}}
+.bk-hits{display:grid;gap:8px;}
+.bk-hits button{display:flex;align-items:center;gap:12px;width:100%;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text2);font:inherit;font-size:13px;line-height:1.35;text-align:left;cursor:pointer;}
+.bk-hits b{display:block;font-size:15px;color:var(--text);}
+.bk-hits .bk-cv{width:44px;height:66px;background:var(--surface2);}
+.bk-eds{display:flex;gap:10px;overflow-x:auto;margin:0 -24px;padding:3px 24px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.bk-eds::-webkit-scrollbar{display:none;}
+.bk-eds button{flex:none;padding:3px;border:2px solid transparent;border-radius:9px;background:none;font:inherit;font-size:12px;color:var(--text2);cursor:pointer;}
+.bk-eds button.on{border-color:var(--text);}
+.bk-eds .bk-cv{width:72px;height:108px;margin-bottom:4px;background:var(--surface2);}
+.bk-eds button:has(.gone){display:none;}
+.bk-cv.gone{visibility:hidden;}
+.bk-pre .bk-cv{width:104px;height:156px;background:var(--surface2);}
 html:not(.mod-off-books) #trends-tabs .seg-tab{flex:1 1 auto;padding-left:7px;padding-right:7px;font-size:15px;letter-spacing:.02em;}
 html.mod-off-books [data-mod~="books"]{display:none!important;}
 .bk-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
@@ -22698,10 +22716,11 @@ function partOff(k){
 // Off until you set it up. Pages are what's logged (a night counts from S.min pages), so the app can say how many
 // tonight finishes the book on time, share out missed ones, and drop to the smallest amount after three nights off.
 //   state.books = {on, year, target, nights, min, when, from, pause:{from,to}, auto:{date:1},
-//     list:[{id,title,pages,page,start,by,rate,y,img,done,dropped,stars,note}], log:[{ds,b,from,to,fin}]}
+//     list:[{id,title,author,pages,page,start,by,rate,y,img,cov,done,dropped,stars,note}], log:[{ds,b,from,to,fin}]}
 // going:{ds,to}: "phone down, reading now" was tapped that night, so the next morning asks how it went. Nobody has to
 // pick the phone back up at bedtime (owner, Dec 2026); without the tap it never asks, and any of the last 3 nights can be added later.
-// One book at a time. y is the year it counts for. img is only a photo you took: the rest are drawn from the title.
+// One book at a time. y is the year it counts for. img is the cover, small: a photo of yours, or one from
+// Open Library (cov is its number there; no img yet means it's still to be fetched). Without one it's drawn from the title.
 const BK_WHEN={bed:['When I get into bed','Book on the pillow, phone on charge','night',20,28],dinner:['After dinner','','night',18,24],coffee:['With my morning coffee','','day',5,11],lunch:['On my lunch break','','day',11,15]};
 function booksOn(){return!!(state.books&&state.books.on);}
 function _bkCur(){const B=state.books;return B&&B.list.find(b=>!b.done&&!b.dropped)||null;}
@@ -22784,6 +22803,84 @@ function _bkCover(b){
   return _bkMemo[k]=c.toDataURL('image/jpeg',.88);
 }
 const _bkImg=(b,w,x='')=>`<img class="bk-cv" ${b.img?'':`data-bk="${esc(b.title)}"`} src="${_bkCover(b)}" alt="${esc(b.title)}" style="width:${w}px;height:${w*1.5}px;${x}">`;
+// ── the cover search: Open Library, only when you tap Find it ──
+// Sends the words you typed and nothing else. Its covers allow being saved from another site (checked Dec 2026), so the one
+// you pick is kept on the phone and the shelf needs no signal. Every cover asks with crossorigin: a copy the phone cached
+// without it can't be saved. The search is slow (3 to 8 seconds) and drops the odd one, so it's tried twice.
+const OL='https://openlibrary.org',_olCov=(id,z)=>`https://covers.openlibrary.org/b/id/${id}-${z}.jpg?default=false`;
+const _olImg=(id,t)=>`<img class="bk-cv" crossorigin="anonymous" src="${_olCov(id,'M')}" alt="" ${t?`data-t="${esc(t)}" onerror="this.onerror=null;this.src=_bkCover({title:this.dataset.t})"`:`onerror="this.classList.add('gone')"`}>`;
+async function _olGet(path){
+  for(let i=0;;i++){
+    const a=new AbortController(),t=setTimeout(()=>a.abort(),18000);
+    try{const r=await fetch(OL+path,{signal:a.signal,credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw new Error('http '+r.status);return await r.json();}
+    catch(e){if(i||navigator.onLine===false)throw e;await new Promise(r=>setTimeout(r,1200));}finally{clearTimeout(t);}
+  }
+}
+// A cover at the shelf's shape. Most are within a tenth of it, so they're eased to fit rather than losing the edge of a title
+async function _olSave(id){
+  let im=null;for(const z of['L','M'])try{im=await new Promise((ok,no)=>{const i=new Image(),t=setTimeout(no,15000);i.crossOrigin='anonymous';i.onload=()=>{clearTimeout(t);i.naturalWidth>40?ok(i):no();};i.onerror=()=>{clearTimeout(t);no();};i.src=_olCov(id,z);});break;}catch(e){}
+  if(!im)return null;
+  const w=im.naturalWidth,h=im.naturalHeight,cw=Math.min(w,h*2/3*1.13),ch=Math.min(h,w*1.5*1.13),c=document.createElement('canvas');c.width=240;c.height=360;
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,(w-cw)/2,(h-ch)/2,cw,ch,0,0,240,360);
+  try{return c.toDataURL('image/jpeg',.76);}catch(e){return null;}
+}
+// A cover picked with no time to save it (the book was started first, or the signal went): try again, once a visit
+const _bkTried={};
+function _bkFill(){
+  if(!booksOn()||navigator.onLine===false)return;
+  const b=state.books.list.find(b=>b.cov&&!b.img&&!_bkTried[b.id+b.cov]);if(!b)return;const id=b.cov;_bkTried[b.id+id]=1;
+  _olSave(id).then(img=>{const n=state.books.list.find(x=>x.id===b.id);if(img&&n&&n.cov===id&&!n.img){n.img=img;saveState();refreshActivePage();}});
+}
+const _olWords=q=>q.replace(/[":(){}\[\]^~*?\\/!+&|]+/g,' ').replace(/\s+/g,' ').trim();
+async function bookFind(){
+  const F=_bf;if(!F||F.busy)return;const q=_olWords(F.title||'');
+  if(q.length<2){toastMsg('Type the title first');return;}
+  if(document.activeElement)document.activeElement.blur();
+  F.busy=true;F.msg='';F.hits=null;F.eds=null;_bkFindPaint();
+  try{
+    const d=await _olGet(`/search.json?q=${encodeURIComponent(q)}&limit=12&fields=key,title,author_name,cover_i,number_of_pages_median,first_publish_year,editions,editions.cover_i`);
+    // Summaries, workbooks and box sets crowd the real thing: only shown if that's what you asked for
+    const junk=/^\W*(summary|summaries|workbook|companion|study guide|analysis|review|conversation starters|resumen|journal)\b|\b(summary|workbook|summary and review|companion workbook)\b|\[\d+\/\d+\]/i;
+    const seen={},hits=(d.docs||[]).map(x=>({key:x.key,title:x.title||'',author:(x.author_name||[])[0]||'',pages:x.number_of_pages_median||0,year:x.first_publish_year,cov:x.cover_i>0?x.cover_i:(((x.editions||{}).docs||[])[0]||{}).cover_i||0}))
+      .filter(x=>x.title&&(junk.test(q)||!junk.test(x.title))&&(x.cov||x.pages)&&!seen[(x.title+x.author).toLowerCase()]&&(seen[(x.title+x.author).toLowerCase()]=1)).slice(0,5);
+    F.hits=hits;if(!hits.length)F.msg="Couldn't find that one. Try adding the author, or take a photo of your copy.";
+  }catch(e){F.msg=navigator.onLine===false?'No signal. Start the book anyway and find the cover later: tap the book on Today.':"Open Library didn't answer. Try again in a minute, or start the book and find the cover later.";}
+  F.busy=false;if(_bf===F)_bkFindPaint();
+}
+async function bookPick(i){
+  const F=_bf,h=F&&F.hits&&F.hits[i];if(!h)return;haptic('light');
+  F.title=h.title;F.author=h.author;if(h.pages)F.pages=String(h.pages);F.med=h.pages;F.hits=null;F.eds='wait';
+  document.getElementById('bf-title').value=F.title;document.getElementById('bf-pages').value=F.pages||'';
+  if(h.cov)_bkPickCover(h.cov);else _bkPaint();
+  _bkFindPaint();
+  try{
+    const d=await _olGet(`${h.key}/editions.json?limit=100`),seen={},T=h.title.toLowerCase().slice(0,12);
+    const eds=(d.entries||[]).map(e=>({cov:(e.covers||[]).find(c=>c>0)||0,pages:+e.number_of_pages||0,form:e.physical_format||'',yr:(String(e.publish_date||'').match(/\d{4}/)||[''])[0],en:(e.languages||[]).some(l=>/\/eng$/.test(l.key)),lang:(e.languages||[]).length,same:(e.title||'').toLowerCase().startsWith(T)}))
+      .filter(e=>e.cov&&(e.en||!e.lang&&e.same)&&!/audio|cd|ebook|kindle|mp3/i.test(e.form)&&!seen[e.cov]&&(seen[e.cov]=1));
+    if(h.cov&&!seen[h.cov])eds.unshift({cov:h.cov,pages:h.pages,form:'',yr:'',en:true});
+    F.eds=eds.sort((a,b)=>(b.cov===h.cov)-(a.cov===h.cov)||b.en-a.en||(+b.yr||0)-(+a.yr||0)).slice(0,14);
+  }catch(e){F.eds=null;}
+  if(_bf===F)_bkFindPaint();
+}
+function bookEdition(i){
+  const F=_bf,e=F&&F.eds&&F.eds[i];if(!e)return;haptic('light');
+  // Page counts are typed in by volunteers: one far from the usual is more likely a slip than a short book
+  if(e.pages&&(!F.med||Math.abs(e.pages/F.med-1)<.3)){F.pages=String(e.pages);document.getElementById('bf-pages').value=F.pages;}
+  _bkPickCover(e.cov);_bkFindPaint(true);
+}
+function _bkPickCover(id){
+  const F=_bf;F.cov=id;F.img=null;F.src=null;_bkPaint();
+  _olSave(id).then(img=>{if(_bf===F&&F.cov===id&&img){F.img=img;_bkPaint();}});
+}
+function _bkFindPaint(keep){
+  const el=document.getElementById('bf-find'),F=_bf;if(!el||!F)return;const old=el.querySelector('.bk-eds'),x=keep&&old?old.scrollLeft:0,E=Array.isArray(F.eds)&&F.eds.length>1?F.eds:null;
+  el.innerHTML=(F.busy?`<div class="bk-busy"><i></i>Looking. It can take a few seconds…</div>`:F.hits||E||F.eds==='wait'?'':`<button class="su-pill ps-wide" onclick="bookFind()">${F.cov||F.img?'Find a different cover':'Find the cover and pages'}</button>`)
+    +(F.msg?`<p class="su-sm">${F.msg}</p>`:'')
+    +(F.hits&&F.hits.length?`<div class="su-lbl">Which book?</div><div class="bk-hits">${F.hits.map((h,i)=>`<button onclick="bookPick(${i})">${h.cov?_olImg(h.cov,h.title):_bkImg({title:h.title},44)}<span><b>${esc(h.title)}</b>${esc([h.author,h.year,h.pages?_pl(h.pages,'page'):''].filter(Boolean).join(' · '))}</span></button>`).join('')}</div><button class="su-link" style="margin-top:10px;" onclick="_bf.hits=null;_bkFindPaint()">None of these</button>`:'')
+    +(F.eds==='wait'?`<div class="bk-busy"><i></i>Getting the other covers…</div>`:E?`<div class="su-lbl">Which cover is yours?</div><div class="bk-eds">${E.map((e,i)=>`<button class="${F.cov===e.cov?'on':''}" aria-label="Cover ${i+1}${e.yr?`, ${e.yr}`:''}" onclick="bookEdition(${i})">${_olImg(e.cov)}<span>${e.yr||'&nbsp;'}</span></button>`).join('')}</div>`:'')
+    +`<p class="su-sm bk-ol">The title goes to <a href="${OL}" target="_blank" rel="noopener">Open Library</a>, a free book catalogue. Nothing else does.</p>`;
+  const n=el.querySelector('.bk-eds');if(n)n.scrollLeft=x;
+}
 // ── Today ──
 function _bkSoon(){const w=BK_WHEN[state.books.when]||BK_WHEN.bed,h=today().getHours(),c=_bkCur();return(h>=w[3]&&h<w[4]||h+24<w[4])&&!!c&&c.start<=dk(today())&&!_bkRead(dk(today()))&&!_bkPaused(dk(today()));}
 function _bkDots(){
@@ -22799,7 +22896,7 @@ function renderBookCard(){
     el.innerHTML=h?`<div class="chart-card gp-card"><div class="pl-eye">${esc(h.name)}</div><div class="gp-t">Read 12 books in ${y}?</div><p>Log your page instead of a tick. Form works out how many ${'tonight'} keeps you on course, and gets you going again when it slips.</p><div class="gp-b"><button class="su-pill gp-go" onclick="openBookPlan()">Set it up</button><button class="su-link" onclick="state.booksNo=1;saveState();renderBookCard()">No thanks</button></div></div>`:'';
     return;
   }
-  _bkRoll();
+  _bkRoll();_bkFill();
   const B=state.books,c=_bkCur(),td=dk(today()),n=_bkDone(B.year).length+1,U=_bkU(),T=_bkTonight(),wrap=(e,b)=>{el.innerHTML=`<div class="chart-card bk-card"><div class="bk-eye"><span>${e}</span><button onclick="openBookPlan()">Change</button></div>${b}</div>`;};
   if(!c){const L=B.list.filter(b=>b.done).sort((a,b)=>b.done.localeCompare(a.done))[0];
     return wrap('Reading',`<div class="bk-t">${L?'Pick the next one':'Pick your first book'}</div><p>${L?`<b>${esc(L.title)}</b> is on the shelf. Start another while you're in the habit.`:'Pick one you really want to read. The worthy ones can wait.'}</p><button class="su-go" onclick="openBookAdd()">Add a book</button>`);}
@@ -22874,44 +22971,48 @@ function _bkForm(){
   const F=_bf,ed=!!F.id,shelf=!!F.done,td=dk(today()),v=x=>esc(x==null?'':x);
   _bkSheet(`<h3>${shelf?v(F.title):ed?'Your book':"What's next?"}</h3>
     <div class="bk-form"><div><div id="bf-cv"></div><button class="su-link" onclick="document.getElementById('bf-file').click()">${F.img?'New photo':'Photo of my copy'}</button><input type="file" id="bf-file" accept="image/*" hidden onchange="bookPhoto(this.files[0]);this.value=''"></div>
-      <div><label class="su-lbl" for="bf-title">Title</label><input class="su-input" id="bf-title" value="${v(F.title)}" maxlength="90" autocomplete="off" oninput="_bf.title=this.value;_bkPaint()">
+      <div><label class="su-lbl" for="bf-title">Title</label><input class="su-input" id="bf-title" value="${v(F.title)}" maxlength="90" autocomplete="off" enterkeyhint="search" onkeydown="if(event.key==='Enter')bookFind()" oninput="_bf.title=this.value;_bkPaint()">
       <label class="su-lbl" for="bf-pages" style="margin-top:12px;">Pages</label><input class="su-input" id="bf-pages" type="text" inputmode="numeric" value="${v(F.pages)}" placeholder="310" maxlength="4" oninput="_bf.pages=this.value;_bkPaint()"></div></div>
+    <div id="bf-find"></div>
     <div id="bf-z"></div>
-    ${shelf?`<div class="su-lbl" style="margin-top:16px;">Your rating</div>${_bkStars(F.stars)}<textarea class="su-input" id="bf-note" rows="2" maxlength="200" placeholder="What did you think?" oninput="_bf.note=this.value">${v(F.note)}</textarea><p class="su-sm">Finished ${_bkDate(F.done)}.</p>`
+    ${shelf?`<div class="su-lbl" style="margin-top:16px;">Your rating</div>${_bkStars(F.stars)}<textarea class="su-input" id="bf-note" rows="2" maxlength="200" placeholder="What did you think?" oninput="_bf.note=this.value">${v(F.note)}</textarea><p class="su-sm">${F.author?`By ${v(F.author)}. `:''}Finished ${_bkDate(F.done)}.</p>`
     :`${ed?'':`${F.later?`<div class="su-lbl" style="margin-top:16px;">Start</div><div class="su-seg"><button class="${F.start>td?'on':''}" onclick="_bkFrom(state.books.from)">${_bkDate(state.books.from)}</button><button class="${F.start<=td?'on':''}" onclick="_bkFrom('${td}')">Today</button></div>`:''}
       <label class="su-lbl" for="bf-page" style="margin-top:16px;">Already on page</label><input class="su-input" id="bf-page" type="text" inputmode="numeric" value="${v(F.page)}" placeholder="0, if you're starting fresh" maxlength="4" oninput="_bf.page=this.value;_bkPaint()">`}
       <label class="su-lbl" for="bf-by" style="margin-top:16px;">Finish it by</label><input class="su-input" id="bf-by" type="date" value="${F.by}" min="${td}" onchange="_bf.by=this.value;_bf.byHand=true;_bkPaint()">`}
     <p class="su-sm" id="bf-say" aria-live="polite"></p>
     <button class="su-go" id="bf-go" style="margin-top:14px;" onclick="saveBook()">${ed?'Save':'Start this book'}</button>
     ${shelf?`<button class="su-link ps-wide" style="margin-top:14px;" onclick="bookRemove()">Take it off the shelf</button>`:ed?`<button class="su-link ps-wide" style="margin-top:14px;" onclick="bookDrop()">Not for me. Pick another</button>`:`<button class="su-link ps-wide" style="margin-top:14px;" onclick="saveBook(true)">I've already finished this one</button>`}`);
-  _bkPaint();
+  _bkPaint();_bkFindPaint();
 }
 function _bkFrom(ds){_bf.start=ds;if(!_bf.byHand)_bf.by=_bkBy(ds);haptic('light');_bkForm();}
 const _bkNum=x=>/^\d+$/.test(String(x).trim())?+x:0;
 function _bkPaint(){
   const F=_bf;if(!F)return;const pages=_bkNum(F.pages),page=_bkNum(F.page),cv=document.getElementById('bf-cv'),say=document.getElementById('bf-say'),go=document.getElementById('bf-go');
-  if(cv)cv.innerHTML=_bkImg({title:F.title||'Your book',img:F.img},104);
+  if(cv)cv.innerHTML=F.cov&&!F.img?`<div class="bk-pre">${_olImg(F.cov,F.title||'Your book')}</div>`:_bkImg({title:F.title||'Your book',img:F.img},104);
   const z=document.getElementById('bf-z');if(z)z.innerHTML=F.src?`<div class="su-seg" style="margin-top:12px;">${[[1,'Whole photo'],[1.3,'Closer'],[1.7,'Closest']].map(([k,l])=>`<button class="${F.z===k?'on':''}" onclick="_bf.z=${k};_bkCrop()">${l}</button>`).join('')}</div>`:'';
   const ok=F.title.trim()&&pages>0&&pages<=5000&&page<pages+(F.id?1:0)&&(F.done||F.by);if(go)go.disabled=!ok;
   if(say&&!F.done){const td=dk(today()),s=F.start>td?F.start:td,p=pages>page?_bkPer(pages-page,s,F.by||s,state.books.nights):null;
-    say.textContent=page&&pages&&page>=pages&&!F.id?'That page is past the end of the book.':p&&F.by?`About ${_pl(p.per,'page')} a ${_bkU()}, ${state.books.nights} ${_bkU()}s a week.${p.per>30?' That\'s a lot. A later date would be easier to keep.':''}`:'The page count is on the last numbered page.';}
+    say.textContent=page&&pages&&page>=pages&&!F.id?'That page is past the end of the book.':p&&F.by?`About ${_pl(p.per,'page')} a ${_bkU()}, ${state.books.nights} ${_bkU()}s a week.${p.per>30?' That\'s a lot. A later date would be easier to keep.':''}`
+      :'The page count is on the last numbered page.';
+    if(F.med&&p)say.textContent+=' Check the pages against your copy: the last numbered one.';}
 }
 async function bookPhoto(file){
   if(!file||!_bf)return;
   const u=URL.createObjectURL(file);
-  try{const im=await _loadImg(u);_bf.src=await _loadImg(_downscale(im,1000,.85));_bf.z=1;_bkCrop();}catch(e){toastMsg('Could not open that photo');}
+  try{const im=await _loadImg(u);_bf.src=await _loadImg(_downscale(im,1000,.85));_bf.z=1;_bf.cov=0;_bkCrop();_bkFindPaint();}catch(e){toastMsg('Could not open that photo');}
   URL.revokeObjectURL(u);
 }
 function _bkCrop(){if(!_bf||!_bf.src)return;_bf.img=_renderCrop(_bf.src,{x:.5,y:.5,z:_bf.z},240,360,.76);_bkPaint();}
 function saveBook(finished){
   const F=_bf,B=state.books;if(!F)return;const pages=_bkNum(F.pages),title=F.title.trim();
   if(!title||!(pages>0)){toastMsg('Add a title and how many pages');return;}
-  const put=F.img?{img:F.img}:{};
+  const put={...(F.img?{img:F.img}:{}),...(F.cov?{cov:F.cov}:{}),...(F.author?{author:F.author}:{})};
   if(F.id){const b=B.list.find(x=>x.id===F.id);if(!b)return;
+    if(F.cov!==b.cov&&!F.img)delete b.img;if(!F.cov)delete b.cov;
     Object.assign(b,{title,pages:Math.max(pages,b.page)},put,F.done?{stars:F.stars||0,note:(F.note||'').trim()}:{});
     if(b.done)b.page=b.pages;else if(F.by&&F.by!==b.by){b.by=F.by;b.rate=_bkPace(b).per;}
     _bf=null;closeModal('session-detail-modal');return _bkSaved('Saved');}
-  const page=Math.min(pages-1,_bkNum(F.page)),td=dk(today()),b={id:'bk_'+Date.now(),title,pages,page:finished?pages:page,start:finished?td:F.start,by:F.by,y:B.year,...put};
+  const page=Math.min(pages-1,_bkNum(F.page)),td=dk(today()),b={id:`bk_${Date.now()}_${B.list.length}`,title,pages,page:finished?pages:page,start:finished?td:F.start,by:F.by,y:B.year,...put};
   b.rate=_bkPer(Math.max(1,pages-page),b.start,b.by,B.nights).per;
   B.list.push(b);_bf=null;closeModal('session-detail-modal');
   if(finished){b.quick=1;saveState();return openBookFinish();}

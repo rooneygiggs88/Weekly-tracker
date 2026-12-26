@@ -2064,6 +2064,7 @@ body.wr-on{overflow:hidden;}
 .wr-foot{position:absolute;left:24px;right:24px;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;color:var(--wf);pointer-events:none;}
 .wr-foot b{font-family:var(--display);font-style:italic;font-weight:800;font-size:24px;}
 .wr-foot button{pointer-events:auto;}
+.wr-foot span{display:flex;align-items:center;gap:18px;}
 .wr .wr-go{font-family:var(--display);font-weight:700;font-size:18px;min-height:46px;padding:0 20px;border-radius:24px;background:var(--b1);color:var(--b2);display:flex;gap:8px;align-items:center;}
 .wr-go svg{width:16px;height:16px;stroke-width:2;}
 .wr .wr-lk{font-family:var(--display);font-weight:700;font-size:18px;min-height:46px;text-decoration:underline;text-underline-offset:4px;}
@@ -2091,6 +2092,21 @@ body.wr-on{overflow:hidden;}
 .wr-again .go{background:#d4ff3a;color:#0c0c0b;}
 .wr-again .x{background:none;color:var(--text2);width:44px;padding:0;margin-right:-14px;display:flex;align-items:center;justify-content:center;}
 .wr-again svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;}
+/* Moments: the strip that opens a card, and the headline above a Trends page */
+body.wr-on:not(.wr-sh) .toast{visibility:hidden;transition:none;}
+.mo-strip{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:84px;padding:14px 18px;margin-bottom:12px;border:none;border-radius:var(--radius);font-family:var(--display);text-align:left;cursor:pointer;}
+.mo-strip span{min-width:0;}
+.mo-strip b{display:block;font-weight:800;font-size:30px;line-height:1;}
+.mo-strip em{display:block;font:500 13.5px/1.35 var(--font,inherit);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;margin-top:5px;}
+.mo-strip strong{flex:none;font-weight:800;font-size:46px;line-height:1;white-space:nowrap;}
+.mo-strip strong small{font-size:19px;font-weight:700;margin-left:4px;}
+.mo-strip.month{background:#ffcf3f;color:#0c0c0b;}
+.mo-strip.month strong{font-size:22px;font-weight:700;}
+.mo-strip.tick{background:#d77be6;color:#0c0c0b;position:relative;overflow:hidden;padding-right:26px;padding-left:26px;}
+.mo-strip.tick::before,.mo-strip.tick::after{content:"";position:absolute;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--bg);}
+.mo-strip.tick::before{left:-9px;}.mo-strip.tick::after{right:-9px;}
+.mo-head{display:block;width:100%;border-radius:var(--radius);margin-bottom:12px;}
+.mo-head[onclick]{cursor:pointer;}
 @media (prefers-reduced-motion: reduce){.wr{animation:none;}}
 
 .checkin-paste{display:block;margin:-6px 0 16px;padding:8px 12px;border-radius:10px;border:1px dashed var(--border);background:none;color:var(--accent2);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;}
@@ -4588,7 +4604,7 @@ function showTrophy(id){
   const t=getTrophies().find(x=>x.id===id);if(!t)return;
   haptic('light');
   document.getElementById('session-detail-content').innerHTML=`<div class="tr-one">${_trophyMedal(t,'big')}<div class="pl-eye">${TROPHY_TIER_NAME[t.tier]} · ${t.cat}</div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p>
-    ${t.earned?`<b>${_trophyHow(t)}</b>`:`<b>${esc(t.need)}</b><div class="tc-bar"><div style="width:${(t.prog*100).toFixed(0)}%;background:${TROPHY_TIER_COL[t.tier]};"></div></div>`}</div>`;
+    ${t.earned?`<b>${_trophyHow(t)}</b><button class="btn-primary" style="margin-top:16px;" onclick="openTrophyCard('${t.id}')">See it as a card</button>`:`<b>${esc(t.need)}</b><div class="tc-bar"><div style="width:${(t.prog*100).toFixed(0)}%;background:${TROPHY_TIER_COL[t.tier]};"></div></div>`}</div>`;
   openModal('session-detail-modal');_sheetTop();
 }
 const TROPHY_CATS=['Distance','Volume','Racing','Streaks','Steps','Strength','Wellness','Habits','Fun'];
@@ -4870,6 +4886,7 @@ function saveRaceResult(){
   toastMsg(ach&&/PB/.test(ach.head)?`${ach.head}!`:`${r.name||'Race'}: ${time} saved`,2600);
   refreshActivePage();
   setTimeout(()=>{const el=document.getElementById('race-mode');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},120);
+  if(Math.abs(km-r.km)<=r.km*.15&&!prev)setTimeout(()=>openRaceTicket(r.date),450);
 }
 function setRaceGoal(ds,secs){
   const r=_raceByDate(ds);if(!r||!(secs>0))return;
@@ -4969,7 +4986,7 @@ function raceReportHtml(forDate){
     ${nums.length?`<div class="rm-sub" style="margin-top:14px;">What it changed</div><div class="rm-tip" style="margin-top:0;">${nums.join(' ')}</div>`:''}
     ${nxLine?`<div class="rm-sub" style="margin-top:14px;">What it means for ${nxName}</div><div class="rm-tip" style="margin-top:0;">${nxLine}</div>`:''}
     ${(next||nrTxt)&&since<=7?`<div class="rm-sub" style="margin-top:14px;">What next</div><div class="rm-tip" style="margin-top:0;">${next}${nrTxt}</div>`:''}
-    <div class="rm-acts">${goalBtn}<button onclick="openRaceResult('${r.date}')">Edit result</button></div>
+    <div class="rm-acts">${goalBtn}<button onclick="openRaceTicket('${r.date}')">Your ticket</button><button onclick="openRaceResult('${r.date}')">Edit result</button></div>
   </div>${!forDate&&glory?(setTimeout(_raceGloryInit,80),''):''}`;
 }
 // ── Race glory: the debrief for a race that went brilliantly ──
@@ -4980,7 +4997,7 @@ function _gloryStill(){return!!(window.matchMedia&&matchMedia('(prefers-reduced-
 function _raceGloryInit(){
   const card=document.querySelector('#race-mode .rm-glory');if(!card)return;
   const key='raceglory-'+card.dataset.date;if(_celebratedOn(key))return;
-  const go=()=>{if(!card.isConnected||!_markCelebrated(key))return;raceGloryPlay(card);};
+  const go=()=>{if(_wr){setTimeout(go,500);return;}if(!card.isConnected||!_markCelebrated(key))return;raceGloryPlay(card);};
   if(!('IntersectionObserver' in window)){go();return;}
   const ob=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){ob.disconnect();go();}},{threshold:0.5});ob.observe(card);
 }
@@ -5084,7 +5101,7 @@ function renderRaceMode(){
   const open=all.filter(c=>c.d===d||(c.d>d&&!checks[c.id]));
   const items2=_rmAllChecks?all:open;
   const morning=RM?`<div class="rm-sub" style="margin-top:12px;">Race morning</div><div class="rm-time">${RM.map(([t,x])=>`<div><b>${t}</b><span>${x}</span></div>`).join('')}</div>`:'';
-  el.innerHTML=`${rep}<div class="rm-card">
+  el.innerHTML=`${rep}${raceStrip(r)}<div class="rm-card">
     <div class="rm-top">
       <div><div class="rm-eyebrow">Race mode</div><div class="rm-name">${esc(r.name||'Race')}</div><div class="rm-meta">${new Date(r.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · ${fmtKm(km)} km${r.goalTime?` · goal ${esc(r.goalTime)}`:''}</div>${thenTxt?`<div class="rm-then">${thenTxt}</div>`:''}</div>
       <div class="rm-count">${raceBib(r,d,true)}</div>
@@ -9715,9 +9732,9 @@ function detectSessionPRs(exercises){
       newSets.forEach(st=>{const w=parseFloat(st.weight);const r=parseFloat(st.reps||0);const est=Math.round((r===1?w:w*(1+r/30))*10)/10;if(est>newBest){newBest=est;newW=w;newR=r;}if(w>heavyW||(w===heavyW&&r>heavyR)){heavyW=w;heavyR=r;}});
       const heavyPR=priorHeavyW>0&&(heavyW>priorHeavyW||(heavyW===priorHeavyW&&heavyR>priorHeavyR));
       const e1rmPR=priorBest>0&&newBest>priorBest;
-      if(heavyPR&&e1rmPR&&(heavyW!==newW||heavyR!==newR))prs.push({name:ex.name,detail:`${heavyW}kg × ${heavyR} · e1RM ${newBest}kg`});
-      else if(heavyPR)prs.push({name:ex.name,detail:`${heavyW}kg × ${heavyR}`});
-      else if(e1rmPR)prs.push({name:ex.name,detail:`${newW}kg × ${newR} (e1RM ${newBest}kg)`});
+      if(heavyPR&&e1rmPR&&(heavyW!==newW||heavyR!==newR))prs.push({name:ex.name,detail:`${heavyW}kg × ${heavyR} · e1RM ${newBest}kg`,k:'heavy',w:heavyW,r:heavyR,now:heavyW,was:priorHeavyW});
+      else if(heavyPR)prs.push({name:ex.name,detail:`${heavyW}kg × ${heavyR}`,k:'heavy',w:heavyW,r:heavyR,now:heavyW,was:priorHeavyW});
+      else if(e1rmPR)prs.push({name:ex.name,detail:`${newW}kg × ${newR} (e1RM ${newBest}kg)`,k:'e1rm',w:newW,r:newR,now:newBest,was:priorBest});
       else if(priorBest>0&&newBest<priorBest&&newBest>=priorBest*0.95)nearMisses.push({name:ex.name,gapText:`${+(priorBest-newBest).toFixed(1)}kg e1RM`});
     } else {
       let priorBest=0;
@@ -9731,7 +9748,7 @@ function detectSessionPRs(exercises){
       const newSets=(ex.sets||[]).filter(x=>!x.warmup&&parseFloat(x.reps||0)>0);
       if(!newSets.length)return;
       const newBest=Math.max(...newSets.map(x=>parseFloat(x.reps||0)));
-      if(priorBest>0&&newBest>priorBest)prs.push({name:ex.name,detail:`${newBest} reps`});
+      if(priorBest>0&&newBest>priorBest)prs.push({name:ex.name,detail:`${newBest} reps`,k:'reps',r:newBest,now:newBest,was:priorBest});
       else if(priorBest>0&&newBest<priorBest&&newBest>=priorBest-1){const gap=priorBest-newBest;nearMisses.push({name:ex.name,gapText:`${gap} rep${gap===1?'':'s'}`});}
     }
   });
@@ -9787,7 +9804,7 @@ function saveGymSession(effort){
     .map(e=>{const n=(e.name||'').trim();return{...stripTransient(e),name:_resolveExName(n)||n,sets:(e.sets||[]).filter(hasValue).map(stripTransient)};})
     .filter(e=>e.name&&e.sets.length);
   if(!exercises.length){toastMsg('Add at least one exercise');return;}
-  const{prs,nearMisses}=detectSessionPRs(exercises);
+  const{prs,nearMisses}=detectSessionPRs(exercises),had=_trophyIds();
   const sessions=loadGymData();
   const sessionType=gymDraft.type;
   // ts drives the Best Time of Day analysis (see getTimeOfDayPerformance/renderTimeOfDay)
@@ -9814,18 +9831,20 @@ function saveGymSession(effort){
   // something actually worth saying (a PR or a near-miss); skip straight to the modal
   // otherwise, and delay long enough past any toast/celebration that's still fading.
   let effortModalDelay=500;
-  if(prs.length){
-    celebratePR(prs);
-    toastMsg(prs.length>1?`${prs.length} new PRs!`:`New PR: ${prs[0].name}`);
-    effortModalDelay=3400;
-  } else if(nearMisses.length){
+  // Rated on the finish sheet already; only ask afterwards if it was called some other way.
+  const next=()=>effort===undefined?openGymEffortModal(sessionTs,sessionType):_afterGymRunPrompt();
+  const card=prs.length?_card(()=>gymPrCard(prs)):null,moments=[card,..._rareSince(had)].filter(Boolean);
+  if(moments.length){
+    haptic('success');renderGymSection();
+    setTimeout(()=>openMoment(moments,{label:_moDay(d),own:_moFull(d),done:()=>setTimeout(next,250)}),350);return;
+  }
+  if(prs.length){celebratePR(prs);effortModalDelay=3400;}   // the card couldn't be made: the old pop-up
+  else if(nearMisses.length){
     toastMsg(`So close! ${nearMisses[0].gapText} off your ${nearMisses[0].name} PR`);
     effortModalDelay=2400;
   }
   haptic('success');renderGymSection();
-  // Rated on the finish sheet already; only ask afterwards if it was called some other way.
-  if(effort===undefined)setTimeout(()=>openGymEffortModal(sessionTs,sessionType),effortModalDelay);
-  else setTimeout(_afterGymRunPrompt,Math.max(700,effortModalDelay));
+  setTimeout(next,effort===undefined?effortModalDelay:Math.max(700,effortModalDelay));
 }
 let _gymEffortTs=null;
 function openGymEffortModal(ts,type){
@@ -9935,7 +9954,7 @@ function renderRunSection(){
   </div>`:'';
   // The form first, always in the same place; how the day's run went sits under it (saving a run,
   // and Today's debrief, land there: runToDebrief)
-  const after=dayRuns.length?(raceReportHtml(_runLogDate)||sessAskHtml(_runLogDate)+renderRunPBBanner(dayRuns[dayRuns.length-1])+renderRunDebriefCard(dayRuns[dayRuns.length-1])+renderRunInsideCard(dayRuns[dayRuns.length-1])):'';
+  const after=dayRuns.length?(raceReportHtml(_runLogDate)||runMini(dayRuns[dayRuns.length-1])+sessAskHtml(_runLogDate)+renderRunPBBanner(dayRuns[dayRuns.length-1])+renderRunDebriefCard(dayRuns[dayRuns.length-1])+renderRunInsideCard(dayRuns[dayRuns.length-1])):'';
   el.innerHTML=`
   <div class="run-input-card">
     ${weekNavHtml}
@@ -10131,7 +10150,7 @@ function saveRun(){
   let ts=null;
   if(startTimeVal){const [h,m]=startTimeVal.split(':').map(Number);
   const d=new Date(_runLogDate||dk(today()));d.setHours(h,m,0,0);ts=d.getTime();}
-  const runs=loadRunData();
+  const runs=loadRunData(),had=_trophyIds();
   const logDate=_runLogDate||dk(today());
   // What was planned for the day, kept with the run (the doors and debriefs use it later)
   const planKm=(()=>{try{if(state.todayPlan&&state.todayPlan.ds===logDate)return state.todayPlan.km;const dp=(state.decPlan||{})[logDate];return dp!=null?dp:null;}catch(e){return null;}})();
@@ -10144,7 +10163,9 @@ function saveRun(){
   if(selectedEffort==='Race')normalizeRaces();
   saveState();selectedEffort='';toastMsg('Run saved');haptic('success');renderRunSection();
   runToDebrief();
-  if(logDate===dk(today()))setTimeout(_afterRunGymPrompt,700);
+  // A run that's earned a card gets it first; what's next on the plan waits until it's closed
+  const next=()=>{if(logDate===dk(today()))_afterRunGymPrompt();},R=loadRunData();
+  if(!_runMoments(R[R.length-1],had,()=>setTimeout(next,250)))setTimeout(next,700);
 }
 // ── RUN AND LIFT IN ONE GO ──
 // Either order. After the run: back into a gym session that's waiting, or start today's.
@@ -10692,9 +10713,9 @@ function renderTrendsLast4(){
 function renderTrends(){
   const el=document.getElementById('trends-content');
   if(_activeTrendsTab==='books'){if(!booksOn())return switchTrendsTab('overview');el.innerHTML=renderBooksTab();return;}
-  if(_activeTrendsTab==='running'){el.innerHTML=renderTrendsRunAnalysis();return;}
-  if(_activeTrendsTab==='gym'){el.innerHTML=renderPPLBalanceNote()+renderTrendsGymAnalysis();return;}
-  if(_activeTrendsTab==='wellness'){el.innerHTML=renderWellnessTab();return;}
+  if(_activeTrendsTab==='running'){el.innerHTML=_thHtml('run',_card(_thRun))+renderTrendsRunAnalysis();return;}
+  if(_activeTrendsTab==='gym'){el.innerHTML=_thHtml('gym',_card(_thGym))+renderPPLBalanceNote()+renderTrendsGymAnalysis();return;}
+  if(_activeTrendsTab==='wellness'){el.innerHTML=_thHtml('well',_card(_thWell))+renderWellnessTab();return;}
   // Overview
   const streak=getWeeklyStreak();
   const streakHtml=streak>0?`<div class="chart-card" style="margin-bottom:10px;border-left:3px solid var(--orange);"><div style="font-size:13px;font-weight:700;color:var(--text);">${streak} week${streak>1?'s':''} running — every weekly session target hit</div></div>`:'';
@@ -10703,6 +10724,7 @@ function renderTrends(){
   // straight after it (owner, Dec 2026)
   const ys=renderYearStoryCard(),ff=renderFitnessFormCard();
   el.innerHTML=`
+    ${_thHtml('all',_card(_thOverview))}
     ${_yrIsReview()&&!ys?renderYearCard():''}
     ${renderTrendsLast4()}
     ${ys?sec('Your year')+ys:''}
@@ -10787,6 +10809,7 @@ function renderRunPBBanner(run){
         ${a.also.length?`<div style="font-size:11.5px;font-weight:700;color:var(--text3);margin-top:4px;">Also: ${esc(a.also.join(' · '))}</div>`:''}
       </div>
     </div>
+    ${a.rank===1&&/ PB$/.test(a.head)?`<button class="fold-more" onclick="openRunCard('${run.date}')">See the card →</button>`:''}
   </div>`;
 }
 function _hiddenPBsHtml(pbs){
@@ -13854,6 +13877,7 @@ function renderMeOverview(){
     ${renderMeSnapshot()}
     <div id="fa-wrap">${renderFitnessAgeCard()}</div>
     ${sec('Trophies')}
+    ${_thHtml('medal',_card(_thMedal))}
     ${renderTrophyCabinet()}
     ${sec('Last 12 weeks')}
     ${renderTrainingLogCard()}
@@ -13899,11 +13923,12 @@ function renderMeRaceCard(){
     ${proj?`<div class="me-race-proj">Predicted <b>${proj.projTime}</b>${diff==null?'':Math.abs(diff)<30?' · right on goal':diff<0?` · <span style="color:var(--green);">${fmtDurationFromSecs(-diff)} inside goal</span>`:` · <span style="color:var(--orange);">${fmtDurationFromSecs(diff)} to find</span>`}</div>`:''}`;
   }
   const preds=fm?`<div class="me-preds">${fm.preds.map(p=>`<div><span>${p.label}</span><b>${fmtDurationFromSecs(p.secs)}</b></div>`).join('')}</div>`:'';
-  if(!raceHtml&&!preds)return'';
+  const wall=_raceWall().length,acts=upcoming||wall?`<div class="rm-acts" onclick="event.stopPropagation()">${upcoming&&+r.km>0?`<button onclick="openRaceTicket('${r.date}')">Your ticket</button>`:''}${wall?'<button onclick="openRaceWall()">Your race wall</button>':''}</div>`:'';
+  if(!raceHtml&&!preds&&!acts)return'';
   return`<div class="chart-card" onclick="showPage('trends');switchTrendsTab('running')" style="cursor:pointer;">
-    <div class="chart-card-header"><span class="chart-card-title">${upcoming?'Next race':'Race predictions'}</span><span style="font-size:11px;color:var(--accent2);font-weight:700;">Details →</span></div>
+    <div class="chart-card-header"><span class="chart-card-title">${upcoming?'Next race':preds?'Race predictions':'Your races'}</span><span style="font-size:11px;color:var(--accent2);font-weight:700;">Details →</span></div>
     ${raceHtml}
-    ${preds?`${upcoming?'<div class="me-sub-h">Predicted times at today\'s fitness</div>':''}${preds}`:''}
+    ${preds?`${upcoming?'<div class="me-sub-h">Predicted times at today\'s fitness</div>':''}${preds}`:''}${acts}
   </div>`;
 }
 function renderMeGymCard(gym){
@@ -14941,7 +14966,7 @@ function updateRacePacePreview(){
   const secs=parseTimeToSecs(inp.value);
   if(el)el.textContent=km>0&&secs>0?`Goal pace: ${fmtPace(km/secs)}`:secs>0?'':'Scroll to your time';
 }
-function saveRace(){
+function saveRace(quiet){   // quiet: something else opens next, so no ticket
   const name=(document.getElementById('race-name-input').value||'').trim();
   const date=document.getElementById('race-date-input').value;
   const km=parseFloat(document.getElementById('race-km-input').value)||0;
@@ -14950,6 +14975,7 @@ function saveRace(){
   if(!date){toastMsg('Pick a race date');return;}
   if(_su&&!(km>0)){toastMsg('Pick the distance');return;}
   const rr={name,date,km,goalTime,priority:_racePri};if(raceStart)rr.start=raceStart;
+  const fresh=_raceEdit==='new'||_raceEdit==='main'&&!(state.race&&state.race.date);
   if(_raceEdit==='main')state.race=rr;
   else if(_raceEdit==='new'){
     // The soonest race is always the "next race"; the rest queue behind it.
@@ -14961,6 +14987,7 @@ function saveRace(){
   saveState();
   closeModal('race-modal');toastMsg('Race saved');haptic('success');
   renderToday();refreshActivePage();
+  if(fresh&&quiet!==true&&!_su&&km>0&&daysUntil(date)>0)setTimeout(()=>openMoment([_card(()=>raceBookedCard(rr))],{label:_raceName(rr),own:_moFull(date)}),350);
 }
 function clearRace(){
   if(_raceEdit==='new'){closeModal('race-modal');return;}
@@ -15804,7 +15831,7 @@ function gfxShare(e){
 function _gfxNext(){
   if(_gfxOn||!_gfxQ.length)return;
   // Don't land on top of a sheet someone is using
-  if(document.querySelector('.modal-overlay.open')){clearTimeout(_gfxWait);_gfxWait=setTimeout(_gfxNext,800);return;}
+  if(_wr||document.querySelector('.modal-overlay.open')){clearTimeout(_gfxWait);_gfxWait=setTimeout(_gfxNext,800);return;}
   const ev=_gfxQ.shift(),el=document.createElement('div');
   el.className='gfx gfx-'+ev.k;el.setAttribute('role','dialog');el.setAttribute('aria-label',ev.label||'Milestone');
   el.innerHTML=`<canvas></canvas><span class="gfx-x">tap to close</span><div class="gfx-in">${_gfxHtml(ev)}</div>`;
@@ -17642,7 +17669,7 @@ function saveRaceAndPlan(){
   const d=document.getElementById('race-date-input').value,km=parseFloat(document.getElementById('race-km-input').value)||0;
   if(!d||!(km>0)){toastMsg(d?'Pick the distance':'Pick a race date');return;}
   if(!(km>=4&&km<=45)||daysUntil(d)<7){toastMsg('Plans are for 4 to 45 km, at least a week away');return;}
-  saveRace();openGoalSheet(d+'|'+km);
+  saveRace(true);openGoalSheet(d+'|'+km);
 }
 // Keeps that plan true: takes stock on the day it starts, follows its race if the date or distance is
 // edited, and steps aside when the race is removed or its recovery is over.
@@ -19187,7 +19214,7 @@ function renderMonthReviewCard(){
   const L=_mrLastMonth(),key=_mrRange(L.y,L.m).key;
   if(state.monthReviewDone===key){wrap.innerHTML='';return;}
   const M=buildMonthReview(L.y,L.m);if(!M){wrap.innerHTML='';return;}
-  wrap.innerHTML=`<div class="wr-card"><div class="wr-head"><span>Month in review · ${M.label}</span><span style="display:flex;gap:6px;"><button onclick="dismissMonthReview('${key}')">Done ✓</button></span></div>${renderMonthReviewBody(M)}</div>`;
+  wrap.innerHTML=`<div class="wr-card">${_moMonthOk(M)?`<button class="mo-strip month" onclick="openMonthCards(${L.y},${L.m})"><span><b>Your ${M.label}</b><em>In cards. The numbers are below.</em></span><strong>Watch it</strong></button>`:''}<div class="wr-head"><span>Month in review · ${M.label}</span><span style="display:flex;gap:6px;"><button onclick="dismissMonthReview('${key}')">Done ✓</button></span></div>${renderMonthReviewBody(M)}</div>`;
 }
 function dismissMonthReview(key){state.monthReviewDone=key;saveState();haptic('success');renderMonthReviewCard();}
 // Trends > All: past months, newest first, each opening to its full review
@@ -19206,7 +19233,7 @@ function renderMonthReviewHistory(){
         <span style="flex:1;text-align:left;color:var(--text2);">${esc(M.headline)}</span>
         <span class="yg-next-chev${open?' open':''}">▾</span>
       </button>
-      ${open?`<div style="padding:0 0 12px;">${renderMonthReviewBody(M)}</div>`:''}
+      ${open?`<div style="padding:0 0 12px;">${_moMonthOk(M)?`<button class="mo-strip month" onclick="openMonthCards(${M.year},${+M.key.slice(5)-1})"><span><b>Your ${M.label}</b><em>In cards</em></span><strong>Watch it</strong></button>`:''}${renderMonthReviewBody(M)}</div>`:''}
     </div>`;}).join('')}
   </div>`;
 }
@@ -19365,7 +19392,7 @@ function saveMorningCheckin(){
   closeModal('morning-modal');
   const r=computeReadiness(ds);
   let chg=null;try{_cwMemo={};_cdCache={k:'',t:0,v:null};chg=isRacePlan()&&((getCalendarWeek(0)||{}).coach||{}).rough;}catch(e){}
-  toastMsg(r.state?`${r.state.label} · ${r.score}${chg&&chg.v==='easy'?`. Today's ${chg.was} has moved: see Today`:''}`:'Morning data saved',chg?3200:undefined);haptic('success');
+  if(!(r.state&&_morningMoment(r,chg)))toastMsg(r.state?`${r.state.label} · ${r.score}${chg&&chg.v==='easy'?`. Today's ${chg.was} has moved: see Today`:''}`:'Morning data saved',chg?3200:undefined);haptic('success');
   if(document.getElementById('page-today').classList.contains('active'))renderToday();
   if(document.getElementById('page-train').classList.contains('active'))renderTrain();
 }
@@ -21569,6 +21596,13 @@ function getRunTargetSpk(type){
   }
   return null;
 }
+// Distance per heartbeat against the last six weeks of the same kind of run, in percent (null without enough to go on)
+function _runEffPct(run,runs){
+  const eff=_runEff(run),type=RUN_DEBRIEF_TYPE[run.effort]||'Easy';if(!eff||!(run.km>=3))return null;
+  const from=dk(addDays(new Date(run.date+'T12:00:00'),-42));
+  const peers=runs.filter(r=>r!==run&&r.date>=from&&r.date<=run.date&&!(r.date===run.date&&(r.ts||0)>=(run.ts||0))&&(RUN_DEBRIEF_TYPE[r.effort]||'Easy')===type&&r.km>=3).map(_runEff).filter(Boolean);
+  return peers.length>=3?Math.round((eff/_median(peers)-1)*100):null;
+}
 function getRunDebrief(run){
   if(!run||!run.km)return null;
   const runs=loadRunData();
@@ -21618,12 +21652,9 @@ function getRunDebrief(run){
     }
   }
   // Heart rate for pace against recent runs of the same type.
-  const eff=_runEff(run);
-  if(eff&&run.km>=3){
-    const from=dk(addDays(new Date(run.date+'T12:00:00'),-42));
-    const peers=runs.filter(r=>r!==run&&r.date>=from&&r.date<=run.date&&!(r.date===run.date&&(r.ts||0)>=(run.ts||0))&&(RUN_DEBRIEF_TYPE[r.effort]||'Easy')===type&&r.km>=3).map(_runEff).filter(Boolean);
-    if(peers.length>=3){
-      const pct=Math.round((eff/_median(peers)-1)*100);
+  {
+    const pct=_runEffPct(run,runs);
+    if(pct!=null){
       const what={Long:'long runs',Recovery:'recovery runs'}[type]||`${type.toLowerCase()} runs`;
       if(pct>=2)lines.push({col:'var(--st-go)',text:`Heart rate ${run.hr} at ${_fmtSpk(_runSpk(run))}: ${pct}% more distance per heartbeat than your recent ${what}. Aerobic fitness moving the right way.`});
       else if(pct<=-3)lines.push({col:'var(--text3)',text:`Heart rate ran ${-pct}% high for the pace against your recent ${what}. Heat, fatigue or a short night all do this; one run isn't a trend.`});
@@ -23536,9 +23567,7 @@ function _wrData(y){
   allDailyGoals().forEach(g=>{let n=0;past.forEach((x,i)=>{if(goalDone(x.ds,g)){n++;if(!D.streak||n>D.streak.n)D.streak={name:g.name,n,to:x.ds,from:past[i-n+1].ds};}else n=0;});});
   past.forEach(x=>{const A=goalsActiveOn(x.ds);if(A.length&&A.every(g=>goalDone(x.ds,g)))D.perfect++;});
   // Races, with what you were after
-  const seen=new Set(),rc=[state.race,...(state.extraRaces||[]),...(state.pastRaces||[])].filter(r=>r&&inY(r.date)&&!seen.has(r.date)&&seen.add(r.date)).map(r=>{const q=_raceRun(r);return q&&+q.km>=+r.km*.95?{ds:r.date,name:(r.name||'').trim(),km:+r.km,secs:parseTimeToSecs(q.time),goal:parseTimeToSecs(r.goalTime)}:null;}).filter(r=>r&&r.secs>0);
-  D.runs.filter(r=>r.eff==='Race'&&r.secs>0&&!seen.has(r.ds)).forEach(r=>rc.push({ds:r.ds,name:r.name,km:r.km,secs:r.secs,goal:0}));
-  D.races=rc.sort((a,b)=>a.ds.localeCompare(b.ds));
+  D.races=_wrRaces(D.runs,inY);
   // Predicted 5K, month by month, on the scale the race predictor uses today
   D.pred=[];{const F=getFitnessModel(),E=vo2RunEstimates(all),raw=F?_vo2At(E,td):null;if(raw)WR_MONTHS.forEach((_,m)=>{const e=dk(new Date(y,m+1,0,12)),ds=e<last?e:last;if(m>D.nowM)return;const v=_vo2At(E,ds);if(v)D.pred.push({m,s:Math.round(timeForVdot(v*F.vdot/raw,5))});});}
   // Ahead of or behind the goal, day by day, from the first run logged
@@ -23547,6 +23576,11 @@ function _wrData(y){
   D.tro=getTrophies().filter(t=>t.earned&&inY(t.earned)).sort((a,b)=>TROPHY_RANK[b.tier]-TROPHY_RANK[a.tier]||b.earned.localeCompare(a.earned));
   D.persona=_wrPersona(D);
   return D;
+}
+function _wrRaces(runs,inY){
+  const seen=new Set(),rc=[state.race,...(state.extraRaces||[]),...(state.pastRaces||[])].filter(r=>r&&inY(r.date)&&!seen.has(r.date)&&seen.add(r.date)).map(r=>{const q=_raceRun(r);return q&&+q.km>=+r.km*.95?{ds:r.date,name:(r.name||'').trim(),km:+r.km,secs:parseTimeToSecs(q.time),goal:parseTimeToSecs(r.goalTime)}:null;}).filter(r=>r&&r.secs>0);
+  runs.filter(r=>r.eff==='Race'&&r.secs>0&&!seen.has(r.ds)).forEach(r=>rc.push({ds:r.ds,name:r.name,km:r.km,secs:r.secs,goal:0}));
+  return rc.sort((a,b)=>a.ds.localeCompare(b.ds));
 }
 // ── Who you were ── each scored against what a strong case looks like (1 = that's you); the highest wins
 const WR_WHO={
@@ -23558,17 +23592,17 @@ const WR_WHO={
   speed:['The Speed Merchant','Easy runs? What are those','#ff8f6b','M28 4L12 26h12l-4 18 16-24H24z'],
   back:['The Comeback','Gone a while. Returned','#ff8fc0','M40 24a16 16 0 1 1-6-12M36 3v10H26'],
   wkend:['The Weekender','Monday to Friday: no','#ffcf3f','M8 12h32v30H8zM8 22h32M16 6v8M32 6v8']};
-function _wrPersona(D){
-  const R=D.runs,n=R.length;if(n<WR_MIN)return null;
+function _wrPersona(D,min=WR_MIN){   // min: fewest runs worth a verdict
+  const R=D.runs,n=R.length;if(n<min)return null;
   const f=D.weeks.findIndex(w=>w.n),wk=D.weeks.filter((w,i)=>i>=f&&w.ds<=D.last),n3=wk.filter(w=>w.n>=3).length,timed=R.filter(r=>r.start!=null),early=timed.filter(r=>r.start<420).length;
   const km=R.reduce((s,r)=>s+r.km,0),lk=wk.filter(w=>w.n>=2),lr={};R.forEach(r=>{const k=dk(getMonday(new Date(r.ds+'T12:00:00')));lr[k]=Math.max(lr[k]||0,r.km);});const lkm=lk.reduce((s,w)=>s+(lr[w.ds]||0),0),lall=lk.reduce((s,w)=>s+w.km,0);
   const fast=R.filter(r=>['Tempo','Intervals','Race'].includes(r.eff)).length,we=R.filter(r=>_wrDow(r.ds)>4).length,gk=R.filter(r=>r.g&&r.g.gain!=null).reduce((s,r)=>s+r.km,0);
   const since=D.gap?R.filter(r=>r.ds>=D.gap.back).length:0,pc=v=>Math.round(v*100);
   const S={
     metro:{s:wk.length>=8?n3/wk.length/.85:0,big:String(n3),sub:`of ${wk.length} weeks`,say:'Three runs or more, nearly every single week. Not flashy. Slightly alarming.'},
-    dawn:{s:timed.length>=10?early/timed.length/.5:0,big:String(early),sub:'runs before 7am',say:'Out and back before most people have found their socks.'},
+    dawn:{s:timed.length>=min?early/timed.length/.5:0,big:String(early),sub:'runs before 7am',say:'Out and back before most people have found their socks.'},
     long:{s:lall?lkm/lall/.55:0,big:pc(lall?lkm/lall:0)+'%',sub:'of km in long runs',say:'One big run a week, and the others are there to make up the numbers.'},
-    agent:{s:D.gym>=20?Math.min(n,D.gym)/Math.max(n,D.gym)/.8:0,big:String(D.gym),sub:`lifts, ${n} runs`,say:'Runners think you lift. Lifters think you run. Both are right.'},
+    agent:{s:D.gym>=min*2||min<WR_MIN&&D.gym>=min?Math.min(n,D.gym)/Math.max(n,D.gym)/.8:0,big:String(D.gym),sub:`lifts, ${n} runs`,say:'Runners think you lift. Lifters think you run. Both are right.'},
     goat:{s:gk>=50?D.gain/gk/14:0,big:String(Math.round(gk?D.gain/gk:0)),sub:'metres up per km',say:'There was a flat way round. You know there was.'},
     speed:{s:fast/n/.4,big:String(fast),sub:`of ${n} runs were hard`,say:'You\'ve heard of easy pace. You\'ve just never met it.'},
     back:{s:D.gap&&D.gap.n>=21&&since>=10?Math.min(1.05,D.gap.n/30):0,big:String(D.gap?D.gap.n:0),sub:'days away',say:`Back on ${D.gap?_wrDate(D.gap.back):''}, and ${since} runs since. That's the hard bit.`},
@@ -23601,6 +23635,15 @@ function _wrMonthBars(c,V,now,hi,col){
 }
 const WR_LAT=[[50.07,-5.72,1],[50.12,-5.54],[50.47,-4.72],[50.64,-4.36],[50.74,-4],[50.72,-3.53,1],[51.02,-3.1],[51.45,-2.59,1],[51.86,-2.24],[52.19,-2.22],[52.71,-2.75,1],[53.19,-2.89],[53.39,-2.59],[53.76,-2.7,1],[54.05,-2.8],[54.33,-2.74],[54.66,-2.75],[54.89,-2.93,1],[55.33,-3.44],[55.86,-4.25,1],[56.1,-4.6],[56.68,-5.1],[56.82,-5.11,1],[57.14,-4.68],[57.48,-4.22,1],[57.88,-4.03],[58.12,-3.65],[58.44,-3.09],[58.64,-3.07,1]];
 const WR_TIER={diamond:['#b88cff','#6fd3ff','#d4ff3a','#ff8fc0'],plat:['#7fd6e8','#d6f6ff','#6fb7d8','#e9fbff'],gold:['#e0b43a','#ffe9a3','#c98f1c','#ffdf80'],silver:['#9aa7b8','#e6ebf2','#7c899b','#cfd7e2'],bronze:['#c98a4b','#f0c79b','#a5662b','#e2ab74']};
+// The best trophy as a big card, the next two fanned out behind it
+function _wrMedal(c,T,py){
+  const t=T[0],x=c.x,[a,b]=String(t.ic).split('|'),G=k=>{const g=x.createLinearGradient(-125,-180,125,180);k.forEach((q,i)=>g.addColorStop(i/(k.length-1),q));return g;},R=(w,h,r,f)=>{x.fillStyle=f;x.beginPath();x.roundRect(-w/2,-h/2,w,h,r);x.fill();},e=c.e(.05,.8);
+  T.slice(1,3).forEach((q,i)=>c.turn(195,py-2,(i?10:-10)*e,()=>{x.translate((i?52:-52)*e,0);R(220,310,16,TROPHY_TIER_COL[q.tier]);}));
+  c.turn(195,py,0,()=>{x.save();x.shadowColor='rgba(0,0,0,.28)';x.shadowBlur=30;x.shadowOffsetY=16;R(250,360,18,G(WR_TIER[t.tier]));x.restore();R(234,344,12,'#0e0e0d');
+    c.text(TROPHY_TIER_NAME[t.tier],-101,-142,18,{w:700,c:WR_TIER[t.tier][0]});c.text(t.cat,101,-142,18,{w:700,a:'right',c:'#f5f3ec'});
+    const z=Math.min(150,150*190/c.wid(a,150));c.text(a,0,z*.35-22,z,{a:'center',c:G(WR_TIER[t.tier])});if(b)c.text(b,0,z*.35+16,30,{a:'center',c:'#f5f3ec',max:190});
+    c.text(t.name,-101,118,25,{c:'#f5f3ec',max:202});c.para(t.desc,-101,138,202,{z:12.5,lh:16,c:'#b9b5a9'});});
+}
 // Every card, in the order it plays. up(D): 0 if there's nothing to say, else how much it stood out; 100 always plays,
 // -1 is for the deck only.
 const WR_CARDS=[
@@ -23732,13 +23775,7 @@ const WR_CARDS=[
     let cols=7;while(Math.ceil(n/cols)*342/cols>566-y-24)cols++;const p=Math.min(48,342/cols);for(let i=0;i<n;i++){const X=24+p/2+(i%cols)*p,Y=y+24+p/2+Math.floor(i/cols)*p,r=p*.43*c.e(.1+i/n*.9,.3);if(r<=0)continue;x.fillStyle='#0c0c0b';x.beginPath();x.arc(X,Y,r,0,7);x.fill();x.strokeStyle='#5ee0a0';x.lineWidth=r*.2;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(X-r*.4,Y+r*.03);x.lineTo(X-r*.12,Y+r*.32);x.lineTo(X+r*.4,Y-r*.27);x.stroke();}
     if(D.perfect)c.text(`${_wrS(D.perfect,'perfect day')}: every habit ticked`,24,604,24,{max:342});}},
   {k:'trophy',n:'Trophies',bg:'#f2efe7',ink:'#121210',up:D=>D.tro.length?{diamond:86,plat:80,gold:66,silver:50,bronze:36}[D.tro[0].tier]:0,draw(c,D){
-    const T=D.tro,t=T[0],x=c.x,[a,b]=String(t.ic).split('|'),G=k=>{const g=x.createLinearGradient(-125,-180,125,180);k.forEach((q,i)=>g.addColorStop(i/(k.length-1),q));return g;},R=(w,h,r,f)=>{x.fillStyle=f;x.beginPath();x.roundRect(-w/2,-h/2,w,h,r);x.fill();};
-    c.h2([T.length===1?'Your one':'Your rarest','trophy']);const e=c.e(.05,.8);
-    T.slice(1,3).forEach((q,i)=>c.turn(195,300,(i?10:-10)*e,()=>{x.translate((i?52:-52)*e,0);R(220,310,16,TROPHY_TIER_COL[q.tier]);}));
-    c.turn(195,302,0,()=>{x.save();x.shadowColor='rgba(0,0,0,.28)';x.shadowBlur=30;x.shadowOffsetY=16;R(250,360,18,G(WR_TIER[t.tier]));x.restore();R(234,344,12,'#0e0e0d');
-      c.text(TROPHY_TIER_NAME[t.tier],-101,-142,18,{w:700,c:WR_TIER[t.tier][0]});c.text(t.cat,101,-142,18,{w:700,a:'right',c:'#f5f3ec'});
-      const z=Math.min(150,150*190/c.wid(a,150));c.text(a,0,z*.35-22,z,{a:'center',c:G(WR_TIER[t.tier])});if(b)c.text(b,0,z*.35+16,30,{a:'center',c:'#f5f3ec',max:190});
-      c.text(t.name,-101,118,25,{c:'#f5f3ec',max:202});c.para(t.desc,-101,138,202,{z:12.5,lh:16,c:'#b9b5a9'});});
+    const T=D.tro;c.h2([T.length===1?'Your one':'Your rarest','trophy']);_wrMedal(c,T,302);
     c.text(`${T.length===1?'One trophy':`${T.length} trophies`} this year`,24,538,28);const by=['diamond','plat','gold','silver','bronze'].map(k=>[T.filter(q=>q.tier===k).length,TROPHY_TIER_NAME[k].toLowerCase()]).filter(q=>q[0]);c.para(by.map(q=>q.join(' ')).join(', ')+'.',24,562,342);}},
   {k:'print',n:'Small print',bg:'#e5531f',up:D=>_wrPrint(D).length>=5?59:0,draw(c,D){
     const L=_wrPrint(D),x=c.x,p=Math.min(31,310/L.length),h=250+L.length*p,I='#121210';
@@ -23780,7 +23817,7 @@ function _wrPaint(cv,C,D,w,h,t,top,bottom,own){
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
   const x=cv.getContext('2d'),k=w/390,H=h/k,s=Math.min(1,(H-top-bottom)/612),y=top+Math.max(0,H-top-bottom-612*s)*.45,c=_wrPen(x,t,C.ink||'#0c0c0b');
   x.setTransform(k,0,0,k,0,0);x.fillStyle=_wrBg(C,D);x.fillRect(0,0,390,H+1);x.save();x.translate(195-195*s,y);x.scale(s,s);C.draw(c,D);x.restore();
-  if(own&&C.k!=='sum'){const col=C.foot||C.ink||'#0c0c0b',n=c.log.length;c.text('FORM.',24,H-22,24,{it:1,c:col});c.text(D.name?`${D.name}'s ${D.y}`:`My ${D.y}`,366,H-22,20,{w:700,a:'right',c:col,max:220});c.log.length=n;}
+  if(own&&C.k!=='sum'){const col=C.foot||C.ink||'#0c0c0b',n=c.log.length;c.text('FORM.',24,H-22,24,{it:1,c:col});c.text(D.own||(D.name?`${D.name}'s ${D.y}`:`My ${D.y}`),366,H-22,20,{w:700,a:'right',c:col,max:220});c.log.length=n;}
   return c;
 }
 function _wrPick(D){
@@ -23793,25 +23830,36 @@ async function openYearStory(y,deck){   // deck: straight to all the cards
   _wr={y,busy:true};haptic('light');
   try{await Promise.all(['800 40px','700 40px','italic 800 40px'].map(f=>document.fonts.load(`${f} "Barlow Condensed"`)));}catch(x){}
   let D;try{D=_wrData(y);const P=loadPhoto();if(P&&P.src){D.photo=await _loadImg(P.src).catch(()=>null);D.crop=P.coverCrop||{x:.5,y:.45,z:1};}}catch(x){_wr=null;setTimeout(()=>{throw x;},0);toastMsg('Could not put your year together');return;}
-  const L=_wrPick(D),el=document.createElement('div');el.className='wr';el.id='wr';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',`Your ${y}`);el.tabIndex=-1;
+  _wrUp({y,D,..._wrPick(D)},`Your ${y}`);
+  const N=_wrNow();if(N&&N.y===y&&state.wrSeen!==N.id){state.wrSeen=N.id;saveState();}
+  if(deck)_wrDeck();else _wrShow();
+}
+// Puts the full-screen player up, for a year or for one moment (S.M)
+function _wrUp(S,label){
+  const el=document.createElement('div');el.className='wr';el.id='wr';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',label);el.tabIndex=-1;
   el.innerHTML=`<div class="wr-stage"><canvas role="img"></canvas><button class="wr-zone l" data-go="-1" aria-label="Previous card"></button><button class="wr-zone r" data-go="1" aria-label="Next card"></button>
     <div class="wr-top"><div class="wr-seg"></div><div class="wr-tl"><span></span><button onclick="_wrX()" aria-label="Close"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div></div><div class="wr-foot"></div><div class="wr-deck" hidden></div></div>`;
   document.body.appendChild(el);document.body.classList.add('wr-on');
-  _wr={y,D,...L,list:L.story,i:0,el,cv:el.querySelector('canvas'),raf:0,back:document.activeElement};
-  const N=_wrNow();if(N&&N.y===y&&state.wrSeen!==N.id){state.wrSeen=N.id;saveState();}
-  document.addEventListener('keydown',_wrKey);window.addEventListener('resize',_wrSize);if(deck)_wrDeck();else _wrShow();el.focus({preventScroll:true});
+  _wr={...S,list:S.story,i:0,el,cv:el.querySelector('canvas'),raf:0,at0:performance.now(),back:document.activeElement};
+  document.addEventListener('keydown',_wrKey);window.addEventListener('resize',_wrSize);el.focus({preventScroll:true});
   // Tap the right to go on and the left to go back; a swipe turns the card too, and isn't also a tap
-  let x0=null,sw=false;el.querySelectorAll('.wr-zone').forEach(z=>{z.addEventListener('pointerdown',v=>{x0=v.clientX;sw=false;z.setPointerCapture(v.pointerId);});z.addEventListener('pointerup',v=>{const d=x0==null?0:v.clientX-x0;x0=null;if(Math.abs(d)>45){sw=true;_wrGo(d<0?1:-1);}});z.addEventListener('click',()=>{if(!sw)_wrGo(+z.dataset.go);sw=false;});});
+  let x0=null,sw=false;el.querySelectorAll('.wr-zone').forEach(z=>{z.addEventListener('pointerdown',v=>{x0=v.clientX;sw=false;z.setPointerCapture(v.pointerId);});z.addEventListener('pointerup',v=>{const d=x0==null?0:v.clientX-x0;x0=null;if(Math.abs(d)>45){sw=true;_wrGo(d<0?1:-1);}});z.addEventListener('click',()=>{if(!sw)_wrGo(+z.dataset.go,true);sw=false;});});
 }
 function _wrKey(e){if(!_wr||_wr.busy)return;if(e.key==='Escape')_wrX();else if(_wr.deck)return;else if(e.key==='ArrowRight')_wrGo(1);else if(e.key==='ArrowLeft')_wrGo(-1);}
 function _wrSize(){if(_wr&&!_wr.busy&&!_wr.deck)_wrShow(true);}
-function _wrGo(d){if(!_wr||_wr.busy)return;const i=_wr.i+d;if(i<0)return;if(i>=_wr.list.length){_wrDeck();return;}_wr.i=i;haptic('light');_wrShow();}
+function _wrGo(d,tap){
+  if(!_wr||_wr.busy)return;const M=_wr.M,i=_wr.i+d;if(i<0)return;
+  // A stray tap as it opens doesn't close it, nor does any tap on a card with no way back to it
+  if(M&&tap&&(performance.now()-_wr.at0<600||i>=_wr.list.length&&_wr.list[_wr.i].hold))return;
+  if(i>=_wr.list.length){if(M)_wrClose();else _wrDeck();return;}_wr.i=i;haptic('light');_wrShow();
+}
 function _wrShow(still){
-  const S=_wr,C=S.list[S.i],D=S.D,el=S.el,q=s=>el.querySelector(s),one=S.list===S.all,end=C.k==='sum'&&!one,ink=C.ink||'#0c0c0b',bg=_wrBg(C,D),b=C.btn||[ink,bg];
-  S.deck=false;q('.wr-deck').hidden=true;el.style.setProperty('--wi',ink);el.style.setProperty('--wb',bg);el.style.setProperty('--wf',C.foot||ink);el.style.setProperty('--b1',end?'#d4ff3a':b[0]);el.style.setProperty('--b2',end?'#0c0c0b':b[1]);
-  q('.wr-seg').innerHTML=one?'':S.list.map((_,i)=>`<i class="${i<=S.i?'on':''}"></i>`).join('');q('.wr-tl span').textContent=one?`${C.n}, ${S.i+1} of ${S.list.length}`:`Your ${S.y}`;
+  const S=_wr,C=S.list[S.i],D=S.D,el=S.el,q=s=>el.querySelector(s),M=S.M,one=!M&&S.list===S.all,end=C.k==='sum'&&!one,ink=C.ink||'#0c0c0b',bg=_wrBg(C,D),b=C.btn||[ink,bg];
+  S.deck=false;document.body.classList.remove('wr-sh');q('.wr-deck').hidden=true;el.style.setProperty('--wi',ink);el.style.setProperty('--wb',bg);el.style.setProperty('--wf',C.foot||ink);el.style.setProperty('--b1',end?'#d4ff3a':b[0]);el.style.setProperty('--b2',end?'#0c0c0b':b[1]);
+  q('.wr-seg').innerHTML=one||S.list.length<2?'':S.list.map((_,i)=>`<i class="${i<=S.i?'on':''}"></i>`).join('');q('.wr-tl span').textContent=one?`${C.n}, ${S.i+1} of ${S.list.length}`:M?M.label:`Your ${S.y}`;
   const up='<svg viewBox="0 0 16 16"><path d="M8 10V1.5M4.8 4.5L8 1.5l3.2 3M2.5 8.5v5.5h11V8.5"/></svg>';
-  q('.wr-foot').innerHTML=C.k==='cover'&&!one?`<b>FORM.</b><button class="wr-go" onclick="_wrGo(1)">Start</button>`:end?`<button class="wr-lk" onclick="_wrDeck()">See the whole deck</button><button class="wr-go" onclick="_wrShare()">${up}Share my year</button>`:`<b>FORM.</b><button class="wr-go" onclick="_wrShare()">${up}Share</button>`;
+  if(M)q('.wr-foot').innerHTML=`<b>${esc(C.lbl||'FORM.')}</b><span>${C.share===false?'':`<button class="wr-lk" onclick="_wrShare()">Share</button>`}<button class="wr-go" onclick="_wrGo(1)">${C.go||(S.i<S.list.length-1?'Next':'Done')}</button></span>`;
+  else q('.wr-foot').innerHTML=C.k==='cover'&&!one?`<b>FORM.</b><button class="wr-go" onclick="_wrGo(1)">Start</button>`:end?`<button class="wr-lk" onclick="_wrDeck()">See the whole deck</button><button class="wr-go" onclick="_wrShare()">${up}Share my year</button>`:`<b>FORM.</b><button class="wr-go" onclick="_wrShare()">${up}Share</button>`;
   const st=q('.wr-stage').getBoundingClientRect(),dpr=Math.min(3,window.devicePixelRatio||1),w=Math.round(st.width*dpr),h=Math.round(st.height*dpr),k=st.width/390,top=(q('.wr-tl').getBoundingClientRect().bottom-st.top)/k+16,bot=(st.bottom-q('.wr-foot').getBoundingClientRect().top)/k+12;
   cancelAnimationFrame(S.raf);const t0=performance.now(),calm=still||_calm();
   const f=()=>{if(_wr!==S||S.deck)return;const t=calm?99:(performance.now()-t0)/1000,c=_wrPaint(S.cv,C,D,w,h,t>2.6?99:t,top,bot);S.pen=c;if(t<=2.6)S.raf=requestAnimationFrame(f);else S.cv.setAttribute('aria-label',c.log.map(l=>l.s).join(' '));};f();
@@ -23826,15 +23874,16 @@ function _wrDeck(){
 }
 function _wrOne(i){_wr.at=_wr.el.querySelector('.wr-deck').scrollTop;_wr.list=_wr.all;_wr.i=i;haptic('light');_wrShow();}
 function _wrAgain(){_wr.list=_wr.story;_wr.i=0;_wr.at=0;_wrShow();}
-function _wrX(){if(_wr&&!_wr.deck&&_wr.list===_wr.all)_wrDeck();else _wrClose();}   // a card opened from the deck closes back to it
+function _wrX(){if(_wr&&!_wr.M&&!_wr.deck&&_wr.list===_wr.all)_wrDeck();else _wrClose();}   // a card opened from the deck closes back to it
 function _wrClose(){
-  const S=_wr;if(!S||S.busy)return;_wr=null;cancelAnimationFrame(S.raf);document.removeEventListener('keydown',_wrKey);window.removeEventListener('resize',_wrSize);document.body.classList.remove('wr-on');S.el.remove();
-  renderYearStoryBanner();
+  const S=_wr;if(!S||S.busy)return;_wr=null;cancelAnimationFrame(S.raf);document.removeEventListener('keydown',_wrKey);window.removeEventListener('resize',_wrSize);document.body.classList.remove('wr-on','wr-sh');S.el.remove();
+  if(!S.M)renderYearStoryBanner();
   if(S.back&&S.back.isConnected)S.back.focus({preventScroll:true});
+  if(S.M&&S.M.done)S.M.done();
 }
 async function _wrShare(){
-  const S=_wr;if(!S||S.sharing)return;S.sharing=true;const C=S.list[S.i],cv=document.createElement('canvas');
-  try{_wrPaint(cv,C,S.D,1080,1920,99,34,52,true);await _shareCanvas(cv,`${S.y}-${C.k}.png`,`My ${S.y}`);}finally{S.sharing=false;}
+  const S=_wr;if(!S||S.sharing)return;S.sharing=true;document.body.classList.add('wr-sh');const C=S.list[S.i],cv=document.createElement('canvas');
+  try{_wrPaint(cv,C,S.D,1080,1920,99,34,52,true);await _shareCanvas(cv,S.M?`${C.k}.png`:`${S.y}-${C.k}.png`,S.M?S.M.label:`My ${S.y}`);}finally{S.sharing=false;}
 }
 // A drawn picture to the phone's share sheet, or saved where sharing files isn't supported
 async function _shareCanvas(c,name,title){
@@ -23860,6 +23909,328 @@ function wrShut(){const N=_wrNow();if(!N)return;state.wrShut=N.id;saveState();re
 function renderPastYears(){
   const now=today().getFullYear(),Y=[...new Set([...loadRunData(),...loadGymData()].map(r=>+(r.date||'').slice(0,4)))].filter(y=>y>2000&&y<now&&_wrHas(y)).sort((a,b)=>b-a);
   return Y.map(y=>`<div class="chart-card yr-card" onclick="openYearStory(${y})" role="button" tabindex="0"><div class="chart-card-header" style="margin-bottom:0;"><span class="chart-card-title">Your ${y}</span></div><button class="fold-more wr-open" onclick="event.stopPropagation();openYearStory(${y})">Watch your ${y} →</button>${_yrNumbersBtn(y)}</div>`).join('');
+}
+
+// ── MOMENTS ──
+// One card, or a few, for something that just happened: a run worth it, a new PR, this morning, last month, a race. Same pen and
+// player as the year. A card is added to a page; it never replaces anything there. Small print:
+//   C  {k, n, bg, ink, lbl (bottom left), go (button), share:false, hold (no way back to it, so only its button closes it), draw(c,D)}
+//   D  {own: what a shared picture says bottom right}
+const MO={ink:'#0c0c0b',volt:'#d4ff3a',cream:'#f5f3ec',paper:'#f2efe7',orange:'#ff6a3d',fire:'#e5531f',sky:'#6fd3ff',purple:'#b88cff',pink:'#ff8fc0',yellow:'#ffcf3f',mint:'#5ee0a0',green:'#0f4a37',navy:'#12153a',blue:'#1f3bff',moon:'#ffeeb8',ticket:'#d77be6',amber:'#ffb03a'};
+const _moDay=ds=>new Date(ds+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace('Sept','Sep').replace(',','');
+const _moFull=ds=>`${_wrDate(ds)} ${ds.slice(0,4)}`;
+async function openMoment(list,o={}){
+  list=(list||[]).filter(Boolean);if(!list.length){if(o.done)o.done();return;}
+  // Takes its turn behind a sheet, a goal celebration or another card
+  if(_wr||_gfxOn||document.querySelector('.modal-overlay.open')){setTimeout(()=>openMoment(list,o),350);return;}
+  _wr={busy:true};
+  try{await Promise.all(['800 40px','700 40px','italic 800 40px'].map(f=>document.fonts.load(`${f} "Barlow Condensed"`)));}catch(e){}
+  _wr=null;_wrUp({D:{own:o.own||''},all:list,story:list,M:{label:o.label||'',done:o.done}},o.label||list[0].n);_wrShow();
+}
+// Words that fit across: as few lines as it takes, up to two
+function _moLines(c,s,z,max){
+  s=String(s);if(c.wid(s,z)<=max||!s.includes(' '))return[s];
+  const W=s.split(' ');let best=[s],w=1e9;for(let i=1;i<W.length;i++){const a=W.slice(0,i).join(' '),b=W.slice(i).join(' '),m=Math.max(c.wid(a,z),c.wid(b,z));if(m<w){w=m;best=[a,b];}}return best;
+}
+
+// ── After a run ──
+// Every run gets a verdict, a number and a reason. An ordinary one is a strip on the Log page, which opens to the full card;
+// the full card only comes up by itself for a run that's earned it.
+const _RC_BAR={5:[900,960,1020,1080,1140,1200,1260,1320,1380,1440,1500,1560,1620,1680,1740,1800,1920,2100,2400],10:[2100,2400,2700,3000,3300,3600,3900,4200,4500],21.0975:[4800,5100,5400,5700,6000,6300,6600,6900,7200,7800,8100,9000],42.195:[9900,10800,11700,12600,13500,14400,15300,16200,18000]};
+const _rcBar=s=>s>=3600?_wrClock(s).replace(/:00$/,''):String(s/60);
+function _rcEffort(run){return{Long:'Long run','Long Run':'Long run',Easy:'Easy run',Recovery:'Recovery run'}[run.effort]||run.effort||'Run';}
+function _rcNextHard(ds){
+  if(ds!==dk(today()))return'';const w=getCalendarWeek(0),d=w&&w.days.find(x=>x.ds>ds&&(x.planned||[]).some(q=>['Tempo','Intervals','Sharpener'].includes(q.sub||q.type)));
+  return d?`${DAY_NAMES[d.i]} is the day for this.`:'';
+}
+function runCard(run){
+  if(!run||!(+run.km>0))return null;
+  const runs=loadRunData(),ds=run.date,km=+run.km,secs=parseTimeToSecs(run.time),spk=_runSpk(run),type=RUN_DEBRIEF_TYPE[run.effort]||'Easy',P=v=>fmtMS(Math.round(v)),who=_rcEffort(run);
+  const what=`${who}, ${fmtKm(km)} km${secs?` in ${_wrClock(secs)}`:''}`,same=r=>r===run||(r.date===ds&&r.loggedAt===run.loggedAt&&r.km===run.km),base={n:who,lbl:who,ds};
+  // A race is a ticket
+  if(type==='Race'&&secs){const r=_raceByDate(ds);if(!r||Math.abs(km-r.km)<=r.km*.15)return{...raceDoneCard(r||{name:(run.note||'').trim(),date:ds,km},run),big:true,ds,mini:['Raced it',_wrClock(secs),'',r&&r.name||`${fmtKm(km)} km`]};}
+  const ach=getRunAchievement(run),pbs=getRunPBs(runs);
+  // Quickest yet over a distance
+  if(ach&&ach.rank===1&&/^New .* PB$/.test(ach.head)){
+    const d=PB_DISTS.find(q=>ach.head===`New ${q.label} PB`),L=pbs[d.key],me=L[0],was=L[1],by=was?Math.round(was.secs-me.secs):0,name=d.label.replace(/^[HM](?=a)/,q=>q.toLowerCase());
+    const bar=was&&(_RC_BAR[d.km]||[]).find(b=>me.secs<b&&was.secs>=b),hist=L.slice().sort((a,b)=>a.run.date.localeCompare(b.run.date)||(a.run.ts||0)-(b.run.ts||0)).filter(q=>q.run.date<=ds).slice(-8);
+    const head=!was?`Your first ${name}`:bar?`Under ${_rcBar(bar)}. Finally`:`Fastest ${name} yet`,go=L.length;
+    return{...base,k:'pb',lbl:'FORM.',bg:MO.blue,ink:'#fff',big:true,pb:true,mini:[head,_wrClock(me.secs),'',''],draw(c){
+      c.h2(_moLines(c,head,46,342));_moShine(c,'gold',`Fastest ${d.label}`,'Run',(x,G)=>{
+        c.text(_wrClock(me.secs),195,256,136,{a:'center',c:G,max:262});
+        if(hist.length>2){const S=hist.map(q=>q.secs),ref=bar||was.secs,hi=Math.max(...S,ref),lo=Math.min(...S),X=i=>70+i/(hist.length-1)*244,Y=s=>322+(hi-s)/Math.max(1,hi-lo)*78,e=c.e(.3,1)*(hist.length-1);
+          x.strokeStyle='rgba(245,243,236,.75)';x.lineWidth=2;x.setLineDash([5,6]);x.beginPath();x.moveTo(64,Y(ref));x.lineTo(326,Y(ref));x.stroke();x.setLineDash([]);
+          x.strokeStyle='#ffdf80';x.lineWidth=5;x.lineCap=x.lineJoin='round';x.beginPath();S.forEach((s,i)=>{if(i<=e)x[i?'lineTo':'moveTo'](X(i),Y(s));});x.stroke();x.fillStyle='#ffdf80';x.beginPath();x.arc(X(hist.length-1),Y(me.secs),8*c.e(1.1,.3),0,7);x.fill();
+          c.text(bar?_wrClock(bar):`Old best ${_wrClock(was.secs)}`,66,Y(ref)+19,16,{w:700,c:MO.cream});}
+      },was?`${bar?_wrS(Math.round(bar-me.secs)||1,'second')+' under':P(by).replace(/^0:0?/,'')+(by<60?` second${by===1?'':'s'}`:'')+' quicker'}`:`${fmtKm(km)} km`,was?`${_wrS(go,'run')} at this distance so far. ${bar?`Old best ${_wrClock(was.secs)}.`:'This is the one to beat.'}`:'On the board. Every one from here has a target.');
+      c.para(!was?'It\'s a PB by default. Those still count.':bar?'You can stop bringing it up now. You won\'t, though.':'Enjoy it. It just became the time to beat.',34,562,322,{a:'center'});}};
+  }
+  // How it compares: heart rate for the pace, last night's sleep, and the pace the plan wanted
+  const pct=_runEffPct(run,runs),m=loadMorningData()[ds],sl=m?_rdNum(m.sleep):null,B=sl!=null?getMorningBaselines(ds).sleep:null;
+  if(pct!=null&&pct<=-3&&sl!=null&&B.n>=7&&sl<=B.mean-12&&sl<65){
+    const slow=Math.round(spk-spk*(1+pct/100));
+    return{...base,k:'night',bg:MO.pink,big:true,mini:['Blame the night',String(Math.round(sl)),'sleep',`Heart rate ran ${-pct}% high for the pace`],share:false,draw(c){
+      const y=c.h2(['Blame the night,','not the legs']);c.para(`${what}. About ${slow} seconds a kilometre slower than usual for that heart rate.`,24,y+34,342);
+      const x=c.x,cy=318,r=112,q=(1-2*Math.max(.12,Math.min(.9,sl/100)))*c.e(.1,.9);x.fillStyle=MO.ink;x.beginPath();x.arc(195,cy,r,0,7);x.fill();x.fillStyle=MO.moon;x.beginPath();x.arc(195,cy,r,-Math.PI/2,Math.PI/2);x.ellipse(195,cy,Math.abs(q)*r,r,0,Math.PI/2,-Math.PI/2,q>0);x.fill();
+      c.text(`You slept ${Math.round(sl)}. You're normally ${Math.round(B.mean)}.`,195,474,26,{a:'center',max:342});c.para('Your fitness hasn\'t gone anywhere. An early one tonight, and judge the next run instead.',24,520,342);}};
+  }
+  const sd=_hardDone(ds),own=sd&&sd.run.loggedAt===run.loggedAt&&(sd.kind!=='long'||type==='Long')?sd:null,tgt=spk&&(own||RUN_DEBRIEF_TYPE[run.effort])?(own?_sessTargetSpk(own,km):getRunTargetSpk(type)):null,db=getRunDebrief(run)||{},d=tgt?spk-tgt:0;
+  const easy=['Easy','Recovery','Long'].includes(type)&&!own,lo=tgt?tgt-(own||easy?20:8):0,hi=tgt?tgt+(own?12:easy?30:8):0,yard=v=>`${Math.max(1,Math.round(v))} second${Math.round(v)>1?'s':''} a kilometre`;
+  const before=runs.filter(r=>!same(r)&&(r.date<ds||(r.date===ds&&(r.ts||0)<(run.ts||0)))),max8=Math.max(0,...before.filter(r=>r.date>=dk(addDays(new Date(ds+'T12:00:00'),-56))).map(r=>+r.km||0)),longest=!!(ach&&/^Longest/.test(ach.head)),big8=km>=10&&before.length>=5&&km>max8;
+  // The long ones: against the longest of each week before it
+  if((type==='Long'&&!(tgt&&spk<lo))||longest||big8){
+    const mon=getMonday(new Date(ds+'T12:00:00')),W=Array.from({length:12},(_,i)=>{const a=dk(addDays(mon,-7*(11-i))),b=dk(addDays(mon,-7*(11-i)+6));return Math.max(0,...runs.filter(r=>r.date>=a&&r.date<=b&&r.date<=ds).map(r=>+r.km||0));}),f=Math.max(0,W.findIndex(v=>v>0)),V=W.slice(f),mx=Math.max(...V);
+    const say=longest?(db0=>`The furthest you've ever gone${db0>0?`, by ${fmtKm(db0)} km`:''}. Sit down. You've earned a chair.`)(pbs.longest.length>1?pbs.longest[0].km-pbs.longest[1].km:0):big8?'Your longest in eight weeks. The stairs may have opinions tomorrow.':tgt&&d>30?'Slow is fine. Time on your feet is the whole point of these.':tgt?`${P(spk)} a kilometre, right where a long run should sit.`:'Another long one in the bank. They add up quietly.';
+    return{...base,k:'long',bg:MO.navy,ink:'#fff',big:longest||big8,mini:[longest?'Your longest yet':'The big one\'s done',fmtKm(km),'km',secs?`${_wrClock(secs)}, ${P(spk)}/km`:''],draw(c){
+      const x=c.x,y=c.h2(longest?['The longest one','you\'ve ever run']:['The big one\'s','done']);c.num(fmtKm(km),'km',y+142,{c:MO.volt});const y2=c.para(say,24,y+176,342),top=y2+34,h=572-top,w=342/V.length;
+      if(V.length>1){V.forEach((v,i)=>{const q=Math.max(v?6:3,h*v/mx*c.e(.1+i*.05));c.bar(24+i*w,572-q,w-3,q,i===V.length-1?MO.volt:'#6a72c9',3);});c.text(V.length>=4?`${_wrS(V.length-1,'week')} ago`:'',24,598,17,{w:700});c.text('Longest run each week',V.length>=4?195:24,598,17,{w:700,a:V.length>=4?'center':'left'});c.text('Now',366,598,17,{w:700,a:'right'});}}};
+  }
+  if(tgt){
+    const gap=spk<lo?lo-spk:spk>hi?spk-hi:0,word=type==='Tempo'||type==='Intervals'?type.toLowerCase():who.toLowerCase(),range=`${P(lo)} to ${P(hi)}`;
+    if(db.retag)return _rcGauge({...base,k:'retag',bg:MO.sky,mini:['That was an easy one',P(spk),'/km',`Logged as ${word}`]},{head:['That was','an easy one'],what,spk,lo,hi,tag:type,say:`Logged as ${word}, run at your easy pace. If that's what it was, change the tag under this and the plan will know.`});
+    if(easy&&spk<lo)return _rcGauge({...base,k:'hot',bg:MO.fire,mini:['Too hot',P(spk),'/km',`Easy is ${range}`]},{head:['Too hot'],what,spk,lo,hi,tag:'Easy',say:`${yard(gap).replace(/^./,q=>q.toUpperCase())} too keen. Easy runs only work if they're easy. ${_rcNextHard(ds)}`});
+    if(easy&&spk>hi)return _rcGauge({...base,k:'slow',bg:MO.sky,mini:['Properly easy',P(spk),'/km',`Easy is ${range}`]},{head:['Properly easy'],what,spk,lo,hi,tag:'Easy',say:'Slower than it needed to be, and none the worse for it. Easy days are for recovering, and you did.'});
+    if(easy)return _rcGauge({...base,k:'easy',bg:MO.mint,mini:['Easy, done right',P(spk),'/km',`Easy is ${range}`]},{head:['Easy, done right'],what,spk,lo,hi,tag:'Easy',say:'Right in the range. Most people can\'t resist speeding up. You resisted.'});
+    if(spk<lo)return _rcGauge({...base,k:'keen',bg:MO.yellow,mini:['A bit keen',P(spk),'/km',`The plan was ${P(tgt)}`]},{head:['A bit keen'],what,spk,lo,hi,tag:'Plan',say:`${yard(tgt-spk).replace(/^./,q=>q.toUpperCase())} inside the plan. Strong, but this one should feel controlled, not raced.`});
+    if(spk>hi)return _rcGauge({...base,k:'short',bg:MO.paper,mini:['Not your day',P(spk),'/km',`The plan was ${P(tgt)}`]},{head:['Not your day'],what,spk,lo,hi,tag:'Plan',say:'Slower than planned. Hills, wind and a long warm-up all do that, and one run isn\'t a trend.'});
+    // On target: with the last few of the same kind for company
+    const peers=own?[]:before.filter(r=>(RUN_DEBRIEF_TYPE[r.effort]||'Easy')===type&&_runSpk(r)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-6).map(_runSpk);
+    return{...base,k:'nailed',bg:MO.volt,big:true,mini:['Nailed it',P(spk),'/km',`The plan was ${P(tgt)}`],draw(c){
+      const x=c.x;c.h2(['Nailed it']);c.num(P(spk),'/km',172,{z:160});c.para(`The plan said ${P(tgt)}${own?', easy running included':' with the warm-up in'}. ${fmtKm(km)} km in ${_wrClock(secs)}.`,24,206,342);
+      const all=[...peers,spk,lo-6,hi+6],a=Math.min(...all),b=Math.max(...all),X=v=>44+(b-v)/(b-a)*302,yy=372;c.text('Slower',24,312,18,{w:700});c.text('Quicker',366,312,18,{w:700,a:'right'});
+      x.fillStyle='rgba(12,12,11,.13)';x.beginPath();x.roundRect(24,yy-36,342,72,12);x.fill();x.fillStyle='rgba(12,12,11,.2)';x.fillRect(X(hi),yy-36,X(lo)-X(hi),72);x.strokeStyle=MO.ink;x.lineWidth=2;x.setLineDash([5,6]);x.beginPath();x.moveTo(X(tgt),yy-36);x.lineTo(X(tgt),yy+36);x.stroke();x.setLineDash([]);
+      peers.forEach((v,i)=>{x.globalAlpha=.42*c.e(.1+i*.08,.4);x.fillStyle=MO.ink;x.beginPath();x.arc(X(v),yy,8,0,7);x.fill();});x.globalAlpha=1;x.fillStyle=MO.ink;x.beginPath();x.arc(X(spk),yy,17*c.e(.5,.5),0,7);x.fill();
+      c.text(`Target ${P(tgt)}`,Math.max(80,Math.min(310,X(tgt))),yy+62,24,{a:'center'});if(peers.length)c.text(`Small dots: your last ${peers.length===1?'one':peers.length} like this`,24,yy+104,18,{w:700,max:342});
+      c.para('Do that a couple more times and we\'ll make it harder. You\'re welcome.',24,552,342);}};
+  }
+  // Nothing to judge it by: the run, and the week it's in
+  const mon=getMonday(new Date(ds+'T12:00:00')),D7=[0,1,2,3,4,5,6].map(i=>{const q=dk(addDays(mon,i));return runs.filter(r=>r.date===q&&q<=ds).reduce((a,r)=>a+(+r.km||0),0);}),tot=D7.reduce((a,b)=>a+b,0),at=_wrDow(ds),test=own&&own.kind==='check';
+  return{...base,k:'bank',bg:test?MO.volt:MO.sky,big:!!test,mini:[test?'Test done':'In the bank',fmtKm(km),'km',secs?`${_wrClock(secs)}, ${P(spk)}/km`:''],draw(c){
+    const x=c.x,mx=Math.max(...D7);c.h2([test?'Test done':own?`${own.label} done`:'In the bank']);c.num(fmtKm(km),'km',172);const y=c.para(`${secs?`${_wrClock(secs)}, ${P(spk)} a kilometre. `:''}${test?'Your paces move to fit it.':`That's ${fmtKm(Math.round(tot*10)/10)} km this week.`}`,24,206,342);
+    D7.forEach((v,i)=>{const h=v?Math.max(8,(520-y-60)*v/mx*c.e(.1+i*.05)):4,X=24+i*49.6;x.globalAlpha=i===at?1:v?.4:.2;c.bar(X,540-h,44,h,MO.ink,5);x.globalAlpha=1;c.text('MTWTFSS'[i],X+22,566,18,{w:700,a:'center'});if(v)c.text(fmtKm(Math.round(v*10)/10),X+22,540-h-8,19,{a:'center',max:46});});}};
+}
+// The pace on a strip from quicker to slower, with the band you were meant to be in
+function _rcGauge(C,o){
+  const P=v=>fmtMS(Math.round(v));
+  return{...C,draw(c){
+    const x=c.x,bg=C.bg,y=c.h2(o.head);c.para(o.what,24,y+28,342);
+    const a=Math.min(o.spk,o.lo)-14,b=Math.max(o.spk,o.hi)+14,t=y+62,h=478-t,Y=v=>t+(v-a)/(b-a)*h,L=138,w=88;
+    x.globalAlpha=.16;c.bar(L,t,w,h,MO.ink,10);x.globalAlpha=1;c.bar(L,Y(o.lo),w,Y(o.hi)-Y(o.lo),MO.ink,8);const bh=Y(o.hi)-Y(o.lo),out=o.spk<o.lo||o.spk>o.hi;if(bh>34)c.text(o.tag,L+w/2-(out?0:14),(Y(o.lo)+Y(o.hi))/2+8,24,{w:700,a:'center',c:bg,max:out?76:54,free:true});
+    const el=Y(o.lo)-t>30,eh=t+h-Y(o.hi)>30;c.text(P(o.lo),L-14,Math.max(t+16,Y(o.lo)+8),23,{w:700,a:'right'});c.text(P(o.hi),L-14,Math.max(Y(o.lo)+34,Math.min(t+h,Y(o.hi)+8)),23,{w:700,a:'right'});
+    if(el)c.text('Quicker',L-14,t+15,17,{w:700,a:'right'});if(eh)c.text('Slower',L-14,t+h,17,{w:700,a:'right'});
+    const from=(o.lo+o.hi)/2,m=Y(from+(o.spk-from)*c.e(.15,.9));x.fillStyle='#fff';x.strokeStyle=MO.ink;x.lineWidth=5;x.beginPath();x.arc(L+w-6,m,16,0,7);x.fill();x.stroke();c.text(P(o.spk),L+w+24,m+14,54);c.text('you',L+w+25,m+36,20,{w:700});
+    c.para(o.say,24,520,342);}};
+}
+// A framed card in gold or in every colour. inside(x, gradient) draws the middle.
+function _moShine(c,kind,tl,tr,inside,ft,sub){
+  const x=c.x,g=x.createLinearGradient(38,90,352,530),K=kind==='gold'?['#e0b43a','#ffe9a3','#c98f1c','#ffdf80']:['#b88cff','#6fd3ff','#d4ff3a','#ff8fc0','#b88cff'];K.forEach((q,i)=>g.addColorStop(i/(K.length-1),q));
+  x.save();x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=34;x.shadowOffsetY=16;x.fillStyle=g;x.beginPath();x.roundRect(38,100,314,424,22);x.fill();x.restore();c.bar(48,110,294,404,'#0e0e0d',14);
+  const G=x.createLinearGradient(64,140,326,300);K.forEach((q,i)=>G.addColorStop(i/(K.length-1),q));
+  c.text(tl,66,142,19,{w:700,c:MO.cream,max:170});c.text(tr,324,142,19,{w:700,a:'right',c:MO.cream,max:80});inside(x,G);
+  c.text(ft,66,454,31,{c:MO.cream,max:258});c.para(sub,66,476,258,{z:13.5,lh:18,c:'#b9b5a9'});
+}
+function runMini(run){
+  const C=_card(()=>runCard(run));if(!C||!C.mini||C.pb)return'';const[h,n,u,s]=C.mini,bg=typeof C.bg==='string'?C.bg:MO.ticket,bk=C.k==='ticket'?MO.ticket:bg,ink=C.k==='ticket'?MO.ink:C.ink||MO.ink;
+  return`<button class="mo-strip" style="background:${bk};color:${ink};" onclick="openRunCard('${run.date}')"><span><b>${esc(h)}</b>${s?`<em>${esc(s)}</em>`:''}</span><strong>${esc(n)}${u?`<small>${esc(u)}</small>`:''}</strong></button>`;
+}
+function openRunCard(ds){const L=loadRunData().filter(r=>r.date===ds),C=L.length&&_card(()=>runCard(L[L.length-1]));if(C)openMoment([C],{label:_moDay(ds),own:_moFull(ds)});}
+// What a save has earned, best first; done() runs once they're closed (or straight away when there's nothing)
+function _runMoments(run,had,done){
+  const C=_card(()=>runCard(run)),near=daysUntil(run.date)>=-1,L=[near&&C&&C.big?C:null,..._rareSince(had)].filter(Boolean);
+  if(!L.length)return false;setTimeout(()=>openMoment(L,{label:_moDay(run.date),own:_moFull(run.date),done}),450);return true;
+}
+
+// ── Trophies ──
+const _trophyIds=()=>_card(()=>new Set(getTrophies().filter(t=>t.earned).map(t=>t.id)));
+// The platinum and diamond ones a save has just won: rare enough for a card of their own (one at most)
+function _rareSince(had){
+  if(!had)return[];const T=(_card(()=>getTrophies())||[]).filter(t=>t.earned&&!had.has(t.id)&&['plat','diamond'].includes(t.tier)).sort((a,b)=>TROPHY_RANK[b.tier]-TROPHY_RANK[a.tier]);
+  return T.length?[trophyCard(T[0])]:[];
+}
+function trophyCard(t){
+  const rare=['plat','diamond'].includes(t.tier);
+  return{k:'trophy',n:t.name,bg:MO.ink,ink:MO.cream,draw(c){
+    c.h2(rare?['You won a','rare one']:['One for','the cabinet']);_wrMedal(c,[t],300);
+    c.para(`${_wrDate(t.earned)}. ${t.tier==='diamond'?'There\'s nothing above diamond. You may have to take up a hobby.':t.tier==='plat'?'One below diamond, not that anyone\'s counting.':'Dust it now and then.'}`,34,528,322,{a:'center'});}};
+}
+function openTrophyCard(id){const t=getTrophies().find(x=>x.id===id&&x.earned);if(!t)return;closeModal('session-detail-modal');openMoment([trophyCard(t)],{label:t.name,own:_moFull(t.earned)});}
+
+// ── A new PR in the gym ── prs come from detectSessionPRs: k heavy (most weight), e1rm (best set) or reps
+function gymPrCard(prs){
+  const rank={heavy:3,e1rm:2,reps:1},up=p=>p.was>0?p.now/p.was-1:0,L=[...prs].sort((a,b)=>rank[b.k]-rank[a.k]||up(b)-up(a)),p=L[0],rest=L.slice(1),td=dk(today());
+  const S=loadGymData().filter(s=>(s.exercises||[]).some(e=>e.name===p.name)).sort((a,b)=>(a.date||'').localeCompare(b.date||'')),val=s=>Math.max(0,...s.exercises.filter(e=>e.name===p.name).flatMap(e=>(e.sets||[]).filter(x=>!x.warmup).map(x=>parseFloat(p.k==='reps'?x.reps:x.weight)||0)));
+  const V=S.map(val),a=V[0],d=S[0]&&S[0].date,when=d?`${WR_MONTHS[+d.slice(5,7)-1]}${d.slice(0,4)!==td.slice(0,4)?` ${d.slice(0,4)}`:''}`:'',now=V[V.length-1],kg=v=>String(+(+v).toFixed(2)),cat=exCat(p.name),eq=/dumbbell/i.test(p.name)?'Dumbbells':cat?cat.eq:/barbell|deadlift|squat|bench press/i.test(p.name)?'Barbell':'',grown=a>0&&now>a&&d<td?`Up ${kg(now-a)}${p.k==='reps'?` rep${now-a===1?'':'s'}`:' kg'} since ${when}. That took ${_wrS(S.length,'session')}.`:`${_wrS(S.length,'session')} in.`;
+  const head={heavy:'Heaviest ever',e1rm:'Strongest set yet',reps:'Most ever'}[p.k];
+  return{k:'pr',n:head,bg:MO.purple,hold:true,draw(c){
+    c.h2([head]);_moShine(c,'holo','New PR','Gym',(x,G)=>{
+      const s=p.k==='reps'?kg(p.r):kg(p.w),u=p.k==='reps'?'reps':'kg',z=Math.min(150,150*188/c.wid(s,150)),w=c.text(s,64,262,z,{c:G});c.text(u,64+w+10,262,44,{c:G});
+      const cy=346,e=c.e(.2,.7);
+      if(p.k!=='reps'&&(eq==='Barbell'||eq==='Dumbbells')){
+        c.bar(eq==='Barbell'?58:140,cy-6,eq==='Barbell'?274:110,12,'#8d897d',6);
+        if(eq==='Barbell'){const H={25:134,20:134,15:116,10:98,5:76,2.5:58,1.25:46},Q={25:MO.orange,20:MO.sky,15:MO.yellow,10:MO.volt,5:MO.pink,2.5:MO.cream,1.25:'#b9b5a9'},P=calcPlates(p.w),pw=Math.min(17,66/Math.max(1,P.length)-3);P.forEach((v,i)=>{const h=H[v],o=128-i*(pw+3)-pw-(1-e)*30;x.globalAlpha=e;c.bar(o,cy-h/2,pw,h,Q[v],5);c.bar(390-o-pw,cy-h/2,pw,h,Q[v],5);x.globalAlpha=1;});}
+        else[[-1,0],[1,0]].forEach(([k])=>[[34,96,MO.orange],[18,70,MO.sky]].reduce((o,[w,h,q])=>{c.bar(k<0?195-o-w:195+o,cy-h*e/2,w,h*e,q,6);return o+w+3;},44));
+      }else if(V.length>2){const Q=V.slice(-12),hi=Math.max(...Q),lo=Math.min(...Q),X=i=>70+i/(Q.length-1)*250,Y=v=>396-(v-lo)/Math.max(1,hi-lo)*88;x.strokeStyle=G;x.lineWidth=5;x.lineCap=x.lineJoin='round';x.beginPath();Q.forEach((v,i)=>{if(i<=e*(Q.length-1))x[i?'lineTo':'moveTo'](X(i),Y(v));});x.stroke();x.fillStyle=MO.pink;x.beginPath();x.arc(X(Q.length-1),Y(now),8*e,0,7);x.fill();}
+    },p.k==='reps'?p.name:`${p.name}, ${_wrS(p.r,'rep')}`,p.k==='e1rm'?`Good for about ${kg(p.now)} kg in one go, by the maths. It was ${kg(p.was)}.`:grown);
+    c.para(rest.length?`Also today: ${rest.slice(0,2).map(q=>`${q.name} ${q.k==='reps'?`${q.r} reps`:`${kg(q.w)} kg × ${q.r}`}`).join(', ')}${rest.length>2?` and ${rest.length-2} more`:''}.`:p.k==='heavy'?'Somebody nearby definitely noticed.':p.k==='e1rm'?'Not the heaviest, just the best. Quietly the harder one.':'Gravity had a word. You ignored it.',34,560,322,{a:'center'});}};
+}
+
+// ── This morning ── the sun is as high as your readiness score
+function morningCard(r,chg){
+  const k=r.state.key,v=r.score,low=k==='recover',ds=r.ds,ill=!!(r.m&&Array.isArray(r.m.tags)&&r.m.tags.includes('ill')),bg={go:MO.volt,ready:MO.sky,pace:MO.amber,recover:MO.navy}[k],ink=low?'#fff':MO.ink,word={go:'Go.',ready:'Steady.',pace:'Ease off.',recover:'Back to bed.'}[k];
+  const w=_card(()=>getCalendarWeek(0)),day=w&&w.days.find(x=>x.isToday),ctx=_card(()=>getTodayPlanContext())||{},ran=loadRunData().some(q=>q.date===ds),done=ctx.done||ran,R=day?(day.planned||[]).filter(x=>+x.km>0).sort((a,b)=>b.km-a.km)[0]:null,gym=day&&day.gym&&!loadGymData().some(s=>s.date===ds)?day.gym:null,moved=chg&&chg.v==='easy';
+  const nm=R&&String(R.title||R.sub||R.type),plan=done?ran?'Already out and back.':'Today\'s is already done.':moved&&!R?'No run today.':R&&R.type==='Race'?`${R.title||'Race day'}. Today's the day.`:R?`${nm}, ${fmtKm(+R.km)} km${gym?`, then ${String(gym).toLowerCase()}`:''}.`:gym?`${gym} in the gym today.`:day||ctx.type==='Rest'||ctx.type==='Off'?'Rest day.':'Nothing planned.';
+  const why=moved?(chg.to!=null?`The ${chg.was} has moved to ${DAY_NAMES[chg.to]}. The plan has shuffled itself.`:`Today was a ${chg.was}. The plan has let it go.`):done?'Sleep is the next job. You\'re good at that one.':low&&(R||gym)?(ill?'You said you\'re ill, so rest beats all of it. The plan will still be there.':'Only if you must, and gently. Skipping it costs you nothing.'):{go:R||gym?'The numbers are with you. Use them.':'Fully charged, with nowhere to be. Enjoy it.',ready:R||gym?'As planned. Nothing wrong, nothing special.':'Nothing wrong, nothing special.',pace:R||gym?'Do it, but keep something back.':'Good timing, that.',recover:'Exactly what you need.'}[k];
+  const sl=r.m?_rdNum(r.m.sleep):null,drv=ill?'':String(r.driver||'').replace(/\.$/,'');
+  return{k:'morning',n:'This morning',bg,ink,lbl:_moDay(ds),go:'Right then',share:false,draw(c){
+    const x=c.x,H=356,e=c.e(0,1.1);
+    if(low){x.fillStyle=MO.moon;x.beginPath();x.arc(272,H-206+(1-e)*60,76,0,7);x.fill();x.fillStyle=bg;x.beginPath();x.arc(240,H-224+(1-e)*60,70,0,7);x.fill();[[70,54],[124,140],[336,20],[58,212],[196,30],[344,232]].forEach(([a,b],i)=>{x.globalAlpha=c.e(.3+i*.12,.5);x.fillStyle=MO.moon;x.beginPath();x.arc(a,b,i%2?2.5:3.5,0,7);x.fill();});x.globalAlpha=1;}
+    else{const cy=H+66-(v/100*330)*e;x.save();x.beginPath();x.rect(-400,-400,1200,H+400);x.clip();x.fillStyle=k==='pace'?'#fff3d6':'#fff';x.beginPath();x.arc(195,cy,112,0,7);x.fill();x.restore();if(cy+30<H-4)c.text(v,195,cy+30,84,{a:'center',c:MO.ink});else c.text(v,195,H-18,72,{a:'center',c:MO.ink});}
+    x.fillStyle=ink;x.fillRect(-400,H-1.5,1200,3);if(low)c.text(v,24,H-18,84);
+    c.text(word,22,H+92,word.length>9?80:108,{max:346});const y=c.para(plan,24,H+128,342,{z:18,lh:23,w:700}),y2=c.para(why,24,y+24,342,{z:16,lh:21});x.globalAlpha=.8;c.para([sl!=null&&!/^Sleep/.test(drv)?`Slept ${Math.round(sl)}`:'',drv].filter(Boolean).join('. ')+'.',24,y2+30,342,{z:14,lh:18});x.globalAlpha=1;}};
+}
+// Shown when the check-in is saved; on race day the race comes straight after it
+function _morningMoment(r,chg){
+  const C=_card(()=>morningCard(r,chg)),R=getUpcomingRaces().find(q=>q.date===r.ds),T=R&&!_raceLikelyOver(R)?_card(()=>raceDayCard(R)):null;
+  if(!C)return false;setTimeout(()=>openMoment([C,T],{label:'This morning',own:_moFull(r.ds)}),320);return true;
+}
+
+// ── A race ── one ticket from the day it goes in to the day it's done
+const _raceName=r=>(r.name||'').trim()||(Math.abs(r.km-42.2)<.4?'Marathon':Math.abs(r.km-21.1)<.3?'Half marathon':`${fmtKm(+r.km)} km race`);
+const _raceKind=r=>Math.abs(r.km-42.2)<.4?'Marathon':Math.abs(r.km-21.1)<.3?'Half marathon':`${fmtKm(+r.km)} km`;
+function _moTicket(c,r,o){
+  const x=c.x,t=78,h=450,I=MO.ink,nm=_raceName(r);c.turn(195,t+h/2+(1-c.e(0,.6))*500,0,()=>{x.translate(-195,-t-h/2);
+    c.bar(24,t,342,h,MO.ticket,20);x.fillStyle=MO.ink;[24,366].forEach(X=>{x.beginPath();x.arc(X,t+256,15,0,7);x.fill();});x.strokeStyle='rgba(12,12,11,.45)';x.lineWidth=3;x.setLineDash([9,8]);x.beginPath();x.moveTo(46,t+256);x.lineTo(344,t+256);x.stroke();x.setLineDash([]);
+    if(_raceKind(r)!==nm)c.text(_raceKind(r),48,t+44,22,{w:700,c:I});const L=_moLines(c,nm,60,294);L.forEach((s,i)=>c.text(s,47,t+104+i*54,60,{c:I,max:294}));
+    [['Date',_wrDate(r.date,1)],r.start&&['Start',r.start],r.goalTime&&['Goal',_wrClock(parseTimeToSecs(r.goalTime))]].filter(Boolean).forEach(([a,b],i)=>{c.text(a,48+i*104,t+204,13,{sans:1,c:I});c.text(b,48+i*104,t+231,27,{c:I,max:92});});
+    const w=c.text(o.big,46,t+358,o.unit?120:112,{c:I,max:o.unit?170:300});if(o.unit)c.text(o.unit,46+w+9,t+358,36,{c:I,max:120});c.para(o.sub,48,t+392,294,{c:I});
+    if(o.stamp)c.turn(286,t+38,-8,()=>{const k=1+(1-c.e(.55,.25))*1.2;if(c.e(.55,.25)<=0)return;x.scale(k,k);x.strokeStyle='#a3122a';x.lineWidth=5;x.beginPath();x.roundRect(-66,-23,132,46,10);x.stroke();c.text('Finished',0,11,33,{a:'center',c:'#a3122a',max:116});});});
+}
+function raceBookedCard(r){
+  const d=daysUntil(r.date),P=getRaceProjection(r),goal=parseTimeToSecs(r.goalTime),g=P&&goal?P.projSecs-goal:null,wk=Math.round(d/7),left=wk>=2?`${_wrN(wk)} weeks`:_wrS(d,'day');
+  return{k:'ticket',n:'It\'s booked',bg:MO.ink,ink:MO.cream,draw(c){c.h2(['It\'s booked']);_moTicket(c,r,{big:String(d),unit:d===1?'day to go':'days to go',sub:g==null?P?`Predicted today: ${_wrClock(P.projSecs)}. No goal, no pressure. In theory.`:goal?`${left} to get ready for it. Plenty has been done in less.`:'No goal time. Just the small matter of getting round.':g>=30?`Predicted today: ${_wrClock(P.projSecs)}. That's ${_wrClock(g)} to find, and ${left} to find it in.`:g>-30?`Predicted today: ${_wrClock(P.projSecs)}. Right on it already, so hold that thought.`:`Predicted today: ${_wrClock(P.projSecs)}, ${_wrClock(-g)} inside the goal. Feeling cautious, were we?`});}};
+}
+function raceDayCard(r){
+  const R=racePacePlan(r),f=v=>fmtMS(Math.round(v)),km=+r.km,two=R&&Math.abs(R.first-R.second)>=1,B=!R?[]:two?[['First half',f(R.first),'/km','Slower than you\'ll want to go'],['Second half',f(R.second),'/km','Only if it still feels good'],['The end','','','Whatever\'s left. Spend it']]:[['First kilometre',f(R.first+4),'/km','Slower than you\'ll want to go'],['After that',f(R.first),'/km','Your pace. Sit there'],[km>=15?'Last 5 km':'Last 2 km','','','Whatever\'s left. Spend it']];
+  return{k:'raceday',n:'Race day',bg:MO.fire,go:'Off you go',draw(c){
+    c.h2(['Today, then']);c.para(`${_raceName(r)}${r.start?`, ${r.start}`:''}.${R?` The plan: ${_wrClock(R.target)}.`:r.goalTime?` Goal ${_wrClock(parseTimeToSecs(r.goalTime))}.`:''}`,24,68,342);
+    if(!B.length){c.num(fmtKm(km),'km',260);c.para('Start slower than feels right. That\'s the whole plan, and it works.',24,300,342);return;}
+    B.forEach(([a,b,u,s],i)=>{const h=b?152:96,y=94+i*162,e=c.e(.1+i*.14,.5);c.x.globalAlpha=e;c.bar(24,y,342,h,MO.ink,18);c.text(a,44,y+32,23,{w:700,c:MO.cream});if(b){const w=c.text(b,43,y+106,80,{c:[MO.sky,MO.volt][i]});c.text(u,43+w+8,y+106,27,{c:[MO.sky,MO.volt][i]});}c.text(s,44,b?y+133:y+68,b?14:30,b?{sans:1,c:MO.cream}:{c:MO.pink,max:300});c.x.globalAlpha=1;});
+    c.para('You\'ve done the hard part. This is the lap of honour.',24,552,342);}};
+}
+function raceDoneCard(r,run){
+  const s=parseTimeToSecs(run.time),goal=parseTimeToSecs(r.goalTime),d=goal?goal-s:0,res=(state.raceResults||{})[r.date]||{},ach=getRunAchievement(run),pb=ach&&/^New .* PB$/.test(ach.head)?ach.head:'',snap=(state.racePredSnap||{})[r.date];
+  const head=!goal?'In the books':Math.abs(d)<5?'Bang on the goal':d>0?`${_wrClock(d)} to spare`:d>=-30?'So close':'Done, and it counts';
+  const say=pb?`${goal&&d<=-5?`${_wrClock(-d)} over the goal and still a ${pb.replace(/^New /,'').replace('Half m','half m').replace(/^M/,'m')}`:pb.replace('Half m','half m')}. Smug is allowed until ${WR_DAYS[(_wrDow(r.date)+2)%7]}.`:res.pacing==='strong'?'Finished strong, so there was more in there. Annoying, and useful.':res.pacing==='even'?'Even all the way. The hardest thing in racing, and you did it.':res.pacing==='fast'?'Went out too fast. Welcome to the club, it\'s a big club.':snap&&s<snap-10?`${_wrClock(snap-s)} quicker than the app thought. The app stands corrected.`:goal&&d<0?`${_wrClock(-d)} over. We don't hide the over.`:'It counts, whatever the clock says.';
+  return{k:'ticket',n:head,bg:MO.ink,ink:MO.cream,draw(c){c.h2([head]);_moTicket(c,r,{big:_wrClock(s),sub:say,stamp:true});}};
+}
+// Its ticket, whatever stage it's at
+function openRaceTicket(ds){
+  const r=_raceByDate(ds);if(!r)return;const run=_raceRun(r),d=daysUntil(r.date),done=run&&d<=0&&Math.abs(run.km-r.km)<=r.km*.15;if(!done&&d<0)return;haptic('light');
+  openMoment([done?raceDoneCard(r,run):d===0?raceDayCard(r):raceBookedCard(r)],{label:_raceName(r),own:_moFull(r.date)});
+}
+function raceStrip(r){
+  const d=daysUntil(r.date);return`<button class="mo-strip tick" onclick="event.stopPropagation();openRaceTicket('${r.date}')"><span><b>${esc(_raceName(r))}</b><em>${d===0?'Today. Open the plan for it':`${_moDay(r.date)}${r.goalTime?`, goal ${esc(r.goalTime)}`:''}`}</em></span><strong>${d===0?'Go':d}${d?`<small>${d===1?'day':'days'}</small>`:''}</strong></button>`;
+}
+// Every race with a result, as a wall of tickets
+function _raceWall(){return _wrRaces(loadRunData().map(r=>({ds:r.date,km:+r.km||0,secs:parseTimeToSecs(r.time),eff:_tlEffortKey(r.effort),name:(r.name||r.note||'').trim()})),ds=>!!ds&&ds<=dk(today()));}
+function openRaceWall(){const R=_raceWall();if(!R.length)return;const C=WR_CARDS.find(q=>q.k==='races');openMoment([{...C,k:'race-wall',n:'Your race wall',draw:c=>C.draw(c,{races:R})}],{label:'Your race wall',own:'My races'});}
+
+// ── Your month, in cards ── beside the month in review, which keeps every number
+function _moMonth(y,m){
+  const D=_wrData(new Date(y,m,1).getFullYear()),R=_mrRange(y,m),mm=R.m,runs=D.runs.filter(r=>r.ds>=R.from&&r.ds<=R.to),days=D.days.filter(x=>x.m===mm),M=buildMonthReview(y,m);if(!M)return null;
+  const gym=loadGymData().filter(s=>(s.date||'')>=R.from&&s.date<=R.to),wk={};days.forEach(x=>{const k=dk(getMonday(new Date(x.ds+'T12:00:00')));wk[k]=wk[k]||{ds:k,km:0,n:0};if(x.km){wk[k].km+=x.km;wk[k].n++;}});
+  // Habits: days ticked out of the days it was on, this month and the one before
+  const P=_mrRange(y,m-1),share=(g,A)=>{let on=0,n=0;for(let d=new Date(A.from+'T12:00:00');dk(d)<=A.to;d=addDays(d,1)){const ds=dk(d);if(!goalsActiveOn(ds).some(q=>q.id===g.id))continue;n++;if(goalDone(ds,g))on++;}return{on,n};};
+  const slip=allDailyGoals().map(g=>{const a=share(g,R),b=share(g,P);return{g,a,b,drop:a.n>=14&&b.n>=14&&b.on>=5?b.on/b.n-a.on/a.n:0};}).filter(q=>q.drop>=.15).sort((p,q)=>q.drop-p.drop)[0]||null;
+  const F=getFitnessModel(),E=F?vo2RunEstimates(loadRunData()):null,raw=F?_vo2At(E,dk(today())):null,at=ds=>{const v=raw&&_vo2At(E,ds);return v?Math.round(timeForVdot(v*F.vdot/raw,5)):null;},f0=at(P.to),f1=at(R.to<dk(today())?R.to:dk(today()));
+  const a=M.a,b=M.b,hrm=s=>`${Math.floor(s/3600)}h ${String(Math.round(s%3600/60)).padStart(2,'0')}`,kg=v=>String(+(+v).toFixed(1));
+  const up=[f0&&f1&&f0-f1>=4&&['Predicted 5K',_wrClock(f0),_wrClock(f1),(f0-f1)/8],a.ae&&b.ae&&b.ae-a.ae>=2&&[`Easy pace, same heart rate`,fmtMS(b.ae),fmtMS(a.ae),(b.ae-a.ae)/5],a.pbs[0]&&[`${a.pbs[0].name}, kg`,`${kg(a.pbs[0].was.w)} × ${a.pbs[0].was.r}`,`${kg(a.pbs[0].now.w)} × ${a.pbs[0].now.r}`,1.4],a.sleep&&b.sleep&&a.sleep-b.sleep>=2&&['Sleep score',Math.round(b.sleep),Math.round(a.sleep),(a.sleep-b.sleep)/4],a.sleepSecs&&b.sleepSecs&&a.sleepSecs-b.sleepSecs>=600&&['Sleep a night',hrm(b.sleepSecs),hrm(a.sleepSecs),(a.sleepSecs-b.sleepSecs)/1200],a.rhr&&b.rhr&&b.rhr-a.rhr>=1&&['Resting heart rate',Math.round(b.rhr),Math.round(a.rhr),(b.rhr-a.rhr)/2],a.hrv&&b.hrv&&a.hrv-b.hrv>=2&&['HRV',Math.round(b.hrv),Math.round(a.hrv),(a.hrv-b.hrv)/5]].filter(q=>q&&String(q[1])!==String(q[2])).sort((p,q)=>q[3]-p[3]).slice(0,3);
+  const best=runs.reduce((q,r)=>!q||r.km>q.km?r:q,null),pd={...D,runs,gym:gym.length,gain:runs.reduce((s,r)=>s+(r.g&&+r.g.gain||0),0),gap:null,last:R.to,weeks:Object.values(wk)};
+  return{R,P,M,days,runs,gym,slip,up,best,ran:days.filter(x=>x.km>0).length,persona:_wrPersona(pd,6),N:days.length};
+}
+function monthCards(y,m){
+  const Q=_moMonth(y,m);if(!Q)return[];const{R,P,M,days,runs,gym,N}=Q,off=_wrDow(R.from),mon=R.label,mx=Math.max(1,...days.map(x=>x.km)),I=MO.ink,L=[];
+  const cal=(c,y0,mark)=>{'MTWTFSS'.split('').forEach((d,i)=>c.text(d,46+i*49.6,y0,18,{w:700,a:'center'}));const rows=Math.ceil((off+N)/7),rh=Math.min(56,(596-y0-30)/rows);days.forEach((x,i)=>mark(x,46+((i+off)%7)*49.6,y0+34+Math.floor((i+off)/7)*rh,i,rh));};
+  L.push({k:'month-cover',n:mon,bg:MO.yellow,go:'Start',share:false,draw(c){
+    const x=c.x;c.turn(195,266+(1-c.e(0,.6))*-420,-3,()=>{x.save();x.shadowColor='rgba(138,100,0,.35)';x.shadowBlur=34;x.shadowOffsetY=16;c.bar(-152,-200,304,400,'#fbf9f4',12);x.restore();x.save();x.beginPath();x.roundRect(-152,-200,304,400,12);x.clip();x.fillStyle=MO.fire;x.fillRect(-152,-200,304,72);x.restore();
+      c.text(R.y,0,-150,40,{a:'center',c:'#fff'});c.text(mon,0,-44,84,{a:'center',max:270});c.text(N,0,138,200,{a:'center'});});
+    const what=[runs.length&&_wrS(runs.length,'run'),gym.length&&_wrS(gym.length,'gym session')].filter(Boolean),y=c.text;c.text(`${N} days. ${what[0]||'Quiet, that one'}.`,24,540,40,{max:342});c.text(what[1]?`${what[1].replace(/^./,q=>q.toUpperCase())}. Let's have a look.`:'Let\'s have a look.',24,580,40,{max:342});}});
+  if(runs.length){const km=runs.reduce((s,r)=>s+r.km,0),d=Math.round(km)-Math.round(M.b.km);L.push({k:'month-ran',n:'How far',bg:MO.orange,draw(c){
+    c.h2(['You ran']);c.num(km,'km',172,{z:166});const y=c.para(!M.b.km?`${_wrS(Q.ran,'day')} out of ${N}.`:!d?`Exactly what ${P.label} did. Suspicious.`:`That's ${_wrN(Math.abs(d))} km ${d>0?'more':'less'} than ${P.label}. ${d>0?'':'Nobody\'s judging. The dots are, slightly.'}`,24,206,342);
+    cal(c,y+44,(x,X,Y,i,rh)=>{const s=c.x,r=x.km?Math.max(5,Math.sqrt(x.km/mx)*Math.min(24,rh*.46))*c.e(.1+i*.018,.4):2.6;s.globalAlpha=x.km?1:.35;s.fillStyle=I;s.beginPath();s.arc(X,Y,r,0,7);s.fill();s.globalAlpha=1;if(x.km>=mx*.6&&r>15)c.text(Math.round(x.km),X,Y+6,18,{w:700,a:'center',c:MO.orange});});}});}
+  if(Q.best&&runs.length>=3){const b=Q.best,sl=_rdNum((loadMorningData()[b.ds]||{}).sleep),dn=+b.ds.slice(8),was=loadRunData().filter(r=>r.date<b.ds&&+r.km>=b.km).map(r=>r.date).sort().pop(),far=was?Math.round((new Date(b.ds+'T12:00:00')-new Date(was+'T12:00:00'))/864e5):0;L.push({k:'month-best',n:'Your best day',bg:MO.blue,ink:'#fff',draw(c){
+    const x=c.x;c.h2(['Your best day']);const w=c.text(dn,20,204,210,{c:MO.volt});c.text(mon,20+w+12,204,44,{c:MO.volt,max:342-w-16});
+    const y=c.para(`A ${WR_DAYS[_wrDow(b.ds)]}. ${fmtKm(b.km)} km${b.secs?` in ${_wrClock(b.secs)}`:''}, ${!was?'the furthest you\'d ever been':far>=21?`your longest since ${WR_MONTHS[+was.slice(5,7)-1]}`:'the longest of the month'}${sl?`, on a sleep score of ${Math.round(sl)}`:''}.`,24,240,342),w2=342/N,h=560-y-34;
+    days.forEach((q,i)=>{const v=q.km?Math.max(5,h*q.km/mx*c.e(.1+i*.015)):2;x.globalAlpha=q.ds===b.ds?1:q.km?.45:.3;c.bar(24+i*w2,560-v,w2-2.4,v,q.ds===b.ds?MO.volt:'#fff',3);x.globalAlpha=1;});c.text(`1 ${mon.slice(0,3)}`,24,588,18,{w:700});c.text(`${N} ${mon.slice(0,3)}`,366,588,18,{w:700,a:'right'});}});}
+  if(gym.length>=2){const g=new Set(gym.map(s=>s.date)),sets=gym.reduce((s,q)=>s+(q.exercises||[]).reduce((t,e)=>t+(e.sets||[]).filter(z=>!z.warmup).length,0),0),pb=M.a.pbs;L.push({k:'month-gym',n:'In the gym',bg:MO.purple,draw(c){
+    c.h2(['You lifted']);c.num(gym.length,'times',172,{z:166});const y=c.para(`${_wrS(sets,'set')}. ${pb.length?`${pb.length===1?'One new best':`${pb.length} new bests`}, led by ${pb[0].name.toLowerCase()}.`:M.b.gym?`${P.label} managed ${M.b.gym}.`:'All of them counted.'}`,24,206,342);
+    cal(c,y+44,(x,X,Y,i,rh)=>{const s=c.x,on=g.has(x.ds),r=Math.min(20,rh*.4)*c.e(.1+i*.018,.4);s.globalAlpha=on?1:.35;s.fillStyle=I;if(on){s.beginPath();s.roundRect(X-r,Y-r,r*2,r*2,6);s.fill();}else{s.beginPath();s.arc(X,Y,2.6,0,7);s.fill();}s.globalAlpha=1;});}});}
+  if(Q.up.length)L.push({k:'month-better',n:'What got better',bg:MO.green,ink:MO.paper,draw(c){
+    const x=c.x,y=c.h2(['What got','better']);Q.up.forEach(([l,a,b],i)=>{const n=Q.up.length,Y=y+(n===1?110:58)+i*(n===2?180:142);c.text(l,24,Y,25,{w:700,max:342});x.globalAlpha=.55;const w=c.text(a,24,Y+68,50,{max:118});x.globalAlpha=1;const X=24+w+16,e=c.e(.15+i*.15,.5);x.strokeStyle=MO.volt;x.lineWidth=5;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(X,Y+52);x.lineTo(X+34*e,Y+52);x.moveTo(X+34*e-11,Y+41);x.lineTo(X+34*e,Y+52);x.lineTo(X+34*e-11,Y+63);x.stroke();c.text(b,X+54,Y+68,72,{c:MO.volt,max:366-X-54});});
+    c.para(`${P.label} on the left, ${mon} on the right.`,24,Q.up.length===1?y+250:600,342);}});
+  if(Q.slip){const{g,a,b}=Q.slip,on=ds=>goalsActiveOn(ds).some(q=>q.id===g.id);L.push({k:'month-slipped',n:'What slipped',bg:MO.paper,share:false,draw(c){
+    const x=c.x;c.h2(['What slipped']);c.num(String(a.on),a.on===1?'day':'days',172,{z:166,c:MO.fire});const y=c.para(`of ${g.name}, out of ${a.n}. ${P.label} managed ${b.on}. It's where you left it.`,24,206,342);
+    cal(c,y+44,(q,X,Y,i,rh)=>{const r=Math.min(19,rh*.4)*c.e(.1+i*.018,.4),d=goalDone(q.ds,g);if(d){x.fillStyle=MO.fire;x.beginPath();x.arc(X,Y,r,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=r*.2;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(X-r*.4,Y+r*.03);x.lineTo(X-r*.12,Y+r*.32);x.lineTo(X+r*.4,Y-r*.27);x.stroke();}else{x.globalAlpha=on(q.ds)?.35:.12;x.strokeStyle=I;x.lineWidth=2;x.beginPath();x.arc(X,Y,r,0,7);x.stroke();x.globalAlpha=1;}});}});}
+  if(Q.persona){const p=Q.persona,[a,...b]=p.name.split(' '),dm=Math.max(1,...days.map(q=>q.km));L.push({k:'month-who',n:'Who you were',bg:p.col,draw(c){
+    const x=c.x;c.text('This month you were',24,24,30);c.text(a,21,97,84);c.text(b.join(' '),21,169,84,{max:345});
+    days.forEach((q,i)=>{const A=i/N*Math.PI*2-Math.PI/2,r=104,z=r+8+46*q.km/dm*c.e(.15+i/N*.9,.4);x.strokeStyle=I;x.globalAlpha=q.km?1:.3;x.lineWidth=11;x.beginPath();x.moveTo(195+Math.cos(A)*r,366+Math.sin(A)*r);x.lineTo(195+Math.cos(A)*z,366+Math.sin(A)*z);x.stroke();});x.globalAlpha=1;
+    c.text(p.big,195,388,100,{a:'center',max:150});c.text(p.sub,195,416,20,{w:700,a:'center',max:170});c.para(p.say,24,562,342);}});}
+  return L;
+}
+function openMonthCards(y,m){const L=_card(()=>monthCards(y,m))||[],R=_mrRange(y,m);if(L.length<3)return;haptic('light');openMoment(L,{label:`Your ${R.label}`,own:`My ${R.label} ${R.y}`});}
+// Enough in the month to be worth watching
+const _moMonthOk=M=>!!M&&(M.a.runs>=3||M.a.gym>=3);
+
+// ── Headlines for Trends ── one thing worth knowing, above the boxes that hold the detail
+const _th={},_thAt={};
+function _thHtml(k,C){if(!C)return'';_th[k]=C;setTimeout(_thPaint,0);return`<canvas class="mo-head" data-th="${k}" style="aspect-ratio:390/${C.h};background:${C.bg};" role="img" aria-label="${esc(C.n)}"${C.tap?` onclick="${C.tap}"`:''}></canvas>`;}
+async function _thPaint(){
+  try{await Promise.all(['800 40px','700 40px'].map(f=>document.fonts.load(`${f} "Barlow Condensed"`)));}catch(e){}
+  document.querySelectorAll('canvas[data-th]').forEach(cv=>{const C=_th[cv.dataset.th];if(!C||cv.dataset.ok)return;cv.dataset.ok='1';_card(()=>{
+    const w=Math.round((cv.clientWidth||342)*Math.min(3,window.devicePixelRatio||1)),k=w/390;cv.width=w;cv.height=Math.round(C.h*k);const x=cv.getContext('2d'),t0=performance.now();
+    const still=_calm()||Date.now()-(_thAt[cv.dataset.th]||0)<6e5;_thAt[cv.dataset.th]=Date.now();
+    const f=()=>{if(!cv.isConnected)return;const t=still?99:(performance.now()-t0)/1000,c=_wrPen(x,t>2.2?99:t,C.ink||MO.ink);x.setTransform(k,0,0,k,0,0);x.fillStyle=C.bg;x.fillRect(0,0,390,C.h+1);x.translate(0,22);C.draw(c);cv.pen=c;if(t<=2.2)requestAnimationFrame(f);else cv.setAttribute('aria-label',c.log.map(l=>l.s).join(' '));};f();});});
+}
+function _thOverview(){
+  const w=_trWeeks(12),runs=loadRunData(),km=w.map(b=>runs.filter(r=>r.date>=b.a&&r.date<=b.b).reduce((s,r)=>s+(+r.km||0),0)),now=_trL4(km),was=_trP4(km);if(!(now>0)||!(was>0))return null;
+  const p=Math.round((now/was-1)*100),why=_loadDropWhy(),k=p<=-10?'down':p>=10?'up':'same',f=km.findIndex(v=>v>0),V=km.slice(f),mx=Math.max(...V),rd=_readinessByDay(56),av=(a,b)=>_trAvg(Object.keys(rd).filter(ds=>ds>=a&&ds<=b).map(ds=>rd[ds])),r1=av(w[8].a,w[11].b),r0=av(w[4].a,w[7].b),fresh=r1!=null&&r0!=null&&r1-r0>=3,tired=r1!=null&&r0!=null&&r0-r1>=3;
+  return{n:'Your running, the last 4 weeks',bg:{down:MO.orange,up:MO.volt,same:MO.sky}[k],h:404,draw(c){
+    c.h2([{down:'You\'ve eased off',up:'You\'re building',same:'Steady as you like'}[k]],{z:42});c.num(Math.round(now),'km a week',152,{z:150,uz:38});
+    c.para(k==='same'?`Within a whisker of the four weeks before.${fresh?' And fresher for it.':''}`:`That's ${Math.abs(p)}% ${p<0?'down':'up'} on the four weeks before.${p<0&&why?` ${why.replace(/&amp;/g,'&').replace(/&#39;|&#x27;/g,'\'').replace(/^./,q=>q.toUpperCase())}.`:p<0&&fresh?' Your legs approve: you\'re fresher.':p>0&&tired?' Your mornings have noticed.':p>0?' So far, so good.':''}`,24,184,342);
+    const W=342/V.length,b=344,h=108;V.forEach((v,i)=>{const q=Math.max(3,h*v/mx*c.e(.1+i*.04)),last=i>=V.length-4;c.x.globalAlpha=last?1:.32;c.bar(24+i*W,b-q,W-4,q,MO.ink,[4,4,0,0]);c.x.globalAlpha=1;});
+    c.text(V.length>=4?`${V.length} weeks ago`:'',24,b+20,17,{w:700});c.text('Now',366,b+20,17,{w:700,a:'right'});}};
+}
+function _thRun(){
+  const m=getFitnessModel();if(!m||m.series.length<5)return null;const S=m.series.map(x=>({ds:x.ds,s:timeForVdot(x.v*m.vdot/m.now,5)})),a=S[0],b=S[S.length-1],d=Math.round(a.s)-Math.round(b.s),k=d>=8?'up':d<=-8?'down':'same',n4=m.preds.find(q=>Math.abs(q.km-5)<.1),d4=n4&&n4.agoSecs!=null?n4.agoSecs-n4.secs:0,mn=WR_MONTHS[+a.ds.slice(5,7)-1],hi=Math.max(...S.map(q=>q.s)),lo=Math.min(...S.map(q=>q.s));
+  return{n:'Your predicted 5K',bg:MO.blue,ink:'#fff',h:440,draw(c){
+    const x=c.x,V=MO.volt;c.h2([{up:'You got faster',down:'A little slower',same:'Holding steady'}[k]],{z:42});c.num(k==='same'?_wrClock(b.s):_wrClock(Math.abs(d)),k==='same'?'5K':'',152,{z:150,c:V});
+    c.para(k==='same'?`Your predicted 5K, much the same as in ${mn}.`:`${k==='up'?'off':'added to'} your predicted 5K since ${mn}. ${k==='up'?d4>=5?`${_wrS(d4,'second')} of it came in the last four weeks.`:'The last four weeks have been about holding on to it.':'It comes back quicker than it went.'}`,24,184,342);
+    const T=Date.parse(a.ds),U=Date.parse(b.ds),X=ds=>36+(Date.parse(ds)-T)/Math.max(1,U-T)*318,Y=s=>256+(k==='same'&&hi-lo<8?.5:(hi-s)/Math.max(1,hi-lo))*88,e=c.e(.2,1.1)*(S.length-1);
+    x.strokeStyle=V;x.lineWidth=5;x.lineCap=x.lineJoin='round';x.beginPath();S.forEach((p,i)=>{if(i<=e)x[i?'lineTo':'moveTo'](X(p.ds),Y(p.s));});x.stroke();[a,b].forEach(p=>{x.fillStyle=V;x.strokeStyle=MO.blue;x.lineWidth=3;x.beginPath();x.arc(X(p.ds),Y(p.s),9,0,7);x.fill();x.stroke();});
+    const ya=Y(a.s),yb=Y(b.s);c.text(_wrClock(a.s),24,ya<290?ya-16:ya+34,26);c.text(_wrClock(b.s),366,yb>300?yb+34:yb-16,26,{a:'right'});c.text(mn,24,410,17,{w:700});c.text('Now',366,410,17,{w:700,a:'right'});}};
+}
+function _thGym(){
+  const since=_dsAgo(27),g=loadGymData().filter(s=>s.date>=since);if(g.length<2)return null;const S={};ALL_MUSCLE_GROUPS.forEach(m=>S[m]=0);g.forEach(s=>(s.exercises||[]).forEach(e=>_tallySets(S,e.name,(e.sets||[]).filter(x=>!x.warmup).length)));
+  const R=Object.entries(VOL_MUSCLE_TARGETS).filter(([m])=>!(legsByRunning()&&GC_LEG_MUSCLES.has(m))).map(([m,t])=>({m,t:t.min,n:S[m]||0,per:(S[m]||0)/4})).sort((a,b)=>a.per/a.t-b.per/b.t),low=R.filter(q=>q.per<q.t*.95),top=R[R.length-1],tot=g.reduce((s,q)=>s+(q.exercises||[]).reduce((t,e)=>t+(e.sets||[]).filter(z=>!z.warmup).length,0),0),W=low[0],rows=R.slice(0,7),n1=v=>String(+v.toFixed(1)),list=a=>a.length>1?`${a.slice(0,-1).join(', ')} and ${a[a.length-1]}`:a[0];
+  const say=W?`in four weeks. ${low.length>1?`${list(low.slice(1,4).map(q=>q.m.toLowerCase())).replace(/^./,q=>q.toUpperCase())} ${low.length>2?'are':'is'} short too.`:'Everything else is where it should be.'}${top.per>top.t&&low.length?` ${top.m} ${/s$/.test(top.m)&&top.m!=='Biceps'||/ceps$/.test(top.m)?'are':'is'} being spoiled.`:''}`:'in four weeks, and nothing has been left out. Suspiciously well organised.';
+  return{n:'Your sets, muscle by muscle',bg:MO.purple,h:264+rows.length*27+24,draw(c){
+    const x=c.x;c.h2([W?`Your ${W.m.toLowerCase()} got`:'All covered'],{z:42});c.num(W?n1(W.n):String(tot),W&&W.n===1?'set':'sets',152,{z:150,uz:42});const y=c.para(say,24,184,342)+34;
+    rows.forEach((q,i)=>{const Y=y+i*27,k=Math.min(1,q.per/q.t);c.text(q.m,24,Y,20,{w:700,max:96});x.globalAlpha=.2;c.bar(126,Y-14,164,16,MO.ink,5);x.globalAlpha=1;c.bar(126,Y-14,164*k*c.e(.1+i*.06),16,MO.ink,5);c.text(`${n1(q.per)} of ${q.t}`,366,Y,20,{w:700,a:'right'});});
+    c.text('Sets a week, against the least that keeps it growing',24,y+rows.length*27+6,13,{sans:1,max:342});}};
+}
+function _thWell(){
+  const M=loadMorningData(),N=[];for(let i=27;i>=0;i--){const ds=_dsAgo(i);N.push({ds,v:M[ds]?_rdNum(M[ds].sleep):null,al:!!(M[ds]&&Array.isArray(M[ds].tags)&&M[ds].tags.includes('alcohol'))});}
+  const have=N.filter(q=>q.v!=null);if(have.length<14)return null;const bad=have.filter(q=>q.v<60),ok=have.length-bad.length,al=bad.filter(q=>q.al).length,avg=have.reduce((s,q)=>s+q.v,0)/have.length;
+  const say=bad.length>=2&&al===bad.length?`${bad.length===2?'Both':'All of the'} rough ones followed a drink. Just saying.`:bad.length>=3&&al>=2?`${al} of the rough ones followed a drink. The others are on their own.`:!bad.length?`Average ${Math.round(avg)}. Whatever you're doing, keep doing it.`:`Average ${Math.round(avg)}. Rough means a sleep score under 60.`;
+  return{n:'Your last 28 nights',bg:MO.navy,ink:'#fff',h:414,draw(c){
+    const x=c.x;c.h2([ok?`${ok} fine night${ok===1?'':'s'}.`:'Not a fine night in it.',bad.length?`${bad.length} rough one${bad.length===1?'':'s'}.`:'Not one rough one.'],{z:42});c.para(say,24,108,342,{c:'#c5c8ea'});
+    N.forEach((q,i)=>{const X=46+(i%7)*49.6,Y=172+Math.floor(i/7)*50,r=18;x.fillStyle='#262a5c';x.beginPath();x.arc(X,Y,r,0,7);x.fill();if(q.v==null)return;const k=Math.max(.08,Math.min(.97,(q.v-30)/65))*c.e(.05+i*.02,.5),z=1-2*k;x.fillStyle=q.v<60?MO.orange:MO.moon;x.beginPath();x.arc(X,Y,r,-Math.PI/2,Math.PI/2);x.ellipse(X,Y,Math.abs(z)*r,r,0,Math.PI/2,-Math.PI/2,z>0);x.fill();});
+    c.text(`The last 28 nights. Fuller moon, better sleep.${have.length<28?' Dark: not logged.':''}`,24,374,13,{sans:1,max:342,c:'#c5c8ea'});}};
+}
+// Me: the best medal of the year (or ever, early in a year), above the cabinet
+function _thMedal(){
+  const y=dk(today()).slice(0,4),A=getTrophies().filter(t=>t.earned).sort((a,b)=>TROPHY_RANK[b.tier]-TROPHY_RANK[a.tier]||b.earned.localeCompare(a.earned)),Y=A.filter(t=>t.earned.startsWith(y)),T=Y.length?Y:A;if(!T.length)return null;
+  return{n:'Your best trophy',bg:MO.ink,ink:MO.cream,h:478,tap:`openTrophyCard('${T[0].id}')`,draw(c){c.h2([Y.length?'Your best this year':'Your best so far'],{z:42});_wrMedal(c,T,250);}};
 }
 
 // ── INIT ──

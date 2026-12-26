@@ -89,3 +89,9 @@ above the trophy, the run form first on Log and landing on how it went after sav
 way to the year's numbers, and labels that fit (the long run chart with 2 to 130 runs, the last towns of the year).
 
     node tests/everyday.js                   # must print "all good"   (--shots DIR saves the screens)
+
+`moments.js` draws every kind of card for a single moment (after a run, a gym PR, the morning, a race, the month, a trophy) and
+the headlines on Trends and Me, at four screen sizes, then taps through the app: an ordinary run stays a small strip, a PB takes
+the screen, the next question waits its turn, and whatever was on each page before is still there.
+
+    node tests/moments.js                    # must print "all good"   (--shots DIR saves the pictures, SAY=1 prints the words)

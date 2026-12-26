@@ -2078,6 +2078,13 @@ body.wr-on{overflow:hidden;}
 .wr-ban div{position:relative;display:flex;justify-content:space-between;align-items:center;}
 .wr-ban button{border:none;background:none;color:inherit;font-family:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 6px;cursor:pointer;}
 .wr-ban .go{font:700 18px var(--display);background:#0c0c0b;color:#d4ff3a;border-radius:22px;padding:0 20px;}
+.wr-again{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 18px 16px;margin-bottom:12px;}
+.wr-again>div{display:flex;align-items:center;gap:8px;}
+.wr-again b{flex:1;font:800 28px/1 var(--display);}
+.wr-again button{border:none;cursor:pointer;font:700 17px var(--display);min-height:44px;padding:0 18px;border-radius:22px;background:var(--surface2);color:var(--text);}
+.wr-again .go{background:#d4ff3a;color:#0c0c0b;}
+.wr-again .x{background:none;color:var(--text2);width:44px;padding:0;margin-right:-14px;display:flex;align-items:center;justify-content:center;}
+.wr-again svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;}
 @media (prefers-reduced-motion: reduce){.wr{animation:none;}}
 
 .checkin-paste{display:block;margin:-6px 0 16px;padding:8px 12px;border-radius:10px;border:1px dashed var(--border);background:none;color:var(--accent2);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;}
@@ -23757,8 +23764,8 @@ function _wrPick(D){
   const S=WR_CARDS.map((C,i)=>({C,i,s:_card(()=>C.up(D))||0})).filter(q=>q.s),must=S.filter(q=>q.s>=100),more=S.filter(q=>q.s>0&&q.s<100).sort((a,b)=>b.s-a.s).slice(0,WR_STORY-must.length);
   return{all:S.map(q=>q.C),story:[...must,...more].sort((a,b)=>a.i-b.i).map(q=>q.C)};
 }
-async function openYearStory(y,e){
-  if(e)e.stopPropagation();y=y||today().getFullYear();if(_wr)return;
+async function openYearStory(y,deck){   // deck: straight to all the cards
+  y=y||today().getFullYear();if(_wr)return;
   if(!_wrHas(y)){openYearReview(y);return;}
   _wr={y,busy:true};haptic('light');
   try{await Promise.all(['800 40px','700 40px','italic 800 40px'].map(f=>document.fonts.load(`${f} "Barlow Condensed"`)));}catch(x){}
@@ -23768,8 +23775,8 @@ async function openYearStory(y,e){
     <div class="wr-top"><div class="wr-seg"></div><div class="wr-tl"><span></span><button onclick="_wrX()" aria-label="Close"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div></div><div class="wr-foot"></div><div class="wr-deck" hidden></div></div>`;
   document.body.appendChild(el);document.body.classList.add('wr-on');
   _wr={y,D,...L,list:L.story,i:0,el,cv:el.querySelector('canvas'),raf:0,back:document.activeElement};
-  if(D.over&&state.wrSeen!==y){state.wrSeen=y;saveState();}
-  document.addEventListener('keydown',_wrKey);window.addEventListener('resize',_wrSize);_wrShow();el.focus({preventScroll:true});
+  const N=_wrNow();if(N&&N.y===y&&state.wrSeen!==N.id){state.wrSeen=N.id;saveState();}
+  document.addEventListener('keydown',_wrKey);window.addEventListener('resize',_wrSize);if(deck)_wrDeck();else _wrShow();el.focus({preventScroll:true});
   // Tap the right to go on and the left to go back; a swipe turns the card too, and isn't also a tap
   let x0=null,sw=false;el.querySelectorAll('.wr-zone').forEach(z=>{z.addEventListener('pointerdown',v=>{x0=v.clientX;sw=false;z.setPointerCapture(v.pointerId);});z.addEventListener('pointerup',v=>{const d=x0==null?0:v.clientX-x0;x0=null;if(Math.abs(d)>45){sw=true;_wrGo(d<0?1:-1);}});z.addEventListener('click',()=>{if(!sw)_wrGo(+z.dataset.go);sw=false;});});
 }
@@ -23799,7 +23806,7 @@ function _wrAgain(){_wr.list=_wr.story;_wr.i=0;_wr.at=0;_wrShow();}
 function _wrX(){if(_wr&&!_wr.deck&&_wr.list===_wr.all)_wrDeck();else _wrClose();}   // a card opened from the deck closes back to it
 function _wrClose(){
   const S=_wr;if(!S||S.busy)return;_wr=null;cancelAnimationFrame(S.raf);document.removeEventListener('keydown',_wrKey);window.removeEventListener('resize',_wrSize);document.body.classList.remove('wr-on');S.el.remove();
-  const c=document.getElementById('year-story');if(S.D.over&&c&&c.innerHTML){renderYearStoryBanner();toastMsg('It\'s in Trends whenever you want it again',3200);}
+  renderYearStoryBanner();
   if(S.back&&S.back.isConnected)S.back.focus({preventScroll:true});
 }
 async function _wrShare(){
@@ -23814,13 +23821,18 @@ async function _shareCanvas(c,name,title){
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
   toastMsg('Image saved');
 }
-// Today, all January: last year's story is ready. Gone once it's been opened; Later puts it away until tomorrow.
+// Today, from 15 December to the end of January. A big card until it's watched, then a small one to go back in by, until it's
+// put away. The finished year counts as new on 1 January, even if you watched it in December.
+function _wrNow(){const t=today(),m=t.getMonth(),y=t.getFullYear();return m===0?{y:y-1,over:true,id:`${y-1}`}:m===11&&t.getDate()>=15?{y,over:false,id:`${y} so far`}:null;}
 function renderYearStoryBanner(){
-  const el=document.getElementById('year-story');if(!el)return;const y=today().getFullYear()-1;
-  if(today().getMonth()!==0||weekOffset!==0||state.wrSeen===y||state.wrLater===dk(today())||!_wrHas(y)){el.innerHTML='';return;}
-  el.innerHTML=`<div class="wr-ban"><i aria-hidden="true">${y}</i><h3>Your ${y}<br>is ready</h3><p>One card at a time. About a minute.</p><div><button class="go" onclick="openYearStory(${y})">Watch it</button><button onclick="wrLater()">Later</button></div></div>`;
+  const el=document.getElementById('year-story');if(!el)return;const N=_wrNow(),y=N&&N.y;
+  if(!N||weekOffset!==0||state.wrShut===N.id||!_wrHas(y)){el.innerHTML='';return;}
+  if(state.wrSeen===N.id){el.innerHTML=`<div class="wr-again"><div><b>Your ${y}${N.over?'':' so far'}</b><button class="x" onclick="wrShut()" aria-label="Put away"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div><div><button class="go" onclick="openYearStory(${y})">Watch again</button><button onclick="openYearStory(${y},true)">All the cards</button></div></div>`;return;}
+  if(state.wrLater===dk(today())){el.innerHTML='';return;}
+  el.innerHTML=`<div class="wr-ban"><i aria-hidden="true">${y}</i><h3>Your ${y}<br>${N.over?'is ready':'so far'}</h3><p>${!N.over?'One card at a time. It keeps up with you until the 31st.':state.wrSeen===`${y} so far`?'The finished version. About a minute.':'One card at a time. About a minute.'}</p><div><button class="go" onclick="openYearStory(${y})">Watch it</button><button onclick="wrLater()">Later</button></div></div>`;
 }
 function wrLater(){state.wrLater=dk(today());saveState();renderYearStoryBanner();}
+function wrShut(){const N=_wrNow();if(!N)return;state.wrShut=N.id;saveState();renderYearStoryBanner();toastMsg('It\'s in Trends whenever you want it',3000);}
 // Trends: the years before this one that have a story
 function renderPastYears(){
   const now=today().getFullYear(),Y=[...new Set([...loadRunData(),...loadGymData()].map(r=>+(r.date||'').slice(0,4)))].filter(y=>y>2000&&y<now&&_wrHas(y)).sort((a,b)=>b-a);

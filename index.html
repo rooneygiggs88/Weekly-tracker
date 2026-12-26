@@ -21627,13 +21627,13 @@ function getRunDebrief(run){
     // One of a race plan's sessions is judged against that session, not against tempo running in general
     const sd=_hardDone(run.date),own=sd&&sd.run.loggedAt===run.loggedAt&&(sd.kind!=='long'||type==='Long')?sd:null,st=own&&_sessTargetSpk(own,+run.km),tgt=own?null:getRunTargetSpk(type);
     if(own){
-      const d=st?Math.round(spk-st):0,t2=st?`${_fmtSpk(spk)} overall, against about ${_fmtSpk(st)} for this session with its easy running included`:'',nm=own.label;
+      const d=st?Math.round(spk)-Math.round(st):0,t2=st?`${_fmtSpk(spk)} overall, against about ${_fmtSpk(st)} for this session with its easy running included`:'',nm=own.label;
       if(own.kind==='check'){head='5K test done';col='var(--st-go)';}
       else if(!st){head=`${nm} done`;col='var(--st-go)';}
       else if(d<=12){head=d<-20?'Quicker than planned':'On target';col='var(--st-go)';lines.push({col,text:`${t2}. ${d<-20?'Strong, but it should feel controlled. Going faster doesn\'t bring the goal closer.':'Right where it should be.'}`});}
       else{head='Slower than planned';col='var(--st-ready)';lines.push({col,text:`${t2}. Longer warm-ups, hills and wind all do that. How it felt says more, so your answer decides what comes next.`});}
     }else if(tgt){
-      const d=Math.round(spk-tgt); // + slower, - faster
+      const d=Math.round(spk)-Math.round(tgt); // + slower, - faster, by the paces as they're shown
       const blended=type==='Tempo'||type==='Intervals';
       const label={Easy:'easy-run',Recovery:'recovery-run',Long:'long-run',Tempo:'tempo-session',Intervals:'interval-session'}[type];
       const tTxt=`${_fmtSpk(spk)} against ~${_fmtSpk(tgt)}, your ${label} target${blended?' with warm-up and cool-down included':''}`;
@@ -23974,11 +23974,11 @@ function runCard(run){
       const x=c.x,cy=318,r=112,q=(1-2*Math.max(.12,Math.min(.9,sl/100)))*c.e(.1,.9);x.fillStyle=MO.ink;x.beginPath();x.arc(195,cy,r,0,7);x.fill();x.fillStyle=MO.moon;x.beginPath();x.arc(195,cy,r,-Math.PI/2,Math.PI/2);x.ellipse(195,cy,Math.abs(q)*r,r,0,Math.PI/2,-Math.PI/2,q>0);x.fill();
       c.text(`You slept ${Math.round(sl)}. You're normally ${Math.round(B.mean)}.`,195,474,26,{a:'center',max:342});c.para('Your fitness hasn\'t gone anywhere. An early one tonight, and judge the next run instead.',24,520,342);}};
   }
-  const sd=_hardDone(ds),own=sd&&sd.run.loggedAt===run.loggedAt&&(sd.kind!=='long'||type==='Long')?sd:null,tgt=spk&&(own||RUN_DEBRIEF_TYPE[run.effort])?(own?_sessTargetSpk(own,km):getRunTargetSpk(type)):null,db=getRunDebrief(run)||{},d=tgt?spk-tgt:0;
+  const sd=_hardDone(ds),own=sd&&sd.run.loggedAt===run.loggedAt&&(sd.kind!=='long'||type==='Long')?sd:null,tgt=spk&&(own||RUN_DEBRIEF_TYPE[run.effort])?Math.round((own?_sessTargetSpk(own,km):getRunTargetSpk(type))||0):null,db=getRunDebrief(run)||{},d=tgt?Math.round(spk)-tgt:0;
   const easy=['Easy','Recovery','Long'].includes(type)&&!own,lo=tgt?tgt-(own||easy?20:8):0,hi=tgt?tgt+(own?12:easy?30:8):0,yard=v=>`${Math.max(1,Math.round(v))} second${Math.round(v)>1?'s':''} a kilometre`;
   const before=runs.filter(r=>!same(r)&&(r.date<ds||(r.date===ds&&(r.ts||0)<(run.ts||0)))),max8=Math.max(0,...before.filter(r=>r.date>=dk(addDays(new Date(ds+'T12:00:00'),-56))).map(r=>+r.km||0)),longest=!!(ach&&/^Longest/.test(ach.head)),big8=km>=10&&before.length>=5&&km>max8;
   // The long ones: against the longest of each week before it
-  if((type==='Long'&&!(tgt&&spk<lo))||longest||big8){
+  if((type==='Long'&&!(tgt&&d<lo-tgt))||longest||big8){
     const mon=getMonday(new Date(ds+'T12:00:00')),W=Array.from({length:12},(_,i)=>{const a=dk(addDays(mon,-7*(11-i))),b=dk(addDays(mon,-7*(11-i)+6));return Math.max(0,...runs.filter(r=>r.date>=a&&r.date<=b&&r.date<=ds).map(r=>+r.km||0));}),f=Math.max(0,W.findIndex(v=>v>0)),V=W.slice(f),mx=Math.max(...V);
     const say=longest?(db0=>`The furthest you've ever gone${db0>0?`, by ${fmtKm(db0)} km`:''}. Sit down. You've earned a chair.`)(pbs.longest.length>1?pbs.longest[0].km-pbs.longest[1].km:0):big8?'Your longest in eight weeks. The stairs may have opinions tomorrow.':tgt&&d>30?'Slow is fine. Time on your feet is the whole point of these.':tgt?`${P(spk)} a kilometre, right where a long run should sit.`:'Another long one in the bank. They add up quietly.';
     return{...base,k:'long',bg:MO.navy,ink:'#fff',big:longest||big8,mini:[longest?'Your longest yet':'The big one\'s done',fmtKm(km),'km',secs?`${_wrClock(secs)}, ${P(spk)}/km`:''],draw(c){
@@ -23986,13 +23986,13 @@ function runCard(run){
       if(V.length>1){V.forEach((v,i)=>{const q=Math.max(v?6:3,h*v/mx*c.e(.1+i*.05));c.bar(24+i*w,572-q,w-3,q,i===V.length-1?MO.volt:'#6a72c9',3);});c.text(V.length>=4?`${_wrS(V.length-1,'week')} ago`:'',24,598,17,{w:700});c.text('Longest run each week',V.length>=4?195:24,598,17,{w:700,a:V.length>=4?'center':'left'});c.text('Now',366,598,17,{w:700,a:'right'});}}};
   }
   if(tgt){
-    const gap=spk<lo?lo-spk:spk>hi?spk-hi:0,word=type==='Tempo'||type==='Intervals'?type.toLowerCase():who.toLowerCase(),range=`${P(lo)} to ${P(hi)}`;
+    const fast=d<lo-tgt,slow=d>hi-tgt,gap=fast?lo-tgt-d:0,word=type==='Tempo'||type==='Intervals'?type.toLowerCase():who.toLowerCase(),range=`${P(lo)} to ${P(hi)}`;
     if(db.retag)return _rcGauge({...base,k:'retag',bg:MO.sky,mini:['That was an easy one',P(spk),'/km',`Logged as ${word}`]},{head:['That was','an easy one'],what,spk,lo,hi,tag:type,say:`Logged as ${word}, run at your easy pace. If that's what it was, change the tag under this and the plan will know.`});
-    if(easy&&spk<lo)return _rcGauge({...base,k:'hot',bg:MO.fire,mini:['Too hot',P(spk),'/km',`Easy is ${range}`]},{head:['Too hot'],what,spk,lo,hi,tag:'Easy',say:`${yard(gap).replace(/^./,q=>q.toUpperCase())} too keen. Easy runs only work if they're easy. ${_rcNextHard(ds)}`});
-    if(easy&&spk>hi)return _rcGauge({...base,k:'slow',bg:MO.sky,mini:['Properly easy',P(spk),'/km',`Easy is ${range}`]},{head:['Properly easy'],what,spk,lo,hi,tag:'Easy',say:'Slower than it needed to be, and none the worse for it. Easy days are for recovering, and you did.'});
+    if(easy&&fast)return _rcGauge({...base,k:'hot',bg:MO.fire,mini:['Too hot',P(spk),'/km',`Easy is ${range}`]},{head:['Too hot'],what,spk,lo,hi,tag:'Easy',say:`${yard(gap).replace(/^./,q=>q.toUpperCase())} too keen. Easy runs only work if they're easy. ${_rcNextHard(ds)}`});
+    if(easy&&slow)return _rcGauge({...base,k:'slow',bg:MO.sky,mini:['Properly easy',P(spk),'/km',`Easy is ${range}`]},{head:['Properly easy'],what,spk,lo,hi,tag:'Easy',say:'Slower than it needed to be, and none the worse for it. Easy days are for recovering, and you did.'});
     if(easy)return _rcGauge({...base,k:'easy',bg:MO.mint,mini:['Easy, done right',P(spk),'/km',`Easy is ${range}`]},{head:['Easy, done right'],what,spk,lo,hi,tag:'Easy',say:'Right in the range. Most people can\'t resist speeding up. You resisted.'});
-    if(spk<lo)return _rcGauge({...base,k:'keen',bg:MO.yellow,mini:['A bit keen',P(spk),'/km',`The plan was ${P(tgt)}`]},{head:['A bit keen'],what,spk,lo,hi,tag:'Plan',say:`${yard(tgt-spk).replace(/^./,q=>q.toUpperCase())} inside the plan. Strong, but this one should feel controlled, not raced.`});
-    if(spk>hi)return _rcGauge({...base,k:'short',bg:MO.paper,mini:['Not your day',P(spk),'/km',`The plan was ${P(tgt)}`]},{head:['Not your day'],what,spk,lo,hi,tag:'Plan',say:'Slower than planned. Hills, wind and a long warm-up all do that, and one run isn\'t a trend.'});
+    if(fast)return _rcGauge({...base,k:'keen',bg:MO.yellow,mini:['A bit keen',P(spk),'/km',`The plan was ${P(tgt)}`]},{head:['A bit keen'],what,spk,lo,hi,tag:'Plan',say:`${yard(-d).replace(/^./,q=>q.toUpperCase())} inside the plan. Strong, but this one should feel controlled, not raced.`});
+    if(slow)return _rcGauge({...base,k:'short',bg:MO.paper,mini:['Not your day',P(spk),'/km',`The plan was ${P(tgt)}`]},{head:['Not your day'],what,spk,lo,hi,tag:'Plan',say:'Slower than planned. Hills, wind and a long warm-up all do that, and one run isn\'t a trend.'});
     // On target: with the last few of the same kind for company
     const peers=own?[]:before.filter(r=>(RUN_DEBRIEF_TYPE[r.effort]||'Easy')===type&&_runSpk(r)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-6).map(_runSpk);
     return{...base,k:'nailed',bg:MO.volt,big:true,mini:['Nailed it',P(spk),'/km',`The plan was ${P(tgt)}`],draw(c){

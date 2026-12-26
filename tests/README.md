@@ -76,3 +76,10 @@ running, and a phone from before set-up. Each part's page must know if you're ne
 up, it's still there two weeks later, and an old run typed in late counts too.
 
     node tests/trophies.js                   # must print "all good"
+
+`year-story.js` opens the year as cards on four phones (a full year with Garmin, runs typed by hand, gym only, hardly
+anything) and checks every card at four screen sizes: nothing off the edge or overlapping, no card without data behind it,
+and the numbers against the raw log. Then the card on Today in January, tapping and swiping through, the deck, a shared
+picture, last year's total after a new goal is set, and December's "so far".
+
+    node tests/year-story.js                 # must print "all good"   (--shots DIR saves every card)

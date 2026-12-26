@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="335">
+<meta name="app-version" content="336">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2037,6 +2037,48 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .yr-st{display:inline-flex;align-items:center;gap:5px;margin-right:12px;font-size:12.5px;font-weight:600;}
 .yr-st i{width:9px;height:9px;border-radius:3px;}
 .yr-foot{font-size:12px;color:var(--text3);padding-top:12px;border-top:1px solid var(--border);}
+/* YOUR YEAR, THE STORY: full-screen cards (drawn on a canvas), the deck, and the card on Today */
+.wr{position:fixed;inset:0;z-index:260;background:#050504;display:flex;justify-content:center;animation:gfxIn .25s both;}
+body.wr-on{overflow:hidden;}
+.wr-stage{position:relative;width:100%;max-width:480px;height:100%;overflow:hidden;}
+.wr-stage>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+.wr button{font-family:inherit;border:none;background:none;cursor:pointer;color:inherit;}
+.wr svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;}
+.wr:focus{outline:none;}
+.wr-zone{position:absolute;top:0;bottom:0;width:32%;left:0;outline:none;touch-action:none;}
+.wr-zone.r{left:32%;width:68%;}
+.wr-zone:focus-visible{box-shadow:inset 0 0 0 3px var(--wi);}
+.wr-top{position:absolute;top:calc(12px + env(safe-area-inset-top));left:20px;right:20px;color:var(--wi);pointer-events:none;}
+.wr-seg{display:flex;gap:4px;min-height:3px;}
+.wr-seg i{flex:1;height:3px;border-radius:2px;background:currentColor;opacity:.24;}
+.wr-seg i.on{opacity:1;}
+.wr-tl{display:flex;justify-content:space-between;align-items:center;font-family:var(--display);font-weight:700;font-size:17px;}
+.wr-tl button,.wr-dh button{width:44px;height:44px;margin-right:-12px;display:flex;align-items:center;justify-content:center;pointer-events:auto;}
+.wr-tl svg,.wr-dh svg{width:20px;height:20px;stroke-width:2.4;}
+.wr-foot{position:absolute;left:24px;right:24px;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;color:var(--wf);pointer-events:none;}
+.wr-foot b{font-family:var(--display);font-style:italic;font-weight:800;font-size:24px;}
+.wr-foot button{pointer-events:auto;}
+.wr .wr-go{font-family:var(--display);font-weight:700;font-size:18px;min-height:46px;padding:0 20px;border-radius:24px;background:var(--b1);color:var(--b2);display:flex;gap:8px;align-items:center;}
+.wr-go svg{width:16px;height:16px;stroke-width:2;}
+.wr .wr-lk{font-family:var(--display);font-weight:700;font-size:18px;min-height:46px;text-decoration:underline;text-underline-offset:4px;}
+.wr-deck{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#0c0c0b;color:#f5f3ec;padding:calc(14px + env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom));}
+.wr-deck[hidden]{display:none;}
+.wr-dh{display:flex;justify-content:space-between;align-items:center;}
+.wr-dh h2{font-family:var(--display);font-weight:800;font-size:40px;line-height:1;}
+.wr-deck p{font-size:15px;line-height:1.45;color:#b9b5a9;margin:4px 0 18px;}
+.wr-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+.wr-grid button{padding:0;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #2d2c28;}
+.wr-grid canvas{display:block;width:100%;aspect-ratio:9/16;}
+.wr-deck>.wr-lk{display:block;width:100%;}
+.fold-more.wr-open{background:var(--text);color:var(--bg);text-align:center;}
+.wr-ban{position:relative;overflow:hidden;background:#d4ff3a;color:#0c0c0b;border-radius:var(--radius);padding:18px;margin-bottom:12px;}
+.wr-ban i{position:absolute;right:-14px;top:14px;font:800 190px/.8 var(--display);letter-spacing:-5px;transform:rotate(-7deg);opacity:.12;}
+.wr-ban h3{position:relative;font:800 44px/.92 var(--display);}
+.wr-ban p{position:relative;font-size:14px;font-weight:500;margin:8px 0 18px;}
+.wr-ban div{position:relative;display:flex;justify-content:space-between;align-items:center;}
+.wr-ban button{border:none;background:none;color:inherit;font-family:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 6px;cursor:pointer;}
+.wr-ban .go{font:700 18px var(--display);background:#0c0c0b;color:#d4ff3a;border-radius:22px;padding:0 20px;}
+@media (prefers-reduced-motion: reduce){.wr{animation:none;}}
 
 .checkin-paste{display:block;margin:-6px 0 16px;padding:8px 12px;border-radius:10px;border:1px dashed var(--border);background:none;color:var(--accent2);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;}
 
@@ -2806,6 +2848,7 @@ html.mod-off-books [data-mod~="books"]{display:none!important;}
     <div id="gym-resume"></div>
     <div id="today-rings"></div>
     <div id="garmin-card"></div>
+    <div id="year-story"></div>
     <div id="trophy-banner"></div>
     <div id="prev-card"></div>
     <div id="race-mode"></div>
@@ -7763,8 +7806,8 @@ function renderToday(){
   const readiness=viewingToday?_card(computeReadiness):null;
   _card(()=>renderReadinessHero(readiness,baseMonday));
   _card(renderGarminCard);
-  if(viewingToday){_card(()=>renderTodayRings(readiness));_card(renderTrophyBanner);_card(renderPrevCard);_card(renderRaceMode);_card(renderTodayBrief);_card(renderPlanCalendar);_card(renderTodayMeals);}
-  else{['today-rings','today-brief','trophy-banner','prev-card','race-mode','plan-cal-wrap','today-meals'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML='';});}
+  if(viewingToday){_card(()=>renderTodayRings(readiness));_card(renderYearStoryBanner);_card(renderTrophyBanner);_card(renderPrevCard);_card(renderRaceMode);_card(renderTodayBrief);_card(renderPlanCalendar);_card(renderTodayMeals);}
+  else{['today-rings','today-brief','year-story','trophy-banner','prev-card','race-mode','plan-cal-wrap','today-meals'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML='';});}
   const alertsEl=document.getElementById('alerts-slot');
   if(alertsEl)alertsEl.innerHTML=viewingToday?(_card(renderAnomalyAlerts)||''):'';
   const nudgeEl=document.getElementById('rest-day-nudge');
@@ -10650,6 +10693,7 @@ function renderTrends(){
     ${renderWeekReviewHistory()}
     ${renderMonthReviewHistory()}
     ${_yrIsReview()?'':renderYearCard()}
+    ${renderPastYears()}
   `;
 }
 
@@ -13049,7 +13093,7 @@ function getYearReview(year){
   const vo2=getVo2Log().filter(x=>inYear(x.date));
   const p=state.profile||{};
   const faChange=vo2.length>=2&&p.sex?Math.round((fitnessAgeFor(vo2[0].vo2,p.sex)-fitnessAgeFor(vo2[vo2.length-1].vo2,p.sex))*10)/10:null;
-  const impacts=getHabitImpacts().filter(f=>!f.pending&&f.size==='clear');
+  const impacts=(year<today().getFullYear()?getHabitImpacts(from,to):getHabitImpacts()).filter(f=>!f.pending&&f.size==='clear');
   const feet=garminOn()?getWalkStats(year):null;
   return{feet,year,runs:runs.length,km,secs,longest,fastest,gym:gym.length,sets,volume,prs,
     topLifts:Object.entries(topLifts).sort((a,b)=>b[1]-a[1]).slice(0,3),days:days.size,topMonth,bestWeeks,
@@ -13060,8 +13104,8 @@ function renderYearCard(){
   const y=getYearReview();
   if(!y.runs&&!y.gym)return'';
   const title=_yrIsReview()?`${y.year} in review`:`${y.year} so far`;
-  return`<div class="chart-card yr-card" onclick="openYearReview()" role="button" tabindex="0">
-    <div class="chart-card-header"><span class="chart-card-title">${title}</span><span class="chart-card-val yr-open">Open →</span></div>
+  return`<div class="chart-card yr-card" onclick="openYearStory()" role="button" tabindex="0">
+    <div class="chart-card-header"><span class="chart-card-title">${title}</span><span class="chart-card-val yr-open">Watch →</span></div>
     <div class="yr-teaser">
       <div><strong>${Math.round(y.km+getYearKmOffset()).toLocaleString('en-GB')}</strong><span>km run</span></div>
       <div data-mod="gym"><strong>${y.gym}</strong><span>gym sessions</span></div>
@@ -13069,26 +13113,26 @@ function renderYearCard(){
     </div>
   </div>`;
 }
-function openYearReview(){
-  const y=getYearReview();
+function openYearReview(year){
+  const y=getYearReview(year),past=y.year<today().getFullYear(),before=past?_wrKm(y.year,y.km).km-y.km:getYearKmOffset();   // km the goal counted from before you started logging
   const sec=(eyebrow,big,unit,lines)=>`<section class="yr-sec"><div class="yr-eyebrow">${eyebrow}</div><div class="yr-big">${big}<small>${unit}</small></div>${lines.filter(Boolean).map(l=>`<p>${l}</p>`).join('')}</section>`;
   const hrs=Math.round(y.secs/3600);
   const fmtLongest=y.longest?`Longest: <strong>${fmtKm(parseFloat(y.longest.km))} km</strong> on ${fmtShortDate(y.longest.date)}.`:'';
   const fmtFast=y.fastest?`Quickest 5k+ pace: <strong>${fmtPace(1/y.fastest.p)}</strong> over ${fmtKm(parseFloat(y.fastest.r.km))} km.`:'';
-  const goal=y.goal&&y.goal.isCurrentYear?`Year goal: <strong>${Math.round(y.goal.done).toLocaleString('en-GB')} of ${y.goal.g.targetKm.toLocaleString('en-GB')} km</strong>${y.goal.remaining>0?`, ${Math.round(y.goal.remaining)} to go.`:'. Done.'}`:'';
+  const goal=!past&&y.goal&&y.goal.isCurrentYear?`Year goal: <strong>${Math.round(y.goal.done).toLocaleString('en-GB')} of ${y.goal.g.targetKm.toLocaleString('en-GB')} km</strong>${y.goal.remaining>0?`, ${Math.round(y.goal.remaining)} to go.`:'. Done.'}`:'';
   const months=['','January','February','March','April','May','June','July','August','September','October','November','December'];
   const rdLine=y.mornings?`${[...RD_STATES].map(s=>y.states[s.key]?`<span class="yr-st"><i style="background:${s.col};"></i>${s.label} ${y.states[s.key]}</span>`:'').join('')}`:'';
   const imp=y.impacts.slice(0,2).map(f=>`<strong>${esc(f.label)}</strong>: ${f.better?'better':'worse'} mornings after`).join(' · ');
   document.getElementById('year-review-content').innerHTML=`
     <div class="checkin-modal-label">Your year</div>
-    <h3 class="yr-title">${y.year}${_yrIsReview()?' in review':' so far'}</h3>
-    ${sec('Running',Math.round(y.km+getYearKmOffset()).toLocaleString('en-GB'),' km',[`${y.runs} runs logged here${hrs?`, about ${hrs} hours on your feet`:''}${getYearKmOffset()>=1?`, plus ${Math.round(getYearKmOffset())} km from before you started logging`:''}.`,fmtLongest,fmtFast,goal])}
+    <h3 class="yr-title">${y.year}${past||_yrIsReview()?' in review':' so far'}</h3>
+    ${sec('Running',Math.round(y.km+before).toLocaleString('en-GB'),' km',[`${y.runs} runs logged here${hrs?`, about ${hrs} hours on your feet`:''}${before>=1?`, plus ${Math.round(before)} km from before you started logging`:''}.`,fmtLongest,fmtFast,goal])}
     ${sec('Lifting',y.gym,' sessions',[`${y.sets.toLocaleString('en-GB')} working sets, ${Math.round(y.volume/1000).toLocaleString('en-GB')} tonnes moved.`,y.prs?`<strong>${y.prs}</strong> new personal bests.`:'',y.topLifts.length?`Heaviest: ${y.topLifts.map(([n,w])=>`${esc(n)} ${w}kg`).join(' · ')}.`:''])}
     ${sec('Consistency',y.days,' training days',[y.bestWeeks?`Longest run of 3+ training days a week: <strong>${y.bestWeeks} weeks</strong>.`:'',y.topMonth?`Busiest month: <strong>${months[+y.topMonth[0]]}</strong>, ${y.topMonth[1]} training days.`:''])}
     ${y.feet&&y.feet.steps?sec('On your feet',Math.round(y.feet.footKm).toLocaleString('en-GB'),' km',[`${Math.round(y.feet.steps).toLocaleString('en-GB')} steps, Garmin's count.`,y.feet.n?`${y.feet.n} walks, ${Math.round(y.feet.km).toLocaleString('en-GB')} km of them${y.feet.longest?`; the longest ${fmtKm(y.feet.longest.km)} km`:''}.`:'',(()=>{const X=getStepsStats();return X&&X.bestDay&&X.bestDay.startsWith(String(y.year))?`Biggest day: <strong>${Math.round(X.n(X.bestDay)).toLocaleString('en-GB')}</strong> on ${fmtShortDate(X.bestDay)}.`:'';})()]):''}
     ${y.mornings?sec('Readiness',y.avgRd,' average',[`${y.mornings} morning check-ins.`,rdLine,imp?`Clearest habit effects: ${imp}.`:''] ):''}
     ${(y.wChange!=null||y.faChange!=null)?sec('Body',y.faChange!=null?(y.faChange>0?`−${y.faChange}`:`+${-y.faChange}`):(y.wChange>0?`+${y.wChange}`:`−${Math.abs(y.wChange)}`),y.faChange!=null?' years fitness age':' kg',[y.faChange!=null&&y.wChange!=null?`Bodyweight ${y.wChange>0?'up':'down'} ${Math.abs(y.wChange)} kg.`:'',y.vo2.length>=2?`VO2max ${y.vo2[0].vo2} → ${y.vo2[y.vo2.length-1].vo2}.`:'']):''}
-    <p class="yr-foot">${_yrIsReview()?'Here\'s to next year.':'This becomes your full year in review in December.'}</p>`;
+    <p class="yr-foot">${past||_yrIsReview()?'Here\'s to next year.':'This becomes your full year in review in December.'}</p>`;
   openModal('year-review-modal');
 }
 
@@ -13102,10 +13146,10 @@ const CHECKIN_TAGS=[
   {key:'stress',label:'Stressful day'},{key:'ill',label:'Feeling ill'},{key:'travel',label:'Travel'}];
 const IMPACT_MIN=5;
 function _impStats(a){const n=a.length;if(!n)return{n,m:null,sd:null};const m=a.reduce((x,y)=>x+y,0)/n;const sd=n>1?Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/(n-1)):0;return{n,m,sd};}
-function getHabitImpacts(){
+function getHabitImpacts(from,to){   // the last 180 days, unless told otherwise
   const morning=loadMorningData();
-  const cut=dk(addDays(today(),-180));
-  const todayStr=dk(today());
+  const cut=from||dk(addDays(today(),-180));
+  const todayStr=to||dk(today());
   const gym=loadGymData(),runs=loadRunData();
   // Next-morning outcomes
   const rows=Object.keys(morning).filter(ds=>ds>=cut&&ds<=todayStr&&morning[ds]).sort().map(ds=>{
@@ -15199,12 +15243,15 @@ function goalKm(r){const k=parseFloat(r.km)||0;return +String(r.date||'').slice(
 function getGoalRunKm(g){
   return Math.round(loadRunData().filter(r=>r.loggedAt&&r.loggedAt>=g.startedAt&&(r.date||'').startsWith(String(g.year))).reduce((a,r)=>a+goalKm(r),0)*100)/100;
 }
+// What a goal has counted, however far past the target
+function _goalCount(g){return Math.round((g.targetKm-g.startRemaining+getGoalRunKm(g))*100)/100;}
+// A new year's goal replaces the old one: what the old one came to is kept
+function _keepYearGoal(y){const old=state.yearRunGoal;if(!old||old.year>=y)return;state.goalHistory=state.goalHistory||[];state.goalHistory.push({year:old.year,targetKm:old.targetKm,done:Math.round(_goalCount(old))});}
 // One-time seed for 2026: 1,610km target, 651km remaining, counting down from first load.
 // Start this year's goal in one tap; runs already logged this year count towards it.
 function startYearGoal(km,e){
   if(e)e.stopPropagation();
-  const y=today().getFullYear(),old=state.yearRunGoal;
-  if(old&&old.year<y){const op=getYearGoalProgress();state.goalHistory=state.goalHistory||[];state.goalHistory.push({year:old.year,targetKm:old.targetKm,done:op?Math.round(op.done):null});}
+  const y=today().getFullYear();_keepYearGoal(y);
   const logged=loadRunData().filter(r=>r.date.startsWith(String(y))).reduce((a,r)=>a+(parseFloat(r.km)||0),0);
   state.yearRunGoal={year:y,targetKm:km,startRemaining:Math.max(0,y>=GOAL_EXACT_FROM?Math.round((km-logged)*100)/100:Math.round(km-logged)),startedAt:Date.now(),runsPerWeek:runsPerWeek(),capMode:'stretch'};
   _cwMemo={};saveState();haptic('success');toastMsg(`${y} goal set: ${km.toLocaleString('en-GB')} km`);renderToday();
@@ -15400,7 +15447,7 @@ function renderYearStoryCard(){
     ${rec?`<div class="ys-recs">${recs.map(([l,v,sub])=>`<div><span>${l}</span><b>${v}</b><em>${sub}</em></div>`).join('')}</div>`:''}
     <div class="ys-h">Every day of ${y}</div>
     ${yearHeatmap(y)}
-    <button class="fold-more" onclick="openYearReview()">The full review: gym, PRs, readiness →</button>
+    <button class="fold-more wr-open" onclick="openYearStory(${y})">Watch your ${y} →</button>
     ${rec&&rec.from>`${y}-01-07`?`<p class="ys-note">The app's log starts ${fmtD(rec.from)}; the ${fk(done)} km counts what you'd run before too.</p>`:''}
   </div>`;
 }
@@ -18876,7 +18923,7 @@ function saveYearGoal(){
   const prev=state.yearRunGoal;
   // Only restart the countdown if the numbers changed - changing just runs/week keeps it.
   if(prev&&prev.year===year&&prev.targetKm===target&&Math.abs(getYearGoalProgress().remaining-rem)<0.05)prev.runsPerWeek=_yearGoalRuns;
-  else state.yearRunGoal={year,targetKm:target,startRemaining:rem,startedAt:Date.now(),runsPerWeek:_yearGoalRuns};
+  else{_keepYearGoal(year);state.yearRunGoal={year,targetKm:target,startRemaining:rem,startedAt:Date.now(),runsPerWeek:_yearGoalRuns};}
   saveState();closeModal('year-goal-modal');toastMsg('Goal saved');haptic('success');renderToday();
 }
 
@@ -23382,6 +23429,403 @@ function saveGymSheet(){
 function setAppHr(v){if(!state.app)return;state.app.hr=!!v;saveState();haptic('light');openAppSettings();}
 function setAppRuns(v){const A=state.app;if(!A)return;A.runs=v;if(A.goal&&A.goal.type==='fitness')A.goal.runsPerWeek=v;_cwMemo={};saveState();haptic('light');openAppSettings();refreshActivePage();}
 function setAppWeeklyKm(v){if(!state.app||!state.app.goal)return;state.app.goal.weeklyKm=v;saveState();haptic('light');openAppSettings();refreshActivePage();}
+
+// ── YOUR YEAR, THE STORY ──
+// Full-screen cards about one year, tapped through: the 12 that stood out most, then the whole deck. Each card is drawn on a
+// canvas by one function, so the card on screen and the picture you share can't differ. A card whose data isn't there never
+// shows. Weight and nicotine have no card on purpose: every card has a Share button.
+const WR_MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const WR_DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const WR_MIN=10,WR_STORY=12;   // sessions before a year has a story; cards in it
+const _wrN=v=>Math.round(v).toLocaleString('en-GB');
+const _wrDate=(ds,short)=>{const d=new Date(ds+'T12:00:00');return`${d.getDate()} ${short?WR_MONTHS[d.getMonth()].slice(0,3):WR_MONTHS[d.getMonth()]}`;};
+const _wrClock=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),q=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${q}`:`${m}:${q}`;};
+const _wrHour=h=>`${h%12||12}${h<12?'am':'pm'}`;
+const _wrS=(n,w)=>`${_wrN(n)} ${w}${Math.round(n)===1?'':'s'}`;
+const _wrDow=ds=>(new Date(ds+'T12:00:00').getDay()+6)%7;
+function _wrHas(y){const p=String(y);return loadRunData().filter(r=>(r.date||'').startsWith(p)&&+r.km>0).length+loadGymData().filter(s=>(s.date||'').startsWith(p)).length>=WR_MIN;}
+// The year's km. A goal's own count (goalKm) can include km from before you started logging, and carries on past the target;
+// it also drops part-kms, so what's logged wins if it's more
+function _wrKm(y,logged){
+  const g=state.yearRunGoal,h=(state.goalHistory||[]).filter(x=>x.year===y&&x.done!=null).pop(),n=g&&g.year===y?_goalCount(g):h?h.done:null;
+  return n==null?{km:logged,target:null}:{km:Math.max(n,logged),goalKm:n,target:g&&g.year===y?g.targetKm:h.targetKm};
+}
+// Rough sunrise and sunset, in minutes on the clock that day: near enough to say "in the dark"
+function _wrSun(ds){
+  const d=new Date(ds+'T12:00:00'),n=Math.round((d-new Date(d.getFullYear(),0,1,12))/864e5),lat=((state.weatherLoc&&+state.weatherLoc.lat)||53)*Math.PI/180;
+  const dec=-23.44*Math.PI/180*Math.cos(2*Math.PI*(n+10)/365),half=Math.acos(Math.max(-1,Math.min(1,-Math.tan(lat)*Math.tan(dec))))*720/Math.PI;
+  const winter=Math.max(new Date(d.getFullYear(),0,1).getTimezoneOffset(),new Date(d.getFullYear(),6,1).getTimezoneOffset()),noon=725+(winter-d.getTimezoneOffset());
+  return[noon-half,noon+half];
+}
+function _wrData(y){
+  const td=dk(today()),from=`${y}-01-01`,over=td>`${y}-12-31`,last=over?`${y}-12-31`:td,inY=ds=>!!ds&&ds>=from&&ds<=last,D={y,over,last,name:(state.userName||'').trim()};
+  // Runs: yours, with Garmin's extras alongside, plus any Garmin run you never logged
+  const all=loadRunData(),G=garminOn()?gmView():null,rev={};
+  if(G)Object.entries(garminRunMatches()).forEach(([id,i])=>{rev[i]=G.acts[id];});
+  D.runs=all.map((r,i)=>({ds:r.date,km:+r.km||0,secs:parseTimeToSecs(r.time),start:_gmMins(r.startTime),hr:+r.hr||0,eff:_tlEffortKey(r.effort),name:(r.name||r.note||'').trim(),carbs:+r.carbs||0,g:(r.garminId&&G&&G.acts[r.garminId])||rev[i]||null})).filter(r=>inY(r.ds)&&r.km>0);
+  if(G)garminPendingRuns(from).filter(a=>inY(a.date)&&a.km>0).forEach(a=>D.runs.push({ds:a.date,km:a.km,secs:a.secs,start:_gmMins(a.start),hr:a.hr||0,eff:'',name:'',carbs:0,g:a}));
+  D.runs.sort((a,b)=>a.ds.localeCompare(b.ds)||(a.start||0)-(b.start||0));
+  const logged=D.runs.reduce((s,r)=>s+r.km,0);Object.assign(D,_wrKm(y,logged));
+  const days=D.days=[],at={};for(let d=new Date(y,0,1,12);d.getFullYear()===y;d=addDays(d,1)){const x={ds:dk(d),m:d.getMonth(),d:d.getDate(),km:0,lift:0};at[x.ds]=x;days.push(x);}
+  D.runs.forEach(r=>{at[r.ds].km+=r.km;});D.ran=days.filter(x=>x.km>0).length;
+  D.nowM=+last.slice(5,7)-1;D.months=WR_MONTHS.map((_,m)=>days.filter(x=>x.m===m).reduce((s,x)=>s+x.km,0));
+  // Weeks, Monday to Sunday, belonging to the year their Thursday is in
+  D.weeks=[];for(let m=getMonday(new Date(y,0,4,12));dk(addDays(m,3)).startsWith(String(y));m=addDays(m,7)){const w={ds:dk(m),km:0,n:0};for(let i=0;i<7;i++){const x=at[dk(addDays(m,i))];if(x&&x.km){w.km+=x.km;w.n++;}}D.weeks.push(w);}
+  D.longest=D.runs.reduce((b,r)=>!b||r.km>b.km?r:b,null);
+  D.fastest=D.runs.filter(r=>r.km>=5&&r.secs/r.km>=165).reduce((b,r)=>!b||r.secs/r.km<b.secs/b.km?r:b,null);
+  // The longest gap between runs, once there's been one
+  D.gap=null;{const R=days.filter(x=>x.km>0);for(let i=1;i<R.length;i++){const n=Math.round((new Date(R[i].ds+'T12:00:00')-new Date(R[i-1].ds+'T12:00:00'))/864e5)-1;if(!D.gap||n>D.gap.n)D.gap={n,from:dk(addDays(new Date(R[i-1].ds+'T12:00:00'),1)),back:R[i].ds};}}
+  // Gym
+  const gym=loadGymData().filter(s=>inY(s.date));D.gym=gym.length;D.lift=WR_MONTHS.map(()=>0);D.mus={};D.sets=0;
+  gym.forEach(s=>(s.exercises||[]).forEach(e=>{const S=(e.sets||[]).filter(x=>!x.warmup);D.sets+=S.length;const t=S.reduce((a,x)=>a+(parseFloat(x.weight)||0)*(parseFloat(x.reps)||0),0)/1000;D.lift[+s.date.slice(5,7)-1]+=t;at[s.date].lift+=t;
+    const cx=exCat(e.name),m=cx?cx.m[0]:getExerciseMuscles(e.name)[0];if(m&&S.length)D.mus[m]=(D.mus[m]||0)+S.length;}));
+  D.tonnes=D.lift.reduce((a,b)=>a+b,0);D.day=D.runs.length?'km':'lift';   // the bars on the cover and the last card
+  const L={};let prs=0;[...loadGymData()].sort((a,b)=>(a.date||'').localeCompare(b.date||'')).filter(s=>(s.date||'')<=last).forEach(s=>(s.exercises||[]).forEach(e=>{const w=Math.max(0,...(e.sets||[]).filter(x=>!x.warmup).map(x=>parseFloat(x.weight)||0));if(!e.name||w<=0)return;const o=L[e.name]=L[e.name]||{best:0};
+    if(inY(s.date)){if(o.best&&w>o.best)prs++;if(o.a==null)o.a=w;o.b=Math.max(o.b||0,w);}o.best=Math.max(o.best,w);}));
+  D.prs=prs;D.lifted=Object.entries(L).filter(([,o])=>o.a&&o.b>o.a).map(([n,o])=>({n,a:o.a,b:o.b})).sort((p,q)=>(q.b-q.a)-(p.b-p.a))[0]||null;
+  // Start times, runs and gym together
+  D.hours=new Array(24).fill(0);D.runs.forEach(r=>{if(r.start!=null)D.hours[Math.floor(r.start/60)%24]++;});gym.forEach(s=>{if(s.ts)D.hours[new Date(s.ts).getHours()]++;});
+  D.wd=[0,0,0,0,0,0,0];D.runs.forEach(r=>{D.wd[_wrDow(r.ds)]+=r.km;});
+  // Garmin's extras
+  const pl={};D.runs.forEach(r=>{const p=r.g&&r.g.place;if(p)pl[p]=(pl[p]||0)+1;});D.places=Object.entries(pl).sort((a,b)=>b[1]-a[1]);
+  const sum=k=>D.runs.reduce((s,r)=>s+(r.g&&+r.g[k]||0),0);
+  D.gain=sum('gain');D.cal=sum('cal');D.runSteps=D.runs.reduce((s,r)=>s+(r.g?(+r.g.steps||(+r.g.cad||0)*r.g.secs/60):0),0);
+  D.bb=D.runs.reduce((s,r)=>s+Math.max(0,-(r.g&&+r.g.bb||0)),0);
+  D.zones=[0,1,2,3,4].map(i=>D.runs.reduce((s,r)=>s+(r.g&&r.g.z?+r.g.z[i]||0:0),0)/3600);D.zoned=D.runs.filter(r=>r.g&&r.g.z).length;
+  D.beats=D.runs.reduce((s,r)=>s+(r.g&&r.g.z&&r.hr?r.hr*r.secs/60:0),0);
+  const W=G?getWalkStats(y):null;D.steps=W?W.steps:0;D.walks=W?W.n:0;D.walkKm=W?W.km:0;
+  const st=gmSteps();D.stepM=WR_MONTHS.map((_,m)=>Object.keys(st).filter(ds=>inY(ds)&&+ds.slice(5,7)-1===m).reduce((s,ds)=>s+(+st[ds].steps||0),0));
+  // Mornings
+  const M=loadMorningData(),mk=Object.keys(M).filter(ds=>inY(ds)&&M[ds]);D.mornings=mk.length;D.ill=mk.filter(ds=>Array.isArray(M[ds].tags)&&M[ds].tags.includes('ill')).length;
+  D.isIll=(a,b)=>mk.some(ds=>ds>=a&&ds<=b&&Array.isArray(M[ds].tags)&&M[ds].tags.includes('ill'));
+  D.sleep=WR_MONTHS.map((_,m)=>{const v=days.filter(x=>x.m===m&&x.ds<=last).map(x=>(M[x.ds]&&_rdNum(M[x.ds].sleep))||(G&&G.days[x.ds]&&+G.days[x.ds].sleep)||0).filter(v=>v>0);return v.length>=5?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null;});
+  const eff=mk.length>=IMPACT_MIN*2?getHabitImpacts(from,last).filter(f=>!f.pending&&f.size!=='none'&&f.score&&Math.abs(f.score.diff)>=1&&f.score.diff>0===f.better).map(f=>({key:f.key,label:f.label.replace(/ \(Garmin.*\)$/,'').replace('Training that finishes after 7pm','Training past 7pm').replace(/^A walk of (\d+) minutes or more$/,'A walk of $1+ minutes'),v:Math.round(f.score.diff),clear:f.size==='clear'})):[];
+  D.eff=[...eff.filter(f=>f.v>0).sort((a,b)=>b.v-a.v).slice(0,3),...eff.filter(f=>f.v<0).sort((a,b)=>b.v-a.v).slice(-3)];
+  // Habits: the longest unbroken run of one, and the days every one was ticked
+  D.streak=null;D.perfect=0;const past=days.filter(x=>x.ds<=last);
+  allDailyGoals().forEach(g=>{let n=0;past.forEach((x,i)=>{if(goalDone(x.ds,g)){n++;if(!D.streak||n>D.streak.n)D.streak={name:g.name,n,to:x.ds,from:past[i-n+1].ds};}else n=0;});});
+  past.forEach(x=>{const A=goalsActiveOn(x.ds);if(A.length&&A.every(g=>goalDone(x.ds,g)))D.perfect++;});
+  // Races, with what you were after
+  const seen=new Set(),rc=[state.race,...(state.extraRaces||[]),...(state.pastRaces||[])].filter(r=>r&&inY(r.date)&&!seen.has(r.date)&&seen.add(r.date)).map(r=>{const q=_raceRun(r);return q&&+q.km>=+r.km*.95?{ds:r.date,name:(r.name||'').trim(),km:+r.km,secs:parseTimeToSecs(q.time),goal:parseTimeToSecs(r.goalTime)}:null;}).filter(r=>r&&r.secs>0);
+  D.runs.filter(r=>r.eff==='Race'&&r.secs>0&&!seen.has(r.ds)).forEach(r=>rc.push({ds:r.ds,name:r.name,km:r.km,secs:r.secs,goal:0}));
+  D.races=rc.sort((a,b)=>a.ds.localeCompare(b.ds));
+  // Predicted 5K, month by month, on the scale the race predictor uses today
+  D.pred=[];{const F=getFitnessModel(),E=vo2RunEstimates(all),raw=F?_vo2At(E,td):null;if(raw)WR_MONTHS.forEach((_,m)=>{const e=dk(new Date(y,m+1,0,12)),ds=e<last?e:last;if(m>D.nowM)return;const v=_vo2At(E,ds);if(v)D.pred.push({m,s:Math.round(timeForVdot(v*F.vdot/raw,5))});});}
+  // Ahead of or behind the goal, day by day, from the first run logged
+  D.chase=null;if(D.target&&D.runs.length){const N=days.length,own={};all.forEach(r=>{if(inY(r.date))own[r.date]=(own[r.date]||0)+goalKm(r);});let c=D.goalKm-Object.values(own).reduce((a,b)=>a+b,0);const f=days.findIndex(x=>x.km>0),P=[];past.forEach((x,i)=>{c+=own[x.ds]||0;if(i>=f)P.push({i,ds:x.ds,v:c-D.target*(i+1)/N,c});});
+    const lo=P.reduce((a,b)=>b.v<a.v?b:a),hi=P.reduce((a,b)=>b.v>a.v?b:a),back=P.find(q=>q.i>lo.i&&q.v>=0)||null,fin=P.find(q=>q.c>=D.target-0.05)||null;if(P.length>=30)D.chase={P,lo,hi,back,fin,N};}
+  D.tro=getTrophies().filter(t=>t.earned&&inY(t.earned)).sort((a,b)=>TROPHY_RANK[b.tier]-TROPHY_RANK[a.tier]||b.earned.localeCompare(a.earned));
+  D.persona=_wrPersona(D);
+  return D;
+}
+// ── Who you were ── each scored against what a strong case looks like (1 = that's you); the highest wins
+const WR_WHO={
+  metro:['The Metronome','Same again, every week','#d4ff3a','M10 44L18 6h12l8 38zM24 34L36 8'],
+  dawn:['The Dawn Patrol','Out before 7am','#ffb36b','M4 40h40M12 40a12 12 0 0 1 24 0M24 10v8M7 20l5 5M41 20l-5 5'],
+  long:['The Long Hauler','Lives for the long one','#6fd3ff','M4 36c10 0 8-24 20-24s10 24 20 24'],
+  agent:['The Double Agent','Runs and lifts equally','#b88cff','M12 24h24M12 12v24M36 12v24M4 18v12M44 18v12'],
+  goat:['The Mountain Goat','Climbs on purpose','#5ee0a0','M4 42L18 14l8 14 6-10 12 24z'],
+  speed:['The Speed Merchant','Easy runs? What are those','#ff8f6b','M28 4L12 26h12l-4 18 16-24H24z'],
+  back:['The Comeback','Gone a while. Returned','#ff8fc0','M40 24a16 16 0 1 1-6-12M36 3v10H26'],
+  wkend:['The Weekender','Monday to Friday: no','#ffcf3f','M8 12h32v30H8zM8 22h32M16 6v8M32 6v8']};
+function _wrPersona(D){
+  const R=D.runs,n=R.length;if(n<WR_MIN)return null;
+  const f=D.weeks.findIndex(w=>w.n),wk=D.weeks.filter((w,i)=>i>=f&&w.ds<=D.last),n3=wk.filter(w=>w.n>=3).length,timed=R.filter(r=>r.start!=null),early=timed.filter(r=>r.start<420).length;
+  const km=R.reduce((s,r)=>s+r.km,0),lk=wk.filter(w=>w.n>=2),lr={};R.forEach(r=>{const k=dk(getMonday(new Date(r.ds+'T12:00:00')));lr[k]=Math.max(lr[k]||0,r.km);});const lkm=lk.reduce((s,w)=>s+(lr[w.ds]||0),0),lall=lk.reduce((s,w)=>s+w.km,0);
+  const fast=R.filter(r=>['Tempo','Intervals','Race'].includes(r.eff)).length,we=R.filter(r=>_wrDow(r.ds)>4).length,gk=R.filter(r=>r.g&&r.g.gain!=null).reduce((s,r)=>s+r.km,0);
+  const since=D.gap?R.filter(r=>r.ds>=D.gap.back).length:0,pc=v=>Math.round(v*100);
+  const S={
+    metro:{s:wk.length>=8?n3/wk.length/.85:0,big:String(n3),sub:`of ${wk.length} weeks`,say:'Three runs or more, nearly every single week. Not flashy. Slightly alarming.'},
+    dawn:{s:timed.length>=10?early/timed.length/.5:0,big:String(early),sub:'runs before 7am',say:'Out and back before most people have found their socks.'},
+    long:{s:lall?lkm/lall/.55:0,big:pc(lall?lkm/lall:0)+'%',sub:'of km in long runs',say:'One big run a week, and the others are there to make up the numbers.'},
+    agent:{s:D.gym>=20?Math.min(n,D.gym)/Math.max(n,D.gym)/.8:0,big:String(D.gym),sub:`lifts, ${n} runs`,say:'Runners think you lift. Lifters think you run. Both are right.'},
+    goat:{s:gk>=50?D.gain/gk/14:0,big:String(Math.round(gk?D.gain/gk:0)),sub:'metres up per km',say:'There was a flat way round. You know there was.'},
+    speed:{s:fast/n/.4,big:String(fast),sub:`of ${n} runs were hard`,say:'You\'ve heard of easy pace. You\'ve just never met it.'},
+    back:{s:D.gap&&D.gap.n>=21&&since>=10?Math.min(1.05,D.gap.n/30):0,big:String(D.gap?D.gap.n:0),sub:'days away',say:`Back on ${D.gap?_wrDate(D.gap.back):''}, and ${since} runs since. That's the hard bit.`},
+    wkend:{s:we/n/.7,big:pc(we/n)+'%',sub:'of runs at weekends',say:'The working week is for working. Apparently.'}};
+  const k=Object.keys(S).sort((a,b)=>S[b].s-S[a].s)[0],w=WR_WHO[k];
+  return{k,name:w[0],col:w[2],...S[k],on:k==='metro'?wk.map(x=>x.n>=3?1:.18):wk.map(x=>.18+.82*x.km/Math.max(1,...wk.map(q=>q.km)))};
+}
+// ── The pen ── every card draws in a space 390 wide and about 612 tall
+function _wrPen(x,t,ink){
+  const F=(z,o)=>o.sans?`${o.w||500} ${z}px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif`:o.mono?`${o.w||500} ${z}px ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace`:`${o.it?'italic ':''}${o.w||800} ${z}px "Barlow Condensed","Arial Narrow",sans-serif`;
+  const c={x,t,ink,log:[],
+    e:(d,u=.7)=>{const p=Math.max(0,Math.min(1,(t-d)/u));return 1-Math.pow(1-p,3);},
+    wid(s,z,o={}){x.font=F(z,o);return x.measureText(s).width;},
+    // o: w weight, c colour, a align, max widest it may be (shrinks to fit), sans, mono, it, free (left out of the layout check)
+    text(s,px,py,z,o={}){s=String(s);if(o.max){const w=c.wid(s,z,o);if(w>o.max)z=z*o.max/w;}const w=c.wid(s,z,o);x.textAlign=o.a||'left';x.fillStyle=o.c||ink;x.fillText(s,px,py);x.textAlign='left';
+      const l=o.a==='center'?px-w/2:o.a==='right'?px-w:px;c.log.push({s,l,r:l+w,t:py-z*(o.sans||o.mono?.74:.7),b:py,z,free:!!o.free});return w;},
+    // Wrapped small print; gives back the last baseline
+    para(s,px,py,max,o={}){const z=o.z||15,lh=o.lh||21,W=String(s).split(' ');o={sans:1,...o};let line='',y=py;const put=()=>{c.text(line,o.a==='center'?px+max/2:px,y,z,o);};
+      W.forEach(w=>{const q=line?line+' '+w:w;if(line&&c.wid(q,z,o)>max){put();y+=lh;line=w;}else line=q;});put();return y;},
+    h2(lines,o={}){const z=o.z||46;let y=(o.y||0)+z*.78;lines.forEach((l,i)=>{if(i)y+=z*.94;c.text(l,24,y,z,{max:342});});return y;},
+    // A huge number, counting up when n is given, with its unit; shrinks to fit
+    num(v,unit,y,o={}){let z=o.z||176;const S=typeof v==='string'?v:_wrN(v),uz=o.uz||44,u=unit?c.wid(unit,uz)+9:0,w=c.wid(S,z),max=(o.max||342)-u;if(w>max)z*=max/w;const now=typeof v==='string'?v:_wrN(v*c.e(.05,.9)),X=o.x||21,w2=c.text(now,X,y,z,{c:o.c});if(unit)c.text(unit,X+w2+9,y,uz,{c:o.c});return y;},
+    bar(px,py,w,h,col,r=4){if(w<=0||h<=0)return;x.fillStyle=col;x.beginPath();x.roundRect(px,py,w,h,typeof r==='number'?Math.min(r,w/2,h/2):r);x.fill();},
+    turn(px,py,deg,f){x.save();x.translate(px,py);x.rotate(deg*Math.PI/180);const n=c.log.length;f();c.log.slice(n).forEach(q=>{q.free=true;});x.restore();}};
+  return c;
+}
+// Twelve bars along the bottom, the best one solid
+function _wrMonthBars(c,V,now,hi,col){
+  const mx=Math.max(...V,1);V.forEach((v,i)=>{const X=24+i*28.7,h=v/mx*270*c.e(.15+i*.04);c.x.globalAlpha=i===hi?1:.26;c.bar(X,584-h,25,h,col,[4,4,0,0]);c.x.globalAlpha=i>now?.4:1;c.text(WR_MONTHS[i][0],X+12.5,604,16,{w:700,a:'center'});c.x.globalAlpha=1;});
+}
+const WR_LAT=[[50.07,-5.72,1],[50.12,-5.54],[50.47,-4.72],[50.64,-4.36],[50.74,-4],[50.72,-3.53,1],[51.02,-3.1],[51.45,-2.59,1],[51.86,-2.24],[52.19,-2.22],[52.71,-2.75,1],[53.19,-2.89],[53.39,-2.59],[53.76,-2.7,1],[54.05,-2.8],[54.33,-2.74],[54.66,-2.75],[54.89,-2.93,1],[55.33,-3.44],[55.86,-4.25,1],[56.1,-4.6],[56.68,-5.1],[56.82,-5.11,1],[57.14,-4.68],[57.48,-4.22,1],[57.88,-4.03],[58.12,-3.65],[58.44,-3.09],[58.64,-3.07,1]];
+const WR_TIER={diamond:['#b88cff','#6fd3ff','#d4ff3a','#ff8fc0'],plat:['#7fd6e8','#d6f6ff','#6fb7d8','#e9fbff'],gold:['#e0b43a','#ffe9a3','#c98f1c','#ffdf80'],silver:['#9aa7b8','#e6ebf2','#7c899b','#cfd7e2'],bronze:['#c98a4b','#f0c79b','#a5662b','#e2ab74']};
+// Every card, in the order it plays. up(D): 0 if there's nothing to say, else how much it stood out; 100 always plays,
+// -1 is for the deck only.
+const WR_CARDS=[
+  {k:'cover',n:'Cover',bg:'#d4ff3a',up:()=>100,draw(c,D){
+    const x=c.x;c.turn(195,262,-4*c.e(0,.6),()=>{
+      x.save();x.shadowColor='rgba(70,90,0,.35)';x.shadowBlur=30;x.shadowOffsetY=16;x.fillStyle='#fbf9f4';x.fillRect(-168,-250,336,500);x.restore();
+      x.fillStyle='#0c0c0b';x.fillRect(-168,-250,336,58);c.text((D.name||'Form').toUpperCase(),0,-210,30,{a:'center',c:'#d4ff3a',max:260});
+      if(D.photo){const im=D.photo,r=_cropRect(im.naturalWidth,im.naturalHeight,336,186,D.crop);x.drawImage(im,r.sx,r.sy,r.sw,r.sh,-168,-192,336,186);}
+      else{x.fillStyle='#21211e';x.fillRect(-168,-192,336,186);const mx=Math.max(.1,...D.days.map(q=>q[D.day]));D.days.forEach((q,i)=>{if(!q[D.day])return;const h=170*q[D.day]/mx*c.e(.2+i/900);x.fillStyle='#d4ff3a';x.fillRect(-160+i*320/D.days.length,-6-h,1.3,h);});}
+      c.text(D.y,-2,164,186,{a:'center',max:316});c.text(D.over?'1 January to 31 December':`1 January to ${_wrDate(D.last)}, so far`,0,206,21,{w:700,a:'center'});
+      [[-150,-232],[150,-232],[-150,234],[150,234]].forEach(([px,py])=>{x.fillStyle='#d4ff3a';x.beginPath();x.arc(px,py,6.5,0,7);x.fill();});});
+    c.text('Right. Let\'s see',24,574,34);c.text('what you did.',24,607,34);}},
+  {k:'total',n:'Total km',bg:'#0c0c0b',ink:'#f5f3ec',up:D=>D.km>=20?100:0,draw(c,D){
+    const x=c.x,V='#d4ff3a',f=Math.min(1,D.km/1610),X=l=>160+(l+5.72)*34,Y=l=>216+(58.64-l)*45;
+    c.num(D.km,'',123,{c:V});c.text('km, on foot',24,170,40);
+    const K=LEJOG.map(q=>q[1]/1610),pts=WR_LAT.map((q,i)=>[X(q[1]),Y(q[0]),K[i]]),line=(to,col,w)=>{x.strokeStyle=col;x.lineWidth=w;x.lineJoin=x.lineCap='round';x.beginPath();x.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++){const[a,b]=[pts[i-1],pts[i]];if(b[2]<=to)x.lineTo(b[0],b[1]);else{const p=(to-a[2])/(b[2]-a[2]);if(p>0)x.lineTo(a[0]+(b[0]-a[0])*p,a[1]+(b[1]-a[1])*p);break;}}x.stroke();};
+    line(1,'#33332e',4);const go=f*c.e(.2,1.6);line(go,V,4);
+    WR_LAT.forEach((q,i)=>{if(!q[2])return;const on=K[i]<=go+1e-6;x.fillStyle='#0c0c0b';x.strokeStyle=on?V:'#4a4942';x.lineWidth=3.5;x.beginPath();x.arc(pts[i][0],pts[i][1],6,0,7);x.fill();x.stroke();c.text(LEJOG[i][0],pts[i][0]+14,pts[i][1]+(i===5?14:6),19,{w:700,c:K[i]<=f+1e-6?'#f5f3ec':'#8a8579'});});
+    let i=0;while(i<K.length-1&&K[i+1]<=f+1e-6)i++;const mi=_wrN(D.km/1.609344);
+    const y=c.para(f>=1?`That's ${mi} miles. Land's End to John o' Groats, the whole way up.`:`That's ${mi} miles. Up the country from Land's End, it gets you ${i?'to '+LEJOG[i][0]:'going'}.`,24,238,124);
+    c.para(`Or ${_wrN(D.km/.4)} laps of a track, with worse scenery.`,24,y+44,118,{c:'#b9b5a9'});}},
+  {k:'days',n:'Every day',bg:'#f2efe7',ink:'#121210',up:D=>D.ran>=20?62:0,draw(c,D){
+    c.h2(['You ran on',_wrS(D.ran,'day')]);
+    const K=D.days.map(q=>q.km).filter(Boolean).sort((a,b)=>a-b),mx=K[K.length-1],s=Math.min(24/K[Math.floor(K.length*.9)],60/mx),top=D.days.find(q=>q.km===mx),race=D.races.find(r=>r.ds===top.ds);
+    for(let m=0;m<12;m++){const y=124+m*38;c.text(WR_MONTHS[m].slice(0,3),24,y,16,{w:700});}
+    D.days.forEach((q,i)=>{const y=124+q.m*38,X=66+(q.d-1)*9.7,hot=q===top;c.x.globalAlpha=q.km?1:q.ds>D.last?.07:.16;const h=q.km?Math.max(3,q.km*s)*c.e(.1+i/500,.5):2;c.bar(X,y-h,7.4,h,hot?'#e5531f':'#121210',1.5);c.x.globalAlpha=1;});
+    const X=66+(top.d-1)*9.7,lab=race?(race.name||'Race'):`${fmtKm(mx)} km`,w=Math.min(120,c.wid(lab,16,{w:700}));c.text(lab,X+11+w>366?X-5-w:X+11,124+top.m*38-26,16,{w:700,max:120,free:1});
+    const g=D.gap,o='One bar a day, taller for further.';
+    c.para(g&&g.n>=10?`${o} The flat bit in ${WR_MONTHS[+g.from.slice(5,7)-1]} is ${g.n} days off. ${D.isIll(g.from,g.back)?'You were ill. Allowed.':'No questions asked.'}`:g?`${o} You never went more than ${_wrS(g.n,'day')} without one.`:o,24,572,342);}},
+  {k:'month',n:'Biggest month',bg:'#ff6a3d',up:D=>D.months.filter(Boolean).length>=3?56:0,draw(c,D){
+    const hi=D.months.indexOf(Math.max(...D.months)),w=D.weeks.reduce((a,b)=>b.km>a.km?b:a);
+    c.h2(['Your biggest month']);c.text(WR_MONTHS[hi],21,143,118,{max:342});c.text(`${_wrN(D.months[hi]*c.e(.1,.8))} km`,24,192,40);
+    c.para(`Biggest week: ${_wrN(w.km)} km, from ${_wrDate(w.ds)}.`,24,220,342);_wrMonthBars(c,D.months,D.nowM,hi,'#0c0c0b');}},
+  {k:'dow',n:'Your day',bg:'#ffcf3f',up:D=>D.runs.length>=20?48+Math.min(20,Math.max(...D.wd)/D.wd.reduce((a,b)=>a+b,0)*40):0,draw(c,D){
+    const mx=Math.max(...D.wd),hi=D.wd.indexOf(mx),lo=D.wd.indexOf(Math.min(...D.wd)),x=c.x;c.h2(['You belong',`to ${WR_DAYS[hi]}s`]);
+    D.wd.forEach((v,i)=>{const h=Math.max(12,v/mx*400*c.e(.1+i*.06,.8)),X=45+i*50;x.save();x.translate(X,566);x.scale(1,h/46.2);c.text('MTWTFSS'[i],0,0,66,{a:'center',free:1});x.restore();c.text(_wrN(v),X,566-h-8,18,{w:700,a:'center'});});
+    c.para(`Km by day. ${WR_DAYS[lo]}s are for sitting down.`,24,600,342);}},
+  {k:'hour',n:'Your hour',bg:'#171a42',ink:'#fff',up:D=>{const n=D.hours.reduce((a,b)=>a+b,0);return n>=20?46+Math.max(...D.hours)/n*50:0;},draw(c,D){
+    const H=D.hours,on=H.map((v,i)=>v?i:-1).filter(i=>i>=0),a=Math.max(0,Math.min(on[0],7)-(on[0]>0?1:0)),b=Math.min(23,Math.max(on[on.length-1],18)+1),n=b-a+1,p=Math.min(27,424/n),y0=164,mx=Math.max(...H),hi=H.indexOf(mx),x=c.x;
+    const g=x.createLinearGradient(0,-300,0,1000),Y=h=>(y0+(h-a)*p+300)/1300;[[4.5,'#171a42'],[5.6,'#5b3a78'],[7,'#c94f36'],[8.6,'#b5652a'],[11,'#2878b8'],[15,'#2872b5'],[18,'#c04e40'],[19.6,'#5a3672'],[21.5,'#171a42']].forEach(([h,q])=>g.addColorStop(Math.max(0,Math.min(1,Y(h))),q));
+    x.fillStyle=g;x.fillRect(-1000,-300,2400,1300);
+    c.h2([`${_wrHour(hi)} is`,'your hour']);c.para('Every run and gym session, by start time.',24,112,342);
+    for(let h=a;h<=b;h++){const y=y0+(h-a)*p;c.text(_wrHour(h),24,y+6,Math.min(18,p*.8),{w:700});const w=H[h]/mx*232*c.e(.15+(h-a)*.03);c.bar(76,y-p*.36,w,p*.72,'#fff',[0,4,4,0]);if(H[h])c.text(H[h],84+w,y+6,Math.min(18,p*.8),{w:700});}}},
+  {k:'places',n:'Places',bg:'#0c0c0b',ink:'#f5f3ec',up:D=>D.places.length>=2?Math.min(85,40+D.places.length*7):0,draw(c,D){
+    const P=D.places.slice(0,D.places.length>8?7:8),N=Math.min(18,Math.max(10,...P.map(q=>q[0].length))),cw=252/N,x=c.x,cell=(ch,X,y,w,col)=>{c.bar(X,y,w-2,38,'#22221d',3);x.fillStyle='#0c0c0b';x.fillRect(X,y+18.5,w-2,1.2);if(ch&&ch!==' ')c.text(ch,X+(w-2)/2,y+28,Math.min(25,w*1.12),{w:700,a:'center',c:col,free:1});};
+    c.h2(['You ran in',`${D.places.length} places`]);
+    P.forEach(([n,v],r)=>{const y=108+r*51,s=n.toUpperCase().slice(0,N),k=c.e(.1+r*.12,.5);c.log.push({s:n,free:true});for(let i=0;i<N;i++){const ch=s[i]||'';cell(k<1&&ch?String.fromCharCode(65+Math.floor((i*7+r*3+k*26)%26)):ch,24+i*cw,y,cw);}String(v).padStart(3,' ').slice(-3).split('').forEach((ch,i)=>cell(ch,291+i*25,y,25,'#ffd23a'));});
+    for(let r=P.length;r<8;r++){const y=108+r*51;for(let i=0;i<N;i++)cell('',24+i*cw,y,cw);for(let i=0;i<3;i++)cell('',291+i*25,y,25);}
+    const[n,v]=D.places[D.places.length-1],y=108+8*51+24;c.para(`${D.places.length>P.length?`And ${D.places.length-P.length} more. `:''}${v===1?`One run in ${n}. It still counts.`:`${v} runs in ${n}, just to say you had.`}`,24,y,342);}},
+  {k:'best',n:'Longest and fastest',bg:'#6fd3ff',foot:'#f5f3ec',btn:['#6fd3ff','#0c0c0b'],up:D=>D.longest&&D.fastest?D.longest.km>=42?88:D.longest.km>=21?76:60:0,draw(c,D){
+    const x=c.x,L=D.longest,Q=D.fastest,W='#f5f3ec',next=D.days.find(q=>q.ds>L.ds&&q.km>0),off=next?Math.round((new Date(next.ds+'T12:00:00')-new Date(L.ds+'T12:00:00'))/864e5)-1:0;x.fillStyle='#0c0c0b';x.fillRect(-1000,316,2400,2000);
+    c.h2(['Longest'],{z:34});c.num(fmtKm(L.km),'km',160,{z:166});
+    c.para(`${_wrDate(L.ds)}${L.secs?`, ${_wrClock(L.secs)}`:''}. ${off>=3?`You then didn't run for ${off} days, which seems fair.`:next&&!off?'You ran again the next day, for some reason.':'Worth every step. Most of them, anyway.'}`,24,194,342);
+    c.x.fillStyle=W;c.text('Fastest',24,366,34,{c:W});c.num(_wrClock(Q.secs/Q.km),'/km',502,{z:166,c:'#6fd3ff'});
+    c.para(`${_wrDate(Q.ds)}, ${fmtKm(Q.km)} km. ${Q.ds.slice(5)==='12-25'?'Something was in the oven.':Q.eff==='Race'||D.races.some(r=>r.ds===Q.ds)?'Race day. It shows.':'Quickest pace on any run of 5 km or more.'}`,24,536,342,{c:W});}},
+  {k:'races',n:'Races',bg:'#0c0c0b',ink:'#f5f3ec',up:D=>D.races.length?50+Math.min(4,D.races.length)*10:0,draw(c,D){
+    const R=D.races.slice(-4),n=D.races.length,N=['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'][n]||n,h=R.length>3?112:R.length>1?140:190,z0=R.length>1?110:210,x=c.x,col=['#d77be6','#6fd3ff','#ff6a3d','#d4ff3a'],B='#0c0c0b';
+    c.h2([`${N} start line${n===1?'':'s'},`,`${String(N).toLowerCase()} finish${n===1?'':'es'}`]);
+    R.forEach((r,i)=>{const nm=r.name||(Math.abs(r.km-42.2)<.4?'Marathon':Math.abs(r.km-21.1)<.3?'Half marathon':`${fmtKm(r.km)} km`),d=r.goal?r.goal-r.secs:0,dt=new Date(r.ds+'T12:00:00');
+      c.turn(195+(1-c.e(.1+i*.12,.5))*420,z0+h/2+i*(h+12),[-1.2,.8,-.6,.9][i],()=>{const l=-171,t=-h/2;c.bar(l,t,342,h,col[i],12);x.fillStyle='#0c0c0b';[t,t+h].forEach(y=>{x.beginPath();x.arc(l+246,y,11,0,7);x.fill();});
+        x.strokeStyle='rgba(12,12,11,.4)';x.lineWidth=2;x.setLineDash([5,5]);x.beginPath();x.moveTo(l+246,t+16);x.lineTo(l+246,t+h-16);x.stroke();x.setLineDash([]);
+        c.text(nm,l+18,t+30,21,{w:700,c:B,max:210});c.text(_wrClock(r.secs),l+16,t+(h>150?124:h>120?95:78),h>150?92:h>120?74:56,{c:B,max:212});c.text(r.goal?`Goal ${_wrClock(r.goal)}, ${d===0?'to the second':`${_wrClock(Math.abs(d))} ${d>0?'under':'over'}`}`:`${fmtKm(r.km)} km`,l+18,t+h-13,14,{sans:1,w:600,c:B,max:212});
+        c.text(dt.getDate(),l+294,t+h/2,42,{a:'center',c:B});c.text(WR_MONTHS[dt.getMonth()].slice(0,3),l+294,t+h/2+22,20,{a:'center',w:700,c:B});});});
+    if(n>R.length)c.para(`The last ${R.length} of ${n}.`,24,606,342);}},
+  {k:'faster',n:'Getting faster',bg:'#1f3bff',ink:'#fff',up:D=>{const P=D.pred;return P.length>=4&&P[0].s-P[P.length-1].s>=10?Math.min(92,55+(P[0].s-P[P.length-1].s)/4):0;},draw(c,D){
+    const P=D.pred,a=P[0],b=P[P.length-1],hi=Math.max(...P.map(p=>p.s)),lo=Math.min(...P.map(p=>p.s)),X=m=>40+(m-a.m)/(b.m-a.m)*310,Y=s=>332+(hi-s)/(hi-lo)*186,x=c.x,V='#d4ff3a';
+    c.h2(['You got faster']);c.num(_wrClock(a.s-b.s),'',172,{z:158,c:V});c.para(`off your predicted 5K, ${WR_MONTHS[a.m]} to ${WR_MONTHS[b.m]}. The coach is taking some credit.`,24,206,342);
+    x.strokeStyle=V;x.lineWidth=5;x.lineCap=x.lineJoin='round';x.beginPath();const e=c.e(.2,1.2)*(P.length-1);P.forEach((p,i)=>{if(i<=e)x[i?'lineTo':'moveTo'](X(p.m),Y(p.s));else if(i-1<e){const q=P[i-1],k=e-i+1;x.lineTo(X(q.m)+(X(p.m)-X(q.m))*k,Y(q.s)+(Y(p.s)-Y(q.s))*k);}});x.stroke();
+    [a,b].forEach(p=>{x.fillStyle=V;x.strokeStyle='#1f3bff';x.lineWidth=3;x.beginPath();x.arc(X(p.m),Y(p.s),9,0,7);x.fill();x.stroke();});
+    c.text(_wrClock(a.s),24,286,34);c.text(WR_MONTHS[a.m],24,308,17,{w:700});c.text(_wrClock(b.s),366,564,34,{a:'right'});c.text(WR_MONTHS[b.m],366,584,17,{w:700,a:'right'});}},
+  {k:'climb',n:'Climbing',bg:'#0f4a37',ink:'#f2efe7',up:D=>D.gain>=300?D.gain>=8849?80:50:0,draw(c,D){
+    const g=D.gain,x=c.x,V='#d4ff3a',P=[['Scafell Pike',978],['Snowdon',1085],['Ben Nevis',1345],['Mont Blanc',4806],['Everest',8849]];let i=P.findIndex(p=>p[1]>g);if(i<0)i=P.length;const S=P.slice(Math.max(0,Math.min(i-2,P.length-3))).slice(0,3),mx=Math.max(g,...S.map(p=>p[1])),ev=g/8849;
+    c.h2(['You climbed']);c.num(g,'m',160,{z:158,c:V});
+    c.para(ev>=2?`Everest from the sea, ${Math.floor(ev)} times over. No oxygen.`:ev>=1?`Everest from the sea, with ${_wrN(g-8849)} m to spare. No oxygen.`:i?`More than ${P[i-1][0]}, from the sea. ${P[i][0]} is ${_wrN(P[i][1]-g)} m further.`:'A hill is a hill. They all count.',24,196,342);
+    [...S,['You',g]].forEach(([n,v],j)=>{const X=66+j*86,h=v/mx*236*c.e(.15+j*.12,.8),me=j===3;x.globalAlpha=me?1:.28;x.fillStyle=me?V:'#f2efe7';x.beginPath();x.moveTo(X-40,524);x.lineTo(X,524-h);x.lineTo(X+40,524);x.fill();x.globalAlpha=1;c.text(n,X,524-h-27,18,{w:700,a:'center',max:84});c.text(_wrN(v),X,524-h-9,17,{w:700,a:'center'});});
+    _wrFeet(c,D,572);}},
+  {k:'steps',n:'Steps',bg:'#0b88b5',ink:'#fff',up:D=>D.steps>=2e5&&!(D.gain>=300)?52:0,draw(c,D){
+    const m=D.steps>=1e6,hi=D.stepM.indexOf(Math.max(...D.stepM));c.h2(['You took']);c.num(m?(D.steps/1e6).toFixed(1):_wrN(D.steps),m?'million steps':'steps',165,{z:158,uz:38});
+    c.para(`${WR_MONTHS[hi]} was the big one, with ${_wrN(D.stepM[hi])}.${D.walks?` ${_wrS(D.walks,'walk')}, ${_wrN(D.walkKm)} km of them.`:''}`,24,202,342);_wrMonthBars(c,D.stepM,D.nowM,hi,'#fff');}},
+  {k:'heart',n:'Heartbeats',bg:'#fff1ef',ink:'#2a0305',up:D=>D.zoned>=10&&D.beats>0?52:0,draw(c,D){
+    const Z=[['Very easy','#ffd9d6','#3a0508'],['Easy','#ff9d97','#3a0508'],['Working','#f2514f','#2a0305'],['Hard','#b81d2b','#fff'],['Flat out','#5e0a16','#fff']],T=D.zones.reduce((a,b)=>a+b,0),m=D.beats>=1e6,x=c.x;
+    c.h2(['Your heart beat']);c.num(m?(D.beats/1e6).toFixed(1):_wrN(D.beats),m?'million':'times',165,{z:150,c:'#c11f2f'});
+    c.para(`${m?'times ':''}while running. Here are the ${_wrN(T)} hours, by how hard it was working.`,24,200,342);
+    // Each band as tall as its hours; a band too thin for its words has them beside it, in order, under the stack
+    let y=246;const thin=[];Z.forEach(([n,b,k],i)=>{const h=D.zones[i]/T*316*c.e(.1,.9),H=D.zones[i];x.fillStyle=b;x.fillRect(-1000,y,2400,h+.6);const v=H>=1?`${_wrN(H)} hour${Math.round(H)===1?'':'s'}`:`${Math.round(H*60)} min`,full=D.zones[i]/T*316;
+      if(full>=18){const z=full>60?26:17;c.text(n,24,y+h/2+z*.35,z,{w:700,c:k});c.text(v,366,y+h/2+z*.35,z,{w:700,a:'right',c:k});}else if(H>0)thin.push(`${n}: ${v}`);y+=h;});
+    if(thin.length)c.para(thin.join('. ')+'.',24,590,342);}},
+  {k:'chase',n:'The chase',bg:'#f2efe7',ink:'#121210',up:D=>D.chase?D.chase.lo.v<-10?Math.min(90,50-D.chase.lo.v/3):54:0,draw(c,D){
+    const C=D.chase,x=c.x,low=C.lo.v<-10,left=D.target-D.goalKm,end=C.fin?`${C.fin.ds===D.last&&!D.over?'finished today':`finished on ${_wrDate(C.fin.ds,1)}`}`:D.over?`ended the year ${_wrN(left)} km short`:`have ${_wrN(Math.ceil(left))} km to go`;
+    const y=low?c.h2([`You were ${_wrN(-C.lo.v)} km`,'behind']):c.h2(['You were never','really behind']);
+    const back=C.back&&(!C.fin||C.back.ds<=C.fin.ds);c.para(low?`That was ${_wrDate(C.lo.ds,1)}. You ${back?`were back on pace by ${_wrDate(C.back.ds,1)}, and `:''}${end}.`:`The most you were ahead was ${_wrN(C.hi.v)} km, on ${_wrDate(C.hi.ds,1)}. You ${end}.`,24,y+33,330);
+    const up=Math.max(0,C.hi.v),dn=Math.max(0,-C.lo.v),s=300/Math.max(40,up+dn),z=196+Math.max(26,up*s),X=i=>i/C.N*390,n=Math.max(2,Math.ceil(C.P.length*c.e(.15,1.4))),P=C.P.slice(0,n);
+    const area=(col,a,b)=>{x.save();x.beginPath();x.rect(0,a,390,b-a);x.clip();x.fillStyle=col;x.beginPath();x.moveTo(X(P[0].i),z);P.forEach(p=>x.lineTo(X(p.i),z-p.v*s));x.lineTo(X(P[P.length-1].i),z);x.fill();x.restore();};
+    area('#1f8a4c',0,z);area('#ff6a3d',z,900);x.strokeStyle='#121210';x.lineWidth=2.5;x.lineJoin='round';x.beginPath();P.forEach((p,i)=>x[i?'lineTo':'moveTo'](X(p.i),z-p.v*s));x.stroke();x.lineWidth=2;x.beginPath();x.moveTo(-300,z);x.lineTo(700,z);x.stroke();
+    if(low&&n>=C.lo.i-C.P[0].i){const X0=X(C.lo.i),Y0=z-C.lo.v*s,l=X0+14+c.wid(`${_wrN(-C.lo.v)} km behind`,22,{w:700})>366;x.fillStyle='#121210';x.beginPath();x.arc(X0,Y0,6,0,7);x.fill();c.text(`${_wrN(-C.lo.v)} km behind`,l?Math.min(366,X0-12):Math.max(24,X0+12),Y0+24,22,{w:700,a:l?'right':'left'});}
+    [0,3,6,9].forEach(m=>c.text(WR_MONTHS[m].slice(0,3),24+m*30,604,17,{w:700}));}},
+  {k:'lifted',n:'Lifting',bg:'#b88cff',up:D=>D.tonnes>=1&&D.gym>=5?D.gym>=30?64:42:0,draw(c,D){
+    const T=D.tonnes,mx=Math.max(...D.lift),x=c.x,cmp=T>=25?`About ${_wrN(T/12.5)} double-decker buses, though not all at once.`:T>=12?`About ${_wrN(T/6)} elephants, though not all at once.`:`About ${_wrN(T/1.4)} small cars, though not all at once.`;
+    c.h2(['You lifted']);c.num(T>=10?T:T.toFixed(1),'tonnes',172,{uz:40});c.para(`Across ${_wrS(D.gym,'session')}. ${cmp}`,24,206,342);
+    c.bar(188,250,14,300,'#0c0c0b',7);
+    for(let m=0;m<=11;m++){const y=262+m*23.2,v=D.lift[m],w=v/mx*220*c.e(.1+m*.04);x.globalAlpha=m>D.nowM?.4:1;c.text(WR_MONTHS[m].slice(0,3),24,y+16,17,{w:700});if(v>0){c.bar(195-w/2,y,w,20,'#0c0c0b',6);c.text(`${v>=10?_wrN(v):v.toFixed(1)} t`,366,y+16,17,{w:700,a:'right'});}x.globalAlpha=1;}
+    const p=D.lifted;if(D.prs)c.text(_wrS(D.prs,'new PR'),24,586,26,{max:342});if(p)c.para(`${p.n}, ${p.a} to ${p.b} kg`,24,D.prs?608:590,342,{z:14});}},
+  {k:'muscle',n:'Muscles',bg:'#ff8fc0',up:D=>D.sets>=60&&Object.keys(D.mus).length>=4?47:0,draw(c,D){
+    const Q=Object.entries(D.mus).sort((a,b)=>b[1]-a[1]).slice(0,10),T=Q.reduce((s,q)=>s+q[1],0),[ln,lv]=Q[Q.length-1],legs=['Quads','Hamstrings','Glutes'].some(m=>D.mus[m]),none=legs&&!D.mus.Calves,W=v=>v===1?'was':'were',odd=D.sets-Object.values(D.mus).reduce((a,b)=>a+b,0);
+    c.h2([`${_wrS(D.sets,'set')}.`,none?'None were calves.':`${lv} ${W(lv)} ${ln.toLowerCase()}.`]);
+    const rows=[];let k=0;[2,2,3,3].forEach(n=>{if(k<Q.length)rows.push(Q.slice(k,k+n));k+=n;});let y=108;
+    rows.forEach((r,j)=>{const t=r.reduce((s,q)=>s+q[1],0),h=t/T*(430-rows.length*3),e=c.e(.08+j*.1,.5);let X=24;const w0=342-(r.length-1)*3;r.forEach(([n,v])=>{const w=v/t*w0,last=n===ln&&!none,ink=last?'#0c0c0b':'#ff8fc0';c.x.globalAlpha=e;c.bar(X,y,w,h,last?'#d4ff3a':'#0c0c0b');
+        const z=Math.min(26,h*.5,w/c.wid(n,1,{w:700})*.84);if(h>=62&&z>=11){c.text(n,X+w*.05+4,y+10+z*.75,z,{w:700,c:ink});c.text(v,X+w*.05+4,y+16+z*.75+Math.min(40,h*.36)*.75,Math.min(40,h*.36),{c:last?'#0c0c0b':'#fff',max:w*.8});}
+        else{const s=`${n} ${v}`,q=Math.min(19,h*.7,w/c.wid(s,1,{w:700})*.84);if(q>=10)c.text(s,X+w*.05+3,y+h/2+q*.35,q,{w:700,c:ink});}
+        c.x.globalAlpha=1;X+=w+3;});y+=h+3;});
+    c.para(`Sets by each lift's main muscle. ${none?'If you spot the calves, let us know.':`The green one is ${ln.toLowerCase()}.${lv/T<.02?' Lean in.':''}`}${odd>0?` ${_wrN(odd)} more came from lifts with no muscle set.`:''}`,24,564,342);}},
+  {k:'morn',n:'Mornings',bg:'#0c0c0b',ink:'#f5f3ec',up:D=>D.eff.length>=2?D.eff.some(f=>f.clear)?78:58:0,draw(c,D){
+    const E=D.eff,up=Math.max(0,...E.map(f=>f.v)),dn=Math.max(0,...E.map(f=>-f.v)),s=Math.min(15,(up?256:290)/Math.max(1,up+dn)),z=!dn?24:up?Math.max(110,24+dn*s):320;
+    let y=c.h2(['What your','mornings said']);y=c.para(`Readiness the next morning, in points, against days without it. ${_wrS(D.mornings,'check-in')}.`,24,y+32,342,{c:'#b9b5a9'});y=Math.max(y+44,190);
+    E.forEach((f,i)=>{const w=Math.abs(f.v)*s*c.e(.1+i*.08),pos=f.v>0,room=pos?366-z:z-24,lw=c.wid(f.label,21,{w:700}),Y=y+i*66;
+      if(pos)c.text(f.label,lw>room?366:z,Y,21,{w:700,a:lw>room?'right':'left',max:342});else c.text(f.label,lw>room?24:z,Y,21,{w:700,a:lw>room?'left':'right',max:342});
+      if(pos)c.bar(z,Y+9,w,24,'#2b98cf',[0,4,4,0]);else c.bar(z-w,Y+9,w,24,'#e5531f',[4,0,0,4]);c.text(`${pos?'+':'−'}${Math.abs(f.v)}`,pos?z+w+8:z+8,Y+30,26);});
+    const worst=E.filter(f=>f.v<0).sort((a,b)=>a.v-b.v)[0];c.para(`A pattern, not proof. ${worst&&worst.key==='tag-alcohol'?'But the bar is not on your side.':''}`,24,Math.min(600,y+E.length*66+14),342);}},
+  {k:'sleep',n:'Sleep',bg:'#12153a',ink:'#fff',up:D=>D.sleep.filter(v=>v!=null).length>=3?46:0,draw(c,D){
+    const S=D.sleep,V=S.filter(v=>v!=null),hi=Math.max(...V),lo=Math.min(...V),b=S.indexOf(hi),x=c.x;
+    let y=c.h2(['You slept best',`in ${WR_MONTHS[b]}`]);c.para('Average sleep score each month. The fuller the moon, the better the sleep.',24,y+32,342,{c:'#c5c8ea'});
+    S.forEach((s,i)=>{const X=76+(i%3)*119,Y=196+Math.floor(i/3)*102,r=33;x.fillStyle='#262a5c';x.beginPath();x.arc(X,Y,r,0,7);x.fill();
+      if(s!=null){const k=(.2+.75*(s-lo)/Math.max(1,hi-lo))*c.e(.1+i*.05),q=1-2*k;x.fillStyle='#ffeeb8';x.beginPath();x.arc(X,Y,r,-Math.PI/2,Math.PI/2);x.ellipse(X,Y,Math.abs(q)*r,r,0,Math.PI/2,-Math.PI/2,q>0);x.fill();}
+      c.text(`${WR_MONTHS[i].slice(0,3)} ${s!=null?s:'–'}`,X,Y+54,18,{w:700,a:'center',c:s!=null?'#fff':'#7d81b5'});});
+    c.para(`${WR_MONTHS[S.indexOf(lo)]} was the rough one. We don't need to talk about it.`,24,592,342);}},
+  {k:'habit',n:'Habit streak',bg:'#5ee0a0',up:D=>D.streak&&D.streak.n>=7?Math.min(80,34+D.streak.n*.5):0,draw(c,D){
+    const S=D.streak,n=S.n,x=c.x,nx=dk(addDays(new Date(S.to+'T12:00:00'),1)),on=S.to===D.last||!D.over&&nx===D.last;c.h2(['You kept it up for']);c.num(n,'days',172,{uz:50});
+    const y=c.para(`${S.name}, ${_wrDate(S.from)} to ${_wrDate(S.to)}. ${on&&!D.over?'And still going.':on?'Right to the end.':`Then a ${WR_DAYS[_wrDow(nx)]} got you.`}`,24,206,342);
+    let cols=7;while(Math.ceil(n/cols)*342/cols>566-y-24)cols++;const p=Math.min(48,342/cols);for(let i=0;i<n;i++){const X=24+p/2+(i%cols)*p,Y=y+24+p/2+Math.floor(i/cols)*p,r=p*.43*c.e(.1+i/n*.9,.3);if(r<=0)continue;x.fillStyle='#0c0c0b';x.beginPath();x.arc(X,Y,r,0,7);x.fill();x.strokeStyle='#5ee0a0';x.lineWidth=r*.2;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(X-r*.4,Y+r*.03);x.lineTo(X-r*.12,Y+r*.32);x.lineTo(X+r*.4,Y-r*.27);x.stroke();}
+    if(D.perfect)c.text(`${_wrS(D.perfect,'perfect day')}: every habit ticked`,24,604,24,{max:342});}},
+  {k:'trophy',n:'Trophies',bg:'#f2efe7',ink:'#121210',up:D=>D.tro.length?{diamond:86,plat:80,gold:66,silver:50,bronze:36}[D.tro[0].tier]:0,draw(c,D){
+    const T=D.tro,t=T[0],x=c.x,[a,b]=String(t.ic).split('|'),G=k=>{const g=x.createLinearGradient(-125,-180,125,180);k.forEach((q,i)=>g.addColorStop(i/(k.length-1),q));return g;},R=(w,h,r,f)=>{x.fillStyle=f;x.beginPath();x.roundRect(-w/2,-h/2,w,h,r);x.fill();};
+    c.h2([T.length===1?'Your one':'Your rarest','trophy']);const e=c.e(.05,.8);
+    T.slice(1,3).forEach((q,i)=>c.turn(195,300,(i?10:-10)*e,()=>{x.translate((i?52:-52)*e,0);R(220,310,16,TROPHY_TIER_COL[q.tier]);}));
+    c.turn(195,302,0,()=>{x.save();x.shadowColor='rgba(0,0,0,.28)';x.shadowBlur=30;x.shadowOffsetY=16;R(250,360,18,G(WR_TIER[t.tier]));x.restore();R(234,344,12,'#0e0e0d');
+      c.text(TROPHY_TIER_NAME[t.tier],-101,-142,18,{w:700,c:WR_TIER[t.tier][0]});c.text(t.cat,101,-142,18,{w:700,a:'right',c:'#f5f3ec'});
+      const z=Math.min(150,150*190/c.wid(a,150));c.text(a,0,z*.35-22,z,{a:'center',c:G(WR_TIER[t.tier])});if(b)c.text(b,0,z*.35+16,30,{a:'center',c:'#f5f3ec',max:190});
+      c.text(t.name,-101,118,25,{c:'#f5f3ec',max:202});c.para(t.desc,-101,138,202,{z:12.5,lh:16,c:'#b9b5a9'});});
+    c.text(`${T.length===1?'One trophy':`${T.length} trophies`} this year`,24,538,28);const by=['diamond','plat','gold','silver','bronze'].map(k=>[T.filter(q=>q.tier===k).length,TROPHY_TIER_NAME[k].toLowerCase()]).filter(q=>q[0]);c.para(by.map(q=>q.join(' ')).join(', ')+'.',24,562,342);}},
+  {k:'print',n:'Small print',bg:'#e5531f',up:D=>_wrPrint(D).length>=5?59:0,draw(c,D){
+    const L=_wrPrint(D),x=c.x,p=Math.min(31,310/L.length),h=250+L.length*p,I='#121210';
+    c.turn(195,Math.max(h/2,300)+(1-c.e(0,.7))*-500,1.4,()=>{const l=-159,t=-h/2;x.fillStyle='#fdfcf7';x.beginPath();x.moveTo(l,t);x.lineTo(-l,t);x.lineTo(-l,t+h-8);for(let i=1;i<=20;i++)x.lineTo(-l-i*15.9,t+h-(i%2?0:9));x.fill();
+      const dash=y=>{x.strokeStyle=I;x.lineWidth=2;x.setLineDash([6,5]);x.beginPath();x.moveTo(l+20,y);x.lineTo(-l-20,y);x.stroke();x.setLineDash([]);};
+      c.text('The small print',0,t+58,44,{a:'center',c:I});c.text(`1 Jan to ${_wrDate(D.last,1)} ${D.y}`,0,t+84,13,{a:'center',mono:1,c:I});dash(t+104);
+      L.forEach(([a,b],i)=>{const y=t+132+i*p,w=c.text(b,-l-20,y,13.5,{mono:1,a:'right',c:I});c.text(a,l+20,y,13.5,{mono:1,c:I,max:270-w});});
+      const y=t+124+L.length*p;dash(y);c.text('Total',l+20,y+38,32,{c:I});c.text('Worth it',-l-20,y+38,32,{a:'right',c:I});
+      let X=l+20,s=7;x.fillStyle=I;while(X<-l-24){s=(s*31+11)%97;const w=1+s%4;x.fillRect(X,y+58,w,42);X+=w+2+s%3;}});}},
+  {k:'persona',n:'Your persona',bg:D=>D.persona.col,up:D=>D.persona?100:0,draw(c,D){
+    const P=D.persona,x=c.x,N=P.on.length,[a,...b]=P.name.split(' ');c.text(`Your ${D.y} persona`,24,24,30);c.text(a,21,97,84);c.text(b.join(' '),21,169,84,{max:345});
+    P.on.forEach((v,i)=>{const A=i/N*Math.PI*2-Math.PI/2,r=104,q=r+50*v*c.e(.15+i/N*.9,.4);x.strokeStyle='#0c0c0b';x.globalAlpha=v>.2?1:.35;x.lineWidth=Math.min(9,2*Math.PI*r/N*.68);x.beginPath();x.moveTo(195+Math.cos(A)*r,366+Math.sin(A)*r);x.lineTo(195+Math.cos(A)*q,366+Math.sin(A)*q);x.stroke();});x.globalAlpha=1;
+    c.text(P.big,195,388,100,{a:'center',max:150});c.text(P.sub,195,416,20,{w:700,a:'center',max:170});c.para(P.say,24,562,342);}},
+  {k:'who',n:'All eight personas',bg:'#f2efe7',ink:'#121210',up:D=>D.persona?-1:0,draw(c,D){
+    const x=c.x;c.h2(['Eight personas.','You get one.']);Object.entries(WR_WHO).forEach(([k,[n,l,col,p]],i)=>{const X=24+(i%2)*175.5,Y=106+Math.floor(i/2)*127,me=k===D.persona.k;x.globalAlpha=me?1:.55+.45*(1-c.e(.6,.5));c.bar(X,Y,166.5,118,col,12);
+      x.save();x.translate(X+11,Y+12);x.scale(.79,.79);x.strokeStyle='#0c0c0b';x.lineWidth=5;x.lineCap=x.lineJoin='round';x.stroke(new Path2D(p));x.restore();c.text(n,X+11,Y+77,20,{c:'#0c0c0b',max:146});c.text(l,X+11,Y+96,11.5,{sans:1,c:'#0c0c0b',max:146});x.globalAlpha=1;
+      if(me){x.strokeStyle='#0c0c0b';x.lineWidth=4;x.beginPath();x.roundRect(X+2,Y+2,162.5,114,10);x.stroke();}});}},
+  {k:'sum',n:'Your year',bg:'#0c0c0b',ink:'#f5f3ec',up:()=>100,draw(c,D){
+    const x=c.x,V='#d4ff3a',G='#b9b5a9',mx=Math.max(.1,...D.days.map(q=>q[D.day])),run=D.km>=1,fin=D.target&&D.goalKm>=D.target-0.05;c.bar(24,0,342,596,'#161614',20);x.save();x.beginPath();x.roundRect(24,0,342,40,[20,20,0,0]);x.clip();x.fillStyle=V;for(let i=0;i<19;i++)x.fillRect(24+i*19,0,13,12);x.restore();
+    c.text(D.name?`${D.name}'s ${D.y}`:`My ${D.y}`,44,62,40,{max:302});c.num(run?D.km:D.gym,'',178,{z:134,c:V,max:302,x:42});c.text((run?'km run':'gym sessions')+(fin?', and a goal finished':D.over?'':', so far'),44,214,22,{w:700});
+    D.days.forEach((q,i)=>{const v=q[D.day];if(!v)return;const h=62*v/mx*c.e(.1+i/700);x.fillStyle=v===mx?'#ff6a3d':'#f5f3ec';x.fillRect(44+i*302/D.days.length,296-h,1.1,h);});
+    const hrs=D.runs.reduce((s,r)=>s+r.secs,0)/3600,S=[D.ran&&[_wrN(D.ran),D.ran===1?'day running':'days running'],D.longest&&[fmtKm(D.longest.km),'km, longest run'],D.tonnes>=10?[_wrN(D.tonnes),'tonnes lifted']:D.gym&&run?[_wrN(D.gym),'gym sessions']:null,D.gain>=300&&[_wrN(D.gain),'metres climbed'],hrs>=1&&[_wrN(hrs),'hours running'],!run&&D.sets&&[_wrN(D.sets),'working sets'],!run&&D.prs&&[_wrN(D.prs),D.prs===1?'new PR':'new PRs'],D.tro.length&&[_wrN(D.tro.length),'trophies won']].filter(Boolean).slice(0,4);
+    S.forEach(([v,l],i)=>{const X=44+(i%2)*158,Y=364+Math.floor(i/2)*92;c.text(v,X,Y,60,{max:140});c.text(l,X,Y+21,14,{sans:1,c:G,max:142});});
+    x.fillStyle='#2d2c28';x.fillRect(44,506,302,1);c.text(D.persona?D.persona.name:'Same again?',44,556,28,{max:210});c.text('FORM.',346,556,26,{it:1,a:'right',c:V});}}];
+function _wrFeet(c,D,y){if(!D.steps)return;const m=D.steps>=1e6,Q=[[m?`${(D.steps/1e6).toFixed(1)} million`:_wrN(D.steps),'steps'],D.walks&&[`${_wrN(D.walkKm)} km`,'walked'],D.walks&&[_wrN(D.walks),D.walks===1?'walk':'walks']].filter(Boolean);Q.forEach(([v,l],i)=>{const X=[24,186,300][i];c.text(v,X,y,32,{max:[152,104,66][i]});c.text(l,X,y+20,14,{sans:1});});}
+function _wrPrint(D){
+  if(D.print)return D.print;const R=D.runs,T=R.filter(r=>r.start!=null),hm=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`,t=T.map(r=>r.start),L=[],add=(a,b,ok)=>{if(ok&&L.length<10)L.push([a,b]);};
+  const dark=T.filter(r=>{const[a,b]=_wrSun(r.ds);return r.start<a||r.start>b;}).length,carbs=R.reduce((s,r)=>s+r.carbs,0),kms={};R.forEach(r=>{const k=Math.round(r.km);kms[k]=(kms[k]||0)+1;});const fav=Object.entries(kms).sort((a,b)=>b[1]-a[1])[0],hrs=R.reduce((s,r)=>s+r.secs,0)/3600;
+  add('Hours running',_wrN(hrs),hrs>=1);add('Running steps',_wrN(Math.round(D.runSteps/1000)*1000),D.runSteps>=5000);add('Calories burned',_wrN(Math.round(D.cal/100)*100),D.cal>=1000);add('  same, in pints',_wrN(D.cal/215),D.cal>=1000);
+  add('Carbs on the run',`${_wrN(carbs)} g`,carbs>0);add('Earliest start',hm(Math.min(...t)),t.length>=5);add('Latest start',hm(Math.max(...t)),t.length>=5);add('Runs in the dark',`about ${dark}`,t.length>=10&&dark>0);
+  add('Usual distance',`${fav?fav[0]:0} km, ×${fav?fav[1]:0}`,fav&&fav[1]>=3);add('Longest without one',D.gap?_wrS(D.gap.n,'day'):'',D.gap&&D.gap.n>0);add('Morning check-ins',_wrN(D.mornings),D.mornings>0);add('Ill days',_wrN(D.ill),D.ill>0);add('Working sets',_wrN(D.sets),D.sets>0);add('Shortest run',`${fmtKm(Math.min(...R.map(r=>r.km)))} km`,R.length>0);
+  return D.print=L;
+}
+// ── Showing it ──
+let _wr=null;
+const _wrBg=(C,D)=>typeof C.bg==='function'?C.bg(D):C.bg;
+// Draws one card into a canvas w × h pixels wide. top and bottom are kept clear (in the card's own units); own puts the name on it.
+function _wrPaint(cv,C,D,w,h,t,top,bottom,own){
+  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+  const x=cv.getContext('2d'),k=w/390,H=h/k,s=Math.min(1,(H-top-bottom)/612),y=top+Math.max(0,H-top-bottom-612*s)*.45,c=_wrPen(x,t,C.ink||'#0c0c0b');
+  x.setTransform(k,0,0,k,0,0);x.fillStyle=_wrBg(C,D);x.fillRect(0,0,390,H+1);x.save();x.translate(195-195*s,y);x.scale(s,s);C.draw(c,D);x.restore();
+  if(own&&C.k!=='sum'){const col=C.foot||C.ink||'#0c0c0b',n=c.log.length;c.text('FORM.',24,H-22,24,{it:1,c:col});c.text(D.name?`${D.name}'s ${D.y}`:`My ${D.y}`,366,H-22,20,{w:700,a:'right',c:col,max:220});c.log.length=n;}
+  return c;
+}
+function _wrPick(D){
+  const S=WR_CARDS.map((C,i)=>({C,i,s:_card(()=>C.up(D))||0})).filter(q=>q.s),must=S.filter(q=>q.s>=100),more=S.filter(q=>q.s>0&&q.s<100).sort((a,b)=>b.s-a.s).slice(0,WR_STORY-must.length);
+  return{all:S.map(q=>q.C),story:[...must,...more].sort((a,b)=>a.i-b.i).map(q=>q.C)};
+}
+async function openYearStory(y,e){
+  if(e)e.stopPropagation();y=y||today().getFullYear();if(_wr)return;
+  if(!_wrHas(y)){openYearReview(y);return;}
+  _wr={y,busy:true};haptic('light');
+  try{await Promise.all(['800 40px','700 40px','italic 800 40px'].map(f=>document.fonts.load(`${f} "Barlow Condensed"`)));}catch(x){}
+  let D;try{D=_wrData(y);const P=loadPhoto();if(P&&P.src){D.photo=await _loadImg(P.src).catch(()=>null);D.crop=P.coverCrop||{x:.5,y:.45,z:1};}}catch(x){_wr=null;setTimeout(()=>{throw x;},0);toastMsg('Could not put your year together');return;}
+  const L=_wrPick(D),el=document.createElement('div');el.className='wr';el.id='wr';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',`Your ${y}`);el.tabIndex=-1;
+  el.innerHTML=`<div class="wr-stage"><canvas role="img"></canvas><button class="wr-zone l" data-go="-1" aria-label="Previous card"></button><button class="wr-zone r" data-go="1" aria-label="Next card"></button>
+    <div class="wr-top"><div class="wr-seg"></div><div class="wr-tl"><span></span><button onclick="_wrX()" aria-label="Close"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div></div><div class="wr-foot"></div><div class="wr-deck" hidden></div></div>`;
+  document.body.appendChild(el);document.body.classList.add('wr-on');
+  _wr={y,D,...L,list:L.story,i:0,el,cv:el.querySelector('canvas'),raf:0,back:document.activeElement};
+  if(D.over&&state.wrSeen!==y){state.wrSeen=y;saveState();}
+  document.addEventListener('keydown',_wrKey);window.addEventListener('resize',_wrSize);_wrShow();el.focus({preventScroll:true});
+  // Tap the right to go on and the left to go back; a swipe turns the card too, and isn't also a tap
+  let x0=null,sw=false;el.querySelectorAll('.wr-zone').forEach(z=>{z.addEventListener('pointerdown',v=>{x0=v.clientX;sw=false;z.setPointerCapture(v.pointerId);});z.addEventListener('pointerup',v=>{const d=x0==null?0:v.clientX-x0;x0=null;if(Math.abs(d)>45){sw=true;_wrGo(d<0?1:-1);}});z.addEventListener('click',()=>{if(!sw)_wrGo(+z.dataset.go);sw=false;});});
+}
+function _wrKey(e){if(!_wr||_wr.busy)return;if(e.key==='Escape')_wrX();else if(_wr.deck)return;else if(e.key==='ArrowRight')_wrGo(1);else if(e.key==='ArrowLeft')_wrGo(-1);}
+function _wrSize(){if(_wr&&!_wr.busy&&!_wr.deck)_wrShow(true);}
+function _wrGo(d){if(!_wr||_wr.busy)return;const i=_wr.i+d;if(i<0)return;if(i>=_wr.list.length){_wrDeck();return;}_wr.i=i;haptic('light');_wrShow();}
+function _wrShow(still){
+  const S=_wr,C=S.list[S.i],D=S.D,el=S.el,q=s=>el.querySelector(s),one=S.list===S.all,end=C.k==='sum'&&!one,ink=C.ink||'#0c0c0b',bg=_wrBg(C,D),b=C.btn||[ink,bg];
+  S.deck=false;q('.wr-deck').hidden=true;el.style.setProperty('--wi',ink);el.style.setProperty('--wb',bg);el.style.setProperty('--wf',C.foot||ink);el.style.setProperty('--b1',end?'#d4ff3a':b[0]);el.style.setProperty('--b2',end?'#0c0c0b':b[1]);
+  q('.wr-seg').innerHTML=one?'':S.list.map((_,i)=>`<i class="${i<=S.i?'on':''}"></i>`).join('');q('.wr-tl span').textContent=one?`${C.n}, ${S.i+1} of ${S.list.length}`:`Your ${S.y}`;
+  const up='<svg viewBox="0 0 16 16"><path d="M8 10V1.5M4.8 4.5L8 1.5l3.2 3M2.5 8.5v5.5h11V8.5"/></svg>';
+  q('.wr-foot').innerHTML=C.k==='cover'&&!one?`<b>FORM.</b><button class="wr-go" onclick="_wrGo(1)">Start</button>`:end?`<button class="wr-lk" onclick="_wrDeck()">See the whole deck</button><button class="wr-go" onclick="_wrShare()">${up}Share my year</button>`:`<b>FORM.</b><button class="wr-go" onclick="_wrShare()">${up}Share</button>`;
+  const st=q('.wr-stage').getBoundingClientRect(),dpr=Math.min(3,window.devicePixelRatio||1),w=Math.round(st.width*dpr),h=Math.round(st.height*dpr),k=st.width/390,top=(q('.wr-tl').getBoundingClientRect().bottom-st.top)/k+16,bot=(st.bottom-q('.wr-foot').getBoundingClientRect().top)/k+12;
+  cancelAnimationFrame(S.raf);const t0=performance.now(),calm=still||_calm();
+  const f=()=>{if(_wr!==S||S.deck)return;const t=calm?99:(performance.now()-t0)/1000,c=_wrPaint(S.cv,C,D,w,h,t>2.6?99:t,top,bot);S.pen=c;if(t<=2.6)S.raf=requestAnimationFrame(f);else S.cv.setAttribute('aria-label',c.log.map(l=>l.s).join(' '));};f();
+}
+function _wrDeck(){
+  const S=_wr;if(!S)return;S.deck=true;cancelAnimationFrame(S.raf);const el=S.el.querySelector('.wr-deck');el.hidden=false;S.el.style.setProperty('--wi','#f5f3ec');
+  el.innerHTML=`<div class="wr-dh"><h2>The whole deck</h2><button onclick="_wrClose()" aria-label="Close"><svg viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16"/></svg></button></div><p>${_wrS(S.all.length,'card')} from your ${S.y}${S.D.over?'':' so far'}. Tap one to open or share it.</p>
+    <div class="wr-grid">${S.all.map((C,i)=>`<button onclick="_wrOne(${i})" aria-label="${esc(C.n)}"><canvas></canvas></button>`).join('')}</div>
+    <button class="wr-lk" onclick="_wrClose();openYearReview(${S.y})">All the numbers</button><button class="wr-lk" onclick="_wrAgain()">Watch it again</button>`;
+  const W=Math.round((el.clientWidth-48-12)/2*Math.min(2,window.devicePixelRatio||1));el.querySelectorAll('canvas').forEach((cv,i)=>_card(()=>_wrPaint(cv,S.all[i],S.D,W,Math.round(W*16/9),99,30,52,true)));
+  el.scrollTop=S.at||0;el.querySelector('.wr-dh button').focus({preventScroll:true});
+}
+function _wrOne(i){_wr.at=_wr.el.querySelector('.wr-deck').scrollTop;_wr.list=_wr.all;_wr.i=i;haptic('light');_wrShow();}
+function _wrAgain(){_wr.list=_wr.story;_wr.i=0;_wr.at=0;_wrShow();}
+function _wrX(){if(_wr&&!_wr.deck&&_wr.list===_wr.all)_wrDeck();else _wrClose();}   // a card opened from the deck closes back to it
+function _wrClose(){
+  const S=_wr;if(!S||S.busy)return;_wr=null;cancelAnimationFrame(S.raf);document.removeEventListener('keydown',_wrKey);window.removeEventListener('resize',_wrSize);document.body.classList.remove('wr-on');S.el.remove();
+  const c=document.getElementById('year-story');if(S.D.over&&c&&c.innerHTML){renderYearStoryBanner();toastMsg('It\'s in Trends whenever you want it again',3200);}
+  if(S.back&&S.back.isConnected)S.back.focus({preventScroll:true});
+}
+async function _wrShare(){
+  const S=_wr;if(!S||S.sharing)return;S.sharing=true;const C=S.list[S.i],cv=document.createElement('canvas');
+  try{_wrPaint(cv,C,S.D,1080,1920,99,34,52,true);await _shareCanvas(cv,`${S.y}-${C.k}.png`,`My ${S.y}`);}finally{S.sharing=false;}
+}
+// A drawn picture to the phone's share sheet, or saved where sharing files isn't supported
+async function _shareCanvas(c,name,title){
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));if(!blob){toastMsg('Could not make the image');return;}
+  const file=new File([blob],name,{type:'image/png'});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title});return;}}catch(e){if(e&&e.name==='AbortError')return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+  toastMsg('Image saved');
+}
+// Today, all January: last year's story is ready. Gone once it's been opened; Later puts it away until tomorrow.
+function renderYearStoryBanner(){
+  const el=document.getElementById('year-story');if(!el)return;const y=today().getFullYear()-1;
+  if(today().getMonth()!==0||weekOffset!==0||state.wrSeen===y||state.wrLater===dk(today())||!_wrHas(y)){el.innerHTML='';return;}
+  el.innerHTML=`<div class="wr-ban"><i aria-hidden="true">${y}</i><h3>Your ${y}<br>is ready</h3><p>One card at a time. About a minute.</p><div><button class="go" onclick="openYearStory(${y})">Watch it</button><button onclick="wrLater()">Later</button></div></div>`;
+}
+function wrLater(){state.wrLater=dk(today());saveState();renderYearStoryBanner();}
+// Trends: the years before this one that have a story
+function renderPastYears(){
+  const now=today().getFullYear(),Y=[...new Set([...loadRunData(),...loadGymData()].map(r=>+(r.date||'').slice(0,4)))].filter(y=>y>2000&&y<now&&_wrHas(y)).sort((a,b)=>b-a);
+  return Y.map(y=>`<div class="chart-card yr-card" onclick="openYearStory(${y})" role="button" tabindex="0"><div class="chart-card-header" style="margin-bottom:0;"><span class="chart-card-title">Your ${y}</span><span class="chart-card-val yr-open">Watch →</span></div></div>`).join('');
+}
 
 // ── INIT ──
 applyAppMods();

@@ -60,8 +60,8 @@ const PHONES={
     await ban.getByLabel('Put away').click();ok(!(await ban.innerText()),'Put away did nothing');
     // A new goal, both ways of setting one: 2026 keeps its total
     const km=await p.evaluate(()=>_wrKm(2026,0).km);await p.evaluate(()=>startYearGoal(1500));ok(Math.abs(await p.evaluate(()=>_wrKm(2026,0).km)-km)<=.5,'the new goal lost last year\'s total');
-    await p.evaluate(()=>{showPage('trends');switchTrendsTab('overview');});await p.locator('.yr-card',{hasText:'Your 2026'}).click();await p.waitForSelector('#wr');ok((await p.evaluate(()=>_wr.D.km))>1300,'2026 from Trends');await p.keyboard.press('Escape');ok(!await p.locator('#wr').count(),'Escape');
-    await p.evaluate(()=>openYearReview(2026));const t=await p.locator('#year-review-content').innerText();ok(/2026 in review/i.test(t)&&/Here's to next year/.test(t)&&!/undefined|NaN/.test(t),'the numbers page: '+t.slice(0,200));
+    await p.evaluate(()=>{showPage('trends');switchTrendsTab('overview');});await p.locator('.yr-card',{hasText:'Your 2026'}).getByRole('button',{name:/Watch your 2026/}).click();await p.waitForSelector('#wr');ok((await p.evaluate(()=>_wr.D.km))>1300,'2026 from Trends');await p.keyboard.press('Escape');ok(!await p.locator('#wr').count(),'Escape');
+    await p.locator('.yr-card',{hasText:'Your 2026'}).getByRole('button',{name:/All the numbers/}).click();ok(!await p.locator('#wr').count(),'last year\'s numbers should skip the cards');const t=await p.locator('#year-review-content').innerText();ok(/2026 in review/i.test(t)&&/Here's to next year/.test(t)&&!/undefined|NaN/.test(t),'the numbers page: '+t.slice(0,200));
     await p.at('2027-02-01T08:10:00');ok(!(await ban.innerText()),'still on Today in February');await p.context().close();});
   jobs.push(async()=>{ // December, part way: nothing on Today, "so far" in Trends, and motion on
     const p=await open('2026-12-26T15:00:00',{...PHONES.full.o,to:'2026-12-26',goal:1700},{reducedMotion:'no-preference'});const ban=p.locator('#year-story');ok(/Your 2026\s+so far/i.test(await ban.innerText()),'not on Today in late December');if(shots)await p.screenshot({path:path.join(shots,'today-dec.png')});

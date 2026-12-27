@@ -7,7 +7,7 @@ const seed=/function seed\(\)\{[\s\S]*?\n\}/.exec(fs.readFileSync(path.join(__di
 let bad=0;const ok=(v,m)=>{if(!v){bad++;console.log('  ✗ '+m);}};const SH='#session-detail-content',PARTS=['Gym','Daily habits','Reading','Food planner','Weight','Nicotine'];
 (async()=>{const b=await chromium.launch();
   const open=async(at,o)=>{const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:shots?2:1,serviceWorkers:'block',colorScheme:o.dark?'dark':'light',reducedMotion:'reduce'});await c.route(/^https?:\/\/(?!localhost)/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>ok(false,'error: '+e.message));p.on('dialog',d=>d.accept());
-    p.at=async t=>{await p.evaluate(()=>window._flushState&&_flushState()).catch(()=>{});await p.clock.setFixedTime(new Date(t));await p.goto(`http://localhost:${port}/`);await p.waitForTimeout(150);await p.evaluate(()=>{state.mornPlan=dk(today());});};   // (the morning card has its own test)
+    p.at=async t=>{await p.evaluate(()=>window._flushState&&_flushState()).catch(()=>{});await p.clock.setFixedTime(new Date(t));await p.goto(`http://localhost:${port}/`);await p.waitForTimeout(150);};
     p.tap=(q,t)=>p.locator(q,t?{hasText:t}:undefined).first().click();p.sh=()=>p.locator(SH).innerText();p.starts=()=>p.locator('#today-starts').innerText();
     p.list=async()=>{await p.evaluate(()=>{closeModal('session-detail-modal');showPage('me');meSetTab('overview');});await p.tap('#me-app-row');};p.part=async k=>{await p.list();await p.tap(SH+' .su-opt',k);};
     p.off=async k=>{await p.part(k);await p.tap(SH+' button','Switch off');await p.tap(SH+' .su-go','Switch it off');};

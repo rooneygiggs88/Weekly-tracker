@@ -21,7 +21,7 @@ const plan=()=>JSON.stringify([0,1].map(i=>{const w=getCalendarWeek(i);return w&
   const b=await chromium.launch();
   const open=async day=>{const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:shots?2:1,colorScheme:'dark',serviceWorkers:'block'});await c.route(/^https?:\/\/(?!localhost)/,r=>r.abort());const p=await c.newPage();p.setDefaultTimeout(12000);
     p.on('pageerror',e=>ok(false,'error: '+e.message));p.on('dialog',d=>d.accept());
-    p.at=async d=>{await p.clock.setFixedTime(new Date(d+'T07:30:00'));await p.reload();await p.waitForTimeout(120);await p.evaluate(()=>{state.mornPlan=dk(today());renderToday();});};   // (the morning card has its own test)
+    p.at=async d=>{await p.clock.setFixedTime(new Date(d+'T07:30:00'));await p.reload();await p.waitForTimeout(120);await p.evaluate(()=>renderToday());};
     p.txt=q=>p.evaluate(q=>{const e=document.querySelector(q);return e&&!e.hidden?e.innerText:'';},q);
     p.tap=t=>p.locator('#setup button',{hasText:t}).first().click();
     p.shot=async(n,q)=>{if(!shots)return;if(q==='#setup')await p.evaluate(()=>{const s=document.getElementById('setup');s.style.cssText='position:static;height:auto;overflow:visible';document.querySelectorAll('body>*:not(#setup)').forEach(e=>{e.dataset.d=e.style.display;e.style.display='none';});});

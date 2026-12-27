@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="337">
+<meta name="app-version" content="338">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2416,6 +2416,19 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .brief-bk{display:flex;border-top:1px solid var(--border);}.brief-bk .brief-line{border:0;}
 .brief-x{flex:none;width:44px;margin-right:-12px;border:0;background:none;color:var(--text3);font:inherit;font-size:22px;cursor:pointer;}
 .hab-all i{background:#0c0c0b;box-shadow:0 6px 22px rgba(0,0,0,.35);}.hab-all svg{stroke:var(--tickc);}
+/* The morning: half the page until you've said how you feel. Yellow once the night is in, navy while Garmin's asked */
+.mc{position:relative;overflow:hidden;box-sizing:border-box;min-height:46vh;min-height:46svh;display:flex;flex-direction:column;justify-content:flex-end;padding:22px 18px 10px;margin-bottom:12px;border-radius:var(--radius);background:#ffcf3f;color:#0c0c0b;text-align:left;}
+.mc-sun{position:absolute;right:-34px;top:-34px;width:172px;height:172px;border-radius:50%;background:#fff;}
+.mc.night{background:#12153a;color:#fff;}.mc.night .mc-sun{background:#ffeeb8;right:26px;top:24px;width:92px;height:92px;}.mc.night .mc-sun::after{content:'';position:absolute;inset:0;border-radius:50%;background:#12153a;transform:translate(-32px,-14px);}
+.mc h3{position:relative;margin:0;font:800 46px/.94 var(--display);}
+.mc p{margin:12px 0 0;font-size:15px;line-height:1.4;}
+.mc-n{display:flex;gap:26px;margin-top:16px;}.mc-n b{display:block;font:800 40px/1 var(--display);}.mc-n span{font:700 16px/1.2 var(--display);}
+.mc-f{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:18px;}
+.mc-f button{min-height:66px;padding:6px 0;border:0;border-radius:12px;background:#0c0c0b;color:#ffcf3f;font-family:var(--display);cursor:pointer;}
+.mc-f b{display:block;font-size:26px;font-weight:800;line-height:1;}.mc-f span{font-size:15px;font-weight:700;color:#f5f3ec;}
+.mc.night .mc-f button{background:#262a5c;color:#ffeeb8;}.mc-f button.on,.mc.night .mc-f button.on{background:#d4ff3a;color:#0c0c0b;}.mc-f .on span{color:#0c0c0b;}
+.mc-l{display:flex;justify-content:space-between;}.mc-l button{min-height:46px;padding:0;border:0;background:none;color:inherit;font:700 16px/1 var(--display);text-decoration:underline;text-underline-offset:4px;cursor:pointer;}
+@media(max-width:360px){.mc:not(.night) .mc-sun{width:104px;height:104px;}.mc h3{font-size:40px;}}
 /* One voice (v337): sentence case and the display face everywhere, no capitals. Labels a readable size */
 #page-today .rd-eyebrow,#page-today .today-plan-lbl,#page-today .prev-h span,#page-today .year-goal-head span,#page-today .pl-eye,#page-today .rm-eyebrow,#page-today .gm-eye,.rc-eyebrow,.me-year-h,.me-sub-h,.rp2-goal-h,.rt-title,.fff-race-h{font-size:15px;font-weight:700;color:var(--text2);}
 .tp-steps b{font-size:15px;font-weight:700;color:var(--text2);padding-top:0;}
@@ -7777,6 +7790,8 @@ function todayHeadline(readiness,_n,pick){
     if(ranKm>0)return pick([`${_raceShort(race.km)} done${_n}. The medal suits you.`,`Race run${_n}. Eat everything.`,`Race done. Feet up, medal on.`]);
     return pick([`Race day${_n}. Pin the number on straight.`,`Race day. Nothing new, nothing silly.`,`Race day${_n}. The work's done. Go and enjoy it.`]);
   }
+  // Not checked in yet: how you feel can change the plan, so the plan isn't announced first
+  if(_mornOn())return pick([`Morning${_n}. How did we sleep?`,`Morning${_n}. You first, then the plan.`,`Morning${_n}. Let's see what we've got.`]);
   // 2. A session still to do
   const left=d?d.planned.filter(x=>x.type!=='Race'&&+x.km>0):[],G=d&&d.gym&&!gymDone?d.gym:null;
   let S=null,kind='easy';
@@ -8173,8 +8188,9 @@ function _todayOrder(r,viewingToday){
   const raceFirst=!viewingToday||d==null||d<=1||!!raceReportHtml();
   const book=booksOn()&&viewingToday&&(!!_bkAsk()||_bkSoon());   // reading time: the book leads
   const ran=viewingToday&&!raceReportHtml(dk(today()))&&loadRunData().some(x=>x.date===dk(today()));   // today's run is the news
-  return['gym-resume','today-rings','garmin-card',ran&&'today-plan-cell','year-story','prev-card',raceFirst&&'race-mode',rdFirst&&'readiness-hero',
-    book&&'today-book',!ran&&'today-plan-cell','trophy-banner','today-meals','goal-stack',!book&&'today-book','today-starts',!raceFirst&&'race-mode',!rdFirst&&'readiness-hero',
+  const morn=viewingToday&&_mornOn();
+  return['gym-resume',morn&&'readiness-hero','today-rings','garmin-card',ran&&'today-plan-cell','year-story','prev-card',raceFirst&&'race-mode',!morn&&rdFirst&&'readiness-hero',
+    book&&'today-book',!ran&&'today-plan-cell','trophy-banner','today-meals','goal-stack',!book&&'today-book','today-starts',!raceFirst&&'race-mode',!morn&&!rdFirst&&'readiness-hero',
     'today-brief','week-review-wrap','month-review-wrap','week-strip',
     'plan-cal-wrap','goal-plan-wrap','year-goal-wrap','race-card-wrap','workout-suggestion-wrap','gym-week-wrap','session-card-wrap'].filter(Boolean);
 }
@@ -12396,7 +12412,7 @@ function cloudGo(go){
   if(!go)return;
   showPage('today');
   setTimeout(()=>{
-    if(go==='checkin'){openMorningModal();return;}
+    if(go==='checkin'){if(document.querySelector('#readiness-hero .mc'))window.scrollTo({top:0});else openMorningModal();return;}
     if(go==='garmin'){garminSync({quiet:true});const el=document.getElementById('garmin-card');if(el)el.scrollIntoView({block:'center'});return;}
     if(go==='habits'){const el=document.getElementById('goal-stack');if(el)el.scrollIntoView({block:'center'});return;}
     // The review cards live on Today (Sundays; the 1st to the 7th); once done or gone, Trends keeps them
@@ -12736,7 +12752,7 @@ async function garminSync(opts={}){
   _gmSyncStart(8,'Syncing');
   _gmBusy=garminFetch(_gmWindowStart(),to,{stepsFrom:dk(addDays(today(),-6))})
     .then(d=>{_gmBusy=null;_gmSyncEnd(true);_garminRefreshViews();if(!(d.hist&&d.hist.done&&d.hist.v>=GM_HIST_V&&d.hist.well))setTimeout(garminHistory,1200);return d;})
-    .catch(e=>{_gmBusy=null;_gmSyncEnd(false);if(!opts.quiet)throw e;const c=garminCfg();c.lastError=e.code||'network';saveGarminCfg(c);_garminHeaderBtn();return null;});
+    .catch(e=>{_gmBusy=null;_gmSyncEnd(false);if(!opts.quiet)throw e;const c=garminCfg();c.lastError=e.code||'network';saveGarminCfg(c);_garminHeaderBtn();if(!_mcPick&&document.querySelector('#page-today.active #readiness-hero .mc.night'))renderToday();return null;});
   return _gmBusy;
 }
 function _garminRefreshViews(){
@@ -12744,13 +12760,13 @@ function _garminRefreshViews(){
   const a=document.querySelector('.page.active');
   if(a&&a.id==='page-today'){if(document.querySelector('#readiness-hero .rd-empty'))renderToday();else _card(renderGarminCard);}
   _garminHeaderBtn();
-  const mm=document.getElementById('morning-modal');if(mm&&mm.classList.contains('open'))_gmCheckinFill();
+  const mm=document.getElementById('morning-modal');if(mm&&mm.classList.contains('open'))_gmCheckinFill();else _card(_gmLateNight);
 }
 // Quietly on opening the app and on coming back to it, at most every 5 minutes
 function garminAutoSync(){
   if(!garminOn())return;
   const d=loadGarminData();
-  if(Date.now()-d.syncedAt<5*60e3)return;
+  if(Date.now()-d.syncedAt<(_mornOn()&&!(garminMorning(dk(today()))||{}).sleep?20e3:5*60e3))return;   // sooner while the morning is waiting for the night
   garminSync({quiet:true});
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){setTimeout(garminAutoSync,400);setTimeout(garminEraCheck,1500);}});
@@ -19268,7 +19284,8 @@ function _checkinGmView(){
   if(m)m.style.display=hide?'none':'';if(w)w.style.display=hide?'none':'';if(b)b.style.display=hide?'':'none';
 }
 function _checkinShowManual(){_checkinManual=true;_checkinGmView();}
-function openMorningModal(){
+function openMorningModal(){_checkinLoad();openModal('morning-modal');}
+function _checkinLoad(){
   const saved=loadMorningData()[dk(today())]||{};
   _checkinSaved=saved;_checkinTouched.clear();_checkinManual=false;
   _checkin.sleep=saved.sleep!=null?+saved.sleep:70;
@@ -19288,7 +19305,6 @@ function openMorningModal(){
   _gmCheckinFill(true);
   _renderCheckinSleep();
   _renderCheckinAll();
-  openModal('morning-modal');
 }
 // Garmin's numbers go into anything not saved and not touched; the line under the title
 // says where they came from. Opening the check-in asks Garmin again if it's been a while.
@@ -19377,6 +19393,12 @@ function _updateCheckinSavePreview(){
   track.addEventListener('pointercancel',()=>{dragging=false;});
 })();
 
+// Did the check-in change today's hard or long run? The week's runs before and after it, for the readiness card to say so
+function _mornRuns(){const w=getCalendarWeek(0);return w?w.days.map(d=>{const q=d.planned.filter(x=>+x.km>0).sort((a,b)=>b.km-a.km)[0];return q?{k:q.sub||q.type,t:/^Long/.test(q.sub||q.type)?'long run':String(q.title||q.type).toLowerCase()}:null;}):null;}
+function _mornMoved(a,b){
+  const i=(today().getDay()+6)%7,x=a&&a[i];if(!x||!b||!/Long|Tempo|Interval|Sharpener|Medium/.test(x.k)||b[i]&&b[i].k===x.k)return null;
+  const j=b.findIndex((q,n)=>n>i&&q&&q.k===x.k&&!(a[n]&&a[n].k===x.k));return{v:'easy',was:x.t,to:j<0?null:j};
+}
 function saveMorningCheckin(){
   const wake=document.getElementById('morning-wake').value||null;
   const {sleep,hrv,rhr,feel}=_checkin;const tags=[..._checkin.tags];
@@ -19388,10 +19410,10 @@ function saveMorningCheckin(){
   d[ds]={...(d[ds]||{}),sleep,hrv,rhr,feel,wake,tags};
   const g=garminMorning(ds),gm=g?['sleep','hrv','rhr','wake'].filter(k=>g[k]!=null&&d[ds][k]===g[k]):[];
   if(gm.length)d[ds].gm=gm;else delete d[ds].gm;
-  saveMorningData(d);
+  const was=_card(_mornRuns);saveMorningData(d);
   closeModal('morning-modal');
   const r=computeReadiness(ds);
-  let chg=null;try{_cwMemo={};_cdCache={k:'',t:0,v:null};chg=isRacePlan()&&((getCalendarWeek(0)||{}).coach||{}).rough;}catch(e){}
+  let chg=null;try{_cwMemo={};_cdCache={k:'',t:0,v:null};chg=isRacePlan()&&((getCalendarWeek(0)||{}).coach||{}).rough||_mornMoved(was,_card(_mornRuns));}catch(e){}
   if(!(r.state&&_morningMoment(r,chg)))toastMsg(r.state?`${r.state.label} · ${r.score}${chg&&chg.v==='easy'?`. Today's ${chg.was} has moved: see Today`:''}`:'Morning data saved',chg?3200:undefined);haptic('success');
   if(document.getElementById('page-today').classList.contains('active'))renderToday();
   if(document.getElementById('page-train').classList.contains('active'))renderTrain();
@@ -19893,6 +19915,7 @@ function renderReadinessHero(r,baseMonday){
     return;
   }
   const info=`<button class="rd-info" onclick="openReadinessInfo()" aria-label="How readiness works">How it works</button>`;
+  if(_mornOn()){el.innerHTML=mornCardHtml();return;}
   if(!r.hasMorning||!r.state){
     const load=r.contributors.find(c=>c.key==='load');
     const missed=getMissedMornings();
@@ -23748,7 +23771,7 @@ function _wrGo(d,tap){
   if(!_wr||_wr.busy)return;const M=_wr.M,i=_wr.i+d;if(i<0)return;
   // A stray tap as it opens doesn't close it, nor does any tap on a card with no way back to it
   if(M&&tap&&(performance.now()-_wr.at0<600||i>=_wr.list.length&&_wr.list[_wr.i].hold))return;
-  if(i>=_wr.list.length){const f=_wr.list[_wr.i].then;if(M){_wrClose();if(f)f();}else _wrDeck();return;}_wr.i=i;haptic('light');_wrShow();
+  if(i>=_wr.list.length){if(M)_wrClose();else _wrDeck();return;}_wr.i=i;haptic('light');_wrShow();
 }
 function _wrShow(still){
   const S=_wr,C=S.list[S.i],D=S.D,el=S.el,q=s=>el.querySelector(s),M=S.M,one=!M&&S.list===S.all,end=C.k==='sum'&&!one,ink=C.ink||'#0c0c0b',bg=_wrBg(C,D),b=C.btn||[ink,bg];
@@ -23999,7 +24022,7 @@ function gymPrCard(prs){
 function morningCard(r,chg){
   const k=r.state.key,v=r.score,low=k==='recover',ds=r.ds,ill=!!(r.m&&Array.isArray(r.m.tags)&&r.m.tags.includes('ill')),bg={go:MO.volt,ready:MO.sky,pace:MO.amber,recover:MO.navy}[k],ink=low?'#fff':MO.ink,word={go:'Go.',ready:'Steady.',pace:'Ease off.',recover:'Back to bed.'}[k];
   const w=_card(()=>getCalendarWeek(0)),day=w&&w.days.find(x=>x.isToday),ctx=_card(()=>getTodayPlanContext())||{},ran=loadRunData().some(q=>q.date===ds),done=ctx.done||ran,R=day?(day.planned||[]).filter(x=>+x.km>0).sort((a,b)=>b.km-a.km)[0]:null,gym=day&&day.gym&&!loadGymData().some(s=>s.date===ds)?day.gym:null,moved=chg&&chg.v==='easy';
-  const nm=R&&String(R.title||R.sub||R.type),plan=done?ran?'Already out and back.':'Today\'s is already done.':moved&&!R?'No run today.':R&&R.type==='Race'?`${R.title||'Race day'}. Today's the day.`:R?`${nm}, ${fmtKm(+R.km)} km${gym?`, then ${String(gym).toLowerCase()}`:''}.`:gym?`${gym} in the gym today.`:day||ctx.type==='Rest'||ctx.type==='Off'?'Rest day.':'Nothing planned.';
+  const nm=R&&String(R.title||R.sub||R.type),plan=done?ran?'Already out and back.':'Today\'s is already done.':moved&&!R?gym?`${gym} instead, if you're up to it.`:'No run today.':R&&R.type==='Race'?`${R.title||'Race day'}. Today's the day.`:R?`${nm}, ${fmtKm(+R.km)} km${gym?`, then ${String(gym).toLowerCase()}`:''}.`:gym?`${gym} in the gym today.`:day||ctx.type==='Rest'||ctx.type==='Off'?'Rest day.':'Nothing planned.';
   const why=moved?(chg.to!=null?`The ${chg.was} has moved to ${DAY_NAMES[chg.to]}. The plan has shuffled itself.`:`Today was a ${chg.was}. The plan has let it go.`):done?'Sleep is the next job. You\'re good at that one.':low&&(R||gym)?(ill?'You said you\'re ill, so rest beats all of it. The plan will still be there.':'Only if you must, and gently. Skipping it costs you nothing.'):{go:R||gym?'The numbers are with you. Use them.':'Fully charged, with nowhere to be. Enjoy it.',ready:R||gym?'As planned. Nothing wrong, nothing special.':'Nothing wrong, nothing special.',pace:R||gym?'Do it, but keep something back.':'Good timing, that.',recover:'Exactly what you need.'}[k];
   const sl=r.m?_rdNum(r.m.sleep):null,drv=ill?'':String(r.driver||'').replace(/\.$/,'');
   return{k:'morning',n:'This morning',bg,ink,lbl:_moDay(ds),go:'Right then',share:false,draw(c){
@@ -24011,7 +24034,7 @@ function morningCard(r,chg){
 }
 // The coach's plan for today, in the day's colour: what to do, bit by bit, and when to eat. Null with no plan, and on race
 // day, which has its own.
-function planCard(ask){
+function planCard(){
   const cw=getCalendarWeek(0),d=cw&&cw.days.find(x=>x.isToday);if(!d||d.planned.some(x=>x.type==='Race'))return null;
   const T0=v=>String(v||'').replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").trim(),cap=v=>v.replace(/^[a-z]/,q=>q.toUpperCase()),why=v=>cap(T0(v).replace(/^\w+day: /,''));
   const run=d.planned.filter(x=>+x.km>0).sort((a,b)=>b.km-a.km)[0],gt=d.gym?(GYM_PLAN_TYPES.has(d.gym)?d.gym:_coachGymType()):null,G=gt?_card(()=>planGymSession(gt)):null,kind=run?`${run.sub||''} ${run.type}`:'';
@@ -24022,11 +24045,11 @@ function planCard(ask){
   const st=run?(run.steps||[]).map(q=>[T0(q.l),T0(q.d)]):[],B=st.length?st.slice(0,4):run&&run.desc?[['How',T0(run.desc)]]:[];
   if(run&&gt)B.push([`Then ${gt.toLowerCase()}${G?`, about ${G.mins} min`:''}`,G?`${G.rows.slice(0,3).map(q=>q.name).join(', ')}${G.rows.length>3?` and ${G.rows.length-3} more`:''}`:'Keep the legs light.']);
   const lifts=!run&&G?G.rows.slice(0,6).map(q=>[q.name,`${q.sets} × ${q.tgt&&q.tgt.reps&&q.tgt.reps!=='?'?q.tgt.reps:'8–10'}${q.tgt&&q.tgt.weight?` @ ${_kg(+q.tgt.weight)}`:''}`]):[];
-  return{k:'plan',n:'Today\'s plan',bg,ink,lbl:_moDay(d.ds),share:false,go:ask?'Check in':'Right then',then:ask?openMorningModal:null,draw(c){
+  return{k:'plan',n:'Today\'s plan',bg,ink,lbl:_moDay(d.ds),share:false,go:'Right then',draw(c){
     const x=c.x,F={z:15.5,lh:20},lines=v=>{let n=1,l='';v.split(' ').forEach(w=>{const q=l?l+' '+w:w;if(l&&c.wid(q,F.z,{sans:1})>306){n++;l=w;}else l=q;});return n;};
     let y=c.h2(_moLines(c,title,46,342));
     if(run)y=c.num(fmtKm(+run.km),'km',y+104,{z:128,uz:40,c:long?MO.volt:ink});else if(G)y=c.num(String(G.mins),'min',y+104,{z:128,uz:40});
-    const say=run?why(run.why):gt?why(d.gymWhy):eve?`${eve.name||'The race'} tomorrow. Feet up, carbs in, kit laid out, early night. Nothing new.`:'Nothing to do. This is where the training turns into fitness, so do it properly.';
+    const say=run?why(run.why):gt?((computeReadiness(d.ds).state||{}).key==='recover'?'Only if you feel up to it, and light. Skipping it costs you nothing.':why(d.gymWhy)):eve?`${eve.name||'The race'} tomorrow. Feet up, carbs in, kit laid out, early night. Nothing new.`:'Nothing to do. This is where the training turns into fitness, so do it properly.';
     if(say)y=c.para(say,24,y+(run||G?32:36),342);y+=20;
     B.forEach(([l,v],i)=>{const h=54+lines(v)*F.lh-14,e=c.e(.12+i*.12,.5);x.globalAlpha=e;c.bar(24,y,342,h,box,14);c.text(l,42,y+26,20,{w:700,c:long?MO.volt:bg,max:306});c.para(v,42,y+47,306,{...F,c:MO.cream});x.globalAlpha=1;y+=h+7;});
     if(lifts.length){c.bar(24,y,342,lifts.length*33+16,box,14);lifts.forEach(([a,b],i)=>{x.globalAlpha=c.e(.12+i*.07,.5);const w=c.text(b,348,y+33+i*33,21,{w:700,a:'right',c:MO.cream});c.text(a,42,y+33+i*33,21,{w:700,c:bg,max:290-w});x.globalAlpha=1;});y+=lifts.length*33+23;}
@@ -24035,22 +24058,42 @@ function planCard(ask){
     // When to eat: all of it if there's room, else the first part
     const f=T0(fuel);if(f)for(const v of[f,f.split(/(?<=\.) /)[0]]){const n=lines(v);if(y+20+n*19<=604){c.para(v,24,y+20,342,{z:14.5,lh:19});break;}}}};
 }
-// The first look at the app in the morning: the plan comes up by itself, once, and leads into the check-in
-let _mpDay=dk(today());
-function morningPlan(){
-  const ds=dk(today()),h=new Date().getHours(),on=(document.getElementById('page-today')||{classList:{contains(){}}}).classList.contains('active');
-  if(document.hidden||!on||_wr||document.querySelector('.modal-overlay.open'))return;
-  if(_mpDay!==ds){_mpDay=ds;renderToday();}   // left open overnight: it's a new day
-  const m=loadMorningData()[ds];
-  if(h<4||h>=12||state.mornPlan===ds||needsSetup()||(m&&!m.imp)||getSessionDone(ds,'run')||getSessionDone(ds,'gym'))return;
-  const C=_card(()=>planCard(true));if(!C)return;
-  state.mornPlan=ds;saveState();openMoment([C],{label:'This morning',own:_moFull(ds)});
+// ── The morning, on Today ── until noon the check-in is half the page: last night from Garmin, one tap for how you feel, then
+// the readiness card and the plan, in that order because one can change the other. Then Today is itself again. Nothing pops up.
+function _mornOn(){
+  const h=new Date().getHours(),ds=dk(today()),m=loadMorningData()[ds];
+  return h>=4&&h<12&&weekOffset===0&&!needsSetup()&&!(m&&!m.imp)&&!getSessionDone(ds,'run')&&!getSessionDone(ds,'gym');
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(morningPlan,700);});
+let _mcPick=null;
+function mornCardHtml(){
+  const g=garminMorning(dk(today())),got=!!(g&&g.sleep!=null),gm=garminOn(),ask=gm&&!got&&(!!_gmBusy||!garminCfg().lastError&&Date.now()-loadGarminData().syncedAt>5*60e3),miss=getMissedMornings().length;
+  const say=got?'':!gm?'One tap. Your readiness and today\'s plan come next.':ask||_mcPick?'Asking Garmin about last night…':'Garmin hasn\'t got last night yet. Open Garmin Connect so the watch syncs, then come back. Or just say how you feel.';
+  return`<div class="mc rd-empty${gm&&!got?' night':''}"><i class="mc-sun" aria-hidden="true"></i>
+    <h3>How do you<br>feel today?</h3>
+    ${got?`<div class="mc-n">${[['Sleep',g.sleep],['HRV',g.hrv],['Resting',g.rhr]].filter(x=>x[1]!=null).map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>`:`<p>${say}</p>`}
+    <div class="mc-f">${[1,2,3,4,5].map(v=>`<button class="${_mcPick===v?'on':''}" onclick="quickCheckin(${v})"><b>${v}</b><span>${FEEL_LABELS[v]}</span></button>`).join('')}</div>
+    <div class="mc-l"><button onclick="openMorningModal()">Ill, or a late one?</button>${miss>=2?`<button onclick="openBackfillModal()">Fill in ${miss} missed mornings</button>`:gm?'':'<button onclick="openMorningModal()">Add sleep and HRV</button>'}</div></div>`;
+}
+// One tap: Garmin's night and how you feel, saved. If Garmin is still being asked it waits a few seconds, so the score is right first time
+async function quickCheckin(v){
+  if(_mcPick)return;_mcPick=v;haptic('light');const ds=dk(today()),got=()=>{const g=garminMorning(ds);return!!(g&&g.sleep!=null);};
+  if(garminOn()&&!got()&&(_gmBusy||Date.now()-loadGarminData().syncedAt>5*60e3)){renderReadinessHero(computeReadiness(ds),true);await Promise.race([garminSync({quiet:true}),new Promise(r=>setTimeout(r,7000))]);}
+  _mcPick=null;const m=loadMorningData()[ds];if(m&&!m.imp)return;
+  _checkinLoad();if(!got()&&(_checkinSaved||{}).sleep==null)_checkin.sleep=null;_checkin.feel=v;saveMorningCheckin();
+}
+// You said how you felt before Garmin had the night: it goes in when it lands
+function _gmLateNight(){
+  const ds=dk(today()),d=loadMorningData(),m=d[ds],g=garminMorning(ds);if(!m||m.imp||m.feel==null||m.sleep!=null||m.hrv!=null||!g||g.sleep==null)return;
+  const K=['sleep','hrv','rhr','wake'].filter(k=>g[k]!=null&&m[k]==null);K.forEach(k=>{m[k]=g[k];});m.gm=K;saveMorningData(d);_cwMemo={};_cdCache={k:'',t:0,v:null};
+  const r=computeReadiness(ds);if(r.state)toastMsg(`Garmin has your night now: ${r.state.label} · ${r.score}`,3200);if(document.getElementById('page-today').classList.contains('active'))renderToday();
+}
+// Left open overnight, or past noon: Today catches up when you come back to it
+const _mpKey=()=>dk(today())+(new Date().getHours()<12);let _mpDay=_mpKey();
+document.addEventListener('visibilitychange',()=>{if(document.hidden||_mpDay===_mpKey())return;_mpDay=_mpKey();if(document.getElementById('page-today').classList.contains('active')&&!document.querySelector('.modal-overlay.open'))renderToday();});
 // Shown when the check-in is saved. On race day the race comes straight after it; otherwise the plan does, if you haven't
 // seen it today or how you slept has changed it
 function _morningMoment(r,chg){
-  const P=state.mornPlan!==r.ds||chg&&chg.v==='easy'?_card(()=>planCard()):null;if(P){state.mornPlan=r.ds;saveState();}
+  const P=(state.mornPlan!==r.ds||chg&&chg.v==='easy')&&!getSessionDone(r.ds,'run')&&!getSessionDone(r.ds,'gym')?_card(planCard):null;if(P){state.mornPlan=r.ds;saveState();}
   const C=_card(()=>morningCard(r,chg)),R=getUpcomingRaces().find(q=>q.date===r.ds),T=R&&!_raceLikelyOver(R)?_card(()=>raceDayCard(R)):null;
   if(!C)return false;if(!T&&P)C.go='The plan';setTimeout(()=>openMoment([C,T||P],{label:'This morning',own:_moFull(r.ds)}),320);return true;
 }
@@ -24231,7 +24274,7 @@ setTimeout(garminAutoSync,600);
 setTimeout(garminEraCheck,1500);
 setTimeout(cloudStartup,300);
 // Opened from a notification: ?go=checkin|garmin|habits
-{const go=new URLSearchParams(location.search).get('go');if(go){try{history.replaceState(null,'',location.pathname);}catch(e){}setTimeout(()=>cloudGo(go),700);}else setTimeout(morningPlan,900);}
+{const go=new URLSearchParams(location.search).get('go');if(go){try{history.replaceState(null,'',location.pathname);}catch(e){}setTimeout(()=>cloudGo(go),700);}}
 </script>
 </body>
 </html>

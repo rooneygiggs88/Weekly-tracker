@@ -96,6 +96,10 @@ way to the year's numbers, the track (always today's, and bright only once all t
 
     node tests/everyday.js                   # must print "all good"   (--shots DIR saves the screens)
 
+`templates-print.js` prints every plan template for sample runners as one page, to read through after changing a plan.
+
+    node tests/templates-print.js out.html   # must print "written out.html"
+
 `coach-answers.js` runs quicker than planned: a GPS jump in a run (asked about before any verdict, put right or left alone),
 "Had more in me" twice in a marathon plan (the 5K test comes forward a week, the paces only move once it's run), what a
 session's target is made of, and the readiness card in each state with Garmin's part of the score.

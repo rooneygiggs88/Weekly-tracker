@@ -74,8 +74,12 @@ let bad=0;const ok=(v,m)=>{if(!v){bad++;console.log('  ✗ '+m);}},add=(d,n)=>ne
     await p.locator('.rd-now').getByRole('button',{name:'How it works'}).click();const how=await p.say('#readiness-info-content');ok(/Stress · 5%/.test(how)&&/Feel · 10%/.test(how)&&!/trial/i.test(how),'how it works: '+how.slice(0,500));await p.evaluate(()=>closeModal('readiness-info-modal'));
     await p.locator('.rd-now').getByRole('button',{name:'Edit check-in'}).click();ok(await p.locator('.modal-overlay.open').count()===1,'Edit check-in did nothing');await p.evaluate(()=>document.querySelectorAll('.modal-overlay').forEach(m=>m.classList.remove('open')));
     await p.setViewportSize({width:320,height:800});ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'320px: too wide');await p.shot('#readiness-hero','rd-320');
+    // The numbers under the track fit a small phone: a score with its word, a long run, and before the check-in
+    const cut=()=>p.evaluate(()=>[...document.querySelectorAll('.tk-stats .ring-v')].filter(e=>e.scrollWidth>e.clientWidth).map(e=>e.innerText).join(', '));
+    await p.evaluate(()=>{const M=loadMorningData();M[dk(today())]={sleep:78,hrv:60,rhr:48,feel:3};saveMorningData(M);saveRunData([...loadRunData(),{date:dk(today()),km:32.2,time:'2:55:00',effort:'Long Run',hr:150,ts:Date.now(),loggedAt:Date.now()}]);renderToday();});ok(!await cut(),'320px, cut off: '+await cut());
+    await p.evaluate(()=>{const M=loadMorningData();delete M[dk(today())];saveMorningData(M);renderToday();});ok(!await cut()&&/Check in/.test(await p.say('.tk-stats')),'320px, before the check-in: '+await cut());
     // No watch: the old five, as they were
-    await p.evaluate(()=>saveGarminCfg({...garminCfg(),on:false}));ok(await p.evaluate(()=>{const r=computeReadiness(dk(today()));return r.contributors.length===5&&!r.gm;}),'no Garmin, but Garmin in the score');await p.context().close();},
+    await p.evaluate(()=>saveGarminCfg({...garminCfg(),on:false}));ok(await p.evaluate(()=>{const M=loadMorningData();M[dk(today())]={sleep:78,hrv:60,rhr:48,feel:3};saveMorningData(M);const r=computeReadiness(dk(today()));return r.contributors.length===5&&!r.gm;}),'no Garmin, but Garmin in the score');await p.context().close();},
   ];
   await Promise.all([0,1,2].map(async k=>{for(let i=k;i<jobs.length;i+=3)try{await jobs[i]();}catch(e){ok(false,`job ${i}: ${String(e.message).slice(0,400)}`);}}));
   await b.close();srv.close();console.log(bad?`\n${bad} problem${bad===1?'':'s'}`:'\nall good');process.exit(bad?1:0);})();

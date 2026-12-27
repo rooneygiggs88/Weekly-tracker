@@ -15,7 +15,7 @@ let bad=0;const ok=(v,m)=>{if(!v){bad++;console.log('  ✗ '+m);}};
     await p.at(at);await p.evaluate('('+seed+')()');if(fn)await p.evaluate(fn);await p.at(at);return p;};
   const habit=()=>{state.customGoals=[{id:'cg_1',name:'Reading',type:'daily',inputStyle:'check',effectiveFrom:'2026-01-01'},{id:'cg_2',name:'Floss',type:'daily',inputStyle:'text'}];};
   const setUp=async(p,start)=>{await p.evaluate(()=>openBookPlan());await p.tap('#session-detail-content .su-go');await p.fill('#bf-title','The Quiet Mile');await p.fill('#bf-pages','310');if(start)await p.tap('#session-detail-content .su-seg button',start);await p.tap('#bf-go');};
-  const spin=async(p,n)=>{await p.evaluate(n=>_blTo(n),n);await p.waitForTimeout(120);};
+  const spin=async(p,n)=>{await p.evaluate(n=>_blTo(n),n);await p.waitForFunction(()=>_bl.page===Math.round(document.getElementById('bl-w').scrollTop/44),null,{timeout:5000}).catch(()=>{});await p.waitForTimeout(120);};
   await Promise.all([
   (async()=>{ // the owner's way through it: set up in December, start in January
     const p=await open('2026-12-28T18:00:00',false,habit);

@@ -2,7 +2,9 @@
 const fs=require('fs'),path=require('path');
 const src=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const code=src.slice(src.indexOf('// ── PLAN TEMPLATES ──'),src.indexOf('// ── THE GOAL SOCKET ──'));
-const M={};new Function('M',code+';M.build=buildTemplatePlan;M.T=COACH_TEMPLATES;M.P=PACE_PCT;')(M);
+// (_injOn lives further down the app, with the rest of the injury code)
+const inj=(src.match(/^const _injOn=.*$/m)||[''])[0];
+const M={};new Function('M',inj+'\n'+code+';M.build=buildTemplatePlan;M.T=COACH_TEMPLATES;M.P=PACE_PCT;')(M);
 const pace=(v,p)=>{const vo2=v*p,a=0.000104,b=0.182258,c=-4.6-vo2,s=60000/((-b+Math.sqrt(b*b-4*a*c))/(2*a));return`${Math.floor(s/60)}:${String(Math.round(s%60)).padStart(2,'0')}`;};
 const cases=[
  ['marathon-faster',{longest:26,weeklyKm:48,runs:4},15,'Manchester, 18 April: starts Monday 4 January, after the year goal. Longest run 26 km, normally 45-50 km a week, 4 runs'],

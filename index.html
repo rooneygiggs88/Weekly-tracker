@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="341">
+<meta name="app-version" content="342">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -30,7 +30,7 @@
   color-scheme:light;
   --bg:#f2efe7;--surface:#fbf9f4;--surface2:#e8e4d9;
   --border:#dbd6c9;--text:#121210;--text2:#57534a;--text3:#8a8579;
-  --accent:#121210;--accent2:#4a6400;--on-accent:#f5f2ea;--hi:#d4ff3a;--hi-ink:#121210;
+  --accent:#121210;--accent2:#121210;--on-accent:#f5f2ea;--hi:#d4ff3a;--hi-ink:#121210;
   --green:#1f8a4c;--red:#d63a2a;--orange:#d9601a;--amber:#b88400;
   --on-text:#ffffff;--nav-bg:rgba(242,239,231,0.9);--overlay-bg:rgba(242,239,231,0.97);
   --card-shadow:none;
@@ -44,7 +44,7 @@
   --ring-train:#6f9500;--ring-recover:#1e86b8;--ring-habits:#e5531f;
   --radius:14px;--radius-sm:11px;--radius-xs:8px;
   --display:'Barlow Condensed','Avenir Next Condensed','Arial Narrow',sans-serif;
-  --mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,Consolas,monospace;
+  --mono:var(--display);
   --rounded:ui-rounded,'SF Pro Rounded',-apple-system,system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
@@ -968,14 +968,14 @@ button.tt{grid-template-columns:104px minmax(0,1fr) auto 9px;cursor:pointer;}
 .rp-stats div{background:var(--surface2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0;}
 .rp-stats span{font-size:12.5px;font-weight:700;color:var(--text3);}
 .rp-stats b{font-family:var(--display);font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;line-height:1.1;}
-.rp-stats .on{background:var(--text);color:var(--bg);}
+.rp-stats .on{background:var(--accent);color:var(--on-accent);}
 .rp-stats .on span{color:color-mix(in srgb,var(--bg) 70%,transparent);}
 .rp-pace{font-size:14px;color:var(--text2);margin-top:12px;}
 .rp-pace b{color:var(--text);}
 .rp-why{font-size:13px;color:var(--text2);line-height:1.5;margin:6px 0 0;}
 .rw-start{display:flex;gap:8px;align-items:center;margin-top:4px;flex-basis:100%;}
 .rw-start input{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 8px;font-family:inherit;font-size:15px;color:var(--text);}
-.rw-start button{background:var(--text);color:var(--bg);border:0;border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+.rw-start button{background:var(--accent);color:var(--on-accent);border:0;border-radius:8px;padding:8px 12px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;}
 .rm-tip{font-size:12.5px;color:var(--text2);line-height:1.45;margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--surface2);}
 .rm-check{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;border-top:1px solid var(--border);padding:9px 0;font-family:inherit;font-size:13px;color:var(--text);text-align:left;cursor:pointer;}
 .rm-check em{margin-left:auto;font-style:normal;font-size:12.5px;font-weight:800;color:var(--c-race);white-space:nowrap;}
@@ -996,7 +996,7 @@ button.tt{grid-template-columns:104px minmax(0,1fr) auto 9px;cursor:pointer;}
 .rr-chips{display:flex;flex-wrap:wrap;gap:6px;}
 .rr-chips button{background:var(--surface2);border:1px solid transparent;border-radius:99px;padding:9px 13px;font-family:inherit;font-size:13px;font-weight:700;color:var(--text2);cursor:pointer;}
 .rr-chips button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
-.rr-save,.rr-cta{width:100%;border:0;border-radius:var(--radius-xs);padding:14px;font-family:inherit;font-size:15px;font-weight:800;background:var(--text);color:var(--bg);cursor:pointer;}
+.rr-save,.rr-cta{width:100%;border:0;border-radius:var(--radius-xs);padding:14px;font-family:inherit;font-size:15px;font-weight:800;background:var(--accent);color:var(--on-accent);cursor:pointer;}
 .rr-cta{margin-top:14px;}
 .rr-pb{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 11px;border-radius:10px;font-size:12.5px;color:var(--text2);background:color-mix(in srgb,var(--c-gold) 16%,var(--surface2));}
 .rr-pb svg{color:var(--c-gold);flex-shrink:0;}
@@ -1875,11 +1875,6 @@ body.gym-live .gx .kp-pad button{padding:7px 0;font-size:22px;}
 .al-advice{font-size:13px;font-weight:600;color:var(--text);line-height:1.45;margin-top:10px;}
 .al-foot{font-size:11px;color:var(--text3);margin-top:6px;line-height:1.45;}
 
-.rd-mini{position:relative;overflow:hidden;}
-.rd-mini-head{display:flex;justify-content:space-between;align-items:center;}
-.rd-mini-score{font-family:var(--rounded);font-size:15px;font-weight:800;color:var(--st);font-variant-numeric:tabular-nums;}
-.rd-mini-state{font-family:var(--rounded);font-size:22px;font-weight:800;letter-spacing:-0.5px;color:var(--st);margin-top:2px;}
-.rd-mini-text{font-size:13px;color:var(--text2);line-height:1.45;margin-top:4px;}
 .rd-run-hint{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:12.5px;line-height:1.4;margin-bottom:8px;padding:8px 11px;border-radius:10px;background:color-mix(in srgb,var(--st) 9%,transparent);border:1px solid color-mix(in srgb,var(--st) 25%,transparent);}
 .rd-run-hint b{color:var(--st);font-weight:800;}
 .rd-run-hint span{color:var(--text);font-weight:600;}
@@ -2021,7 +2016,7 @@ body.wr-on{overflow:hidden;}
 .wr-grid button{padding:0;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #2d2c28;}
 .wr-grid canvas{display:block;width:100%;aspect-ratio:9/16;}
 .wr-deck>.wr-lk{display:block;width:100%;}
-.fold-more.wr-open{background:var(--text);color:var(--bg);text-align:center;}
+.fold-more.wr-open{background:var(--accent);color:var(--on-accent);text-align:center;}
 .wr-ban{position:relative;overflow:hidden;background:#d4ff3a;color:#0c0c0b;border-radius:var(--radius);padding:18px;margin-bottom:12px;}
 .wr-ban i{position:absolute;right:-14px;top:14px;font:800 190px/.8 var(--display);letter-spacing:-5px;transform:rotate(-7deg);opacity:.12;}
 .wr-ban h3{position:relative;font:800 44px/.92 var(--display);}
@@ -2069,7 +2064,7 @@ body.wr-on:not(.wr-sh) .toast{visibility:hidden;transition:none;}
 .rn-o button{flex:none;min-height:36px;padding:0 14px;border:0;border-radius:10px;background:var(--surface2);color:var(--text);font:700 16px/1 var(--display);cursor:pointer;}
 .rn-go{display:flex;gap:8px;margin-top:4px;}.rn-go+.rn-go{margin-top:8px;}
 .rn-go button{flex:1;min-height:46px;border:0;border-radius:12px;background:var(--surface2);color:var(--text);font:700 17px/1 var(--display);cursor:pointer;}
-.rn-go button.on{background:var(--text);color:var(--bg);}
+.rn-go button.on{background:var(--accent);color:var(--on-accent);}
 .rl-week{padding-bottom:16px;margin-bottom:12px;}
 .rl-more{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:58px;padding:0 18px;margin-bottom:12px;border:0;border-radius:var(--radius);background:var(--surface);color:var(--text);font:700 19px/1 var(--display);cursor:pointer;}
 .rl-more i{font-style:normal;font-size:26px;transition:transform .2s;}.rl-more[aria-expanded=true] i{transform:rotate(45deg);}
@@ -2230,7 +2225,7 @@ body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',Arial,sans-serif;-
 .rm-plan span{font-size:13px;font-weight:600;color:var(--text2);}
 .rm-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;}
 .rm-acts button{background:var(--surface2);border:0;border-radius:99px;padding:8px 13px;font-family:inherit;font-size:12.5px;font-weight:700;color:var(--text);cursor:pointer;}
-.rm-acts button:first-child{background:var(--text);color:var(--bg);}
+.rm-acts button:first-child{background:var(--accent);color:var(--on-accent);}
 .rm-card::before{content:'';position:absolute;inset:0 0 auto 0;height:6px;background:repeating-linear-gradient(90deg,var(--accent) 0 18px,transparent 18px 26px);}
 .rm-eyebrow,.rm-count b{color:var(--accent2);}
 .rm-check.done .rm-box{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}
@@ -2736,7 +2731,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .su-x{margin-left:14px;}
 .su-num{margin:0;padding:0;list-style:none;counter-reset:n;display:grid;gap:10px;font-size:15px;line-height:1.4;color:var(--text);}
 .su-num li{counter-increment:n;display:flex;gap:10px;}
-.su-num li::before{content:counter(n);flex:none;width:24px;height:24px;border-radius:50%;background:var(--text);color:var(--bg);font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;}
+.su-num li::before{content:counter(n);flex:none;width:24px;height:24px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;}
 .su-later{display:block;width:100%;padding:12px;text-align:center;}
 .me-backup{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--text2);padding:4px 0 14px;}
 .me-backup.due span{color:var(--orange);font-weight:700;}
@@ -2764,7 +2759,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .su-info{padding:14px;border-top:1px solid var(--border);}
 .ap-chips{display:flex;flex-wrap:wrap;gap:6px;}
 .ap-chip{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:999px;border:1px dashed var(--text3);background:none;color:var(--text2);font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
-.ap-chip.on{border:1px solid var(--text);background:var(--text);color:var(--bg);}
+.ap-chip.on{border:1px solid var(--text);background:var(--accent);color:var(--on-accent);}
 .ap-chip.fixed{opacity:0.5;cursor:default;}
 .ap-change{padding:6px 14px;border-radius:16px;border:none;background:var(--surface2);color:var(--text);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;}
 .ap-goal{display:flex;flex-direction:column;gap:2px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
@@ -2872,6 +2867,62 @@ html:not(.mod-off-books) #trends-tabs .seg-tab{flex:1 1 auto;padding-left:7px;pa
 html.mod-off-books [data-mod~="books"]{display:none!important;}
 .bk-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;}
 .bk-when button{padding:11px 4px;font-size:14px;}
+/* ── ONE OF EACH ──
+   A verdict is a block of solid colour with its word and its number (.rn-h). Everything else is plain, and there is one of each:
+   black for the main button, sand for the others, an underlined word for a way in or out, and black for whatever is selected.
+   tests/design.js walks the app and checks it. */
+.btn-secondary,.btn-danger,.fold-more,.tl-more,.fff-setrace,.gm-fill,.rx-full,.checkin-paste,.gp-go,.rc-use{min-height:46px;padding:11px 14px;border:0;border-radius:12px;background:var(--surface2);color:var(--text);font:700 17px/1.2 var(--display);text-align:center;}
+.btn-danger{color:var(--red);}.rx-full.on{background:var(--accent);color:var(--on-accent);}
+.btn-ghost,.ql-more,.gl-text{font:700 17px/1.2 var(--display);color:var(--text2);}
+.su-pill,.type-btn,.ap-chip,.checkin-tag,.gp-old button,.tl-chip{font-family:var(--display);font-weight:700;font-size:16px;line-height:1.2;letter-spacing:0;}
+.type-btn,.checkin-tag,.gp-old button,.tl-chip{border:0;background:var(--surface2);color:var(--text);}.gp-old button{padding:7px 12px;}.gp-old i,.gp-types button i{font-size:13px;font-weight:500;color:var(--text2);}
+.ap-chip:not(.on){border:0;background:var(--surface2);color:var(--text);}
+.type-btn.active,.checkin-tag.active,.gp-old button.on,.gp-types button.on,.tl-chip.on,.checkin-hrv-pick.active,.checkin-feel-btn.active{border-color:var(--accent);background:var(--accent);color:var(--on-accent);}
+.gp-types button.on b,.checkin-feel-btn.active b{color:var(--on-accent);}.gp-types button.on i{color:var(--on-accent);opacity:.75;}
+.checkin-hrv-pick,.checkin-hrv-pick.type{border:0;font:700 20px/1.2 var(--display);color:var(--text);}.checkin-hrv-pick.active{padding:13px 0;color:var(--on-accent);}
+.checkin-feel-btn{border:0;padding:9px 1px;font:600 14px/1.2 var(--display);color:var(--text);}.checkin-feel-btn b{font-family:var(--display);font-size:22px;}.checkin-feel-btn.active{padding:9px 1px;}
+.checkin-val,.checkin-val-word{font-family:var(--display);font-size:26px;font-weight:800;color:var(--text);}.checkin-unit,.checkin-slider-labels{font-family:var(--display);font-size:14px;font-weight:600;}
+.train-tabs{margin:0 24px 14px;padding:3px;gap:2px;background:var(--surface);border-radius:var(--radius-sm);}
+.train-tab{flex:1;padding:10px 0;border:0;border-radius:8px;background:none;font:700 17px/1.2 var(--display);}.train-tab.active{background:var(--accent);color:var(--on-accent);}
+.seg-track .seg-tab{font-size:17px;}
+.yg-link,.su-link,.np-inline,.me-addcover,.cc-more,.checkin-gm-edit,.pc-wh button,.tp-acts button,.ff-more summary,.ps-how summary,.su-how,.gpc-off button,.gpc-sw{font-family:var(--display);font-weight:700;font-size:16px;color:var(--text);text-decoration:underline;text-underline-offset:3px;}
+.yg-link,.np-inline{font-size:1.08em;}.ff-more summary::after{content:'';}
+.settings-row-label,.empty-state strong,.pb-row b,.rm-name{font-family:var(--display);font-weight:700;font-size:19px;line-height:1.2;color:var(--text);}
+.settings-row-meta,.tr-note,.pb-sub,.modal-hint,.today-plan-meta,.week-race-phase,.fff-race-grid em,.fff-stats em,.al-foot,.empty-state{font-weight:500;color:var(--text2);}
+.tr-note,.al-foot,.pb-sub{font-size:12.5px;}.today-plan-meta{font-size:14px;}
+.week-race-row-name{font:700 19px/1.2 var(--display);color:var(--text);}.week-race-row-days{font:800 24px/1 var(--display);color:var(--text);}.wr-l,.week-race-phase{font-size:13.5px;font-weight:500;line-height:1.45;}
+.today-plan-advice,.rd-run-hint{border:0;padding:11px 13px;font-size:14px;line-height:1.4;font-weight:500;}.today-plan-advice b,.rd-run-hint b{color:inherit;font:800 19px/1.15 var(--display);}.today-plan-advice b{margin-right:3px;}
+.gc-guard{border:0;font-size:14px;font-weight:500;background:color-mix(in srgb,var(--gcg) 16%,var(--surface2));}.gc-guard button{border:0;background:var(--accent);color:var(--on-accent);font:700 16px/1.2 var(--display);}
+.gc-brief .rn-b{padding-top:6px;}.gc-brief .rn-b>*{border-top:0;}.gc-brief .gc-lines{margin:0;}.gc-brief .gc-lines li{font-size:14.5px;}
+.ff-card{margin-bottom:10px;}.ff-b{padding-top:16px;}.rn-b.ff-b>*{border-top:0;}
+.pi-card .chart-card-title{display:block;}.pi-card .rc-use{background:var(--accent);color:var(--on-accent);}
+.rdi-state i{width:16px;height:16px;border-radius:5px;}.rdi-state{grid-template-columns:16px 1fr auto;font-size:14px;}
+.ql-tile{border:0;background:var(--surface2);}.ql-ic{color:var(--text);}.ql-tile em{font-size:13px;color:var(--text2);}
+/* rows, links and labels the first pass missed */
+.row-b{font:700 18px/1.2 var(--display);color:var(--text);}.cc-more{border:0;background:none;padding:0;cursor:pointer;}
+.train-header{background:none;}.rd-card::before,.gr-bar::before,.gl-nudge::before,.gs.on::before,.rc-card::before,.session-card::before{display:none;}
+.today-wk{font:600 17px/1.2 var(--display);}.wr-ban button:not(.go){font:700 17px/1 var(--display);}
+.pwhy-t,.gl-pop button{font-family:var(--display);font-size:18px;}.pwhy-t.pcs-t{font-size:18px;}
+.modal-label,.checkin-lbl,.rdi-t{font-family:var(--display);font-weight:700;font-size:15px;}
+.gm-seg button{font-family:var(--display);font-size:15px;}.gm-seg button.on{background:var(--accent);color:var(--on-accent);box-shadow:none;}
+.ff-advice b{color:var(--text);}.yg-week-left{font-size:14px;font-weight:500;line-height:1.45;color:var(--text2);}.yg-week-left strong{font-weight:700;color:var(--text);}
+.rm-acts button,.rd-cta-2,.gc-callit button{border:0;font-family:var(--display);font-size:16px;font-weight:700;}.gc-callit button{background:var(--accent);color:var(--on-accent);}
+.nx>b{font:700 20px/1.2 var(--display);}
+.lift-target{border:0;padding:10px 12px;font-size:14px;background:color-mix(in srgb,var(--lt) 14%,var(--surface2));}.lift-target b{font:800 17px/1.2 var(--display);color:var(--text);}.lift-target span{font-size:13px;font-weight:500;}
+.gx-tgt>span{font-size:13.5px;font-weight:500;}.me-link,.rp2-links button{font-family:var(--display);}
+.gpc-l span,.me-snap span,.tr-t b,.tc-next-top b,.tc-n{font-family:var(--display);}.gpc-l span{font-size:17px;font-weight:700;}.me-snap span{font-size:15px;font-weight:700;}
+.tr-t b{font-size:19px;font-weight:700;}.tr-t i{font-weight:500;color:var(--text2);}.tc-next-top b{font-size:18px;font-weight:700;}.tc-n{font-size:14px;font-weight:600;}
+.tc-chip,.tw-off,.rd-info,.me-share,.ap-change,.gpc-off .on,.wd-t{font-family:var(--display);font-weight:700;font-size:15px;}.tc-chip,.rd-info,.me-share,.ap-change{border:0;background:var(--surface2);color:var(--text);}.tc-chip.on{background:var(--accent);color:var(--on-accent);}.tw-off{border:0;font-size:18px;}
+.gpc-ss button{border:0;font:700 15px/1.2 var(--display);}.me-avatar{font-family:var(--display);}
+.mini-b{flex-shrink:0;border:0;border-radius:16px;padding:7px 13px;background:var(--surface2);color:var(--text);font:700 15px/1.2 var(--display);cursor:pointer;}
+.rd-run-hint span,.today-plan-advice{color:inherit;}
+.rl-day{padding:6px 2px!important;}
+@media (max-width:359px){.me-stats b{font-size:24px;}.seg-track .seg-tab{font-size:15.5px;}.tt-m{display:none;}}
+.me-links button{font-family:var(--display);font-size:17px;}.me-preds span{font:600 14px/1.2 var(--display);}
+@media (max-width:359px){.me-stats b{font-size:21px;}.me-preds>div{padding:8px 5px;}.me-preds b{font-size:17px;}.tt strong{font-size:26px;}}
+.gx-more button{font-family:var(--display);font-size:15px;}.hc-name{font:700 16px/1.2 var(--display);}
+@media (max-width:359px){.hc-strip{grid-template-columns:repeat(14,5px);}}
+.me-moved{border-style:solid;}.rc-wx-set{border:0;background:var(--surface2);color:var(--text);font:700 16px/1.2 var(--display);}
 </style>
 </head>
 <body>
@@ -3020,7 +3071,7 @@ html.mod-off-books [data-mod~="books"]{display:none!important;}
 <div class="modal-overlay" id="goal-modal">
   <div class="modal">
     <div class="modal-handle"></div>
-    <h3 id="goal-modal-title">Add Goal</h3>
+    <h3 id="goal-modal-title">Add a goal</h3>
     <label class="modal-label">Goal name</label>
     <input class="modal-input" id="goal-name-input" placeholder="e.g. Meditation, Vitamins…">
     <label class="modal-label">Type</label>
@@ -3035,7 +3086,7 @@ html.mod-off-books [data-mod~="books"]{display:none!important;}
     </div>
     <label class="modal-label">Count from</label>
     <input class="modal-input" id="goal-effective-from" type="date">
-    <button class="btn-primary" onclick="saveGoal()" style="margin-bottom:10px;">Save Goal</button>
+    <button class="btn-primary" onclick="saveGoal()" style="margin-bottom:10px;">Save goal</button>
     <button class="btn-ghost" style="width:100%;" id="goal-delete-btn" onclick="deleteGoal()" style="display:none;">Delete goal</button>
     <button class="btn-ghost" style="width:100%;" onclick="closeModal('goal-modal')">Cancel</button>
   </div>
@@ -3045,7 +3096,7 @@ html.mod-off-books [data-mod~="books"]{display:none!important;}
 <div class="modal-overlay" id="health-modal">
   <div class="modal">
     <div class="modal-handle"></div>
-    <h3>Log Health</h3>
+    <h3>Log weight</h3>
     <label class="modal-label">Weight (kg)</label>
     <input class="modal-input" id="health-weight-input" type="number" inputmode="decimal" step="0.1" placeholder="75.0">
     <label class="modal-label">Body fat % (optional)</label>
@@ -3061,12 +3112,12 @@ html.mod-off-books [data-mod~="books"]{display:none!important;}
 <div class="modal-overlay" id="body-comp-goal-modal">
   <div class="modal">
     <div class="modal-handle"></div>
-    <h3>Body Comp Goal</h3>
+    <h3>Body goal</h3>
     <label class="modal-label">Target weight (kg, optional)</label>
     <input class="modal-input" id="bcg-weight-input" type="number" inputmode="decimal" step="0.1" placeholder="e.g. 70">
     <label class="modal-label">Target body fat % (optional)</label>
     <input class="modal-input" id="bcg-bodyfat-input" type="number" inputmode="decimal" step="0.1" placeholder="e.g. 15">
-    <button class="btn-primary" onclick="saveBodyCompGoal()" style="margin-bottom:10px;">Save Goal</button>
+    <button class="btn-primary" onclick="saveBodyCompGoal()" style="margin-bottom:10px;">Save goal</button>
     <button class="btn-ghost" style="width:100%;color:var(--red);" onclick="clearBodyCompGoal()">Remove goal</button>
     <button class="btn-ghost" style="width:100%;" onclick="closeModal('body-comp-goal-modal')">Cancel</button>
   </div>
@@ -3076,7 +3127,7 @@ html.mod-off-books [data-mod~="books"]{display:none!important;}
 <div class="modal-overlay" id="vaping-modal">
   <div class="modal">
     <div class="modal-handle"></div>
-    <h3 id="vaping-modal-title">Log Nicotine</h3>
+    <h3 id="vaping-modal-title">Log nicotine</h3>
     <label class="modal-label">Puffs today</label>
     <input class="modal-input" id="vaping-puffs-input" type="number" inputmode="numeric" placeholder="e.g. 40">
     <label class="modal-label">Strength (mg, optional)</label>
@@ -3132,7 +3183,7 @@ html.mod-off-books [data-mod~="books"]{display:none!important;}
     <label class="modal-label" for="race-start-input">Time the race starts (optional)</label>
     <p class="modal-hint">The time of day on the start line, e.g. 09:30. It sets your race-morning timings, like breakfast and warm-up.</p>
     <input class="modal-input" id="race-start-input" type="time" oninput="this.classList.toggle('set',!!this.value)">
-    <button class="btn-primary" onclick="saveRace()" style="margin-bottom:10px;">Save Race</button>
+    <button class="btn-primary" onclick="saveRace()" style="margin-bottom:10px;">Save race</button>
     <button class="btn-ghost" id="race-plan-btn" style="width:100%;" onclick="saveRaceAndPlan()">Save, and build a training plan for it</button>
     <button class="btn-ghost" style="width:100%;color:var(--red);" onclick="clearRace()">Remove this race</button>
     <button class="btn-ghost" style="width:100%;" onclick="closeModal('race-modal')">Cancel</button>
@@ -3143,7 +3194,7 @@ html.mod-off-books [data-mod~="books"]{display:none!important;}
 <div class="modal-overlay" id="year-goal-modal">
   <div class="modal">
     <div class="modal-handle"></div>
-    <h3 id="year-goal-modal-title">Running Goal</h3>
+    <h3 id="year-goal-modal-title">Running goal</h3>
     <label class="modal-label">Target for the year (km)</label>
     <input class="modal-input" id="year-goal-target" type="number" inputmode="decimal" step="1" placeholder="e.g. 1610" oninput="updateYearGoalPreview()">
     <label class="modal-label">Km remaining right now</label>
@@ -3156,7 +3207,7 @@ html.mod-off-books [data-mod~="books"]{display:none!important;}
       <button class="type-btn" data-runs="6" onclick="setYearGoalRuns(6)">6</button>
     </div>
     <div id="year-goal-preview" style="font-size:12px;color:var(--text2);margin:-8px 0 14px;min-height:16px;line-height:1.5;"></div>
-    <button class="btn-primary" onclick="saveYearGoal()" style="margin-bottom:10px;">Save Goal</button>
+    <button class="btn-primary" onclick="saveYearGoal()" style="margin-bottom:10px;">Save goal</button>
     <button class="btn-ghost" style="width:100%;" onclick="closeModal('year-goal-modal')">Cancel</button>
   </div>
 </div>
@@ -3335,7 +3386,7 @@ html.mod-off-books [data-mod~="books"]{display:none!important;}
     <div id="lib-rename-wrap" style="display:none;margin-bottom:16px;">
       <label class="modal-label">Exercise name</label>
       <input class="modal-input" id="lib-rename-input" placeholder="Exercise name" style="margin-bottom:6px;">
-      <div style="font-size:11px;color:var(--text3);">Changing this merges into an existing exercise of that name — use it to fix duplicates like "Hammer curl" vs "Hammer curls".</div>
+      <div style="font-size:11px;color:var(--text3);">Changing this merges into an existing exercise of that name: use it to fix duplicates like "Hammer curl" vs "Hammer curls".</div>
     </div>
     <p style="font-size:13px;color:var(--text2);margin-bottom:16px;">Which muscles does this exercise target?</p>
     <div class="muscle-check-grid" id="muscle-check-grid"></div>
@@ -3649,7 +3700,7 @@ function toastMsg(msg,dur=2200){const t=document.getElementById('toast');t.textC
 // there's time to actually notice and tap it.
 function toastUndo(msg,onclickAttr,dur=4500){
   const t=document.getElementById('toast');
-  t.innerHTML=`${esc(msg)} <button onclick="${onclickAttr}" style="margin-left:10px;background:none;border:none;color:var(--accent2);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;padding:0;">Undo</button>`;
+  t.innerHTML=`${esc(msg)} <button onclick="${onclickAttr}" style="margin-left:10px;background:none;border:none;color:var(--accent2);font-family:var(--display);font-size:17px;font-weight:800;cursor:pointer;padding:0;">Undo</button>`;
   t.classList.add('show');
   setTimeout(()=>t.classList.remove('show'),dur);
 }
@@ -3658,7 +3709,7 @@ function celebratePR(prs){
   if(!prs||!prs.length)return;
   const el=document.getElementById('pr-celebration');
   if(!el)return;
-  const lines=prs.map(p=>`<div style="font-size:15px;font-weight:800;margin-top:2px;">${esc(p.name)} — ${p.detail}</div>`).join('');
+  const lines=prs.map(p=>`<div style="font-size:15px;font-weight:800;margin-top:2px;">${esc(p.name)}, ${p.detail}</div>`).join('');
   el.innerHTML=`<div class="pr-celebration-card" onclick="dismissPRCelebration()">
     <div style="line-height:1;">${svgIcon('medal',30)}</div>
     <div style="font-size:12.5px;font-weight:800;opacity:0.85;margin-top:4px;">${prs.length>1?'New PRs!':'New PR!'}</div>
@@ -7070,7 +7121,7 @@ function renderTodayPlanFromCalendar(readiness,rn){
   if(!_asOfDepth&&cw.coach&&cw.coach.rough&&_noteRough(cw.coach.rough))saveState();   // (for the week's own "what changed")
   const nxDay=cw.days.find(x=>x.ds>td&&x.planned.length);
   const nxTxt=nxDay?`Next: ${_CAL_DAY[nxDay.i]}, ${nxDay.planned[0].km} km ${esc((nxDay.planned[0].title||nxDay.planned[0].type).toLowerCase())}.`:'';
-  const adv=t=>readiness&&readiness.state&&t?`<div class="today-plan-advice" style="--st:${readiness.state.col};"><b>${readiness.state.label}.</b> ${t}</div>`:'';
+  const adv=t=>readiness&&readiness.state&&t?`<div class="today-plan-advice" style="${_stSkin(readiness.state.key)}"><b>${readiness.state.label}.</b> ${t}</div>`:'';
   const doneTxt=!rn&&d.done.length?`Already logged today: ${d.done.map(r=>`${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}`).join(', ')}.`:'';
   const race=d.planned.find(x=>x.type==='Race');
   const run=d.planned.filter(x=>x.type!=='Race').sort((a,b)=>b.km-a.km)[0];
@@ -7989,7 +8040,7 @@ function renderToday(){
       const ctx=getTodayPlanContext();if(forceDone)ctx.done=true;
       const txt=getReadinessPlanAdvice(readiness,ctx);
       const swap=forceDone?null:getReadinessSwap(readiness);
-      return txt?`<div class="today-plan-advice" style="--st:${readiness.state.col};"><b>${readiness.state.label}.</b> ${esc(txt)}${swap?`<button class="today-plan-swap" onclick="swapPlanDaysThisWeek(${dayIdx},${swap.j})">${esc(swap.label)}</button>`:''}</div>`:'';
+      return txt?`<div class="today-plan-advice" style="${_stSkin(readiness.state.key)}"><b>${readiness.state.label}.</b> ${esc(txt)}${swap?`<button class="today-plan-swap" onclick="swapPlanDaysThisWeek(${dayIdx},${swap.j})">${esc(swap.label)}</button>`:''}</div>`:'';
     };
     // Heads-up when today's session sets up a clash with tomorrow's.
     const thisWeekTypes=[0,1,2,3,4,5,6].map(i=>planTypeThisWeek(i)||'Rest'),thisWeekRuns=[0,1,2,3,4,5,6].map(runTypeThisWeek);
@@ -8022,8 +8073,8 @@ function renderToday(){
         const quiet=!activeGoal()||!!state.racePlan,statusLines=quiet?null:getRaceStatusLines();
         const statusColor=ot=>ot===true?'var(--green)':ot===false?'var(--orange)':'var(--text3)';
         const statusHtml=statusLines?`<div style="margin-top:6px;">
-          <div style="font-size:11px;font-weight:700;color:${statusColor(statusLines.volume.onTrack)};">${esc(statusLines.volume.text)}</div>
-          <div style="font-size:11px;font-weight:700;color:${statusColor(statusLines.pace.onTrack)};">${esc(statusLines.pace.text)}</div>
+          <div class="wr-l" style="color:${statusColor(statusLines.volume.onTrack)};">${esc(statusLines.volume.text)}</div>
+          <div class="wr-l" style="color:${statusColor(statusLines.pace.onTrack)};">${esc(statusLines.pace.text)}</div>
         </div>`:'';
         const _ph=getRacePhaseLine(),phase=quiet&&_ph&&/^Taper starts/.test(_ph.text)?null:_ph;
         raceRowHtml=`<div class="week-race-row" style="flex-direction:column;align-items:stretch;cursor:pointer;" onclick="openRaceModal()">
@@ -8093,7 +8144,7 @@ function renderToday(){
       // your race goal) rather than a separate "Today's run" card underneath.
       const runSuggestion=!isGym?getTodayWorkoutSuggestion():null;
       const planMeta=isGym
-        ?(lastOfType?`${_wrS((lastOfType.exercises||[]).length,'exercise')} · last done ${lastDateStr}${estMin?` · ~${estMin} min`:''}`:'First one — pick your exercises')
+        ?(lastOfType?`${_wrS((lastOfType.exercises||[]).length,'exercise')} · last done ${lastDateStr}${estMin?` · ~${estMin} min`:''}`:'First one: pick your exercises')
         :(runSuggestion&&runSuggestion.structure?esc(runSuggestion.structure.charAt(0).toUpperCase()+runSuggestion.structure.slice(1)):runType?`${esc(runType)} run on the plan`:'Distance, time, effort');
       const altAction=isGym
         ?`<button class="today-plan-alt" onclick="showPage('train');switchTrainTab('run')">or log a run instead</button>`
@@ -8510,22 +8561,22 @@ function renderGymTypeSelector(){
       ${planGymSession(planType)?renderCoachGymPreview(planType):renderPlanExercisePreview(planType)}
       <div style="display:flex;gap:8px;margin-top:12px;">
         <button class="btn-primary" style="flex:1;" onclick="${planGymSession(planType)?`buildGymSession('${planType}')`:`gymStartPlanType('${planType}')`}">${planGymSession(planType)?'Start session':`Start ${esc(planType)}`}</button>
-        ${isProgType(planType)?'':`<button onclick="gymPlanSuperset()" title="Superset mode" style="padding:0 16px;border-radius:var(--radius-xs);border:2px solid ${_gymSupersetMode?'var(--amber)':'var(--border)'};background:${_gymSupersetMode?'rgba(210,153,34,0.12)':'var(--surface2)'};color:${_gymSupersetMode?'var(--amber)':'var(--text3)'};font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;font-family:var(--display);letter-spacing:0.04em;font-size:12px;line-height:1.05;">SUPER<br>SET</button>`}
+        ${isProgType(planType)?'':`<button onclick="gymPlanSuperset()" title="Superset mode" style="padding:0 16px;border-radius:var(--radius-xs);border:2px solid ${_gymSupersetMode?'var(--amber)':'var(--border)'};background:${_gymSupersetMode?'rgba(210,153,34,0.12)':'var(--surface2)'};color:${_gymSupersetMode?'var(--amber)':'var(--text3)'};font-family:var(--display);font-size:18px;font-weight:800;cursor:pointer;font-family:var(--display);letter-spacing:0.04em;font-size:15px;line-height:1.05;">SUPER<br>SET</button>`}
       </div>
       ${_gymSupersetMode&&!isProgType(planType)?`<div style="font-size:11px;color:var(--text3);text-align:center;margin-top:8px;line-height:1.5;">Exercises auto-paired · rest 90s after each pair</div>`:''}
       ${!_gymSupersetMode&&!planGymSession(planType)&&canBuildGymSession(planType)?`<button class="btn-secondary gc-build" style="width:100%;margin-top:8px;" onclick="buildGymSession('${planType}')">Build today's ${esc(planType)}<span>last session's lifts, with today's targets</span></button>`:''}
     </div>
     <button class="btn-secondary" style="width:100%;margin-bottom:10px;" onclick="gymShowOtherTypes()">Or something else</button>`:'';
   const gridCardHtml=showPlanCard?'':`<div class="chart-card" style="margin-bottom:10px;">
-      ${isPlannedGymDay?`<button onclick="gymBackToPlan()" style="background:none;border:none;color:var(--accent2);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:0;margin-bottom:10px;">← Back to today's plan (${esc(planType)})</button>`:''}
+      ${isPlannedGymDay?`<button onclick="gymBackToPlan()" style="background:none;border:none;color:var(--accent2);font-family:var(--display);font-size:15px;font-weight:700;cursor:pointer;padding:0;margin-bottom:10px;">← Back to today's plan (${esc(planType)})</button>`:''}
       <div class="chart-card-header"><span class="chart-card-title">Select session type</span></div>
       ${gymProgOn()?`<div class="gp-types">${GYM_PROG_TYPES.map(t=>`<button id="gtype-${t}" class="${_gymPickedType===t?'on':''}" onclick="gymPickType('${t}')"><b>${t}</b><i>${GYM_PROG[t].sub}</i></button>`).join('')}</div>
       <div class="gp-old"><i>Other sessions</i>${types.map(t=>`<button id="gtype-${t}" class="${_gymPickedType===t?'on':''}" onclick="gymPickType('${t}')">${t}</button>`).join('')}</div>`
       :`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
-        ${types.map(t=>`<button id="gtype-${t.replace(' ','-')}" onclick="gymPickType('${t}')" style="padding:14px 10px;border-radius:var(--radius-xs);border:2px solid ${_gymPickedType===t?(t==='Makeup'?'var(--amber)':'var(--accent)'):'var(--border)'};background:${_gymPickedType===t?(t==='Makeup'?'rgba(210,153,34,0.15)':'color-mix(in srgb,var(--accent) 15%,transparent)'):'var(--surface2)'};color:${_gymPickedType===t?(t==='Makeup'?'var(--amber)':'var(--accent2)'):'var(--text2)'};font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;transition:all 0.15s;">${t}</button>`).join('')}
+        ${types.map(t=>`<button id="gtype-${t.replace(' ','-')}" onclick="gymPickType('${t}')" style="padding:14px 10px;border-radius:var(--radius-xs);border:0;background:${_gymPickedType===t?'var(--accent)':'var(--surface2)'};color:${_gymPickedType===t?'var(--on-accent)':'var(--text)'};font-family:var(--display);font-size:19px;font-weight:800;cursor:pointer;transition:all 0.15s;">${t}</button>`).join('')}
       </div>`}
       ${isMakeup?`<div style="font-size:12px;color:var(--text3);text-align:center;margin-bottom:10px;line-height:1.5;padding:8px 12px;background:rgba(210,153,34,0.08);border-radius:var(--radius-xs);border:1px solid rgba(210,153,34,0.2);">Loads Push, Pull${state.makeupIncludeLegs?' &amp; Legs':''} exercises not yet done this week</div>
-      <button onclick="gymToggleMakeupLegs()" style="width:100%;padding:11px;border-radius:var(--radius-xs);border:2px solid ${state.makeupIncludeLegs?'var(--amber)':'var(--border)'};background:${state.makeupIncludeLegs?'rgba(210,153,34,0.12)':'var(--surface2)'};color:${state.makeupIncludeLegs?'var(--amber)':'var(--text3)'};font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;margin-bottom:16px;transition:all 0.15s;">Include legs? ${state.makeupIncludeLegs?'— ON':'— OFF'}</button>`:isProgType(_gymPickedType)?'':`<button onclick="toggleSupersetMode()" style="width:100%;padding:11px;border-radius:var(--radius-xs);border:2px solid ${_gymSupersetMode?'var(--amber)':'var(--border)'};background:${_gymSupersetMode?'rgba(210,153,34,0.12)':'var(--surface2)'};color:${_gymSupersetMode?'var(--amber)':'var(--text3)'};font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;margin-bottom:${_gymSupersetMode?'6px':'16px'};transition:all 0.15s;">Superset mode${_gymSupersetMode?' — ON':''}</button>
+      <button onclick="gymToggleMakeupLegs()" style="width:100%;padding:11px;border-radius:var(--radius-xs);border:2px solid ${state.makeupIncludeLegs?'var(--amber)':'var(--border)'};background:${state.makeupIncludeLegs?'rgba(210,153,34,0.12)':'var(--surface2)'};color:${state.makeupIncludeLegs?'var(--amber)':'var(--text3)'};font-family:var(--display);font-size:16px;font-weight:800;cursor:pointer;margin-bottom:16px;transition:all 0.15s;">Include legs? ${state.makeupIncludeLegs?'— ON':'— OFF'}</button>`:isProgType(_gymPickedType)?'':`<button onclick="toggleSupersetMode()" style="width:100%;padding:11px;border-radius:var(--radius-xs);border:2px solid ${_gymSupersetMode?'var(--amber)':'var(--border)'};background:${_gymSupersetMode?'rgba(210,153,34,0.12)':'var(--surface2)'};color:${_gymSupersetMode?'var(--amber)':'var(--text3)'};font-family:var(--display);font-size:16px;font-weight:800;cursor:pointer;margin-bottom:${_gymSupersetMode?'6px':'16px'};transition:all 0.15s;">Superset mode${_gymSupersetMode?': ON':''}</button>
       ${_gymSupersetMode?`<div style="font-size:11px;color:var(--text3);text-align:center;margin-bottom:12px;line-height:1.5;">Exercises auto-paired · rest 90s after each pair · Push, Pull &amp; Legs only</div>`:''}`}
       ${(()=>{const coached=!(_gymSupersetMode&&!isProgType(_gymPickedType))&&!isMakeup&&planGymSession(_gymPickedType);
         if(coached)return`${renderCoachGymPreview(_gymPickedType)}
@@ -8568,7 +8619,7 @@ function confirmGymSession(){
   gymKpResetTarget();
   if(type==='Makeup'){
     const exercises=getExercisesForMakeup(!!state.makeupIncludeLegs);
-    if(!exercises.length){toastMsg('All exercises done this week — great work!');haptic('light');return;}
+    if(!exercises.length){toastMsg('All exercises done this week, great work!');haptic('light');return;}
     gymDraft={type:'Makeup',exercises,startedAt:Date.now()};
     renderGymLogger();
     toastMsg(`${exercises.length} missed exercise${exercises.length!==1?'s':''} loaded`);haptic('light');
@@ -8666,9 +8717,9 @@ function renderGymLogger(){
   <div id="gym-type-edit" class="chart-card" style="display:none;margin-bottom:10px;">
       <div style="font-size:12.5px;font-weight:800;color:var(--text3);margin-bottom:8px;">Select new type</div>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px;">
-        ${['Strength','Size','Pump','Push','Pull','Legs','Core','Custom'].map(t=>`<button onclick="gymConfirmTypeChange('${t}')" style="padding:10px 6px;border-radius:var(--radius-xs);border:2px solid ${gymDraft.type===t?'var(--accent)':'var(--border)'};background:${gymDraft.type===t?'color-mix(in srgb,var(--accent) 15%,transparent)':'var(--surface2)'};color:${gymDraft.type===t?'var(--accent2)':'var(--text2)'};font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;">${t}</button>`).join('')}
+        ${['Strength','Size','Pump','Push','Pull','Legs','Core','Custom'].map(t=>`<button onclick="gymConfirmTypeChange('${t}')" style="padding:10px 6px;border-radius:var(--radius-xs);border:2px solid ${gymDraft.type===t?'var(--accent)':'var(--border)'};background:${gymDraft.type===t?'color-mix(in srgb,var(--accent) 15%,transparent)':'var(--surface2)'};color:${gymDraft.type===t?'var(--accent2)':'var(--text2)'};font-family:var(--display);font-size:16px;font-weight:800;cursor:pointer;">${t}</button>`).join('')}
       </div>
-      <button onclick="gymHideTypeEdit()" style="width:100%;padding:8px;border-radius:var(--radius-xs);border:1px solid var(--border);background:none;color:var(--text3);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;">Cancel</button>
+      <button onclick="gymHideTypeEdit()" style="width:100%;padding:8px;border-radius:var(--radius-xs);border:1px solid var(--border);background:none;color:var(--text3);font-family:var(--display);font-size:16px;font-weight:700;cursor:pointer;">Cancel</button>
     </div>
   ${gymDraft.superset?renderSupersetExercisesHtml(lastSame,prog,sessions):renderGymFocusFlow(lastSame,prog,sessions)}
   ${renderGymScoreboard()}
@@ -8990,7 +9041,7 @@ function _renderNewExRest(active){
   document.getElementById('new-ex-rest').innerHTML=opts.map(s=>{
     const lbl=s>=60?Math.floor(s/60)+'m'+(s%60?s%60+'s':''):s+'s';
     const sel=active===s;
-    return`<button onclick="_setNewExRest(${s})" style="padding:8px 16px;border-radius:12px;border:2px solid ${sel?'var(--accent)':'var(--border)'};background:${sel?'color-mix(in srgb,var(--accent) 15%,transparent)':'var(--surface2)'};color:${sel?'var(--accent2)':'var(--text2)'};font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;">${lbl}</button>`;
+    return`<button onclick="_setNewExRest(${s})" style="padding:8px 16px;border-radius:12px;border:2px solid ${sel?'var(--accent)':'var(--border)'};background:${sel?'color-mix(in srgb,var(--accent) 15%,transparent)':'var(--surface2)'};color:${sel?'var(--accent2)':'var(--text2)'};font-family:var(--display);font-size:16px;font-weight:700;cursor:pointer;">${lbl}</button>`;
   }).join('');
 }
 function _setNewExRest(s){_newExRestSecs=s;_renderNewExRest(s);}
@@ -8998,7 +9049,7 @@ function _renderNewExCategory(active){
   const cats=[{v:'push',l:'Push'},{v:'pull',l:'Pull'},{v:'legs',l:'Legs'},{v:'custom',l:'Custom'}];
   document.getElementById('new-ex-category').innerHTML=cats.map(c=>{
     const sel=active===c.v;
-    return`<button onclick="_setNewExCategory('${c.v}')" style="padding:8px 16px;border-radius:12px;border:2px solid ${sel?'var(--accent)':'var(--border)'};background:${sel?'color-mix(in srgb,var(--accent) 15%,transparent)':'var(--surface2)'};color:${sel?'var(--accent2)':'var(--text2)'};font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;">${c.l}</button>`;
+    return`<button onclick="_setNewExCategory('${c.v}')" style="padding:8px 16px;border-radius:12px;border:2px solid ${sel?'var(--accent)':'var(--border)'};background:${sel?'color-mix(in srgb,var(--accent) 15%,transparent)':'var(--surface2)'};color:${sel?'var(--accent2)':'var(--text2)'};font-family:var(--display);font-size:16px;font-weight:700;cursor:pointer;">${c.l}</button>`;
   }).join('');
 }
 function _setNewExCategory(v){_newExCategory=v;_newExCategoryTouched=true;_renderNewExCategory(v);}
@@ -9020,7 +9071,7 @@ function confirmNewEx(){
     const existingIdx=gymDraft.exercises.findIndex(e=>(e.name||'').toLowerCase()===name.toLowerCase());
     if(existingIdx>=0){
       gymDraft.exercises[existingIdx].sets.push({weight:'',reps:'',warmup:false});
-      toastMsg(`${name} is already in this session — added another set`);
+      toastMsg(`${name} is already in this session, added another set`);
       _gymFocusIdx=existingIdx;
     }else{
       // Superset sessions still show every exercise at once (see renderSupersetExercisesHtml),
@@ -9213,7 +9264,7 @@ function renderSupersetExercisesHtml(lastSame,prog,sessions){
         <div style="position:absolute;left:-11px;top:12px;width:18px;height:18px;border-radius:50%;background:var(--green);color:white;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1;">B</div>
         ${renderExBlock(exB,iB,lastSame,prog,sessions,true)}
       </div>`:''}
-      <button onclick="startRestTimer(90)" style="width:100%;padding:10px;background:rgba(210,153,34,0.1);border:1px solid rgba(210,153,34,0.3);border-radius:var(--radius-xs);color:var(--amber);font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;">Rest 90s after both</button>
+      <button onclick="startRestTimer(90)" style="width:100%;padding:10px;background:rgba(210,153,34,0.1);border:1px solid rgba(210,153,34,0.3);border-radius:var(--radius-xs);color:var(--amber);font-family:var(--display);font-size:15px;font-weight:800;cursor:pointer;">Rest 90s after both</button>
     </div>`;
   }).join('');
   const soloBlocks=soloIdx.map(i=>renderExBlock(gymDraft.exercises[i],i,lastSame,prog,sessions,false)).join('');
@@ -9444,7 +9495,7 @@ function renderExBlock(ex,i,lastSame,prog,sessions,hideRest=false,focusMode=fals
       ${trend?`<div style="padding:3px 10px;border-radius:20px;background:var(--surface2);border:1px solid var(--border);color:${trend.col};font-size:11px;font-weight:800;">${trend.label}</div>`:''}
     </div>`:''}
     ${lastSets.length?`<div style="margin-bottom:8px;"><div style="font-size:11px;font-weight:800;color:var(--text3);margin-bottom:5px;">Last Trained${lastDateStr?` · ${lastDateStr}`:''}</div><div style="display:flex;flex-wrap:wrap;gap:5px;">${lastSets.map(s=>`<span style="padding:4px 9px;border-radius:12px;background:var(--surface2);border:1px solid var(--border);font-size:11px;font-weight:700;color:var(--text2);">${parseFloat(s.weight||0)>0?`${s.weight}kg×${s.reps}`:`${s.reps} reps`}</span>`).join('')}</div></div>`:''}
-    ${!(gymDraft&&gymDraft.coach)&&focusMode&&lastSets.length&&!(ex.sets||[]).some(s=>!s.warmup&&gymSetFilled(s,ex.name))?`<button onclick="gymFillFromLast(${i})" style="width:100%;padding:9px;margin-bottom:10px;background:color-mix(in srgb,var(--accent) 8%,transparent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);border-radius:var(--radius-xs);color:var(--accent2);font-family:inherit;font-size:12.5px;font-weight:700;cursor:pointer;">Same as last time? Fill ${lastSets.length} set${lastSets.length!==1?'s':''}</button>`:''}
+    ${!(gymDraft&&gymDraft.coach)&&focusMode&&lastSets.length&&!(ex.sets||[]).some(s=>!s.warmup&&gymSetFilled(s,ex.name))?`<button onclick="gymFillFromLast(${i})" style="width:100%;padding:9px;margin-bottom:10px;background:color-mix(in srgb,var(--accent) 8%,transparent);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);border-radius:var(--radius-xs);color:var(--accent2);font-family:var(--display);font-size:12.5px;font-weight:700;cursor:pointer;">Same as last time? Fill ${lastSets.length} set${lastSets.length!==1?'s':''}</button>`:''}
     ${ex._why?`<div class="gc-why">Added to the plan: ${esc(ex._why)}</div>`:''}
     ${focusMode&&ex._warmups&&ex._warmups.length&&!(ex.sets||[]).some(s=>gymSetFilled(s,ex.name))?`<div class="gw"><span><b>Warm up first</b> ${ex._warmups.map(([w,r])=>`${w} kg × ${r}`).join(' · ')}</span><button onclick="gymLogWarmups(${i})">Log them</button></div>`:''}
     ${liftT?`<div id="ex-hint-${i}" class="lift-target" style="--lt:${liftT.col};"><b>${liftT.tag}</b> ${targetWeight!=null?`${targetWeight}kg × ${liftT.reps} reps`:`${targetReps} reps`}${ex._planSets?` · ${ex._planSets} set${ex._planSets===1?'':'s'}`:''} <span>${liftT.note}</span></div>`:ex._planSets?`<div id="ex-hint-${i}" class="lift-target" style="--lt:var(--green);"><b>Plan</b> ${ex._planSets} set${ex._planSets===1?'':'s'}</div>`:`<div id="ex-hint-${i}"></div>`}
@@ -9484,7 +9535,7 @@ function renderExBlock(ex,i,lastSame,prog,sessions,hideRest=false,focusMode=fals
         const bg=isActive?'color-mix(in srgb,var(--accent) 6%,transparent)':s.warmup?'rgba(194,80,0,0.04)':s.technique?'rgba(158,61,251,0.04)':done?'rgba(8,132,91,0.05)':'transparent';
         return`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:8px;border:${border};background:${bg};margin-bottom:5px;">
           <div onclick="gymKpSelectSet(${i},${si})" style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;cursor:pointer;">
-            <button onclick="event.stopPropagation();gymCycleSetFlag(${i},${si})" title="${s.warmup?'Warmup':s.technique?'Technique — still counts as training, excluded from PR trend':'Tap to mark warmup'}" style="width:22px;height:22px;border-radius:6px;border:1px solid ${flagBorder};background:${flagBg};color:${col};font-size:10px;font-weight:800;cursor:pointer;flex-shrink:0;padding:0;">${s.warmup?'W':s.technique?'T':done?'✓':si+1}</button>
+            <button onclick="event.stopPropagation();gymCycleSetFlag(${i},${si})" title="${s.warmup?'Warmup':s.technique?'Technique, still counts as training, excluded from PR trend':'Tap to mark warmup'}" style="width:22px;height:22px;border-radius:6px;border:1px solid ${flagBorder};background:${flagBg};color:${col};font-size:10px;font-weight:800;cursor:pointer;flex-shrink:0;padding:0;">${s.warmup?'W':s.technique?'T':done?'✓':si+1}</button>
             <div>
               <div style="font-size:13px;font-weight:700;color:${hasData||isActive?'var(--text)':'var(--text3)'};">${mainText}</div>
               ${subText?`<div style="font-size:10px;color:${done?'var(--green)':'var(--text3)'};font-weight:600;">${subText}</div>`:''}
@@ -9495,10 +9546,10 @@ function renderExBlock(ex,i,lastSame,prog,sessions,hideRest=false,focusMode=fals
       }).join('');
       return`${rows}
         ${callIt?`<div class="gc-callit${callIt.strong?' strong':''}"><span>${esc(callIt.text)}</span><button onclick="gymCompleteExercise(${i})">Done with it</button></div>`:''}
-        <button onclick="gymAddSet(${i})" style="width:100%;padding:8px;margin-bottom:10px;background:none;border:1px dashed var(--border);border-radius:var(--radius-xs);color:var(--text3);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;">+ Set</button>
+        <button onclick="gymAddSet(${i})" style="width:100%;padding:8px;margin-bottom:10px;background:var(--surface2);border:0;border-radius:var(--radius-xs);color:var(--text3);font-family:var(--display);font-size:16px;font-weight:700;cursor:pointer;">+ Set</button>
         ${renderGymKeypad(draft)}
         ${renderPlateCalc(parseFloat(draft.weight)||0)}
-        <button onclick="gymCompleteExercise(${i})" style="width:100%;padding:11px;margin-top:10px;background:rgba(8,132,91,0.1);border:1px solid rgba(8,132,91,0.35);border-radius:var(--radius-xs);color:var(--green);font-family:inherit;font-size:13px;font-weight:800;cursor:pointer;">✓ Complete Exercise</button>`;
+        <button onclick="gymCompleteExercise(${i})" style="width:100%;padding:11px;margin-top:10px;background:rgba(8,132,91,0.1);border:1px solid rgba(8,132,91,0.35);border-radius:var(--radius-xs);color:var(--green);font-family:var(--display);font-size:16px;font-weight:800;cursor:pointer;">✓ Complete Exercise</button>`;
     })():`
     <div style="display:grid;grid-template-columns:28px 1fr 1fr 38px;gap:6px;margin-bottom:6px;">
       <div style="font-size:10px;font-weight:700;color:var(--text3);text-align:center;">W</div>
@@ -9521,7 +9572,7 @@ function renderExBlock(ex,i,lastSame,prog,sessions,hideRest=false,focusMode=fals
       const ghostR=ghost?parseFloat(ghost.reps||0):null;
       const ghostLine=ghost?`<div id="ghost-${i}-${si}" style="font-size:10px;color:var(--text3);margin:-2px 0 6px 34px;">vs last time: ${ghostW>0?`${ghostW}kg×${ghostR}`:`${ghostR} reps`}</div>`:'';
       return`<div id="set-row-${i}-${si}" data-ghost-w="${ghostW!=null?ghostW:''}" data-ghost-r="${ghostR!=null?ghostR:''}" style="display:grid;grid-template-columns:28px 1fr 1fr 38px;gap:6px;margin-bottom:2px;align-items:center;border-radius:8px;${rowBg?'background:'+rowBg+';':''}">
-      <button id="set-num-${i}-${si}" onclick="gymCycleSetFlag(${i},${si})" style="width:28px;height:28px;border-radius:8px;border:1px solid ${btnBdr};background:${btnBg};color:${btnCol};font-size:10px;font-weight:800;cursor:pointer;" title="${s.warmup?'Warmup':s.technique?'Technique — still counts as training, excluded from PR trend':'Tap to mark warmup'}">${s.warmup?'W':s.technique?'T':si+1}</button>
+      <button id="set-num-${i}-${si}" onclick="gymCycleSetFlag(${i},${si})" style="width:28px;height:28px;border-radius:8px;border:1px solid ${btnBdr};background:${btnBg};color:${btnCol};font-size:10px;font-weight:800;cursor:pointer;" title="${s.warmup?'Warmup':s.technique?'Technique, still counts as training, excluded from PR trend':'Tap to mark warmup'}">${s.warmup?'W':s.technique?'T':si+1}</button>
       <div style="display:flex;align-items:center;gap:4px;">
         <button onclick="gymStepWeight(${i},${si},-2.5)" style="${stepBtn}" tabindex="-1">−</button>
         <input id="set-kg-${i}-${si}" class="run-field" type="number" inputmode="decimal" placeholder="kg" value="${esc(String(s.weight||''))}"
@@ -9537,8 +9588,8 @@ function renderExBlock(ex,i,lastSame,prog,sessions,hideRest=false,focusMode=fals
       <button onclick="gymRemoveSet(${i},${si})" style="background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;margin-left:6px;padding:4px;">×</button>
     </div>${ghostLine}`;}).join('')}
     <div style="display:flex;gap:8px;margin-top:6px;">
-      <button onclick="gymAddSet(${i})" style="flex:1;padding:8px;background:none;border:1px dashed var(--border);border-radius:var(--radius-xs);color:var(--text3);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;">+ Set</button>
-      ${hideRest?'':`<button onclick="startRestTimer(${_restSecs})" style="padding:8px 14px;background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:var(--radius-xs);color:var(--accent2);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;" title="Rest timer">${_restSecs>=60?Math.floor(_restSecs/60)+'m'+(_restSecs%60?_restSecs%60+'s':''):_restSecs+'s'} rest</button>`}
+      <button onclick="gymAddSet(${i})" style="flex:1;padding:8px;background:var(--surface2);border:0;border-radius:var(--radius-xs);color:var(--text3);font-family:var(--display);font-size:16px;font-weight:700;cursor:pointer;">+ Set</button>
+      ${hideRest?'':`<button onclick="startRestTimer(${_restSecs})" style="padding:8px 14px;background:color-mix(in srgb,var(--accent) 10%,transparent);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);border-radius:var(--radius-xs);color:var(--accent2);font-family:var(--display);font-size:15px;font-weight:700;cursor:pointer;" title="Rest timer">${_restSecs>=60?Math.floor(_restSecs/60)+'m'+(_restSecs%60?_restSecs%60+'s':''):_restSecs+'s'} rest</button>`}
     </div>
     ${renderPlateCalc((ex.sets||[]).filter(s=>!s.warmup).reduce((b,s)=>parseFloat(s.weight||0)>parseFloat(b||0)?parseFloat(s.weight):b,0))}
     `}
@@ -9741,8 +9792,8 @@ function updateProgressHint(i){
     const top=ls.length?(hasWeight
       ?ls.reduce((b,s)=>parseFloat(s.weight||0)>parseFloat(b.weight||0)?s:b,ls[0])
       :ls.reduce((b,s)=>parseFloat(s.reps||0)>parseFloat(b.reps||0)?s:b,ls[0])):null;
-    if(top&&top.weight&&hasWeight)hintEl.innerHTML=`<div style="font-size:11px;color:var(--accent2);font-weight:700;padding:6px 10px;background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:8px;">Last: ${top.weight}kg × ${top.reps||'?'} — try ${Math.round((parseFloat(top.weight)+2.5)*2)/2}kg</div>`;
-    else if(top&&top.reps)hintEl.innerHTML=`<div style="font-size:11px;color:var(--accent2);font-weight:700;padding:6px 10px;background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:8px;">Last: ${top.reps} reps — try ${parseFloat(top.reps)+1}</div>`;
+    if(top&&top.weight&&hasWeight)hintEl.innerHTML=`<div style="font-size:11px;color:var(--accent2);font-weight:700;padding:6px 10px;background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:8px;">Last: ${top.weight}kg × ${top.reps||'?'}, try ${Math.round((parseFloat(top.weight)+2.5)*2)/2}kg</div>`;
+    else if(top&&top.reps)hintEl.innerHTML=`<div style="font-size:11px;color:var(--accent2);font-weight:700;padding:6px 10px;background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:8px;">Last: ${top.reps} reps, try ${parseFloat(top.reps)+1}</div>`;
     else hintEl.innerHTML='';
   }else hintEl.innerHTML='';
 }
@@ -9892,7 +9943,7 @@ function saveGymSession(effort){
 let _gymEffortTs=null;
 function openGymEffortModal(ts,type){
   _gymEffortTs=ts;
-  const pill=(label,emoji)=>`<button onclick="gymTagEffort('${label}')" style="padding:16px 10px;border-radius:14px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-weight:800;font-size:14px;text-align:center;cursor:pointer;">${label}</button>`;
+  const pill=(label,emoji)=>`<button onclick="gymTagEffort('${label}')" style="padding:16px 10px;border-radius:14px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text2);font-family:var(--display);font-weight:800;font-size:17px;text-align:center;cursor:pointer;">${label}</button>`;
   document.getElementById('gym-effort-modal-content').innerHTML=`
     <div class="modal-handle"></div>
     <h3>Rate this session</h3>
@@ -9902,7 +9953,7 @@ function openGymEffortModal(ts,type){
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;">
       ${pill('Easy','')}${pill('Solid','')}${pill('Pushed','')}${pill('Max','')}
     </div>
-    <button onclick="closeModal('gym-effort-modal')" style="width:100%;text-align:center;background:none;border:none;color:var(--text3);font-family:inherit;font-size:13px;font-weight:700;padding:6px;cursor:pointer;">Skip</button>
+    <button onclick="closeModal('gym-effort-modal')" style="width:100%;text-align:center;background:none;border:none;color:var(--text3);font-family:var(--display);font-size:16px;font-weight:700;padding:6px;cursor:pointer;">Skip</button>
   `;
   openModal('gym-effort-modal');
 }
@@ -9925,17 +9976,12 @@ function gymTagEffort(effort){
 function renderRecentGymCard(){
   const r=computeReadiness();
   if(!r.state){
-    return`<div class="chart-card rd-mini">
-      <div class="rd-mini-head"><span class="rd-eyebrow">Readiness</span><button class="rd-info" onclick="openMorningModal()">Check in</button></div>
-      <div class="rd-mini-text">Log this morning's check-in and this session gets a readiness call.</div>
-    </div>`;
+    return`<div class="rn"><div class="rn-h dull"><div class="rn-top"><b>No check-in yet</b></div><div class="rn-s">Check in and this session gets a readiness call.</div></div>
+      <div class="rn-b"><div class="rn-go" style="margin-top:14px;"><button onclick="openMorningModal()">Check in</button></div></div></div>`;
   }
   const plan=getTodayGymType();
   const ctx={type:plan||'This session',runType:null,done:false,isGym:true};
-  return`<div class="chart-card rd-mini" style="--st:${r.state.col};">
-    <div class="rd-mini-head"><span class="rd-eyebrow">Readiness</span><span class="rd-mini-score">${r.score}</span></div>
-    <div class="rd-mini-state">${r.state.label}</div>
-    <div class="rd-mini-text">${esc(getReadinessPlanAdvice(r,ctx))}</div>
+  return`<div class="rn">${_rdHead(r)}<div class="rn-b"><div class="rn-t"><p>${esc(getReadinessPlanAdvice(r,ctx))}</p></div></div>
   </div>`;
 }
 
@@ -9949,7 +9995,7 @@ function renderRunEffortSuggestion(){
   const legsHtml=legs?`<div class="gc-guard gc-info" style="margin:0 0 10px;">${esc(legs)}</div>`:'';
   if(!r.state)return legsHtml;
   const txt={go:'Primed. A good day for Tempo or Intervals.',ready:'Good for the run you had planned.',pace:'Keep it easy today: Easy or Recovery.',recover:'A short recovery jog at most, or rest.'}[r.state.key];
-  return`<div class="rd-run-hint" style="--st:${r.state.col};"><b>${r.state.label}</b><span>${txt}</span><em>readiness ${r.score}</em></div>${legsHtml}`;
+  return`<div class="rd-run-hint" style="${_stSkin(r.state.key)}"><b>${r.state.label} ${r.score}</b><span>${txt}</span></div>${legsHtml}`;
 }
 function renderRunSection(){
   const el=document.getElementById('run-content');
@@ -9964,15 +10010,15 @@ function renderRunSection(){
     const isFuture=date>now;
     const isActive=ds===_runLogDate;
     const dayRun=runs.filter(r=>r.date===ds).pop();const hasRun=!!dayRun;
-    return`<button onclick="selectRunDay('${ds}')" ${isFuture?'disabled':''} style="flex:1;padding:8px 2px;border-radius:8px;border:2px solid ${isActive?'var(--accent)':'var(--border)'};background:${isActive?'color-mix(in srgb,var(--accent) 15%,transparent)':'var(--surface2)'};color:${isFuture?'var(--text3)':isActive?'var(--accent2)':'var(--text2)'};font-family:inherit;font-size:11px;font-weight:800;cursor:${isFuture?'default':'pointer'};opacity:${isFuture?0.3:1};transition:all 0.15s;position:relative;">
-      <div style="font-size:8px;font-weight:800;color:inherit;margin-bottom:2px;">${d}</div>
-      <div style="font-size:13px;font-weight:800;">${date.getDate()}</div>
+    return`<button class="rl-day${isActive?' on':''}" onclick="selectRunDay('${ds}')" ${isFuture?'disabled':''} style="flex:1;padding:8px 2px;border-radius:8px;border:0;background:${isActive?'var(--accent)':'var(--surface2)'};color:${isActive?'var(--on-accent)':isFuture?'var(--text3)':'var(--text)'};font-family:var(--display);font-size:11px;font-weight:700;cursor:${isFuture?'default':'pointer'};opacity:${isFuture?0.3:1};transition:all 0.15s;position:relative;">
+      <div style="font-size:13px;color:inherit;opacity:.75;margin-bottom:2px;">${d}</div>
+      <div style="font-size:20px;font-weight:800;padding-bottom:7px;">${date.getDate()}</div>
       ${hasRun&&!isFuture?`<div style="position:absolute;bottom:3px;left:50%;transform:translateX(-50%);width:5px;height:5px;border-radius:50%;background:${effortStyle(_tlEffortKey(dayRun.effort)).text};"></div>`:''}
     </button>`;
   }).join('');
   const weekNavHtml=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
     <button onclick="shiftRunWeek(-1)" style="background:none;border:none;color:var(--accent2);font-size:20px;cursor:pointer;padding:0 4px;line-height:1;">‹</button>
-    <span style="font-size:12.5px;font-weight:800;color:var(--text3);">${isCurrentWeek?'This week':_runWeekOffset===-1?'Last week':mon.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span>
+    <span style="font:700 17px/1 var(--display);color:var(--text);">${isCurrentWeek?'This week':_runWeekOffset===-1?'Last week':mon.toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</span>
     <button onclick="shiftRunWeek(1)" style="background:none;border:none;color:var(--accent2);font-size:20px;cursor:pointer;padding:0 4px;line-height:1;opacity:${isCurrentWeek?0.2:1};pointer-events:${isCurrentWeek?'none':'auto'};">›</button>
   </div>`;
   const dayRuns=runs.filter(r=>r.date===_runLogDate);
@@ -9997,7 +10043,7 @@ function renderRunSection(){
     ${_runLogDate===dk(now)?renderRunEffortSuggestion():''}
     <div id="effort-container" style="border-radius:10px;border:1px solid transparent;padding:3px;margin:-3px;transition:border-color 0.2s;">
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:4px;">
-        ${['Easy','Tempo','Intervals','Race','Long Run','Recovery'].map(e=>`<button onclick="pickEffort('${e}')" id="eff-${e.replace(' ','-')}" style="padding:9px 6px;border-radius:20px;border:1px solid transparent;background:var(--surface2);color:var(--text2);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.15s;">${e}</button>`).join('')}
+        ${['Easy','Tempo','Intervals','Race','Long Run','Recovery'].map(e=>`<button onclick="pickEffort('${e}')" id="eff-${e.replace(' ','-')}" style="padding:9px 6px;border-radius:20px;border:1px solid transparent;background:var(--surface2);color:var(--text);font-family:var(--display);font-size:16px;font-weight:700;cursor:pointer;">${e}</button>`).join('')}
       </div>
     </div>
     <div style="height:12px;"></div>
@@ -10018,10 +10064,10 @@ function renderRunSection(){
   </div>
   ${_runLogDate===dk(now)?renderRunCoachCard():''}${paceInsightHtml()}
   ${last&&last!==lastRun?`<div class="chart-card" onclick="showPage('trends');switchTrendsTab('running');" style="cursor:pointer;">
-    <div class="chart-card-header"><span class="chart-card-title">Last run</span><span style="font-size:11px;color:var(--accent2);font-weight:700;">View all →</span></div>
+    <div class="chart-card-header"><span class="chart-card-title">Last run</span><span class="cc-more">View all</span></div>
     <div style="display:flex;justify-content:space-between;align-items:center;">
-      <div><div style="font-size:22px;font-weight:800;letter-spacing:-1px;">${last.km?fmtKm(last.km)+'<span style="font-size:14px;font-weight:600;margin-left:2px;">km</span>':last.time||'—'}</div><div style="font-size:12px;color:var(--text3);margin-top:3px;">${new Date(last.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}${last.effort?' · '+esc(last.effort):''}</div></div>
-      ${last.km&&last.time?`<div style="text-align:right;"><div style="font-size:18px;font-weight:800;color:var(--accent2);">${fmtPace(last.km/parseTimeToSecs(last.time))}</div><div style="font-size:11px;color:var(--text3);">avg pace</div></div>`:''}
+      <div><div style="font:800 32px/1 var(--display);">${last.km?fmtKm(last.km)+'<span style="font-size:17px;font-weight:700;margin-left:3px;">km</span>':last.time||'—'}</div><div style="font-size:12px;color:var(--text3);margin-top:3px;">${new Date(last.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}${last.effort?' · '+esc(last.effort):''}</div></div>
+      ${last.km&&last.time?`<div style="text-align:right;"><div style="font:800 26px/1 var(--display);">${fmtPace(last.km/parseTimeToSecs(last.time))}</div><div style="font-size:11px;color:var(--text3);">avg pace</div></div>`:''}
     </div></div>`:''}
 `;
   selectedEffort='';_autoEffort=null;_garminPick=null;
@@ -10051,7 +10097,7 @@ function selectEffort(e){
   document.querySelectorAll('[id^="eff-"]').forEach(b=>{
     const a=b.id===`eff-${selectedEffort.replace(' ','-')}`;
     b.style.background=a?'var(--accent)':'var(--surface2)';
-    b.style.color=a?'var(--on-accent)':'var(--text2)';
+    b.style.color=a?'var(--on-accent)':'var(--text)';
     b.style.borderColor=a?'var(--accent)':'transparent';
   });
   if(selectedEffort){const c=document.getElementById('effort-container');if(c)c.style.borderColor='transparent';}
@@ -10083,11 +10129,11 @@ function applyPaceInsight(){
 }
 function resetPaceAdj(){state.vdotAdj=0;state.paceAdjAt=dk(today());_cwMemo={};saveState();toastMsg('Training paces back to your fitness model');refreshActivePage();}
 function paceInsightHtml(){
-  if(pacesOwned())return`<div class="chart-card pi-card"><div class="rc-eyebrow">Your paces</div>${pacesHtml()}</div>`;
+  if(pacesOwned())return`<div class="chart-card pi-card"><div class="chart-card-title">Your paces</div>${pacesHtml()}</div>`;
   const pi=getPaceInsight(),adj=+state.vdotAdj||0;
   if(!pi&&!adj)return'';
-  return`<div class="chart-card pi-card"><div class="rc-eyebrow">Pace insight</div>
-    ${pi?`<p class="rc-p"><b>Your last ${pi.n} quality sessions all came in ${pi.faster?'faster':'slower'} than their targets</b> (by about ${Math.abs(pi.avg)} s/km on average). ${pi.faster?'You\'ve outgrown them:':'They\'re a bit ambitious right now:'} move tempo from ${pi.tempoNow} to <b>${pi.tempoNew}/km</b>, with every other training pace shifting to match?</p>
+  return`<div class="chart-card pi-card"><div class="chart-card-title">${!pi?'Your paces':pi.faster?'You\'ve outgrown your paces':'Your paces are too quick'}</div>
+    ${pi?`<p class="rc-p"><b>Your last ${pi.n} quality sessions all came in ${pi.faster?'faster':'slower'} than their targets</b> (by about ${Math.abs(pi.avg)} s/km on average). Move tempo from ${pi.tempoNow} to <b>${pi.tempoNew}/km</b>, with every other training pace shifting to match?</p>
       <button class="rc-use" onclick="applyPaceInsight()">${pi.faster?'Quicken my paces':'Ease my paces'}</button>`:''}
     ${adj?`<p class="rc-p" style="margin-top:${pi?10:0}px;">Training paces are ${adj>0?'quicker':'easier'} than your fitness model by ${Math.abs(adj)} (from your sessions). Race predictions aren't affected. <button class="yg-link" style="margin:0;" onclick="resetPaceAdj()">Reset</button></p>`:''}
   </div>`;
@@ -10557,7 +10603,7 @@ function renderPRs(){
       if(isBW){
         const suggestReps=td>progressBand?Math.round(baseReps)+1:td<-progressBand?Math.max(1,Math.round(baseReps)-1):Math.round(baseReps)+1;
         suggestText=td>progressBand
-          ?`<strong>Target ${suggestReps} reps next session</strong> — keep the momentum going`
+          ?`<strong>Target ${suggestReps} reps next session</strong>: keep the momentum going`
           :td<-progressBand
             ?`<strong>Consider extra recovery</strong>, then target ${suggestReps} reps`
             :`<strong>Try ${suggestReps} reps</strong> to break through the plateau`;
@@ -10568,12 +10614,12 @@ function renderPRs(){
             ? Math.floor((baseWeight*0.95)/2.5)*2.5
             : Math.ceil((baseWeight*1.01)/2.5)*2.5;
         suggestText=td>progressBand
-          ?`<strong>Target ${suggestWeight}kg next session</strong> — keep the momentum going`
+          ?`<strong>Target ${suggestWeight}kg next session</strong>: keep the momentum going`
           :td<-progressBand
             ?`<strong>Consider a deload week</strong>, then target ${suggestWeight}kg`
             :`<strong>Try ${suggestWeight}kg</strong> to break through the plateau`;
       }
-      suggestionHtml=`<div style="margin-top:10px;padding:8px 10px;border-left:3px solid ${suggestBorder};background:${suggestBg};border-radius:0 6px 6px 0;font-size:12px;color:var(--text1);">${suggestText}</div>`;
+      suggestionHtml=`<div style="margin-top:10px;padding:8px 10px;background:${suggestBg};border-radius:10px;font-size:12px;color:var(--text1);">${suggestText}</div>`;
     }
 
     const groupLabel=(label,med)=>med==null?'':`<div style="font-size:12px;font-weight:800;color:var(--text3);padding:8px 0 3px;">${label} · median ${fmtAvg(med)}</div>`;
@@ -10582,7 +10628,7 @@ function renderPRs(){
       return`<div style="display:flex;align-items:center;gap:8px;padding:5px 0;${isLast?'':'border-bottom:1px solid var(--border);'}">
         <div style="font-size:11px;color:var(--text3);width:52px;flex-shrink:0;">${fmtD(sess.date)}</div>
         <div style="flex:1;font-size:13px;font-weight:${isLatest?'700':'500'};color:${isLatest?'var(--text1)':'var(--text2)'};">${isBW?`${sess.reps} reps`:`${sess.weight}kg × ${sess.reps}`}</div>
-        <div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text3);">${isBW?'':sess.e1rm+'kg e1RM'}${isPR?'<span style="background:var(--accent2);color:#fff;font-size:9px;font-weight:800;padding:2px 5px;border-radius:4px;letter-spacing:0.05em;">PR</span>':''}</div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--text3);">${isBW?'':sess.e1rm+'kg e1RM'}${isPR?'<span style="background:var(--accent);color:var(--on-accent);font:700 12px/1.2 var(--display);padding:2px 6px;border-radius:5px;">PR</span>':''}</div>
       </div>`;
     };
     const sessionRows=(p3.length?groupLabel(`Prior ${p3.length}`,priorMed):'')
@@ -10595,7 +10641,7 @@ function renderPRs(){
         <div style="font-size:14px;font-weight:800;color:var(--text1);">${esc(name)}</div>
         <span style="font-size:11px;font-weight:800;color:${statusColor};white-space:nowrap;padding-left:8px;">${statusLabel}</span>
       </div>
-      <div style="font-size:12px;color:var(--text2);margin-bottom:10px;">PB <strong style="color:var(--text1);">${isBW?`${ex.pb.reps} reps`:`${ex.pb.weight}kg × ${ex.pb.reps}`}</strong> — ${fmtD(ex.pb.date)}${isBW?'':` · Best e1RM ${ex.e1rmPB.e1rm}kg (${ex.e1rmPB.weight} × ${ex.e1rmPB.reps})`}</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:10px;">PB <strong style="color:var(--text1);">${isBW?`${ex.pb.reps} reps`:`${ex.pb.weight}kg × ${ex.pb.reps}`}</strong>, ${fmtD(ex.pb.date)}${isBW?'':` · Best e1RM ${ex.e1rmPB.e1rm}kg (${ex.e1rmPB.weight} × ${ex.e1rmPB.reps})`}</div>
       <div style="font-size:12px;font-weight:700;color:var(--text3);margin-bottom:6px;">Last ${display.length} session${display.length!==1?'s':''}</div>
       ${sessionRows}
       ${suggestionHtml}
@@ -10668,7 +10714,7 @@ function switchTrendsTab(tab){
 }
 function renderPPLBalanceNote(){
   const balance=getPPLBalance();
-  return balance?`<div class="chart-card" style="margin-bottom:10px;border-left:3px solid var(--accent2);"><div style="font-size:13px;font-weight:700;color:var(--text);">${balance.behind.join('/')} ${balance.behind.length>1?'are':'is'} ${balance.gap} session${balance.gap>1?'s':''} behind ${balance.ahead.join('/')} this week</div></div>`:'';
+  return balance?`<div class="chart-card" style="margin-bottom:10px;"><div style="font-size:14px;font-weight:700;color:var(--text);">${balance.behind.join('/')} ${balance.behind.length>1?'are':'is'} ${balance.gap} session${balance.gap>1?'s':''} behind ${balance.ahead.join('/')} this week</div></div>`:'';
 }
 // ── TILE CARDS ──
 // One tile style across Trends (owner, Dec 2026): a label, the value with a small unit, a
@@ -10749,7 +10795,7 @@ function renderTrends(){
   if(_activeTrendsTab==='wellness'){el.innerHTML=_thHtml('well',_card(_thWell))+renderWellnessTab();return;}
   // Overview
   const streak=getWeeklyStreak();
-  const streakHtml=streak>0?`<div class="chart-card" style="margin-bottom:10px;border-left:3px solid var(--orange);"><div style="font-size:13px;font-weight:700;color:var(--text);">${streak} week${streak>1?'s':''} running — every weekly session target hit</div></div>`:'';
+  const streakHtml=streak>0?`<div class="chart-card" style="margin-bottom:10px;"><div class="chart-card-title">${streak} week${streak>1?'s':''} running</div><p class="ff-advice" style="margin:4px 0 0;">Every weekly session target hit.</p></div>`:'';
   const sec=t=>`<div class="trends-sec">${t}</div>`;
   // The last 4 weeks first, then your year, then training load with the bigger picture
   // straight after it (owner, Dec 2026)
@@ -10861,7 +10907,7 @@ function renderRunPBCard(runs){
   const recent=dk(addDays(today(),-14));
   const newPill=`<span class="pb-new">New</span>`;
   const row=(label,sub,val,valSub,idx,isNew)=>`<div class="pb-row"${idx!=null?` onclick="openRunDetail(${idx})" style="cursor:pointer;"`:''}>
-    <div><div style="font-weight:800;font-size:15px;">${label}${isNew?newPill:''}</div><div class="pb-sub">${sub}</div></div>
+    <div><div class="row-b">${label}${isNew?newPill:''}</div><div class="pb-sub">${sub}</div></div>
     <div style="text-align:right;"><div class="pb-val"${val==='—'?' style="color:var(--text3);"':''}>${val}</div><div class="pb-sub">${valSub}</div></div>
   </div>`;
   const longestKm=pbs.longest[0].km;
@@ -10876,9 +10922,9 @@ function renderRunPBCard(runs){
   const L=pbs.longest[0];
   const longRow=row('Longest run',`${_pbDate(L.run.date)}${L.run.effort?' · '+esc(L.run.effort):''}`,`${fmtKm(L.km)} km`,L.run.time||'',L.idx,L.run.date>=recent&&pbs.longest.length>1);
   return`<div class="chart-card">
-    <div class="chart-card-header"><span class="chart-card-title">Personal Bests</span><span class="chart-card-val">whole-run times</span></div>
+    <div class="chart-card-header"><span class="chart-card-title">Personal bests</span><span class="chart-card-val">whole-run times</span></div>
     ${rows}${longRow}
-    <div style="font-size:11px;color:var(--text3);font-weight:600;margin-top:10px;line-height:1.4;">A run counts if it's the distance or up to 10% over; its time is scaled to the exact distance by pace.</div>
+    <div style="font-size:12.5px;color:var(--text2);font-weight:500;margin-top:10px;line-height:1.45;">A run counts if it's the distance or up to 10% over; its time is scaled to the exact distance by pace.</div>
     ${_hiddenPBsHtml(pbs)}
   </div>`;
 }
@@ -11557,7 +11603,7 @@ function renderTrendsRunAnalysis(){
     // Real hex here, not var(--x) - the card below appends a hex alpha suffix (18/44)
     // to this color for its tinted background/border, which only works on an actual
     // hex string (var(--green)18 isn't a valid CSS color and was silently dropped).
-    const balance=easyPct>=EASY_OK?{msg:`Great balance: ${easyPct}% of your running easy${ES.races?', races aside':''} ✓`,col:'var(--green)'}:easyPct>=50?{msg:`Slightly hard: ${easyPct}% easy. Add more easy runs`,col:'var(--orange)'}:{msg:'Too much intensity — risk of overtraining',col:'var(--red)'};
+    const balance=easyPct>=EASY_OK?{msg:`Great balance: ${easyPct}% of your running easy${ES.races?', races aside':''} ✓`,col:'var(--green)'}:easyPct>=50?{msg:`Slightly hard: ${easyPct}% easy. Add more easy runs`,col:'var(--orange)'}:{msg:'Too much intensity, risk of overtraining',col:'var(--red)'};
     return `<div class="chart-card">
       <div class="chart-card-header"><span class="chart-card-title">Effort balance</span><span class="chart-card-val">last 12 weeks</span></div>
       <div style="display:flex;align-items:center;gap:0;padding:8px 0;">
@@ -11602,7 +11648,7 @@ function renderTrendsRunAnalysis(){
     }else dates=longRuns.map((r,i)=>`<text x="${cxArr[i].toFixed(1)}" y="${H-1}" text-anchor="middle" font-size="7.5" fill="var(--text3)" ${F}>${+r.date.slice(8)}/${+r.date.slice(5,7)}</text>`).join('');
     const latest=longRuns[longRuns.length-1],prev=longRuns[longRuns.length-2];
     const diff=latest.km-prev.km;
-    const trend=diff>0?`↑ +${diff.toFixed(1)}km vs last`:diff<0?`↓ ${Math.abs(diff).toFixed(1)}km vs last`:'→ Same as last';
+    const trend=diff>0?`↑ +${diff.toFixed(1)} km vs last`:diff<0?`↓ ${Math.abs(diff).toFixed(1)} km vs last`:'→ Same as last';
     return `<div class="chart-card">
       <div class="chart-card-header"><span class="chart-card-title">Long run progression</span><span class="chart-card-val" style="color:${diff>0?'var(--green)':diff<-2?'var(--red)':diff<0?'var(--orange)':'var(--text3)'};">${trend}</span></div>
       <svg width="100%" viewBox="0 0 ${W} ${H}" style="display:block;height:${H}px;">
@@ -11653,14 +11699,14 @@ function renderMuscleBalanceCard(gym,weekCount){
   const ppRatio=pullSets>0?(pushSets/pullSets):null;
   const ppStr=ppRatio!==null?ppRatio.toFixed(1):'—';
   const ppMsg=ppRatio===null
-    ?{msg:'No pull data yet — add rows, pulldowns or curls',col:'var(--text3)'}
+    ?{msg:'No pull data yet: add rows, pulldowns or curls',col:'var(--text3)'}
     :ppRatio>1.3
-      ?{msg:`Push:pull ${ppStr}:1 — push-heavy, shoulder injury risk. Prioritise rows & pulldowns`,col:'var(--red)'}
+      ?{msg:`Push:pull ${ppStr}:1, push-heavy, shoulder injury risk. Prioritise rows & pulldowns`,col:'var(--red)'}
       :ppRatio>1.0
-        ?{msg:`Push:pull ${ppStr}:1 — slightly more pushing than pulling. Add 1–2 more pull sets`,col:'var(--orange)'}
+        ?{msg:`Push:pull ${ppStr}:1, slightly more pushing than pulling. Add 1–2 more pull sets`,col:'var(--orange)'}
         :ppRatio<0.55
-          ?{msg:`Push:pull ${ppStr}:1 — you're pulling significantly more than pushing. Great for shoulder health`,col:'var(--green)'}
-          :{msg:`Push:pull ${ppStr}:1 — well balanced`,col:'var(--green)'};
+          ?{msg:`Push:pull ${ppStr}:1, you're pulling significantly more than pushing. Great for shoulder health`,col:'var(--green)'}
+          :{msg:`Push:pull ${ppStr}:1, well balanced`,col:'var(--green)'};
   // Upper / lower split
   const upperSets=pushSets+pullSets+(muscleTotals.Core||0);
   const lowerSets=(muscleTotals.Legs||0)+(muscleTotals.Hamstrings||0);
@@ -11669,25 +11715,25 @@ function renderMuscleBalanceCard(gym,weekCount){
   const ulMsg=legsByRunning()
     ?{msg:`Legs are trained by running in your plan: ${Math.round(loadRunData().filter(r=>r.date>=dk(getMonday(today()))).reduce((a,r)=>a+(parseFloat(r.km)||0),0))} km this week`,col:'var(--c-teal)'}
     :lowerSets===0
-    ?{msg:'No lower body work in these weeks — add squats, leg press or RDLs',col:'var(--red)'}
+    ?{msg:'No lower body work in these weeks: add squats, leg press or RDLs',col:'var(--red)'}
     :lowerPct<15
-      ?{msg:`Upper:lower split ${upperPct}%:${lowerPct}% — leg volume very low. Aim for 25–30% lower`,col:'var(--orange)'}
+      ?{msg:`Upper:lower split ${upperPct}%:${lowerPct}%, leg volume very low. Aim for 25–30% lower`,col:'var(--orange)'}
       :lowerPct<25
-        ?{msg:`Upper:lower split ${upperPct}%:${lowerPct}% — could do with more leg work`,col:'var(--text3)'}
-        :{msg:`Upper:lower split ${upperPct}%:${lowerPct}% — solid balance`,col:'var(--green)'};
+        ?{msg:`Upper:lower split ${upperPct}%:${lowerPct}%, could do with more leg work`,col:'var(--text3)'}
+        :{msg:`Upper:lower split ${upperPct}%:${lowerPct}%, solid balance`,col:'var(--green)'};
   // Biceps : triceps
   const bicSets=muscleTotals.Biceps||0;
   const triSets=muscleTotals.Triceps||0;
   let biTriMsg=null;
-  if(bicSets>0&&triSets===0)biTriMsg={msg:'No tricep work in these weeks — add pushdowns, skull crushers or dips',col:'var(--orange)'};
-  else if(triSets>0&&bicSets===0)biTriMsg={msg:'No bicep work in these weeks — add curls',col:'var(--orange)'};
-  else if(bicSets>0&&triSets>0){const r=bicSets/triSets;if(r>1.8)biTriMsg={msg:`Biceps:triceps ${r.toFixed(1)}:1 — biceps-dominant. Add more tricep volume`,col:'var(--orange)'};else if(r<0.55)biTriMsg={msg:`Triceps:biceps ${(triSets/bicSets).toFixed(1)}:1 — tricep-dominant. Add more curls`,col:'var(--orange)'};}
+  if(bicSets>0&&triSets===0)biTriMsg={msg:'No tricep work in these weeks: add pushdowns, skull crushers or dips',col:'var(--orange)'};
+  else if(triSets>0&&bicSets===0)biTriMsg={msg:'No bicep work in these weeks: add curls',col:'var(--orange)'};
+  else if(bicSets>0&&triSets>0){const r=bicSets/triSets;if(r>1.8)biTriMsg={msg:`Biceps:triceps ${r.toFixed(1)}:1, biceps-dominant. Add more tricep volume`,col:'var(--orange)'};else if(r<0.55)biTriMsg={msg:`Triceps:biceps ${(triSets/bicSets).toFixed(1)}:1, tricep-dominant. Add more curls`,col:'var(--orange)'};}
   // Quads : hamstrings
   const quadSets=muscleTotals.Legs||0;
   const hamSets=muscleTotals.Hamstrings||0;
   let qhMsg=null;
-  if(quadSets>0&&hamSets===0)qhMsg={msg:'No hamstring work in these weeks — add RDLs or seated leg curls',col:'var(--orange)'};
-  else if(quadSets>0&&hamSets>0&&(hamSets/quadSets)<0.4)qhMsg={msg:`Quad:hamstring ${quadSets}:${hamSets} sets — quad-dominant. Add RDLs or leg curls`,col:'var(--text3)'};
+  if(quadSets>0&&hamSets===0)qhMsg={msg:'No hamstring work in these weeks: add RDLs or seated leg curls',col:'var(--orange)'};
+  else if(quadSets>0&&hamSets>0&&(hamSets/quadSets)<0.4)qhMsg={msg:`Quad:hamstring ${quadSets}:${hamSets} sets, quad-dominant. Add RDLs or leg curls`,col:'var(--text3)'};
   // Historical frequency (sessions/week per muscle, last 12 weeks)
   const allGymHist=gym;   // the same weeks as the totals above, not all-time
   const muscleDays={};Object.keys(MUSCLE_MAP).forEach(m=>muscleDays[m]=new Set());
@@ -11867,7 +11913,7 @@ function renderGymEffortBalance(gym){
   const easyPct=Math.round((counts.Easy+counts.Solid)/total*100);
   // Real hex here, not var(--x) - see the matching comment on the run Effort Balance
   // card; the hex-alpha-suffix trick below only works on an actual hex string.
-  const balance=hardPct>=60?{msg:'Lots of Pushed/Max sessions — make sure recovery keeps up',col:'var(--orange)'}:easyPct>=80?{msg:'Mostly Easy/Solid — room to push harder',col:'var(--accent2)'}:{msg:'Good mix of effort levels ✓',col:'var(--green)'};
+  const balance=hardPct>=60?{msg:'Lots of Pushed/Max sessions, make sure recovery keeps up',col:'var(--orange)'}:easyPct>=80?{msg:'Mostly Easy/Solid, room to push harder',col:'var(--accent2)'}:{msg:'Good mix of effort levels ✓',col:'var(--green)'};
   return`<div class="chart-card">
     <div class="chart-card-header"><span class="chart-card-title">Effort balance</span></div>
     <div style="display:flex;align-items:center;gap:0;padding:8px 0;">
@@ -13649,10 +13695,10 @@ function renderFitnessFormCard(){
   // A drop in load is said plainly, with the reason when there is one: never a warning
   const why=fitChange!=null&&fitChange<=-3?_loadDropWhy():'';
   const trendTxt=tf||fitChange==null?'':fitChange>=3?`Training load is up ${fitChange}% over 6 weeks.`:fitChange<=-3?`Training load is down ${-fitChange}% over 6 weeks${why?`: ${why}`:''}.`:'Training load has held steady over 6 weeks.';
-  return`<div class="chart-card" style="margin-bottom:10px;">
-    <div class="chart-card-header"><span class="chart-card-title">Training load &amp; form</span><span class="chart-card-val">${plan?`${esc(plan.race.name||'Race')} in ${plan.daysToRace} days`:tf&&tf.d===0?`${esc(tf.race.name||'Race')} · today`:'today'}</span></div>
-    <div class="ff-zone" style="color:${zone.col};">${zone.label}</div>
-    <p class="ff-advice">${FF_ADVICE[zone.key]||zone.blurb} ${trendTxt}</p>
+  const bg={overload:MO.orange,building:MO.sky,neutral:MO.cream,fresh:MO.volt,racefresh:MO.volt,transition:MO.amber}[zone.key]||MO.cream;
+  return`<div class="rn ff-card"><div class="rn-h" style="background:${bg};color:${MO.ink};"><div class="rn-top"><b>${zone.label}</b><strong>${now.form>=0?'+':''}${Math.round(now.form)}<small>% form</small></strong></div>
+    <div class="rn-s">${FF_ADVICE[zone.key]||zone.blurb}</div></div><div class="rn-b ff-b"><div class="chart-card-header"><span class="chart-card-title">The numbers</span><span class="chart-card-val">${plan?`${esc(plan.race.name||'Race')} in ${plan.daysToRace} days`:tf&&tf.d===0?`${esc(tf.race.name||'Race')} · today`:'today'}</span></div>
+    ${trendTxt?`<p class="ff-advice">${trendTxt}</p>`:''}
     ${renderFormGauge(now.form,plan&&!rec?plan.raceMorning.form:null,!!tf)}
     <div class="fff-stats" style="margin-top:14px;">
       <div><span>Load</span><strong>${Math.round(now.fit)}</strong><em>${fitChange!=null?`${fitChange>=0?'▲':'▼'} ${Math.abs(fitChange)}% in 6 wks`:'6-week average'}</em></div>
@@ -13671,7 +13717,7 @@ function renderFitnessFormCard(){
       <div class="rt-legend fff-zones">${FFF_ZONES.map(z=>`<span><i style="background:${z.col};"></i>${z.label}</span>`).join('')}</div>
     </details>
     <div class="al-foot"><b>Load</b> is your average daily training over the last 6 weeks and <b>fatigue</b> the same over the last week. <b>Form</b> is how far fatigue sits below load: Fresh is the place to race from, Building is where you get fitter. The zones are coaching convention rather than settled science, so use them alongside readiness.</div>
-  </div>`;
+  </div></div>`;
 }
 // Where today's form sits across the five zones, with race morning marked if there's a
 // race coming up. Easier to read at a glance than a form line chart.
@@ -13946,7 +13992,7 @@ function renderMeRaceCard(){
   const wall=_raceWall().length,acts=upcoming||wall?`<div class="rm-acts" onclick="event.stopPropagation()">${upcoming&&+r.km>0?`<button onclick="openRaceTicket('${r.date}')">Your ticket</button>`:''}${wall?'<button onclick="openRaceWall()">Your race wall</button>':''}</div>`:'';
   if(!raceHtml&&!preds&&!acts)return'';
   return`<div class="chart-card" onclick="showPage('trends');switchTrendsTab('running')" style="cursor:pointer;">
-    <div class="chart-card-header"><span class="chart-card-title">${upcoming?'Next race':preds?'Race predictions':'Your races'}</span><span style="font-size:11px;color:var(--accent2);font-weight:700;">Details →</span></div>
+    <div class="chart-card-header"><span class="chart-card-title">${upcoming?'Next race':preds?'Race predictions':'Your races'}</span><span class="cc-more">Details</span></div>
     ${raceHtml}
     ${preds?`${upcoming?'<div class="me-sub-h">Predicted times at today\'s fitness</div>':''}${preds}`:''}${acts}
   </div>`;
@@ -13959,7 +14005,7 @@ function renderMeGymCard(gym){
   const last=g[g.length-1];
   const chips=Object.entries(types).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<span class="me-chip${t==='Legs'?' legs':''}">${esc(t)} <b>${n}</b></span>`).join('');
   return`<div class="chart-card" onclick="showPage('trends');switchTrendsTab('gym')" style="cursor:pointer;">
-    <div class="chart-card-header"><span class="chart-card-title">Gym · 12 weeks</span><span style="font-size:11px;color:var(--accent2);font-weight:700;">Details →</span></div>
+    <div class="chart-card-header"><span class="chart-card-title">Gym · 12 weeks</span><span class="cc-more">Details</span></div>
     <div class="me-stats" style="grid-template-columns:repeat(3,1fr);margin-bottom:12px;">
       <div><b>${g.length}</b><span>sessions</span></div>
       <div><b>${(g.length/12).toFixed(1)}</b><span>per week</span></div>
@@ -14050,7 +14096,7 @@ function renderFitnessAgeCard(){
   const head=`<div class="chart-card-header"><span class="chart-card-title">Fitness age</span>${garminOn()?'':`<button class="rd-info" onclick="openFitnessModal()">${log.length?'Log VO2max':'Set up'}</button>`}</div>`;
   if(!log.length||!p.sex||!age){
     return`<div class="chart-card" style="margin-bottom:10px;">${head}
-      <p class="fa-intro">${state.app?'Most running watches estimate VO2max.':'Your Forerunner 165 estimates VO2max (the VO2 Max widget).'} Log it every week or two and Tracker turns it into a fitness age: the age at which that VO2max would be exactly average, from a Norwegian study of nearly 5,000 adults.</p>
+      <p class="fa-intro">${state.app?'Most running watches estimate VO2max.':'Your Forerunner 165 estimates VO2max (the VO2 Max widget).'} Log it every week or two and the app turns it into a fitness age: the age at which that VO2max would be exactly average, from a Norwegian study of nearly 5,000 adults.</p>
       <button class="fff-setrace" onclick="openFitnessModal()">Add your VO2max</button></div>`;
   }
   const last=log[log.length-1];
@@ -14104,10 +14150,10 @@ function projectToTarget(current,target,weeklyRate){
 // instead of two, matching the mockup's single consolidated body-comp card.
 function renderBodyCompGoalInner(health){
   const goal=state.bodyCompGoal;
-  const editBtn=`<button onclick="openBodyCompGoalModal()" style="background:none;border:none;color:var(--accent2);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">${goal?'Edit':'Set Goal'}</button>`;
+  const editBtn=`<button onclick="openBodyCompGoalModal()" style="background:none;border:none;color:var(--accent2);font-family:var(--display);font-size:15px;font-weight:700;cursor:pointer;">${goal?'Edit':'Set a goal'}</button>`;
   if(!goal){
     return`<div style="display:flex;align-items:center;justify-content:space-between;">
-      <span style="font-size:13px;color:var(--text3);">No goal set — track your projected pace.</span>${editBtn}
+      <span style="font-size:13px;color:var(--text3);">No goal set, track your projected pace.</span>${editBtn}
     </div>`;
   }
   const withW=health.filter(e=>e.weight!=null).sort((a,b)=>a.date.localeCompare(b.date));
@@ -14123,15 +14169,15 @@ function renderBodyCompGoalInner(health){
     const r={now:rNow,weeklyRate:rate};
     let line,col;
     if(!proj){line=`Not enough logged data yet to project a pace.`;col='var(--text3)';}
-    else if(proj.atTarget){line=`At your ${goal[field]}${unit} target — nice.`;col='var(--green)';}
-    else if(proj.onTrack===null){line=`Holding steady — no clear weekly trend yet.`;col='var(--text3)';}
+    else if(proj.atTarget){line=`At your ${goal[field]}${unit} target, nice.`;col='var(--green)';}
+    else if(proj.onTrack===null){line=`Holding steady, no clear weekly trend yet.`;col='var(--text3)';}
     else if(proj.onTrack){
       const wks=proj.weeks;
       const wholeWeeks=Math.round(wks);
       line=`${wholeWeeks<1?'Under a week':wholeWeeks+' week'+(wholeWeeks===1?'':'s')} to go at this rate (${r.weeklyRate>0?'+':''}${r.weeklyRate.toFixed(2)}${unit}/week, recent avg ${r.now.toFixed(1)}${unit}).`;
       col='var(--green)';
     } else {
-      line=`You're ${Math.abs(proj.gap).toFixed(1)}${unit} away from your ${goal[field]}${unit} target, and currently moving away from it at ${Math.abs(r.weeklyRate).toFixed(2)}${unit}/week (recent avg ${r.now.toFixed(1)}${unit}) — you'd need to reverse that trend to make progress.`;
+      line=`You're ${Math.abs(proj.gap).toFixed(1)}${unit} away from your ${goal[field]}${unit} target, and currently moving away from it at ${Math.abs(r.weeklyRate).toFixed(2)}${unit}/week (recent avg ${r.now.toFixed(1)}${unit}), you'd need to reverse that trend to make progress.`;
       col='var(--orange)';
     }
     rows.push(`<div class="ins-line" style="--c:${col};">Target ${goal[field]}${unit}<span>${line}</span></div>`);
@@ -14151,7 +14197,7 @@ function renderBodyCompCard(health){
   const wAvg7=withW.length>1?rollingRate(withW,'weight',parseDate(withW[withW.length-1].date)).now:null;
   const bAvg7=withBf.length>1?rollingRate(withBf,'bodyFat',parseDate(withBf[withBf.length-1].date)).now:null;
   if(!latestW&&!latestBf){
-    return`<div class="chart-card" style="margin-bottom:10px;"><div class="chart-card-header"><span class="chart-card-title">Body composition</span><button onclick="openHealthModal()" style="padding:6px 14px;border-radius:16px;border:none;background:var(--surface2);color:var(--text);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">+ Log</button></div><div class="empty-state" style="padding:20px 0;"><strong>No data logged</strong>Tap + Log to start tracking.</div>
+    return`<div class="chart-card" style="margin-bottom:10px;"><div class="chart-card-header"><span class="chart-card-title">Body composition</span><button class="mini-b" onclick="openHealthModal()">+ Log</button></div><div class="empty-state" style="padding:20px 0;"><strong>No data logged</strong>Tap + Log to start tracking.</div>
     <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">${renderBodyCompGoalInner(health)}</div>
     </div>`;
   }
@@ -14199,7 +14245,7 @@ function renderBodyCompCard(health){
     <div style="display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border);margin-bottom:12px;padding-bottom:12px;">
       <div>${latestW?`<div style="font-size:34px;font-weight:800;letter-spacing:-2px;line-height:1;">${latestW.weight}<span style="font-size:15px;color:var(--text2);font-weight:600;margin-left:3px;">kg</span></div><div style="font-size:12px;font-weight:800;color:var(--text3);margin-top:4px;">Weight</div>${wAvg7!=null?`<div style="font-size:12px;font-weight:700;color:var(--text2);margin-top:3px;">7-day avg ${wAvg7.toFixed(1)}kg</div>`:''}`:'<div style="font-size:13px;color:var(--text3);">No weight yet</div>'}</div>
       <div style="text-align:right;">${latestBf?`<div style="font-size:34px;font-weight:800;letter-spacing:-2px;line-height:1;">${latestBf.bodyFat}<span style="font-size:15px;color:var(--text2);font-weight:600;margin-left:2px;">%</span></div><div style="font-size:12px;font-weight:800;color:var(--text3);margin-top:4px;">Body fat</div>${bAvg7!=null?`<div style="font-size:12px;font-weight:700;color:var(--text2);margin-top:3px;">7-day avg ${bAvg7.toFixed(1)}%</div>`:''}`:'<div style="font-size:13px;color:var(--text3);">No body fat yet</div>'}
-        <button onclick="openHealthModal()" style="margin-top:6px;padding:5px 12px;border-radius:14px;border:none;background:var(--surface2);color:var(--text);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">+ Log</button>
+        <button class="mini-b" style="margin-top:6px;" onclick="openHealthModal()">+ Log</button>
       </div>
     </div>
     ${chart}
@@ -14234,16 +14280,16 @@ function renderBodyCompCard(health){
       if(wTotal!==null&&bTotal!==null){
         const wD=wTotal<-0.1?'down':wTotal>0.1?'up':'flat';
         const bD=bTotal<-0.1?'down':bTotal>0.1?'up':'flat';
-        if(wD==='down'&&bD==='down'){overallLine=`Down ${Math.abs(wTotal)}kg and ${Math.abs(bTotal)}% body fat since you started — the compound effect is real.`;overallCol='var(--green)';}
-        else if(wD==='down'&&bD==='up'){overallLine=`Down ${Math.abs(wTotal)}kg overall but fat up ${Math.abs(bTotal)}% — lean into protein and training.`;overallCol='var(--orange)';}
-        else if(wD==='up'&&bD==='down'){overallLine=`Up ${Math.abs(wTotal)}kg but cut ${Math.abs(bTotal)}% body fat — muscle building is working.`;overallCol='var(--green)';}
-        else if(wD==='up'&&bD==='up'){overallLine=`Up ${Math.abs(wTotal)}kg and ${Math.abs(bTotal)}% body fat — time to tighten it up.`;overallCol='var(--red)';}
-        else if(wD==='flat'&&bD==='down'){overallLine=`Weight held, cut ${Math.abs(bTotal)}% body fat — textbook recomp.`;overallCol='var(--green)';}
-        else{overallLine='Holding steady — every logged day builds the picture.';}
+        if(wD==='down'&&bD==='down'){overallLine=`Down ${Math.abs(wTotal)}kg and ${Math.abs(bTotal)}% body fat since you started, the compound effect is real.`;overallCol='var(--green)';}
+        else if(wD==='down'&&bD==='up'){overallLine=`Down ${Math.abs(wTotal)}kg overall but fat up ${Math.abs(bTotal)}%: lean into protein and training.`;overallCol='var(--orange)';}
+        else if(wD==='up'&&bD==='down'){overallLine=`Up ${Math.abs(wTotal)}kg but cut ${Math.abs(bTotal)}% body fat, muscle building is working.`;overallCol='var(--green)';}
+        else if(wD==='up'&&bD==='up'){overallLine=`Up ${Math.abs(wTotal)}kg and ${Math.abs(bTotal)}% body fat, time to tighten it up.`;overallCol='var(--red)';}
+        else if(wD==='flat'&&bD==='down'){overallLine=`Weight held, cut ${Math.abs(bTotal)}% body fat, textbook recomp.`;overallCol='var(--green)';}
+        else{overallLine='Holding steady, every logged day builds the picture.';}
       } else if(wTotal!==null){
-        if(wTotal<-0.1){overallLine=`Down ${Math.abs(wTotal)}kg since you started — consistency pays.`;overallCol='var(--green)';}
+        if(wTotal<-0.1){overallLine=`Down ${Math.abs(wTotal)}kg since you started, consistency pays.`;overallCol='var(--green)';}
         else if(wTotal>0.1){overallLine=`Up ${Math.abs(wTotal)}kg since you started.`;overallCol='var(--orange)';}
-        else{overallLine='Holding steady — every logged day builds the picture.';}
+        else{overallLine='Holding steady, every logged day builds the picture.';}
       }
       // This week — trailing 7-day average vs. the 7 days before that, so a single
       // weekend spike doesn't dominate (and reverse itself a day later).
@@ -14255,15 +14301,15 @@ function renderBodyCompCard(health){
       if(wW!==null||bW!==null){
         const wD=wW!==null?(wW<-0.1?'down':wW>0.1?'up':'flat'):'n/a';
         const bD=bW!==null?(bW<-0.1?'down':bW>0.1?'up':'flat'):'n/a';
-        if(wD==='down'&&bD==='down'){weekLine=`This week you're down ${Math.abs(wW)}kg and ${Math.abs(bW)}% — strong week, keep rolling.`;weekCol='var(--green)';}
-        else if(wD==='down'&&bD==='up'){weekLine=`This week you're down ${Math.abs(wW)}kg but fat crept up ${Math.abs(bW)}% — check the food.`;weekCol='var(--orange)';}
-        else if(wD==='down'){weekLine=`This week you're down ${Math.abs(wW)}kg — solid progress.`;weekCol='var(--green)';}
-        else if(wD==='up'&&bD==='up'){weekLine=`This week you're up ${Math.abs(wW)}kg and ${Math.abs(bW)}% body fat — rein it in.`;weekCol='var(--red)';}
-        else if(wD==='up'){weekLine=`This week you're up ${Math.abs(wW)}kg — keep an eye on it.`;weekCol='var(--orange)';}
-        else if(wD==='flat'&&bD==='down'){weekLine=`This week: weight steady, fat down ${Math.abs(bW)}% — recomp working.`;weekCol='var(--green)';}
+        if(wD==='down'&&bD==='down'){weekLine=`This week you're down ${Math.abs(wW)}kg and ${Math.abs(bW)}%, strong week, keep rolling.`;weekCol='var(--green)';}
+        else if(wD==='down'&&bD==='up'){weekLine=`This week you're down ${Math.abs(wW)}kg but fat crept up ${Math.abs(bW)}%: check the food.`;weekCol='var(--orange)';}
+        else if(wD==='down'){weekLine=`This week you're down ${Math.abs(wW)}kg, solid progress.`;weekCol='var(--green)';}
+        else if(wD==='up'&&bD==='up'){weekLine=`This week you're up ${Math.abs(wW)}kg and ${Math.abs(bW)}% body fat: rein it in.`;weekCol='var(--red)';}
+        else if(wD==='up'){weekLine=`This week you're up ${Math.abs(wW)}kg: keep an eye on it.`;weekCol='var(--orange)';}
+        else if(wD==='flat'&&bD==='down'){weekLine=`This week: weight steady, fat down ${Math.abs(bW)}%, recomp working.`;weekCol='var(--green)';}
         else{weekLine="This week: holding steady.";weekCol='var(--text3)';}
       } else {
-        weekLine=`This week: not enough data yet for a clear trend — keep logging daily.`;
+        weekLine=`This week: not enough data yet for a clear trend: keep logging daily.`;
       }
       if(!overallLine)return'';
       return`<div style="margin-top:12px;padding:12px;background:var(--surface2);border-radius:var(--radius-xs);">
@@ -14315,9 +14361,9 @@ function renderVapingSection(){
   const firstCigEquiv=firstEntry?+(firstEntry.nic/CIG_PER_MG).toFixed(1):null;
   let vapOverallLine='',vapOverallCol='var(--text2)';
   if(firstEntry&&latestEntry&&nicPerDay.length>=2){
-    if(nicDeltaOverall<-0.5){vapOverallLine=`Down from ~${firstEntry.nic.toFixed(1)}mg (≈${firstCigEquiv} cigs) to ~${latestEntry.nic.toFixed(1)}mg (≈${latestCigEquiv} cigs)/day since you started — real reduction.`;vapOverallCol='var(--green)';}
-    else if(nicDeltaOverall>2){vapOverallLine=`Up from ~${firstEntry.nic.toFixed(1)}mg (≈${firstCigEquiv} cigs) to ~${latestEntry.nic.toFixed(1)}mg (≈${latestCigEquiv} cigs)/day since you started — ongoing regression, cut back.`;vapOverallCol='var(--red)';}
-    else if(nicDeltaOverall>0.5){vapOverallLine=`Up from ~${firstEntry.nic.toFixed(1)}mg (≈${firstCigEquiv} cigs) to ~${latestEntry.nic.toFixed(1)}mg (≈${latestCigEquiv} cigs)/day — time to cut back.`;vapOverallCol='var(--orange)';}
+    if(nicDeltaOverall<-0.5){vapOverallLine=`Down from ~${firstEntry.nic.toFixed(1)}mg (≈${firstCigEquiv} cigs) to ~${latestEntry.nic.toFixed(1)}mg (≈${latestCigEquiv} cigs)/day since you started, real reduction.`;vapOverallCol='var(--green)';}
+    else if(nicDeltaOverall>2){vapOverallLine=`Up from ~${firstEntry.nic.toFixed(1)}mg (≈${firstCigEquiv} cigs) to ~${latestEntry.nic.toFixed(1)}mg (≈${latestCigEquiv} cigs)/day since you started, ongoing regression, cut back.`;vapOverallCol='var(--red)';}
+    else if(nicDeltaOverall>0.5){vapOverallLine=`Up from ~${firstEntry.nic.toFixed(1)}mg (≈${firstCigEquiv} cigs) to ~${latestEntry.nic.toFixed(1)}mg (≈${latestCigEquiv} cigs)/day, time to cut back.`;vapOverallCol='var(--orange)';}
     else{vapOverallLine=`Holding steady at ~${latestEntry.nic.toFixed(1)}mg/day (≈${latestCigEquiv} cigs, ${latestEntry.puffs} puffs) since you started.`;}
   }
   const vapMon=new Date();vapMon.setHours(0,0,0,0);vapMon.setDate(vapMon.getDate()-((vapMon.getDay()+6)%7));
@@ -14334,18 +14380,18 @@ function renderVapingSection(){
     if(lwVape.length>=1){
       const lwAvgNic=lwVape.reduce((s,e)=>s+e.nic,0)/lwVape.length;
       const wDiff=+(twAvgNic-lwAvgNic).toFixed(1);
-      if(wDiff<-0.5){vapWeekLine=`This week averaging ~${twAvgNic.toFixed(1)}mg/day (≈${twAvgCig} cigs, ${twAvgPuffs} puffs) — ${Math.abs(wDiff).toFixed(1)}mg less than last week, keep going.`;vapWeekCol='var(--green)';}
-      else if(wDiff>2){vapWeekLine=`This week averaging ~${twAvgNic.toFixed(1)}mg/day (≈${twAvgCig} cigs, ${twAvgPuffs} puffs) — ${wDiff.toFixed(1)}mg more than last week, rein it in now.`;vapWeekCol='var(--red)';}
-      else if(wDiff>0.5){vapWeekLine=`This week averaging ~${twAvgNic.toFixed(1)}mg/day (≈${twAvgCig} cigs, ${twAvgPuffs} puffs) — ${wDiff.toFixed(1)}mg more than last week, watch it.`;vapWeekCol='var(--orange)';}
-      else{vapWeekLine=`This week averaging ~${twAvgNic.toFixed(1)}mg/day (≈${twAvgCig} cigs, ${twAvgPuffs} puffs) — similar to last week.`;}
+      if(wDiff<-0.5){vapWeekLine=`This week averaging ~${twAvgNic.toFixed(1)}mg/day (≈${twAvgCig} cigs, ${twAvgPuffs} puffs), ${Math.abs(wDiff).toFixed(1)}mg less than last week, keep going.`;vapWeekCol='var(--green)';}
+      else if(wDiff>2){vapWeekLine=`This week averaging ~${twAvgNic.toFixed(1)}mg/day (≈${twAvgCig} cigs, ${twAvgPuffs} puffs), ${wDiff.toFixed(1)}mg more than last week, rein it in now.`;vapWeekCol='var(--red)';}
+      else if(wDiff>0.5){vapWeekLine=`This week averaging ~${twAvgNic.toFixed(1)}mg/day (≈${twAvgCig} cigs, ${twAvgPuffs} puffs), ${wDiff.toFixed(1)}mg more than last week, watch it.`;vapWeekCol='var(--orange)';}
+      else{vapWeekLine=`This week averaging ~${twAvgNic.toFixed(1)}mg/day (≈${twAvgCig} cigs, ${twAvgPuffs} puffs), similar to last week.`;}
     } else {
-      vapWeekLine=`This week so far: ~${twAvgNic.toFixed(1)}mg/day (≈${twAvgCig} cigs, ${twAvgPuffs} puffs avg) — keep logging.`;
+      vapWeekLine=`This week so far: ~${twAvgNic.toFixed(1)}mg/day (≈${twAvgCig} cigs, ${twAvgPuffs} puffs avg): keep logging.`;
     }
   }
   return`<div class="chart-card" style="margin-bottom:10px;">
     <div class="chart-card-header">
       <span class="chart-card-title">Nicotine</span>
-      <button onclick="openVapingModal()" style="padding:6px 14px;border-radius:16px;border:none;background:var(--surface2);color:var(--text);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">+ Log</button>
+      <button class="mini-b" onclick="openVapingModal()">+ Log</button>
     </div>
     ${data.length?`
       ${state.nicPlan?'':`<div style="background:var(--surface2);border-radius:10px;padding:12px;margin-bottom:8px;">
@@ -14498,7 +14544,7 @@ function renderRacePredictorCardRiegel(runs){
     if(tempos.length>=6){
       const rec=tp(tempos.slice(-3)),prev=tp(tempos.slice(-6,-3));
       const moved=Math.round(prev-rec);
-      tempoLine=`<div style="margin-top:6px;">Recent tempo runs average <strong>${fmtS(rec)}/km</strong> (goal pace ${fmtS(goalPaceS)}/km) — ${moved>=3?`${moved}s/km quicker than the 3 before, closing the gap`:moved<=-3?`${-moved}s/km slower than the 3 before`:'about the same as the 3 before'}.</div>`;
+      tempoLine=`<div style="margin-top:6px;">Recent tempo runs average <strong>${fmtS(rec)}/km</strong> (goal pace ${fmtS(goalPaceS)}/km), ${moved>=3?`${moved}s/km quicker than the 3 before, closing the gap`:moved<=-3?`${-moved}s/km slower than the 3 before`:'about the same as the 3 before'}.</div>`;
     }
     const past=daysUntil(r.date)<0;
     const logged=past&&runs.some(x=>x.date===r.date);
@@ -14507,7 +14553,7 @@ function renderRacePredictorCardRiegel(runs){
       Goal <strong>${esc(r.goalTime)}</strong> · predicted <strong>${fmtDurationFromSecs(predSecs)}</strong> —
       ${gap<=0?`<span style="color:var(--green);font-weight:700;">on track, ${fmtDurationFromSecs(-gap)} to spare</span>`:`<strong>${fmtDurationFromSecs(gap)}</strong> to find (about ${perKm}s/km)`}.
       ${tempoLine}
-      ${past&&!logged?`<div style="margin-top:6px;color:var(--orange);font-weight:700;">Race day was ${fmtD(r.date)} — log the result as a Race to update these predictions.</div>`:''}
+      ${past&&!logged?`<div style="margin-top:6px;color:var(--orange);font-weight:700;">Race day was ${fmtD(r.date)}: log the result as a Race to update these predictions.</div>`:''}
     </div>`;
   }
   return`<div class="chart-card">
@@ -14604,10 +14650,10 @@ function getRaceStatusLines(){
   }else{
     const dow=(today().getDay()+6)%7;const daysLeft=6-dow;
     if(plan.thisWeekKm>=plan.targetKm){
-      volume={text:`${plan.thisWeekKm} / ${plan.targetKm}km this week — target hit`,onTrack:true};
+      volume={text:`${plan.thisWeekKm} / ${plan.targetKm}km this week: target hit`,onTrack:true};
     }else{
       const remain=Math.round((plan.targetKm-plan.thisWeekKm)*10)/10;
-      volume={text:`${plan.thisWeekKm} / ${plan.targetKm}km this week — ${remain}km behind${daysLeft>0?`, ${daysLeft} day${daysLeft===1?'':'s'} left`:''}`,onTrack:false};
+      volume={text:`${plan.thisWeekKm} / ${plan.targetKm}km this week: ${remain} km to go${daysLeft>0?`, ${daysLeft} day${daysLeft===1?'':'s'} left`:''}`,onTrack:false};
     }
   }
   let pace;
@@ -14678,10 +14724,10 @@ function getTodayWorkoutSuggestion(){
   const paceStr=paceSecsPerKm?fmtPace(1/paceSecsPerKm):null;
   let distKm,structure;
   switch(runType){
-    case'Tempo':{const raw=rawTimeBlockKm('Tempo');distKm=raw?Math.round(raw*10)/10:null;structure=`10min warm-up, ~20min @ tempo pace${paceStr?` (${paceStr})`:''}, 10min cool-down${distKm?` — ~${distKm}km total`:''}`;break;}
+    case'Tempo':{const raw=rawTimeBlockKm('Tempo');distKm=raw?Math.round(raw*10)/10:null;structure=`10min warm-up, ~20min @ tempo pace${paceStr?` (${paceStr})`:''}, 10min cool-down${distKm?`, ~${distKm}km total`:''}`;break;}
     case'Easy':distKm=shareKm;structure=`${distKm?distKm+'km ':''}easy, conversational effort${paceStr?` (~${paceStr})`:''}`;break;
     case'Long':distKm=shareKm;structure=`${distKm?distKm+'km ':''}steady long run${paceStr?` (~${paceStr})`:''}, focus on time on feet`;break;
-    case'Intervals':{const raw=rawTimeBlockKm('Intervals');distKm=raw?Math.round(raw*10)/10:null;structure=`Warm-up, then ~20min of intervals${paceStr?` @ ${paceStr}`:''} with jog recovery, cool-down${distKm?` — ~${distKm}km total`:''}`;break;}
+    case'Intervals':{const raw=rawTimeBlockKm('Intervals');distKm=raw?Math.round(raw*10)/10:null;structure=`Warm-up, then ~20min of intervals${paceStr?` @ ${paceStr}`:''} with jog recovery, cool-down${distKm?`, ~${distKm}km total`:''}`;break;}
     case'Race':distKm=shareKm;structure=`${distKm?distKm+'km ':''}@ goal race pace${paceStr?` (${paceStr})`:''}`;break;
     default:distKm=null;structure='';
   }
@@ -14700,7 +14746,7 @@ function renderRaceSection(){
 function _renderRaceSectionMain(){
   const r=state.race;
   if(!r||!r.date){
-    return`<div class="chart-card" style="margin-bottom:10px;"><div class="chart-card-header"><span class="chart-card-title">Race target</span></div><div class="empty-state" style="padding:16px 0;"><strong>No race set</strong>Add a target race to see your countdown.</div><button class="btn-secondary" onclick="openRaceModal()" style="margin-top:8px;">Set Race Target</button></div>`;
+    return`<div class="chart-card" style="margin-bottom:10px;"><div class="chart-card-header"><span class="chart-card-title">Race target</span></div><div class="empty-state" style="padding:16px 0;"><strong>No race set</strong>Add a target race to see your countdown.</div><button class="btn-secondary" onclick="openRaceModal()" style="margin-top:8px;">Set a race</button></div>`;
   }
   const days=daysUntil(r.date);
   if(days<0){
@@ -14721,9 +14767,9 @@ function _renderRaceSectionMain(){
     let compareLine='';
     if(goalSecs){
       const diff=proj.projSecs-goalSecs;
-      if(Math.abs(diff)<30)compareLine=` — right on pace for your ${esc(r.goalTime)} goal`;
-      else if(diff<0)compareLine=` — ahead of your ${esc(r.goalTime)} goal by ${fmtDurationFromSecs(Math.abs(diff))}`;
-      else compareLine=` — ${fmtDurationFromSecs(diff)} off your ${esc(r.goalTime)} goal`;
+      if(Math.abs(diff)<30)compareLine=`, right on pace for your ${esc(r.goalTime)} goal`;
+      else if(diff<0)compareLine=`, ahead of your ${esc(r.goalTime)} goal by ${fmtDurationFromSecs(Math.abs(diff))}`;
+      else compareLine=`, ${fmtDurationFromSecs(diff)} off your ${esc(r.goalTime)} goal`;
     }
     return`<div style="margin-top:10px;padding:10px 12px;background:var(--surface2);border-radius:8px;font-size:12px;color:var(--text2);line-height:1.5;"><strong style="color:var(--text);">Projected: ${proj.projTime}</strong> ${proj.basis||`at your recent tempo pace (${proj.pace})`}${compareLine}</div>`;
   })():'';
@@ -14737,7 +14783,7 @@ function _renderRaceSectionMain(){
     <div style="font-size:11px;color:var(--text3);">${plan.fromPlan?`From your plan${isRacePlan()?'':' to 31 Dec'}, against your normal ${plan.baseline} km a week`:`Based on your normal ${plan.baseline} km a week`}${plan.weeksToRace>0?` · ${plan.weeksToRace} week${plan.weeksToRace===1?'':'s'} out`:''}</div>
   </div>`:'';
   return`<div class="chart-card" style="margin-bottom:10px;">
-    <div class="chart-card-header"><span class="chart-card-title">Race target</span><button onclick="openRaceModal()" style="background:none;border:none;color:var(--accent2);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;">Edit</button></div>
+    <div class="chart-card-header"><span class="chart-card-title">Race target</span><button class="cc-more" onclick="openRaceModal()">Edit</button></div>
     <div style="font-size:14px;font-weight:800;margin-bottom:4px;">${esc(r.name||'Race')}</div>
     <div style="font-family:var(--display);font-size:56px;font-weight:800;line-height:0.9;color:var(--text);">${days>=0?days:'Past'}<span style="font-size:20px;color:var(--text3);font-weight:700;"> ${days===1?'day':'days'}</span></div>
     <div style="font-size:13px;color:var(--text3);margin-top:6px;">${new Date(r.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}${r.km?' · '+fmtKm(r.km)+' km':''}</div>
@@ -14757,14 +14803,14 @@ function renderCustomGoalsList(){
   const row=(g,editable)=>`<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
     ${goalAvatarInline(g.name,34)}
     <div style="flex:1;min-width:0;">
-      <div style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.name)}</div>
-      <div style="font-size:11px;color:var(--text3);margin-top:1px;">${g.type==='daily'?'Daily · '+(g.inputStyle==='check'?'Checkbox':'Note'):g.id==='gym'?_gymGoalLine():g.id==='run'?`The coach plans it · ${(state.builtinTargets||{}).run||g.weeklyTarget}+ a week keeps your streak`:'Weekly · '+g.weeklyTarget+'× per week'}</div>
+      <div class="row-b" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.name)}</div>
+      <div style="font-size:13px;color:var(--text2);margin-top:1px;">${g.type==='daily'?'Daily · '+(g.inputStyle==='check'?'Checkbox':'Note'):g.id==='gym'?_gymGoalLine():g.id==='run'?`The coach plans it · ${(state.builtinTargets||{}).run||g.weeklyTarget}+ a week keeps your streak`:'Weekly · '+g.weeklyTarget+'× per week'}</div>
     </div>
-    ${editable?`<button onclick="openGoalModal('${esc(g.id)}')" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">Edit</button>`:g.id==='steps'?`<button onclick="setSteps(${!stepsOn()})" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">${stepsOn()?'Hide':'Show'}</button>`:g.id==='gym'?`<button onclick="openGymSheet('card')" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">Edit</button>`:`<span style="font-size:10px;font-weight:700;color:var(--text3);padding:3px 8px;border-radius:8px;background:var(--surface2);flex-shrink:0;">Always on</span>`}
+    ${editable?`<button class="mini-b" onclick="openGoalModal('${esc(g.id)}')">Edit</button>`:g.id==='steps'?`<button class="mini-b" onclick="setSteps(${!stepsOn()})">${stepsOn()?'Hide':'Show'}</button>`:g.id==='gym'?`<button class="mini-b" onclick="openGymSheet('card')">Edit</button>`:`<span style="font-size:10px;font-weight:700;color:var(--text3);padding:3px 8px;border-radius:8px;background:var(--surface2);flex-shrink:0;">Always on</span>`}
   </div>`;
   return`<div id="me-goals" class="chart-card" style="margin-bottom:10px;">
-    <div class="chart-card-header"><span class="chart-card-title">Goals</span><button onclick="openGoalModal()" style="padding:6px 14px;border-radius:16px;border:none;background:var(--surface2);color:var(--text);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">+ Add</button></div>
-    ${allG.map(g=>row(g,!!(state.customGoals||[]).find(c=>c.id===g.id))).join('')}${stepsOn()?'':`<div style="opacity:0.5;">${BUILTIN_DAILY.map(g=>row(g,false)).join('')}</div>`}${booksOn()?`<div style="display:flex;align-items:center;gap:12px;padding:12px 0;">${goalAvatarInline('Books',34)}<div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:700;">${_pl(state.books.target,'book')} in ${state.books.year}</div><div style="font-size:11px;color:var(--text3);margin-top:1px;">${state.books.nights} ${_bkU()}s a week · ${_pl(state.books.min,'page')} counts</div></div><button onclick="openBookPlan()" style="padding:4px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">Edit</button></div>`:''}
+    <div class="chart-card-header"><span class="chart-card-title">Goals</span><button class="mini-b" onclick="openGoalModal()">+ Add</button></div>
+    ${allG.map(g=>row(g,!!(state.customGoals||[]).find(c=>c.id===g.id))).join('')}${stepsOn()?'':`<div style="opacity:0.5;">${BUILTIN_DAILY.map(g=>row(g,false)).join('')}</div>`}${booksOn()?`<div style="display:flex;align-items:center;gap:12px;padding:12px 0;">${goalAvatarInline('Books',34)}<div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:700;">${_pl(state.books.target,'book')} in ${state.books.year}</div><div style="font-size:11px;color:var(--text3);margin-top:1px;">${state.books.nights} ${_bkU()}s a week · ${_pl(state.books.min,'page')} counts</div></div><button class="mini-b" onclick="openBookPlan()">Edit</button></div>`:''}
   </div>`;
 }
 function setSteps(v){if(state.app)state.app.steps=v;else _setMod('steps',v);_cwMemo={};saveState();haptic('light');refreshActivePage();toastMsg(v?'Steps are back':'Steps hidden. Show them again from this list');}
@@ -14782,7 +14828,7 @@ function _dayModalClosed(){if(weekOffset===0&&_selectedDs&&_selectedDs!==dk(toda
 function openGoalModal(id){
   editingGoalId=id||null;
   const existing=id?(state.customGoals||[]).find(g=>g.id===id):null;
-  document.getElementById('goal-modal-title').textContent=existing?'Edit Goal':'Add Goal';
+  document.getElementById('goal-modal-title').textContent=existing?'Edit goal':'Add a goal';
   document.getElementById('goal-name-input').value=existing?existing.name:'';
   document.getElementById('goal-delete-btn').style.display=existing?'block':'none';
   const t=existing?existing.inputStyle||existing.type:'check';
@@ -14892,7 +14938,7 @@ function openVapingModal(ts=null){
   document.getElementById('vaping-puffs-input').value=entry?entry.puffs||'':'';
   document.getElementById('vaping-mg-input').value=entry&&entry.mg!=null?entry.mg:'';
   document.getElementById('vaping-note-input').value=entry&&entry.note?entry.note:'';
-  document.getElementById('vaping-modal-title').textContent=ts?'Edit Entry':'Log Nicotine';
+  document.getElementById('vaping-modal-title').textContent=ts?'Edit Entry':'Log nicotine';
   openModal('vaping-modal');
   setTimeout(()=>document.getElementById('vaping-puffs-input').focus(),300);
 }
@@ -15191,7 +15237,7 @@ function clearAllData(){
   if(!confirm(`Delete ALL data on this phone? This cannot be undone.${cloudOn()?'\n\nThe cloud copy is kept: connect Settings › Sync again to get it back.':''}`))return;
   _stopSaving();_cloud.ready=false;clearTimeout(_cloud.timer);
   ['wt_v3','gym_data_v1','run_data_v2','health_data_v1','gym_prog_v1','vaping_data_v1','morning_data_v1','garmin_data_v1','garmin_v1','cloud_v1','wt_sync_v1'].forEach(k=>localStorage.removeItem(k));
-  toastMsg('Data cleared — reloading…');setTimeout(()=>location.reload(),1200);
+  toastMsg('Data cleared: reloading…');setTimeout(()=>location.reload(),1200);
 }
 
 
@@ -15281,13 +15327,13 @@ function renderTimeOfDay(){
     ${counts.map(s=>`<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
       <div style="width:32px;display:flex;justify-content:center;"><span style="width:10px;height:10px;border-radius:50%;background:${s.color};"></span></div>
       <div style="min-width:80px;">
-        <div style="font-size:14px;font-weight:800;">${s.label}</div>
-        <div style="font-size:11px;color:var(--text3);font-weight:600;">${s.sub}</div>
+        <div class="row-b">${s.label}</div>
+        <div style="font-size:12.5px;color:var(--text2);">${s.sub}</div>
       </div>
       <div style="flex:1;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden;">
         <div style="height:100%;width:${Math.round(s.count/total*100)}%;background:${s.color};border-radius:4px;transition:width 0.6s;"></div>
       </div>
-      <div style="font-size:14px;font-weight:800;min-width:38px;text-align:right;color:${s.count===best.count?s.color:'var(--text2)'};">${Math.round(s.count/total*100)}%</div>
+      <div class="row-b" style="min-width:38px;text-align:right;color:${s.count===best.count?s.color:'var(--text2)'};">${Math.round(s.count/total*100)}%</div>
     </div>`).join('')}
     <div style="font-size:13px;color:var(--text2);font-weight:600;padding-top:12px;line-height:1.5;">
       ${[best.gym?`<strong>${best.gym} gym session${best.gym===1?'':'s'}</strong>`:'',best.run?`<strong>${best.run} run${best.run===1?'':'s'}</strong>`:''].filter(Boolean).join(' and ')} logged in the <strong>${best.label.toLowerCase()}</strong>.
@@ -16155,7 +16201,7 @@ function renderYearGoalCard(){
   const yw=getYearGoalWeek(),YP=yw&&yw.plan,frH=p.remaining>0?finishingRun(p.remaining):null,fin=frH&&YP&&YP.shortfall<=1?frH.ds:YP&&YP.finish;   // the golden ticket's day, when there is one
   const status=YP&&YP.shortfall<=1&&fin?`<span style="color:var(--green);font-weight:800;">On plan ✓ · finishes ${new Date(fin+'T12:00:00').getDate()} ${MONTHS[new Date(fin+'T12:00:00').getMonth()]}</span>`
     :YP&&YP.shortfall>1?`<span style="color:var(--orange);font-weight:800;">${fmt(YP.shortfall)} km short on the plan</span>`
-    :`<span style="color:${ahead?'var(--green)':'var(--orange)'};font-weight:800;">${fmt(Math.abs(p.vsPace))}km ${ahead?'ahead of':'behind'} even pace</span>`;
+    :`<span style="color:${ahead?'var(--green)':'var(--orange)'};font-weight:800;">${fmt(Math.abs(p.vsPace))} km ${ahead?'ahead of':'behind'} even pace</span>`;
   const fr=complete?null:finishingRun(p.remaining);
   let projLine='';
   if(!complete&&p.recentWeekly>0){
@@ -19179,7 +19225,7 @@ function renderWeekReviewHistory(){
     <div class="chart-card-header"><span class="chart-card-title">Weekly reviews</span><span class="chart-card-val">last ${weeks.length} weeks</span></div>
     ${weeks.map((r,i)=>{const open=!!_wrOpen[r.monStr];const hit=r.runTarget?r.km>=r.runTarget-0.05:null;return`<div style="${i<weeks.length-1?'border-bottom:1px solid var(--border);':''}">
       <button class="wr-hist-row" onclick="toggleWeekReviewRow('${r.monStr}')" aria-expanded="${open}">
-        <span style="font-weight:800;color:var(--text1);min-width:92px;text-align:left;">${fmtWeekRange(r.mon)}</span>
+        <span class="row-b" style="min-width:100px;text-align:left;">${fmtWeekRange(r.mon)}</span>
         <span style="flex:1;text-align:left;color:var(--text2);">${f1(r.km)} km${hit===null?'':hit?' ✓':''}${modOn('gym')?` · ${r.gymCount} gym`:''}${r.rec.sleep!=null?` · sleep ${Math.round(r.rec.sleep)}`:''}${r.pbs.length?` · ${r.pbs.length} PB${r.pbs.length===1?'':'s'}`:''}</span>
         <span class="yg-next-chev${open?' open':''}">▾</span>
       </button>
@@ -19285,7 +19331,7 @@ function renderMonthReviewHistory(){
     <div class="chart-card-header"><span class="chart-card-title">Monthly reviews</span><span class="chart-card-val">last ${months.length} month${months.length===1?'':'s'}</span></div>
     ${months.map((M,i)=>{const open=!!_mrOpen[M.key];return`<div style="${i<months.length-1?'border-bottom:1px solid var(--border);':''}">
       <button class="wr-hist-row" onclick="toggleMonthReviewRow('${M.key}')" aria-expanded="${open}">
-        <span style="font-weight:800;color:var(--text1);min-width:92px;text-align:left;">${M.label} ${M.year}</span>
+        <span class="row-b" style="min-width:100px;text-align:left;">${M.label} ${M.year}</span>
         <span style="flex:1;text-align:left;color:var(--text2);">${esc(M.headline)}</span>
         <span class="yg-next-chev${open?' open':''}">▾</span>
       </button>
@@ -19880,6 +19926,9 @@ function getDoubleDayOrder(rt,g){
 // The top of Today: one state, said as an instruction, with every signal behind it shown
 // against your own normal range - nothing about the score is hidden.
 // The state's colour, the same one the morning card fills the screen with
+// …and its top block, the same wherever readiness turns up: Today, Log > Gym, and the strip on the plan and the run form
+const _stSkin=k=>`background:${RD_CARD[k]};color:${k==='recover'?'#fff':'#0c0c0b'};`;
+const _rdHead=(r,line,tick)=>`<div class="rn-h" style="${_stSkin(r.state.key)}"><div class="rn-top"><b>${r.state.label}</b><strong>${tick?tickNum('rd',r.score):r.score}<small>/100</small></strong></div>${line?`<div class="rn-s">${esc(line)}</div>`:''}</div>`;
 const RD_CARD={go:'#d4ff3a',ready:'#6fd3ff',pace:'#ffb03a',recover:'#12153a'};
 function _rdPos(v,min,max){return Math.max(0,Math.min(100,(v-min)/(max-min)*100));}
 function renderRdRow(c){
@@ -19952,10 +20001,8 @@ function renderReadinessHero(r,baseMonday){
   const allOk=_rdAllOk(r);
   // Folded, the track's Readiness figure stands in for it ("all normal ›"; a tap brings the card back)
   if(allOk&&isFolded('rd',true)){el.innerHTML='';return;}
-  const note=_rdGmNote(r),bb=r.gm&&r.gm.bb!=null?`<div class="rd-row ok"><span class="rd-row-lbl">Body Battery</span><span></span><span class="rd-row-val">${r.gm.bb}</span><span class="rd-row-sub">Garmin's, at wake. Not in the score</span></div>`:'',low=st.key==='recover';
-  el.innerHTML=`<div class="rn rd-now" style="--st:${st.col};"><div class="rn-h" style="background:${RD_CARD[st.key]};color:${low?'#fff':MO.ink};">
-      <div class="rn-top"><b>${st.label}</b><strong>${tickNum('rd',r.score)}<small>/100</small></strong></div>
-      <div class="rn-s">${esc(r.driver||r.summary)}</div></div>
+  const note=_rdGmNote(r),bb=r.gm&&r.gm.bb!=null?`<div class="rd-row ok"><span class="rd-row-lbl">Body Battery</span><span></span><span class="rd-row-val">${r.gm.bb}</span><span class="rd-row-sub">Garmin's, at wake. Not in the score</span></div>`:'';
+  el.innerHTML=`<div class="rn rd-now" style="--st:${st.col};">${_rdHead(r,r.driver||r.summary,true)}
     <div class="rn-b">
       ${r.flagNote?`<div class="rd-flag">${esc(r.flagNote)}</div>`:''}${calib}${note?`<div class="rn-t"><p>${esc(note)}</p></div>`:''}
       <div class="rd-contribs" id="rd-signals"${_rdShowSignals?'':' hidden'}>${r.contributors.map(renderRdRow).join('')}${bb}</div>
@@ -20029,7 +20076,7 @@ function openReadinessInfo(){
     <div class="rdi-sec">Your normal right now</div>
     ${line('HRV',hrvN)}${line('Resting HR',rhrN)}${line('Sleep score',slN)}${line('Training load',L.history?`${Math.round(L.chronic)} a day`:'building history')}
     <div class="rdi-sec">The four states</div>
-    ${RD_STATES.map(s=>`<div class="rdi-state"><i style="background:${s.col};"></i><b>${s.label}</b><span>${s.key==='go'?'80+':s.key==='ready'?'60–79':s.key==='pace'?'40–59':'under 40'}</span></div>`).join('')}
+    ${RD_STATES.map(s=>`<div class="rdi-state"><i style="background:${RD_CARD[s.key]};"></i><b>${s.label}</b><span>${s.key==='go'?'80+':s.key==='ready'?'60–79':s.key==='pace'?'40–59':'under 40'}</span></div>`).join('')}
     <p class="rdi-p rdi-fine">It's a morning snapshot: today's training counts towards tomorrow. It's a training guide, not a medical tool.</p>`;
   openModal('readiness-info-modal');
 }
@@ -20217,7 +20264,7 @@ function copyLastSession(){
       sets:(e.sets||[]).map(s=>({weight:s.weight,reps:s.reps,warmup:s.warmup||false,technique:s.technique||false}))
     }))
   };
-  renderGymLogger();toastMsg('Last session copied — edit before saving');haptic('light');
+  renderGymLogger();toastMsg('Last session copied: edit before saving');haptic('light');
 }
 function getExercisesForMakeup(includeLegs){
   const now=today();
@@ -20436,7 +20483,7 @@ function renderDayModalContent(ds,fx){
     html+=`<div style="border-radius:12px;background:rgba(1,125,146,0.07);border:1px solid rgba(1,125,146,0.25);padding:12px 14px;margin-bottom:10px;">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
         <span style="font-size:15px;font-weight:800;color:var(--c-teal);">Run</span>
-        <button onclick="closeModal('day-modal');setTimeout(()=>openRunDetail(${runIdx}),200)" style="padding:3px 10px;border-radius:10px;border:1px solid rgba(1,125,146,0.3);background:transparent;color:var(--c-teal);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;">View</button>
+        <button onclick="closeModal('day-modal');setTimeout(()=>openRunDetail(${runIdx}),200)" style="padding:3px 10px;border-radius:10px;border:1px solid rgba(1,125,146,0.3);background:transparent;color:var(--c-teal);font-family:var(--display);font-size:14px;font-weight:700;cursor:pointer;">View</button>
       </div>
       <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
         ${r.effort?`<span style="padding:3px 9px;border-radius:10px;background:${effortBg};color:${effortCol};font-size:12px;font-weight:700;">${esc(r.effort)}</span>`:''}
@@ -20895,11 +20942,12 @@ function renderGymBriefCard(type){
   if(phase&&!(clash&&clash.race)&&!(coached&&isProgType(type)))lines.push({col:'var(--st-go)',text:phase.text});
   gaps.forEach(g=>lines.push({col:'var(--st-pace)',text:`${g.muscle}: heading for ${g.projected} of ${g.min}–${g.max} sets this week, even after today. Add ${Math.min(3,Math.max(2,g.short))} sets of ${g.ex||GC_GAP_FALLBACK[g.muscle]}.`}));
   const alt=clash&&clash.alt?_gcUpperAlt():null;
-  return`<div class="chart-card rd-mini gc-brief" style="--st:${st?st.col:'var(--text)'};">
-    <div class="rd-mini-head"><span class="rd-eyebrow">Session brief</span>${st?`<span class="rd-mini-score">${r.score}</span>`:`<button class="rd-info" onclick="openMorningModal()">Check in</button>`}</div>
-    <div class="rd-mini-state">${st?st.label:'No check-in yet'}</div>
+  return`<div class="rn gc-brief">
+    ${st?_rdHead(r,'What that means for the weights'):`<div class="rn-h dull"><div class="rn-top"><b>No check-in yet</b></div></div>`}
+    <div class="rn-b">
     ${clash?`<div class="gc-guard gc-${clash.level}"><div>${esc(clash.text)}</div>${alt?`<button onclick="gymPickType('${alt}')">Switch to ${alt}</button>`:''}</div>`:''}
     <ul class="gc-lines">${lines.map(l=>`<li style="--c:${l.col};">${esc(l.text)}</li>`).join('')}</ul>
+    ${st?'':`<div class="rn-go"><button onclick="openMorningModal()">Check in</button></div>`}</div>
   </div>`;
 }
 
@@ -20975,7 +21023,7 @@ function _progTarget(name,sl,last,fresh,pure,prev){
   const ws=(last||[]).filter(x=>!x.warmup&&!x.technique&&parseInt(x.reps)>0);
   const k=_gcReadyKey()||'ready',ctx=getGymContext(),inc=_exInc(name);
   const up=k==='go'?'var(--st-go)':'var(--green)';
-  if(!ws.length)return{weight:null,reps:range,tag:'New',note:`first time: pick a weight you could lift 3 or 4 more times than ${lo}. Whatever you log becomes the baseline`,col:'var(--text2)'};
+  if(!ws.length)return{weight:null,reps:range,tag:'New',note:`First time: pick a weight you could lift 3 or 4 more times than ${lo}. Whatever you log becomes the baseline`,col:'var(--text2)'};
   if(!ws.some(x=>parseFloat(x.weight||0)>0)){
     const best=Math.max(...ws.map(x=>parseInt(x.reps)||0));
     if(best>=hi)return{weight:null,reps:hi,tag:'Add load',note:`${best} reps last time is the top of the ${range} range: hold a dumbbell or add a plate, or lower over three seconds`,col:up};
@@ -21094,7 +21142,7 @@ function renderGymProgrammeCard(){
     <div class="gpc-sec"><span class="rd-eyebrow">Consistency · 8 weeks</span>
       <div class="gpc-con">${weeks.map(w=>`<div class="${w.now?'now':''}" title="${w.n} session${w.n===1?'':'s'}">${[3,2,1].map(k=>`<i class="${w.n>=k?(k<=target?'on':'xtra'):k===target?'tgt':''}"></i>`).join('')}</div>`).join('')}</div>
       <p>${conLine}</p></div>
-    ${lrows.length?`<div class="gpc-sec"><span class="rd-eyebrow">Main lifts · best estimated max, 6 weeks vs the 6 before</span><div class="gpc-lifts">${lrows.join('')}</div></div>`:''}
+    ${lrows.length?`<div class="gpc-sec"><span class="rd-eyebrow">Main lifts</span><p class="tr-note" style="margin:3px 0 0;">Best estimated max, these 6 weeks against the 6 before.</p><div class="gpc-lifts">${lrows.join('')}</div></div>`:''}
     <div class="gpc-sec"><span class="rd-eyebrow">Sets a week · ${brk?`4 weeks to ${new Date(bEnd+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}`:'last 4 weeks'}</span><div class="gpc-bars">${bars}</div><p>${balLine}</p></div>
     ${fuel?`<div class="gpc-sec"><span class="rd-eyebrow">Fuel</span><p>${fuel}</p></div>`:''}
     <div class="gpc-ss"><span>${gymSupersetsOn()?'Supersets only for lifts at the same spot (pec deck, cable stack, dumbbells).':'Supersets are off: straight sets only.'}</span><button onclick="setGymSupersets('${gymSupersetsOn()?'off':'spot'}')">${gymSupersetsOn()?'Turn off':'Turn on'}</button></div>
@@ -21831,7 +21879,7 @@ function _oldRenderWeekPlanSection(){
   return`<div class="chart-card" style="margin-bottom:10px;">
     <div class="chart-card-header">
       <span class="chart-card-title">Training Plan</span>
-      <button onclick="toggleWeekPlanEditor()" id="wplan-edit-btn" style="padding:5px 12px;border-radius:14px;border:none;background:var(--surface2);color:var(--text);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">${plan?'Edit':'Set Plan'}</button>
+      <button onclick="toggleWeekPlanEditor()" id="wplan-edit-btn" style="padding:5px 12px;border-radius:14px;border:none;background:var(--surface2);color:var(--text);font-family:var(--display);font-size:15px;font-weight:700;cursor:pointer;">${plan?'Edit':'Set Plan'}</button>
     </div>
     ${plan?`<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px;">${summary}</div>`:`<div style="font-size:13px;color:var(--text3);padding:4px 0 8px;">No plan set. Tap Set Plan to assign workout types to each day.</div>`}
     ${(()=>{const c=getTemplateConflicts();return c.length?`<div class="plan-checks"><div class="plan-checks-h">Plan check</div>${c.map(x=>`<p>${esc(x.text)}</p>`).join('')}</div>`:(plan?`<div class="plan-checks ok">Plan check: no clashes between runs and leg days.${legsByRunning()?' Legs are covered by running, so the gym rotation is Push/Pull.':''}</div>`:'');})()}
@@ -22172,7 +22220,7 @@ function renderExerciseLibrary(){
     return`<div style="padding:12px 0;border-bottom:1px solid var(--border);">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
         <div style="font-size:13px;font-weight:700;">${esc(name)}</div>
-        <button onclick='openExerciseEdit(${JSON.stringify(name)})' style="padding:4px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;">Edit</button>
+        <button onclick='openExerciseEdit(${JSON.stringify(name)})' style="padding:4px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:var(--display);font-size:14px;font-weight:700;cursor:pointer;">Edit</button>
       </div>
       <div style="margin-bottom:3px;">${musclePills}</div>
       <div style="font-size:11px;color:var(--text3);font-weight:600;">Rest: ${restLabel}${inProg[name.toLowerCase()]?` · <span style="color:var(--accent2);">${inProg[name.toLowerCase()].join(' · ')}</span>`:''}${!gym.some(s=>(s.exercises||[]).some(e=>e.name&&e.name.toLowerCase()===name.toLowerCase()))?' · not done yet':''}</div>
@@ -22191,7 +22239,7 @@ function renderExerciseLibrary(){
     <div class="chart-card" style="margin-bottom:10px;">
       <div class="chart-card-header">
         <span class="chart-card-title">Exercise Library</span>
-        <button onclick="openLibraryAddEx()" style="padding:6px 14px;border-radius:16px;border:none;background:var(--surface2);color:var(--text);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">+ Add</button>
+        <button class="mini-b" onclick="openLibraryAddEx()">+ Add</button>
       </div>
       <input id="lib-search" class="modal-input" placeholder="Search exercises…" style="margin-bottom:12px;" oninput="renderExerciseLibrary()" value="${esc(searchVal)}">
       ${gymProgOn()?`<div style="font-size:11.5px;color:var(--text3);line-height:1.5;margin:-4px 0 6px;">Faded muscles count as half a set. After the rest time: the programme sessions that use the lift.</div>`:''}
@@ -22227,7 +22275,7 @@ function openExerciseEdit(name){
     <div style="font-size:12.5px;font-weight:800;color:var(--text3);margin-bottom:8px;">Rest timer starts at</div>
     <div style="font-size:12px;color:var(--text3);line-height:1.45;margin:-4px 0 8px;">Then it adjusts to each set: heavier or harder sets get longer, light ones shorter. ${_restUser(name)?'You set this one.':'This is the coach\'s default; pick another to make it yours.'}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      ${restOptions.map(s=>{const lbl=s>=60?Math.floor(s/60)+'m'+(s%60?s%60+'s':''):s+'s';return`<button id="rest-opt-${s}" onclick="libSetRest(${s})" style="padding:7px 14px;border-radius:12px;border:2px solid ${_libRestSecs===s?'var(--accent)':'var(--border)'};background:${_libRestSecs===s?'color-mix(in srgb,var(--accent) 15%,transparent)':'var(--surface2)'};color:${_libRestSecs===s?'var(--accent2)':'var(--text2)'};font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;">${lbl}</button>`;}).join('')}
+      ${restOptions.map(s=>{const lbl=s>=60?Math.floor(s/60)+'m'+(s%60?s%60+'s':''):s+'s';return`<button id="rest-opt-${s}" onclick="libSetRest(${s})" style="padding:7px 14px;border-radius:12px;border:2px solid ${_libRestSecs===s?'var(--accent)':'var(--border)'};background:${_libRestSecs===s?'color-mix(in srgb,var(--accent) 15%,transparent)':'var(--surface2)'};color:${_libRestSecs===s?'var(--accent2)':'var(--text2)'};font-family:var(--display);font-size:16px;font-weight:700;cursor:pointer;">${lbl}</button>`;}).join('')}
     </div>
   </div>`;
   const existing=document.getElementById('lib-rest-selector');
@@ -22240,7 +22288,7 @@ function openExerciseEdit(name){
   const catHtml=`<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
     <div style="font-size:12.5px;font-weight:800;color:var(--text3);margin-bottom:8px;">Workout Type</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      ${cats.map(c=>`<button id="cat-opt-${c.v}" onclick="libSetCategory('${c.v}')" style="padding:7px 14px;border-radius:12px;border:2px solid ${_libCategory===c.v?'var(--accent)':'var(--border)'};background:${_libCategory===c.v?'color-mix(in srgb,var(--accent) 15%,transparent)':'var(--surface2)'};color:${_libCategory===c.v?'var(--accent2)':'var(--text2)'};font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;">${c.l}</button>`).join('')}
+      ${cats.map(c=>`<button id="cat-opt-${c.v}" onclick="libSetCategory('${c.v}')" style="padding:7px 14px;border-radius:12px;border:2px solid ${_libCategory===c.v?'var(--accent)':'var(--border)'};background:${_libCategory===c.v?'color-mix(in srgb,var(--accent) 15%,transparent)':'var(--surface2)'};color:${_libCategory===c.v?'var(--accent2)':'var(--text2)'};font-family:var(--display);font-size:16px;font-weight:700;cursor:pointer;">${c.l}</button>`).join('')}
     </div>
   </div>`;
   const existingCat=document.getElementById('lib-category-selector');

@@ -100,6 +100,11 @@ way to the year's numbers, the track (always today's, and bright only once all t
 
     node tests/templates-print.js out.html   # must print "written out.html"
 
+`design.js` walks every tab, form and sheet in light and dark, on a good morning and a bad one, and checks each follows the
+same design: one button font, one way to show what's selected, no stray stripes, dashes or old green, nothing unreadable.
+
+    node tests/design.js                    # must print "all good"   (--list says where, --shots DIR saves the pages)
+
 `coach-answers.js` runs quicker than planned: a GPS jump in a run (asked about before any verdict, put right or left alone),
 "Had more in me" twice in a marathon plan (the 5K test comes forward a week, the paces only move once it's run), what a
 session's target is made of, and the readiness card in each state with Garmin's part of the score.

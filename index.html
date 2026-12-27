@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="338">
+<meta name="app-version" content="339">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2416,6 +2416,18 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .brief-bk{display:flex;border-top:1px solid var(--border);}.brief-bk .brief-line{border:0;}
 .brief-x{flex:none;width:44px;margin-right:-12px;border:0;background:none;color:var(--text3);font:inherit;font-size:22px;cursor:pointer;}
 .hab-all i{background:#0c0c0b;box-shadow:0 6px 22px rgba(0,0,0,.35);}.hab-all svg{stroke:var(--tickc);}
+/* New Year: the old year closed, the new one open */
+.ny{border-radius:var(--radius);overflow:hidden;margin-bottom:12px;background:var(--surface);text-align:left;}
+.ny span,.ny-b .nx>b{font-family:var(--display);}.ny-a>span,.ny-b>span{position:relative;font-weight:700;font-size:19px;}
+.ny h3{position:relative;margin:2px 0 0;font:800 76px/.92 var(--display);}.ny h3 small{font-size:28px;font-weight:700;}
+.ny-a{position:relative;overflow:hidden;padding:18px;background:#d4ff3a;color:#0c0c0b;}
+.ny-a i{position:absolute;right:-14px;top:14px;font:800 170px/.8 var(--display);transform:rotate(-7deg);opacity:.1;}
+.ny-a p{position:relative;margin:8px 0 14px;font-size:15px;line-height:1.4;}
+.ny-a .go{position:relative;min-height:46px;padding:0 20px;border:0;border-radius:23px;background:#0c0c0b;color:#d4ff3a;font:700 18px/1 var(--display);cursor:pointer;}
+.ny-b{padding:18px 18px 6px;}.ny-b h3{font-size:56px;margin-bottom:14px;}.ny-b h3 small{font-size:22px;color:var(--text2);}.ny-b p{font-size:15px;line-height:1.45;color:var(--text2);margin:0 0 14px;}
+.ny-b .nx>b{font-size:22px;font-weight:700;}.ny-b .nx>span{font-family:inherit;}
+.ny .tl-more,.ny .su-pill{min-height:44px;font-size:14px;}
+.ny-x{display:block;width:100%;min-height:46px;border:0;border-top:1px solid var(--border);background:none;color:var(--text2);font:700 17px/1 var(--display);cursor:pointer;}
 /* The morning: half the page until you've said how you feel. Yellow once the night is in, navy while Garmin's asked */
 .mc{position:relative;overflow:hidden;box-sizing:border-box;min-height:46vh;min-height:46svh;display:flex;flex-direction:column;justify-content:flex-end;padding:22px 18px 10px;margin-bottom:12px;border-radius:var(--radius);background:#ffcf3f;color:#0c0c0b;text-align:left;}
 .mc-sun{position:absolute;right:-34px;top:-34px;width:172px;height:172px;border-radius:50%;background:#fff;}
@@ -5458,14 +5470,14 @@ function renderRunCoachCard(){
     if(ran.length&&!getCalendarRunOn(td0)){
       const cw=getCalendarWeek(0),nx=cw&&cw.days.find(d=>d.ds>td0&&d.planned.length),s0=nx&&nx.planned[0];
       return`<div class="chart-card rc-card"><div class="rc-eyebrow">Today's run</div><div class="rc-big">Done</div>
-        <p class="rc-p">${ran.map(r=>`${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}`).join(' and ')} logged today.${s0?` Next: <b>${_CAL_DAY[nx.i]}, ${s0.km} km ${esc((s0.title||s0.type).toLowerCase())}</b>.`:''}</p></div>`;
+        <p class="rc-p">${ran.map(r=>`${fmtKm(r.km)} km ${esc((r.effort||'run').toLowerCase())}`).join(' and ')} logged today.${s0?` Next: <b>${_CAL_DAY[nx.i]}, ${s0.km} km ${esc(_lcT(s0.title||s0.type))}</b>.`:''}</p></div>`;
     }}
   const fm=paceModel(),rd=computeReadiness(),rk=rd&&rd.state?rd.state.key:null;
   const next=getUpcomingRaces()[0],dNext=next?daysUntil(next.date):null;
   if(dNext===0)return'';
   if(P.restDay){
     return`<div class="chart-card rc-card"><div class="rc-eyebrow">Today's run</div><div class="rc-big">Rest day</div>
-      <p class="rc-p">Your plan has today off. Recovery is where the training turns into fitness.${P.next?` Next: <b>${P.next.day}, ${P.next.s.km} km ${esc((P.next.s.title||P.next.s.type).toLowerCase())}</b>.`:''} Moved things around? Tap a run in the Plan on Today to change its day.</p></div>`;
+      <p class="rc-p">Your plan has today off. Recovery is where the training turns into fitness.${P.next?` Next: <b>${P.next.day}, ${P.next.s.km} km ${esc(_lcT(P.next.s.title||P.next.s.type))}</b>.`:''} Moved things around? Tap a run in the Plan on Today to change its day.</p></div>`;
   }
   if(P.done){
     const w1=P.yw.plan&&P.yw.plan.weeks[1];
@@ -7070,6 +7082,8 @@ function importMealPlan(){
 function removeMealPlan(){state.mealPlan=null;saveState();closeModal('session-detail-modal');toastMsg('Meal plan removed');refreshActivePage();}
 function skipSecondRun(){state.splitSkip=dk(today());_cwMemo={};_cdCache={k:'',t:0,v:null};saveState();haptic('light');toastMsg('Spread over the rest of the week');refreshActivePage();}
 // rn: today's run has its own card above this, so nothing here says it again
+// A session's name mid-sentence: "tempo", but "New Year's Eve long run"
+function _lcT(t){t=String(t||'');return/^(New Year|Christmas|Boxing)/.test(t)?t:t.replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase());}
 function renderTodayPlanFromCalendar(readiness,rn){
   const cw=getCalendarWeek(0);if(!cw)return null;
   const td=dk(today()),d=cw.days.find(x=>x.ds===td);if(!d)return null;
@@ -7092,7 +7106,7 @@ function renderTodayPlanFromCalendar(readiness,rn){
       :(rk==='pace'||rk==='recover')&&/^Your check-in says/.test(run.why||'')?'Keep it short and gentle, or rest if you\'d rather.':rk==='pace'?(run.type==='Tempo'?'Run it all easy today and move the tempo later in the week.':'Keep it to the slow end of the range, and cut it short if your legs say so.')
       :rk==='go'?(run.type==='Tempo'?'A good day for the tempo: hit the paces.':'Feeling good; still keep easy runs easy.'):rk==='ready'?'A normal day: run it as written.':'';
     return`<div class="today-plan-lbl">Today's plan</div>
-      <div class="today-plan-type">${run.second?'Second run: ':''}${run.km} km ${esc((run.title||run.type).replace(/^[A-Z](?=[a-z])/,c=>c.toLowerCase()))}</div>${roughHtml(RG)}
+      <div class="today-plan-type">${run.second?'Second run: ':''}${run.km} km ${esc(_lcT(run.title||run.type))}</div>${roughHtml(RG)}
       ${run.steps&&run.steps.length?`${_tpSteps(run.steps)}${doneTxt?`<div class="today-plan-meta">${doneTxt}</div>`:''}`
         :`<div class="today-plan-meta">${run.desc||''}${paceTxt?` <b>Pace ${paceTxt}.</b>`:''}${doneTxt?` ${doneTxt}`:''}</div>`}
       ${run.why&&!(RG&&RG.v==='easy')?`<div class="tp-why"><b>Why today:</b> ${run.why}</div>`:''}
@@ -7150,8 +7164,8 @@ function getNextRunAfterToday(){
   const cw=getCalendarWeek(0);
   if(cw){const td=dk(today());const nx=cw.days.find(d=>d.ds>td&&d.planned.length);
     if(nx){const s=nx.planned.slice().sort((a,b)=>b.km-a.km)[0];const after=cw.days.filter(d=>d.ds>td).reduce((a,d)=>a+d.planned.length,0);
-      const later=cw.days.filter(d=>d.ds>nx.ds).flatMap(d=>d.planned.filter(x=>x.km).map(x=>x.type==='Race'?`${_CAL_DAY[d.i]}'s ${fmtKm(+x.km)} km race`:`${_CAL_DAY[d.i]}'s ${x.km} km ${(x.title||x.type).toLowerCase()}`));
-      return{km:s.km,type:s.type==='Race'?'Easy':s.type,label:s.type==='Race'?'race':(s.title||s.type).toLowerCase(),left:after,later,daysAfter:nx.i-((today().getDay()+6)%7),day:_CAL_DAY[nx.i]};}}
+      const later=cw.days.filter(d=>d.ds>nx.ds).flatMap(d=>d.planned.filter(x=>x.km).map(x=>x.type==='Race'?`${_CAL_DAY[d.i]}'s ${fmtKm(+x.km)} km race`:`${_CAL_DAY[d.i]}'s ${x.km} km ${_lcT(x.title||x.type)}`));
+      return{km:s.km,type:s.type==='Race'?'Easy':s.type,label:s.type==='Race'?'race':_lcT(s.title||s.type),left:after,later,daysAfter:nx.i-((today().getDay()+6)%7),day:_CAL_DAY[nx.i]};}}
   const now=today(),dayIdx=(now.getDay()+6)%7,daysAfter=6-dayIdx;
   const act=(yw.active||yw.open||[]).filter(x=>x.type!=='Race');
   if(!act.length||daysAfter<=0)return null;
@@ -7176,7 +7190,7 @@ function getRunDebriefPlanLines(run){
     // What's left, as the plan has it: "19 km to go: Sunday's 19 km long run."
     const cw=getCalendarWeek(0),td=dk(today());
     // Races count towards the week's km, so they have to be listed too or the sum won't add up.
-    const rest=cw?cw.days.filter(d=>d.ds>td).flatMap(d=>(d.planned||[]).filter(x=>x.km).map(x=>x.type==='Race'?`${DAY_NAMES[d.i]}'s ${fmtKm(+x.km)} km race`:`${DAY_NAMES[d.i]}'s ${x.km} km ${(x.title||x.type).toLowerCase().replace(/^easy$/,'easy run').replace(/^long$/,'long run')}`)):[];
+    const rest=cw?cw.days.filter(d=>d.ds>td).flatMap(d=>(d.planned||[]).filter(x=>x.km).map(x=>x.type==='Race'?`${DAY_NAMES[d.i]}'s ${fmtKm(+x.km)} km race`:`${DAY_NAMES[d.i]}'s ${x.km} km ${_lcT(x.title||x.type).replace(/^easy$/,'easy run').replace(/^long$/,'long run')}`)):[];
     out.push(`${fmtKm(yw.leftKm)} km to go this week${rest.length?`: ${rest.length>1?rest.slice(0,-1).join(', ')+' and '+rest[rest.length-1]:rest[0]}`:''}.`);
   }
   const p=getYearGoalProgress();
@@ -7206,7 +7220,7 @@ function getEveningWrapLine(){
   if(nx){tmr=` ${nx.daysAfter>1?`Next run, ${nx.day||`in ${nx.daysAfter} days`}`:'Tomorrow'}: ${nx.km} km ${nx.label.replace(/^christmas eve/,'Christmas Eve').replace(/^new year/,'New Year')}.`;if(nx.type==='Long'&&nx.km>=16){const T=getSessionTimes();tmr+=` Lay out kit and fuel tonight, and eat a proper dinner.${T&&T.long!=null?` Breakfast by ${_hm(T.long-150)} for your usual ${_hm(T.long)} start.`:''}`;}}
   else{const r=getRaces().find(x=>daysUntil(x.date)===1);if(r)tmr=` Tomorrow: ${esc(r.name||'race day')}. Kit out, alarm set, early night.`;}
   tmr=tmr.trim();
-  if(due)return`<b>Your ${due.km} km ${(due.title||due.type).toLowerCase()} isn't logged.</b> Too late? Let it go, or tap Do it tomorrow.${tmr?' '+tmr:''}${nic}`;
+  if(due)return`<b>Your ${due.km} km ${_lcT(due.title||due.type)} isn't logged.</b> Too late? Let it go, or tap Do it tomorrow.${tmr?' '+tmr:''}${nic}`;
   if(tmr)return tmr.replace(/^([^:]+):/,'<b>$1:</b>')+nic;
   return nic?`<b>Before bed:</b> log today's nicotine.`:null;
 }
@@ -7707,7 +7721,7 @@ function coachWeekAdvice(yw,done){
   }else if(pct>=40){
     out.push(`A big week (${pct}% above your usual ${base} km), so spread it over more runs rather than making any one longer, and keep most of it easy.`);
   }else if(pw.capped){
-    out.push(`Capped to keep the build safe; the plan absorbs the rest later.`);
+    out.push(dk(addDays(getMonday(today()),6))>=`${today().getFullYear()}-12-31`?'Capped to keep the build safe, even with the year running out.':'Capped to keep the build safe; the plan absorbs the rest later.');
   }
   // The most pressing issue
   const big=act.filter(x=>x!==yw.longSlot&&x.type!=='Race').sort((a,b)=>b.left-a.left)[0];
@@ -7773,6 +7787,10 @@ function todayHeadline(readiness,_n,pick){
   const rk=readiness&&readiness.state?readiness.state.key:null;
   const ranKm=loadRunData().filter(r=>r.date===td).reduce((a,r)=>a+(parseFloat(r.km)||0),0);
   const gyms=loadGymData().filter(g=>g.date===td),gymDone=gyms.length>0;
+  if(!_calRaceOn(td)){
+    if(td.endsWith('-01-01')&&!ranKm&&!gymDone)return pick([`Happy New Year${_n}.`,`Happy New Year${_n}. Clean slate.`,`Happy New Year${_n}. Kettle first.`]);
+    if(td.endsWith('-12-31')&&ranKm>0)return`${fmtKm(Math.round(ranKm*10)/10)} km, and that's ${td.slice(0,4)}'s running done${_n}.`;
+  }
   if(!d&&!(ranKm>0||gymDone))return null;   // no plan, but a session done still counts: never "a blank page" after a run
   const gs=goalsActiveOn(td),hl=gs.filter(g=>!goalDone(td,g)).map(g=>g.name);
   // Named when the names are short; otherwise counted ("Weight and bodyfat logged" is a habit
@@ -8102,7 +8120,7 @@ function renderToday(){
         ?`<button class="today-plan-alt" onclick="showPage('train');switchTrainTab('run')">or log a run instead</button>`
         :`<button class="today-plan-alt" onclick="openModal('train-picker-modal')">or log a gym session instead</button>`;
       planCell.innerHTML=`
-        <div class="today-plan-lbl">Today's Plan</div>
+        <div class="today-plan-lbl">Today's plan</div>
         <div class="today-plan-type">${esc(todayPlan)}${todayPlan==='Run'?`<span class="today-plan-sub">${esc(runTypeThisWeek(dayIdx)==='Long'?'Long run':runTypeThisWeek(dayIdx))}</span>`:''}</div>
         <div class="today-plan-meta">${planMeta}</div>
         ${alreadyDone?(renderTodayDebrief()||planAdvice(false)):planAdvice(false)}${alreadyDone?'':clashHtml}
@@ -8118,9 +8136,15 @@ function renderToday(){
         ${renderTodayDebrief()||planAdvice(true)}
         <button class="today-plan-cta done" onclick="showPage('train');switchTrainTab('history')">Logged ✓</button>`;
       if(rn)planCell.innerHTML='';
+    }else if(!todayPlan&&!state.app&&_nyOn()){planCell.innerHTML='';   // the New Year card asks
+    }else if(!todayPlan&&!state.app&&document.getElementById('year-goal-wrap')){
+      const RP=state.racePlan,w=RP&&RP.start>dk(today());
+      planCell.innerHTML=`<div class="today-plan-lbl">Today's plan</div><div class="today-plan-type">Nothing planned</div>
+        <div class="today-plan-meta">${w?`${esc(RP.name||'Your race')} training starts on ${_dayLong(RP.start)}. Until then rest, or run easy if you fancy it.`:'Pick a race or a distance and the coach takes it from there.'}</div>${planAdvice(false)}
+        <button class="today-plan-cta" style="background:var(--surface2);color:var(--text);" onclick="${w?"openModal('train-picker-modal')":"document.getElementById('year-goal-wrap').scrollIntoView({behavior:'smooth',block:'start'})"}">${w?'Log something anyway':'What\'s next?'}</button>`;
     }else{
       planCell.innerHTML=`
-        <div class="today-plan-lbl">Today's Plan</div>
+        <div class="today-plan-lbl">Today's plan</div>
         <div class="today-plan-type">${todayPlan==='Off'?'Off':todayPlan==='Rest'?'Rest':'No plan'}</div>
         <div class="today-plan-meta">${todayPlan?'Nothing scheduled. Recovery counts as training.':'Set a training plan and this becomes one tap.'}</div>
         ${planAdvice(false)}
@@ -8129,7 +8153,7 @@ function renderToday(){
     // With a year goal, the calendar decides today; the template version above is the
     // fallback without one.
     const calCell=renderTodayPlanFromCalendar(readiness,!!rn);if(calCell!=null)planCell.innerHTML=calCell;
-    planCell.classList.toggle('bare',!!rn);
+    planCell.classList.toggle('bare',!!rn||!planCell.innerHTML);
     if(rn){const left=planCell.innerHTML.trim();planCell.innerHTML=(calCell!=null?_todayRunCard({next:calCell===''||!/Next: /.test(calCell),day:true}):rn)+(left?`<div class="tp-rest">${left}</div>`:'');}
   }else{wrap.innerHTML='';raceWrap.innerHTML='';planCell.innerHTML='';planCell.classList.remove('bare');}
 
@@ -8188,8 +8212,8 @@ function _todayOrder(r,viewingToday){
   const raceFirst=!viewingToday||d==null||d<=1||!!raceReportHtml();
   const book=booksOn()&&viewingToday&&(!!_bkAsk()||_bkSoon());   // reading time: the book leads
   const ran=viewingToday&&!raceReportHtml(dk(today()))&&loadRunData().some(x=>x.date===dk(today()));   // today's run is the news
-  const morn=viewingToday&&_mornOn();
-  return['gym-resume',morn&&'readiness-hero','today-rings','garmin-card',ran&&'today-plan-cell','year-story','prev-card',raceFirst&&'race-mode',!morn&&rdFirst&&'readiness-hero',
+  const morn=viewingToday&&_mornOn(),ny=viewingToday&&_nyOn();
+  return['gym-resume',morn&&'readiness-hero','today-rings',ny&&'year-story','garmin-card',ran&&'today-plan-cell',!ny&&'year-story','prev-card',raceFirst&&'race-mode',!morn&&rdFirst&&'readiness-hero',
     book&&'today-book',!ran&&'today-plan-cell','trophy-banner','today-meals','goal-stack',!book&&'today-book','today-starts',!raceFirst&&'race-mode',!morn&&!rdFirst&&'readiness-hero',
     'today-brief','week-review-wrap','month-review-wrap','week-strip',
     'plan-cal-wrap','goal-plan-wrap','year-goal-wrap','race-card-wrap','workout-suggestion-wrap','gym-week-wrap','session-card-wrap'].filter(Boolean);
@@ -13628,7 +13652,7 @@ function renderFitnessFormCard(){
         <div><span>Race-morning form</span><strong style="color:${rz.col};">${fmtF(plan.raceMorning.form)}</strong><em>${rz.label}</em></div>
         ${B?'':`<div><span>${plan.fromPlan?'Without the easing':'Without a taper'}</span><strong style="color:${nz.col};">${fmtF(plan.raceNoTaper.form)}</strong><em>${nz.label}</em></div>`}
       </div>
-      ${plan.fromPlan?`<p>${plan.isB?`A B race, so you train through: race week is a normal ${Math.round((plan.tw[plan.tw.length-1]||{}).target||0)} km, all easy at the end, with a shakeout the day before.`:`Your plan's taper: ${plan.tw.map(w=>`${Math.round(w.target)} km (${w.kind==='race'?'race week':'taper'})`).join(', then ')}.`} Race-morning form is projected from the plan's actual days, gym included; switch the race to A on the goal card for a full taper.</p>`:`<p>Over the last ${plan.taperDays} days, cut weekly volume to roughly half while keeping your usual number of runs and a little race-pace work. That's the shape a meta-analysis of taper studies found worked best. Fitness eases from ${Math.round(plan.fitNow)} to about ${Math.round(plan.raceMorning.fit)}, a price worth paying to arrive fresh.</p>`}</div>`;
+      ${plan.fromPlan?`<p>${plan.isB?`A B race, so you train through: race week is a normal ${Math.round((plan.tw[plan.tw.length-1]||{}).target||0)} km, all easy at the end, with a shakeout the day before.`:!plan.tw.length?'':`Your plan's taper: ${plan.tw.map(w=>`${Math.round(w.target)} km (${w.kind==='race'?'race week':'taper'})`).join(', then ')}.`} Race-morning form is projected from the plan's actual days, gym included; switch the race to A on the goal card for a full taper.</p>`:`<p>Over the last ${plan.taperDays} days, cut weekly volume to roughly half while keeping your usual number of runs and a little race-pace work. That's the shape a meta-analysis of taper studies found worked best. Fitness eases from ${Math.round(plan.fitNow)} to about ${Math.round(plan.raceMorning.fit)}, a price worth paying to arrive fresh.</p>`}</div>`;
   }else if(!state.race||!state.race.date||daysUntil(state.race.date)<0){
     raceHtml=`<button class="fff-setrace" onclick="openRaceModal()">Add your next race to plan the taper</button>`;
   }
@@ -15358,8 +15382,10 @@ function _yearRuns(y){return loadRunData().filter(r=>r.date&&r.date.startsWith(S
 function _goalDaysEff(p){return Math.max(1,p.daysLeft-1);}
 function _phi(z){const t=1/(1+0.2316419*Math.abs(z)),d=0.3989423*Math.exp(-z*z/2),pr=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return z>0?1-pr:pr;}
 // Weekly km from the last (up to) 8 completed weeks: weighted mean (recent weeks count more), spread, your best month's rate.
+function _oddsEarly(p){return p.year===today().getFullYear()&&today()<new Date(p.year,2,26);}
+function _oddsRuns(p){if(!_oddsEarly(p))return _yearRuns(p.year);const a=dk(addDays(today(),-364));return loadRunData().filter(r=>r.date>=a&&(parseFloat(r.km)||0)>0).sort((x,y)=>x.date.localeCompare(y.date));}
 function _goalCapacity(p){
-  const R=_yearRuns(p.year);if(!R.length)return null;
+  const R=_oddsRuns(p);if(!R.length)return null;
   const thisMon=getMonday(today()),first=getMonday(new Date(R[0].date+'T12:00:00')),wk={};
   R.forEach(r=>{const k=dk(getMonday(new Date(r.date+'T12:00:00')));wk[k]=(wk[k]||0)+(parseFloat(r.km)||0);});
   const w=[];for(let i=1;i<=8;i++){const m=addDays(thisMon,-7*i);if(m<first)break;w.unshift(wk[dk(m)]||0);}
@@ -15373,14 +15399,18 @@ function _goalCapacity(p){
 function _goalPlanLeft(p){
   const td=dk(today()),ah=_plannedAhead().filter(r=>r.ds>td),days=new Set(ah.map(r=>r.ds));
   const win=Math.min(28,Math.max(0,p.daysLeft-1)),lim=dk(addDays(today(),win)),inWin=new Set(ah.filter(r=>r.ds<=lim).map(r=>r.ds)).size;
-  return{km:ah.reduce((a,r)=>a+r.km,0),days:days.size,perWeek:win>=7&&inWin>0?inWin/(win/7):5};
+  return{km:ah.reduce((a,r)=>a+r.km,0),days:days.size,perWeek:win>=7&&inWin>0?inWin/(win/7):5,
+    // The plan is laid out about seven weeks ahead: the weeks of the goal after that
+    rest:ah.length?Math.max(0,(new Date(`${p.year}-12-31T12:00:00`)-addDays(getMonday(new Date(ah[ah.length-1].ds+'T12:00:00')),6))/(7*864e5)):0};
 }
 // The whole estimate, for a given km left and days: expected km still to be run, its spread, the odds.
 function _goalOddsModel(p,rem,days){
   const C=_goalCapacity(p);if(!C)return null;
   const PL=_goalPlanLeft(p),w=PL.days?PL.days/PL.perWeek:days/7;
-  const E=PL.km>0?Math.min(1.15*PL.km,C.cap*w):C.cap*w;
-  const SD=Math.max(C.sd,0.2*C.cap,6)*Math.sqrt(Math.max(w,0.5));
+  // Weeks beyond the plan: between your recent average and your best month, and less sure the more of them there are
+  const rest=PL.rest>0.5?PL.rest:0,far=rest*(C.mu+C.cap)/2;
+  const E=(PL.km>0?Math.min(1.15*PL.km,C.cap*w):C.cap*w)+far;
+  const SD=Math.hypot(Math.max(C.sd,0.2*C.cap,6)*Math.sqrt(Math.max(w+rest,0.5)),0.15*far);
   const odds=Math.round(Math.max(1,Math.min(97,100*(1-_phi((rem-E)/SD)))));
   return{C,PL,w,E,SD,odds};
 }
@@ -15443,9 +15473,9 @@ function oddsFor(p,rem,days){
   return Math.round(Math.max(3,Math.min(99,(0.97-(r-0.75)*1.6+short)*100)));
 }
 function _goalOddsParts(p){
-  const R=_yearRuns(p.year),km={};R.forEach(r=>{km[r.date]=(km[r.date]||0)+(parseFloat(r.km)||0);});
-  // Best 28 days this year, any start day
-  let best=0,s=0;const t0=new Date(p.year,0,1),t1=today(),q=[];
+  const R=_oddsRuns(p),km={};R.forEach(r=>{km[r.date]=(km[r.date]||0)+(parseFloat(r.km)||0);});
+  // Best 28 days this year (early on, of the last twelve months), any start day
+  let best=0,s=0;const t0=_oddsEarly(p)?addDays(today(),-364):new Date(p.year,0,1),t1=today(),q=[];
   for(let d=new Date(t0);d<=t1;d=addDays(d,1)){const v=km[dk(d)]||0;q.push(v);s+=v;if(q.length>28)s-=q.shift();if(q.length===28)best=Math.max(best,s/4);}
   const dl=_goalDaysEff(p);return{best,need:dl?p.remaining/(dl/7):Infinity};
 }
@@ -15461,16 +15491,16 @@ function oddsLine(p){
     const cush=CD.PR-p.remaining,plan=`The plan has ${fk(CD.PR)} km of runs left for your ${fk(p.remaining)}${cush>=0.5?` (${fk(cush)} ${(goalBank()||{}).km>0?'of them your bank':'to spare'})`:cush<=-0.5?`, ${fk(-cush)} km short`:''}.`;
     const rec=CD.P>0?CD.A>=CD.P-0.05?`You've run all ${fk(CD.P)} km it asked this month, race days aside, with extra km making up for any short days`:`You've run ${Math.min(99,fk(CD.A/CD.P*100))}% of what it asked this month (${fk(CD.A)} of ${fk(CD.P)} km, race days aside; extra km make up for short days)`:`None of this month's planned runs have come round yet`;
     const lean=CD.P<60&&CD.C?`; with ${CD.n<=1?'so little':'only '+CD.n+' runs'} in, the coach still leans on your year (best ${fk(CD.C.cap)} km a week against the ${fk(CD.rate)} it asks now)`:'';
-    return`<b>Coach's odds:</b> <span style="color:${col};font-weight:800;">${o}%</span> to finish. ${plan} ${rec}${lean}. ${o>=90?'Keep to the plan and it holds':'Every planned run you do moves it up'}; a skipped one moves it down.`;}
+    return`<b>Coach's odds:</b> <span style="color:${col};font-weight:800;">${o}%</span> to finish. ${plan} ${rec}${lean}.${CD.PR<=0?'':` ${o>=90?'Keep to the plan and it holds':'Every planned run you do moves it up'}; a skipped one moves it down.`}`;}
   const{best,need}=_goalOddsParts(p),fk=v=>Math.round(v),shown=p.perWeekNeeded!=null?p.perWeekNeeded:need;
   const M=p.daysLeft>7?_goalOddsModel(p,p.remaining,_goalDaysEff(p)):null;
-  let why;
+  let why;const yr=_oddsEarly(p)?'in the last twelve months':'this year';
   if(M){const gap=Math.round(p.remaining-M.E);
-    why=`it needs about ${fk(shown)} km a week; your best month was ${fk(best)} a week and your last ${M.C.weeks} weeks averaged ${fk(M.C.mu)}, so at your best rate you'd land about ${Math.abs(gap)} km ${gap>0?'short':'clear'}`;}
+    why=`it needs about ${fk(shown)} km a week; your best month was ${fk(best)} a week and your last ${M.C.weeks} weeks averaged ${fk(M.C.mu)}, so ${M.PL.rest>0.5?'somewhere between the two':'at your best rate'} you'd land about ${Math.abs(gap)} km ${gap>0?'short':'clear'}`;}
   else{const r=need/best;
-    why=r>1.05?`it needs about ${fk(shown)} km a week, more than your best month this year (${fk(best)} a week)`
-      :r>=0.9?`it needs about ${fk(shown)} km a week, about what your best month this year averaged (${fk(best)})`
-      :`it needs about ${fk(shown)} km a week, well inside your best month this year (${fk(best)})`;}
+    why=r>1.05?`it needs about ${fk(shown)} km a week, more than your best month ${yr} (${fk(best)} a week)`
+      :r>=0.9?`it needs about ${fk(shown)} km a week, about what your best month ${yr} averaged (${fk(best)})`
+      :`it needs about ${fk(shown)} km a week, well inside your best month ${yr} (${fk(best)})`;}
   return`<b>Coach's odds:</b> <span style="color:${o>=60?'var(--green)':o>=35?'var(--orange)':'var(--red)'};font-weight:800;">${o}%</span> to finish, because ${why}. Updated after every run.`;
 }
 // What would move the odds: the km you run on top of the plan are the lever (they come straight off what's left).
@@ -15512,7 +15542,7 @@ function renderYearStoryCard(){
     ['Runs',String(rec.runs),`since ${fmtD(rec.from)}`],['Time on your feet',_fmtFeet(rec.mins),'logged runs']]:[];
   return`<div class="chart-card ys-card${fin?' done':''}" style="margin-bottom:10px;">
     <div class="chart-card-header"><span class="chart-card-title">${fin?`${y} in review`:`Your ${y}`}</span><span class="chart-card-val">${fin?'goal done 🏁':`${Math.round(p.pct)}% of ${fk(p.g.targetKm)} km`}</span></div>
-    <div class="ys-big">${fk(done)}<span> km${fin?' · done':' so far'}</span></div>
+    <div class="ys-big">${fk(done)}<span> km${fin?' · done':now.getFullYear()>y?'':' so far'}</span></div>
     <p class="ys-p">${units}</p>
     ${rec?`<div class="ys-recs">${recs.map(([l,v,sub])=>`<div><span>${l}</span><b>${v}</b><em>${sub}</em></div>`).join('')}</div>`:''}
     <div class="ys-h">Every day of ${y}</div>
@@ -15891,11 +15921,11 @@ function finalLapHtml(p){
   const now=today(),ahead=_plannedAhead(),n=ahead.length,km=ahead.reduce((a,r)=>a+r.km,0),days=`${p.daysLeft} day${p.daysLeft===1?'':'s'}`;
   const rem=Math.ceil(p.remaining);
   if(rem<=FINAL_PUSH_KM){
-    const gap=Math.round(rem-km),status=n===0?'No runs planned yet':km>=rem-0.5?`${n} run${n===1?'':'s'} planned (${Math.round(km)} km${km-rem>=0.5?`, ${Math.round(km-rem)} spare`:''}): enough to get there`:`${n} run${n===1?'':'s'} planned (${Math.round(km)} km): ${gap} km short of the line`;
+    const gap=Math.round(rem-km),status=n===0?p.daysLeft>1?'No runs planned yet':rem<=15?'That was the last planned run. One more little one does it, if you fancy it.':'That was the last planned run of the year.':km>=rem-0.5?`${n} run${n===1?'':'s'} planned (${Math.round(km)} km${km-rem>=0.5?`, ${Math.round(km-rem)} spare`:''}): enough to get there`:`${n} run${n===1?'':'s'} planned (${Math.round(km)} km): ${gap} km short of the line`;
     return`<div class="fl push"><b>The final push</b><span>${rem} km to go · ${days}</span><div class="fl-bar" role="img" aria-label="${FINAL_PUSH_KM-rem} of the last ${FINAL_PUSH_KM} km done"><i style="width:${Math.max(2,(FINAL_PUSH_KM-rem)/FINAL_PUSH_KM*100).toFixed(0)}%"></i></div><em>${status}</em></div>`;
   }
   if(now.getMonth()!==11||now.getDate()<24)return'';
-  return`<div class="fl"><b>The final lap</b><span>${days} · ${n} run${n===1?'':'s'} · ${Math.round(km)} km planned</span></div>`;
+  return`<div class="fl"><b>The final lap</b><span>${n===0&&p.daysLeft<=1?'The last planned run is in':`${days} · ${n} run${n===1?'':'s'} · ${Math.round(km)} km planned`}</span></div>`;
 }
 // What time the line is crossed, from your usual start time that day and your easy pace
 function finishClock(fr){
@@ -15931,7 +15961,7 @@ function journeyRibbon(done,target){
   const gHit=dT.some(([d,w])=>Math.abs(d)<w),gLab=!(dT.some(([d,w])=>d>-28&&d<w)||x(gk)<10);
   const ghost=gk!=null&&Math.abs(gd)>=0.5&&gk>=a&&gk<=b&&!gHit?`<div class="jr-ghost" style="left:${x(gk).toFixed(1)}%;" title="Where December's plan has you"><i></i>${gLab?'<span>Dec plan</span>':''}</div>`:'';
   const xm=today().getMonth()===11;
-  return`<div class="jr" style="background-image:linear-gradient(120deg,transparent 40%,${sc.c}33);"><div class="jr-h">${thou?'1,000 miles · the classic End to End':"Land's End to John o' Groats"}</div><div class="jr-s">Past ${seg[0][0]} · ${Math.round(target-done)} km to the top of Scotland${gLine}</div>
+  return`<div class="jr" style="background-image:linear-gradient(120deg,transparent 40%,${sc.c}33);"><div class="jr-h">${thou?'1,000 miles · the classic End to End':"Land's End to John o' Groats"}</div><div class="jr-s">Past ${seg[0][0]} · ${Math.round(target-done).toLocaleString('en-GB')} km to the top of Scotland${gLine}</div>
     <div class="jr-row"><button class="jr-pp" onclick="openPassport(event)">🛂 Passport · ${P.n} of ${P.T.length} stamps ›</button><span class="jr-scene">${sc.e.join(' ')}</span></div>
     <div class="jr-line"><div class="jr-done" style="width:${x(done).toFixed(1)}%;"></div><div class="jr-t past" style="left:0%;"><i></i></div>${dots}${ghost}<div class="jr-you${xm?' hat':''}" style="left:${x(done).toFixed(1)}%;"><i></i><span>You</span></div></div></div>`;
 }
@@ -15977,7 +16007,7 @@ function stretchHtml(p){
     play=`<button class="zs-play" onclick="stretchPlay(event)" aria-label="Replay today's run">↻ Replay</button>`;
   }else if(plan>0){
     const to=Math.min(T,done+plan),P=_zsPassed(done,to,T),said=_zsSay(P),o0=goalOdds(p),o1=oddsFor(p,Math.max(0,p.remaining-plan),_goalDaysEff(p));
-    line=`<b>Today's ${fmtKm(plan)} km</b> takes you ${P.towns.length?`past ${P.towns.map(esc).join(' and ')} and `:''}down to ${Math.max(0,Math.round(p.remaining-plan))} km to go${o1>o0?`, and lifts the coach's odds from ${o0}% to ${o1}%`:''}.`;
+    line=`<b>Today's ${fmtKm(plan)} km</b> takes you ${P.towns.length?`past ${P.towns.map(esc).join(' and ')} and `:''}down to ${Math.max(0,Math.round(p.remaining-plan)).toLocaleString('en-GB')} km to go${o1>o0?`, and lifts the coach's odds from ${o0}% to ${o1}%`:''}.`;
     ghost=`<div class="zs-ghost" style="left:${x(done)}%;width:${(Math.min(b,to)-done)/(b-a)*100}%;"></div>`;
   }else{
     const nt=LEJOG.map(([n,k])=>[n,k*f]).find(([n,k])=>k>done+1e-6);
@@ -16058,9 +16088,9 @@ function goalFlags(done,target){
 }
 // What's planned from today, day by day, for as long as the plan's calendar reaches.
 function _plannedAhead(){
-  const td=dk(today()),out=[];
+  const td=dk(today()),out=[],g=state.yearRunGoal,end=g&&g.year===today().getFullYear()?`${g.year}-12-31`:'9999';   // (a race next spring keeps the weeks going: those km aren't this year's)
   for(let o=0;o<=6;o++){const w=getCalendarWeek(o);if(!w)break;
-    w.days.forEach(d=>{if(d.ds<td)return;d.planned.forEach(x=>{if(+x.km>0)out.push({ds:d.ds,i:d.i,km:+x.km,x});});});}
+    w.days.forEach(d=>{if(d.ds<td||d.ds>end)return;d.planned.forEach(x=>{if(+x.km>0)out.push({ds:d.ds,i:d.i,km:+x.km,x});});});}
   return out;
 }
 // Days from today that still hold a gym session in the plan (a skipped or moved one is read from the plan itself).
@@ -16119,7 +16149,7 @@ function renderYearGoalCard(){
   if(state.app&&gt!=='kmTotal'){wrap.innerHTML=gt==='kmWeekly'?weeklyHabitCard():'';return;}
   const nowYear=today().getFullYear();
   const p=getYearGoalProgress();
-  if(!p||!p.isCurrentYear){wrap.innerHTML=whatsNextCard(p&&p.year<nowYear?p:null);return;}
+  if(!p||!p.isCurrentYear){wrap.innerHTML=_nyOn()?'':whatsNextCard(p&&p.year<nowYear?p:null);return;}
   const fmt=v=>Math.round(v).toLocaleString('en-GB');
   const fmt1=v=>(Math.round(v*10)/10).toLocaleString('en-GB',{maximumFractionDigits:1});
   const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -16173,7 +16203,7 @@ function renderYearGoalCard(){
     ${complete?'':`<div class="gx-row">${oddsRing(p)}${finishTicket(fr,p.g.targetKm)}</div>${bankTile()}<div class="gx-why">${oddsLine(p).replace(/^<b>Coach's odds:<\/b>\s*<span[^>]*>\d+%<\/span> to finish, because /,'Odds: ')}</div>${oddsLever(p)?`<div class="gx-why gx-lever">${oddsLever(p)}</div>`:''}`}
     ${complete?'':renderGoalDecember(p)}
     ${complete?renderYearStoryCard():''}
-    ${complete?'':isFolded('goaldetail',true)?`<button class="fold-more" onclick="toggleFold('goaldetail',true,event)">What the goal needs${p.perWeekNeeded!=null?`: ${Math.round(p.perWeekNeeded)} km a week`:''}, and the coach's call ›</button>`:`<button class="fold-more" onclick="toggleFold('goaldetail',true,event)">Fold what the goal needs ‹</button>`}
+    ${complete?'':isFolded('goaldetail',true)?`<button class="fold-more" onclick="toggleFold('goaldetail',true,event)">What the goal needs${p.daysLeft<7?`: ${Math.round(p.remaining)} km ${p.daysLeft<=1?'by midnight':`in ${p.daysLeft} days`}`:p.perWeekNeeded!=null?`: ${Math.round(p.perWeekNeeded)} km a week`:''}, and the coach's call ›</button>`:`<button class="fold-more" onclick="toggleFold('goaldetail',true,event)">Fold what the goal needs ‹</button>`}
     ${complete||isFolded('goaldetail',true)?'':`<div class="year-goal-stats">
       <div><div class="year-goal-stat-val">${p.daysLeft}</div><div class="year-goal-stat-lbl">days left</div></div>
       <div><div class="year-goal-stat-val">${p.perWeekNeeded!=null?Math.round(p.perWeekNeeded):'–'}</div><div class="year-goal-stat-lbl">km/week needed</div></div>
@@ -17721,7 +17751,7 @@ function renderGoalPlanCard(){
   el.innerHTML=`<div class="chart-card gp-card"><div class="pl-eye">Coming up</div><div class="gp-t">${esc(P.name||'Your race')} plan</div><p>Starts on ${_dayLong(P.start)}. ${activeGoal()?'Until then nothing changes.':"Nothing's planned until then, so rest, or run easy if you fancy it."}</p><div class="gp-b"><button class="su-pill" onclick="openGoalSheet()">See or change it</button></div></div>`;
 }
 // Nothing planning the weeks: one card with both ways to go. `last` is the year just finished, if there was a goal
-function whatsNextCard(last){
+function whatsNextCard(last,ny){
   const y=today().getFullYear(),P=state.racePlan,r=_nextBigRace(),n=v=>v.toLocaleString('en-GB');
   let res='',opts=`<button class="su-pill" onclick="openYearGoalModal()">Set a distance</button>`;
   if(last){
@@ -17731,9 +17761,12 @@ function whatsNextCard(last){
     opts=`<div class="np-pick">${opt(r1)}${opt(Math.round(done*1.1/10)*10)}${opt(Math.round(done*1.2/10)*10)}</div><button class="tl-more" onclick="openYearGoalModal()">Something else</button>`;
   }
   const run=loadRunData().filter(x=>x.date.startsWith(String(y))).reduce((a,x)=>a+(parseFloat(x.km)||0),0),cnt=run>=1?` The ${fmtKm(run)} km you've run this year count.`:'';
+  const wk=r?Math.round(daysUntil(r.date)/7):0;
+  if(ny)return`${P?`<p>Your race plan sets the weeks, and every km counts towards the year.${cnt} Fancy a distance for ${y} too?</p>${opts}`
+    :`<div class="nx"><b>Train for a race</b><span>${r?`${esc(r.name||'Your race')} is ${wk} weeks away.`:'5K to marathon, with paces and a reason for every run.'}</span><button class="su-pill gp-go" onclick="openGoalSheet(${r?`'${_raceKey(r)}'`:''})">Build a plan</button></div>
+    <div class="nx"><b>Run a distance</b><span>A total for ${y}, shared out over the weeks.${cnt} You can do both.</span>${opts}</div>`}`;
   const eye=last?`${last.year} in the books`:'Your running';
   if(P)return`<div class="chart-card gp-card nx-card"><div class="pl-eye">${eye}</div><div class="gp-t">A distance for ${y} too?</div><p>${res}Your race plan sets the weeks, and every km counts towards the year.${cnt}</p>${opts}</div>`;
-  const wk=r?Math.round(daysUntil(r.date)/7):0;
   return`<div class="chart-card gp-card nx-card"><div class="pl-eye">${eye}</div><div class="gp-t">What's next${last?` for ${y}`:''}?</div>
     <p>${res}Nothing's planned from here, so pick one and the coach takes it on.</p>
     <div class="nx"><b>Train for a race</b><span>${r?`${esc(r.name||'Your race')} is ${wk} weeks away. `:'5K to marathon. '}A plan built for it, with paces and a reason for every run.</span><button class="su-pill gp-go" onclick="openGoalSheet(${r?`'${_raceKey(r)}'`:''})">Build a plan</button></div>
@@ -18764,7 +18797,7 @@ function _bankCover(b){
 function bankTile(){
   const b=goalBank();if(!b||!(b.cap>0))return'';
   const p=getYearGoalProgress(),O=b.km>0||b.saved>0?_bankOther(p,b):null;
-  const seg=O?`<div class="gx-buse"><span class="yp-seg"><button class="${b.used?'':'on'}" aria-pressed="${!b.used}" onclick="setBankUse(false,event)">Keep it spare · ${O.keep.km} km</button><button class="${b.used?'on':''}" aria-pressed="${!!b.used}" onclick="setBankUse(true,event)">Use the bank · ${O.use.km} km</button></span></div>`:'';
+  const same=O&&!b.used&&O.use.km===O.keep.km,seg=O&&!same?`<div class="gx-buse"><span class="yp-seg"><button class="${b.used?'':'on'}" aria-pressed="${!b.used}" onclick="setBankUse(false,event)">Keep it spare · ${O.keep.km} km</button><button class="${b.used?'on':''}" aria-pressed="${!!b.used}" onclick="setBankUse(true,event)">Use the bank · ${O.use.km} km</button></span></div>`:'';
   if(b.used)return`<div class="gx-tile gx-bank"><div class="gx-bh"><span class="gx-l">Spare km bank</span><b>In use</b></div>${seg}
     <em>The runs ahead have no spare km in them: ${O?O.use.km:Math.round(p.remaining)} km planned for the ${Math.round(p.remaining)} left. A missed or short run goes back into the days after.</em>
     ${O?`<em class="gx-bhow">Keeping it spare plans ${O.keep.km} km. Coach's odds: ${O.keep.odds}% that way, ${O.use.odds}% this way.</em>`:''}</div>`;
@@ -18775,7 +18808,7 @@ function bankTile(){
     :`Covers short runs; a missed ${C.min} km run would leave ${C.min-b.km} km to find.${full?'':` ${b.cap-b.km} km over the plan fills it.`}`;
   return`<div class="gx-tile gx-bank"><div class="gx-bh"><span class="gx-l">Spare km bank</span><b>${b.km}<small> / ${b.cap} km</small></b></div>
     <div class="gx-bbar"><i style="width:${pct.toFixed(1)}%"></i></div>${seg}<em>${line}</em>
-    <em class="gx-bhow">Km over a day's plan go in, km short come out. Past full, extra km shorten the runs ahead.${O?` Using it cuts the runs ahead from ${O.keep.km} to ${O.use.km} km, with nothing spare. Coach's odds: ${O.keep.odds}% → ${O.use.odds}%.`:''}</em></div>`;
+    <em class="gx-bhow">Km over a day's plan go in, km short come out. Past full, extra km shorten the runs ahead.${O&&!same?` Using it cuts the runs ahead from ${O.keep.km} to ${O.use.km} km, with nothing spare. Coach's odds: ${O.keep.odds}% → ${O.use.odds}%.`:''}</em></div>`;
 }
 function buildYearPlan(startMon,R,opts){
   const g=state.yearRunGoal,S=opts&&opts.slack>0?opts.slack:0;
@@ -19096,8 +19129,8 @@ function _wkCard(r,past){
   let next='';
   if(!past){
     // Next week as the coach has planned it, the same days the Plan card shows.
-    const cw=getCalendarWeek(1),days=cw?cw.days:[],w=getYearGoalWeek(1),pw=w&&w.plan&&w.plan.weeks[0],g=state.yearRunGoal,yp=g&&g.year===r.mon.getFullYear()?getYearGoalProgress():null;
-    const go=days.flatMap(d=>(d.planned||[]).filter(x=>x.km).map(x=>`${_CAL_DAY[d.i]} ${x.type==='Race'?esc(x.title||'race'):`${x.km} km ${(x.title||x.type).toLowerCase()}`}`)),gy=days.filter(d=>d.gym).map(d=>`${_CAL_DAY[d.i]} ${String(d.gym).toLowerCase()}`);
+    const cw=getCalendarWeek(1),days=cw?cw.days:[],w=getYearGoalWeek(1),pw=w&&w.plan&&w.plan.weeks[0],g=state.yearRunGoal,yp=g&&g.year===r.mon.getFullYear()&&g.year===today().getFullYear()?getYearGoalProgress():null;
+    const go=days.flatMap(d=>(d.planned||[]).filter(x=>x.km).map(x=>`${_CAL_DAY[d.i]} ${x.type==='Race'?esc(x.title||'race'):`${x.km} km ${_lcT(x.title||x.type)}`}`)),gy=days.filter(d=>d.gym).map(d=>`${_CAL_DAY[d.i]} ${String(d.gym).toLowerCase()}`);
     const tot=Math.round(days.reduce((a,d)=>a+(d.planned||[]).reduce((b,x)=>b+(+x.km||0),0),0)),k=cw&&cw.kind?({race:'race week',taper:'taper',recovery:'recovery week',build:'build week',volume:'volume week'})[_weekKind(cw)]||(_PL_KIND[_weekKind(cw)]||'').toLowerCase():'';
     next=row(`Next week${tot?`: ${tot} km`:''}${k?`, ${k}`:''}`,[go.length?go.join(', ')+'.':'',gymOn?`Gym: ${gy.length?gy.join(', '):'none planned'}.`:'',pw&&pw.note||'',yp&&yp.remaining>0?`${f1(yp.remaining)} km left on the year.`:'']);
   }
@@ -19394,7 +19427,7 @@ function _updateCheckinSavePreview(){
 })();
 
 // Did the check-in change today's hard or long run? The week's runs before and after it, for the readiness card to say so
-function _mornRuns(){const w=getCalendarWeek(0);return w?w.days.map(d=>{const q=d.planned.filter(x=>+x.km>0).sort((a,b)=>b.km-a.km)[0];return q?{k:q.sub||q.type,t:/^Long/.test(q.sub||q.type)?'long run':String(q.title||q.type).toLowerCase()}:null;}):null;}
+function _mornRuns(){const w=getCalendarWeek(0);return w?w.days.map(d=>{const q=d.planned.filter(x=>+x.km>0).sort((a,b)=>b.km-a.km)[0];return q?{k:q.sub||q.type,t:/^Long/.test(q.sub||q.type)?'long run':_lcT(q.title||q.type)}:null;}):null;}
 function _mornMoved(a,b){
   const i=(today().getDay()+6)%7,x=a&&a[i];if(!x||!b||!/Long|Tempo|Interval|Sharpener|Medium/.test(x.k)||b[i]&&b[i].k===x.k)return null;
   const j=b.findIndex((q,n)=>n>i&&q&&q.k===x.k&&!(a[n]&&a[n].k===x.k));return{v:'easy',was:x.t,to:j<0?null:j};
@@ -21485,7 +21518,7 @@ function renderGymVerdictCard(session){
   if(nxt.length)lines.push({col:'var(--st-go)',text:'Next time: '+nxt.map(x=>`${x.name} ${_kg(+x.t.weight)} × ${x.t.reps}${+x.t.weight>x.w?' (up)':+x.t.weight<x.w?' (back)':''}`).join('; ')+'.'});
   const legs=(session.exercises||[]).some(e=>(getExerciseMuscles(e.name)||[]).some(m=>['Quads','Hamstrings','Glutes','Calves'].includes(m)));
   const cw=getCalendarWeek(0),nr=cw&&cw.days.find(d=>d.ds>session.date&&d.planned.some(p=>p.type!=='Race'));
-  if(nr&&!v.tomorrow){const p0=nr.planned[0],rn=`${_CW_DAY[nr.i]}'s ${p0.km} km ${(p0.title||p0.type).toLowerCase().replace(/^easy$/,'easy run')}`;lines.push({col:'var(--text3)',text:legs?`Legs today, so keep ${rn} easy.`:`Upper body only, so ${rn} isn't affected.`});}
+  if(nr&&!v.tomorrow){const p0=nr.planned[0],rn=`${_CW_DAY[nr.i]}'s ${p0.km} km ${_lcT(p0.title||p0.type).replace(/^easy$/,'easy run')}`;lines.push({col:'var(--text3)',text:legs?`Legs today, so keep ${rn} easy.`:`Upper body only, so ${rn} isn't affected.`});}
   return`<div class="chart-card rd-mini gc-brief" style="--st:${col};">
     <div class="rd-mini-head"><span class="rd-eyebrow">Session verdict</span></div>
     <div class="rd-mini-state">${esc(head)}</div>
@@ -23816,8 +23849,23 @@ async function _shareCanvas(c,name,title){
 // Today, from 15 December to the end of January. A big card until it's watched, then a small one to go back in by, until it's
 // put away. The finished year counts as new on 1 January, even if you watched it in December.
 function _wrNow(){const t=today(),m=t.getMonth(),y=t.getFullYear();return m===0?{y:y-1,over:true,id:`${y-1}`}:m===11&&t.getDate()>=15?{y,over:false,id:`${y} so far`}:null;}
+// New Year: the old year's total and a way back into its story, and what the new one is for. One card in place of two (the
+// story's banner, and "What's next?" further down), for the first fortnight or until you've picked or put it off.
+function _nyOn(){
+  const t=today(),y=t.getFullYear(),g=state.yearRunGoal;
+  return t.getMonth()===0&&t.getDate()<=14&&weekOffset===0&&!state.app&&state.nyShut!==y&&!(g&&g.year===y)&&_wrHas(y-1);
+}
+function nyCardHtml(){
+  const y=today().getFullYear(),o=y-1,g=state.yearRunGoal,p=g&&g.year===o?getYearGoalProgress():null,sum=q=>q.reduce((a,r)=>a+(parseFloat(r.km)||0),0),n=v=>Math.round(v).toLocaleString('en-GB');
+  const R=_yearRuns(o),G=loadGymData().filter(q=>(q.date||'').startsWith(String(o))).length,done=p?p.done:sum(R),T=g&&g.year===o?g.targetKm:0,off=T-done,now=sum(_yearRuns(y)),seen=state.wrSeen===String(o);
+  const how=!T?'':off<=0.5?`The ${n(T)} km goal: done.`:off<=15?`${n(Math.max(1,off))} km short of ${n(T)}. We'll call that a rounding error.`:`${n(off)} km short of ${n(T)}. It still happened, and it still counts.`;
+  return`<div class="ny"><div class="ny-a"><i aria-hidden="true">${o}</i><span>That was ${o}</span><h3>${done>=1?`${n(done)}<small> km</small>`:`${G}<small> gym session${G===1?'':'s'}</small>`}</h3>
+      <p>${[R.length?_wrS(R.length,'run'):'',G&&done>=1?_wrS(G,'gym session'):''].filter(Boolean).join(', ')}${R.length||G&&done>=1?'. ':''}${how}</p><button class="go" onclick="openYearStory(${o})">${seen?'Watch it again':`Watch your ${o}`}</button></div>
+    <div class="ny-b"><span>Now, ${y}</span><h3>${now>=0.05?`${fmtKm(Math.round(now*10)/10)}<small> km already</small>`:`0<small> km${today().getDate()===1?', same as everyone':' so far'}</small>`}</h3>${whatsNextCard(p,true)}<button class="ny-x" onclick="nyShut()">Not now</button></div></div>`;
+}
+function nyShut(){const y=today().getFullYear();state.nyShut=y;state.wrShut=String(y-1);saveState();renderToday();toastMsg(`Further down Today when you want it. Your ${y-1} is in Trends`,3500);}
 function renderYearStoryBanner(){
-  const el=document.getElementById('year-story');if(!el)return;const N=_wrNow(),y=N&&N.y;
+  const el=document.getElementById('year-story');if(!el)return;if(_nyOn()){el.innerHTML=nyCardHtml();return;}const N=_wrNow(),y=N&&N.y;
   if(!N||weekOffset!==0||state.wrShut===N.id||!_wrHas(y)){el.innerHTML='';return;}
   if(state.wrSeen===N.id){el.innerHTML=`<div class="wr-again"><div><b>Your ${y}${N.over?'':' so far'}</b><button class="x" onclick="wrShut()" aria-label="Put away"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div><div><button class="go" onclick="openYearStory(${y})">Watch again</button><button onclick="openYearStory(${y},true)">All the cards</button></div></div>`;return;}
   if(state.wrLater===dk(today())){el.innerHTML='';return;}
@@ -24054,7 +24102,7 @@ function planCard(){
     B.forEach(([l,v],i)=>{const h=54+lines(v)*F.lh-14,e=c.e(.12+i*.12,.5);x.globalAlpha=e;c.bar(24,y,342,h,box,14);c.text(l,42,y+26,20,{w:700,c:long?MO.volt:bg,max:306});c.para(v,42,y+47,306,{...F,c:MO.cream});x.globalAlpha=1;y+=h+7;});
     if(lifts.length){c.bar(24,y,342,lifts.length*33+16,box,14);lifts.forEach(([a,b],i)=>{x.globalAlpha=c.e(.12+i*.07,.5);const w=c.text(b,348,y+33+i*33,21,{w:700,a:'right',c:MO.cream});c.text(a,42,y+33+i*33,21,{w:700,c:bg,max:290-w});x.globalAlpha=1;});y+=lifts.length*33+23;}
     if(!run&&!gt){const Y=y+176,e=c.e(0,1.1);x.save();x.beginPath();x.rect(-400,0,1200,Y);x.clip();x.fillStyle='#fff';x.beginPath();x.arc(195,Y+20+(1-e)*120,128,0,7);x.fill();x.restore();x.fillStyle=ink;x.fillRect(-400,Y-1.5,1200,3);y=Y+22;
-      if(nx&&!eve){const q=nx.planned[0];c.bar(24,y,342,72,box,14);c.text(`Next: ${DAY_NAMES[nx.i]}`,42,y+28,20,{w:700,c:bg});c.para(`${fmtKm(+q.km)} km ${T0(q.title||q.type).toLowerCase()}`,42,y+51,306,{...F,c:MO.cream});}}
+      if(nx&&!eve){const q=nx.planned[0];c.bar(24,y,342,72,box,14);c.text(`Next: ${DAY_NAMES[nx.i]}`,42,y+28,20,{w:700,c:bg});c.para(`${fmtKm(+q.km)} km ${_lcT(T0(q.title||q.type))}`,42,y+51,306,{...F,c:MO.cream});}}
     // When to eat: all of it if there's room, else the first part
     const f=T0(fuel);if(f)for(const v of[f,f.split(/(?<=\.) /)[0]]){const n=lines(v);if(y+20+n*19<=604){c.para(v,24,y+20,342,{z:14.5,lh:19});break;}}}};
 }

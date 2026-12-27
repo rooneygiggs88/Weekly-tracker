@@ -69,13 +69,13 @@ const plan=()=>JSON.stringify([0,1].map(i=>{const w=getCalendarWeek(i);return w&
     await p.evaluate(()=>openRaceModal('main'));await p.locator('#race-plan-btn').click();await p.waitForTimeout(100);ok(/TRAIN FOR A RACE/i.test(await p.txt('#setup')),'no way in from the race');await p.context().close();};
   // 1 January with nothing picked: one card, both ways to go, and each one works
   const next=async()=>{
-    const p=await open('2027-01-01');const c=await p.txt('.nx-card'),t=await p.txt('#page-today');await p.shot('g6','.nx-card');
-    ok(/What's next for 2027/i.test(c)&&/1,\d\d\d km|\d+ km in 2026/.test(c)&&/Manchester Marathon is 15 weeks away/.test(c)&&/Run a distance/.test(c)&&/Do both/.test(c),'the card: '+c);
+    const p=await open('2027-01-01');const c=await p.txt('.ny'),t=await p.txt('#page-today');await p.shot('g6','.ny');
+    ok(/That was 2026/i.test(c)&&/Now, 2027/.test(c)&&/1,\d\d\d ?km|\d+ ?km/.test(c)&&!(await p.txt('.nx-card'))&&/Manchester Marathon is 15 weeks away/.test(c)&&/Run a distance/.test(c)&&/You can do both/.test(c),'the card: '+c);
     ok(!/behind,|off goal|Taper starts/i.test(t)&&!(await p.txt('#goal-plan-wrap'))&&!(await p.txt('.pl-card')),'something else is asking too');
-    await p.locator('.nx-card .np-pick button').first().click();await p.waitForTimeout(100);ok(await p.evaluate(()=>activeGoal().kind==='year')&&/takes over/i.test(await p.txt('.pl-tr'))&&!(await p.txt('.nx-card')),'the distance did not start');
+    await p.locator('.ny .np-pick button').first().click();await p.waitForTimeout(100);ok(await p.evaluate(()=>activeGoal().kind==='year')&&/takes over/i.test(await p.txt('.pl-tr'))&&!(await p.txt('.nx-card')),'the distance did not start');
     await start(p);await p.at('2027-01-04');const y=await p.txt('#page-today');ok(await p.evaluate(()=>isRacePlan())&&/plan is in charge until/.test(y),'both together');
     // Finished with nothing planned after: the card again, without last year's numbers
-    await p.evaluate(()=>{delete state.racePlan;delete state.yearRunGoal;state.race=null;_flushState();});await p.at('2027-01-05');const n=await p.txt('.nx-card');ok(/What's next\?/i.test(n)&&/5K to marathon/.test(n)&&!/2026|undefined|NaN/.test(n),'no goal at all: '+n);await p.context().close();};
+    await p.evaluate(()=>{delete state.racePlan;delete state.yearRunGoal;state.race=null;_flushState();});await p.at('2027-01-20');const n=await p.txt('.nx-card');ok(/What's next\?/i.test(n)&&/5K to marathon/.test(n)&&!/2026|undefined|NaN/.test(n),'no goal at all: '+n);await p.context().close();};
   // The race-pace bars: nothing drawn for a week with none
   const bars=async()=>{const p=await open('2027-01-04');await start(p);await p.evaluate(()=>openPlanPage());const B=await p.evaluate(()=>{const L=[...document.querySelectorAll('#setup .pch-g>div')];return{n:L.length,drawn:L.filter(d=>d.querySelector('i')).length,small:L.filter(d=>d.querySelector('i')&&d.querySelector('i').offsetHeight<4).length,cap:document.querySelector('#setup .pch-gt').innerText};});ok(B.n>=14&&B.drawn>3&&B.drawn<B.n&&!B.small&&/A gap is a week with none|None until week/.test(B.cap),'race-pace bars '+JSON.stringify(B));await p.context().close();};
   const none=async()=>{

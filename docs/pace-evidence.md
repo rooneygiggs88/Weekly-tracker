@@ -72,6 +72,7 @@ abstracts, extracts and secondary notes, not full papers.
 | Sessions step up, repeat or step back | One question after each; one ladder moves at a time | Adjusting load to how runners respond: 10 km times improved 6.2% against 2.9% on a fixed plan, 30 runners, one trial, using heart-rate variability and perceived recovery, not our question [G8] | Fair for the idea, judgement for the steps |
 | Distance before pace | A long run never gets longer and faster at once | The long-run jump is what is linked to injury (see the plan's own sources); keeping pace out of new distances is ours | Judgement |
 | 5K test every 4-8 weeks, in a lighter week | Skipped if there was a race or full effort in the last three weeks | A 5 km varies by about 1% in trained runners and 3.4% in recreational ones [G9], so within 2% of the target counts as on it | Fair |
+| "Had more in me" twice running brings the 5K test forward | The week after the second one, if heart rate agrees (88% of max or less, and not high for the pace). Never the paces themselves | Nothing found on this. How hard it felt is a fair guide to load [H3], but a feeling isn't a time, so it only decides when we measure | Judgement |
 | On course, a stretch, too far | A point of fitness per 8 weeks is average, per 4 weeks the best responders; one point (about 2%) of slack | The improvement rate above; slack for how unsure predictions are | Judgement |
 | What you need most | Best times at a short and a long distance compared; 1.5 points apart (2 for a marathon) counts | Personal fatigue factors do vary, but estimating them from a few races is unreliable [G10] | Judgement, so it only nudges the mix |
 | Start steady, hold even | In the session tips | Fast starts go with slower finishes and late collapse in millions of marathon results; observational [G11] | Fair |
@@ -80,8 +81,8 @@ abstracts, extracts and secondary notes, not full papers.
 
 Also changed: the marathon taper's midweek runs were 16 and 8 km, too long next to a 21 km long run, and are now 10 and 6.
 
-**Weakest point:** the exact km at race pace in each week, and the three-way answer. Nobody has tested this ladder. It is
-built to be cautious: it never climbs more than a rung, and the runner's answer can only slow it down.
+**Weakest point:** the exact km at race pace in each week, and the answers after each session. Nobody has tested this ladder. It is
+built to be cautious: it never climbs more than a rung, and the runner's answer can slow it down or bring a test forward, never speed it up.
 
 Sources: G1 [Kenneally 2018](https://pubmed.ncbi.nlm.nih.gov/29182410/) · G2 [2024 meta-analysis](https://link.springer.com/content/pdf/10.1007/s40279-024-02034-z.pdf) ·
 G3 [McMillan and others, via search](https://www.thesfmarathon.com/blog/2021/07/21/the-long-run-part-2-m-pace-workouts/) · G4 [92 marathon plans](https://pmc.ncbi.nlm.nih.gov/articles/PMC11065819/) ·

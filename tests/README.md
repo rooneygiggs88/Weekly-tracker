@@ -96,6 +96,12 @@ way to the year's numbers, the track (always today's, and bright only once all t
 
     node tests/everyday.js                   # must print "all good"   (--shots DIR saves the screens)
 
+`coach-answers.js` runs quicker than planned: a GPS jump in a run (asked about before any verdict, put right or left alone),
+"Had more in me" twice in a marathon plan (the 5K test comes forward a week, the paces only move once it's run), what a
+session's target is made of, and the readiness card in each state with Garmin's part of the score.
+
+    node tests/coach-answers.js              # must print "all good"   (--shots DIR saves the screens)
+
 `moments.js` draws every kind of card for a single moment (after a run, a gym PR, the morning, a race, the month, a trophy) and
 the headlines on Trends and Me, at four screen sizes, then taps through the app: an ordinary run stays a small strip, a PB takes
 the screen, the next question waits its turn, and whatever was on each page before is still there.

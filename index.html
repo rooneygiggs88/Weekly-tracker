@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="339">
+<meta name="app-version" content="340">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -1297,6 +1297,7 @@ i.tl-gym{display:inline-block;border-radius:3px;}
 .sq h4{margin:0 0 4px;font-size:16px;font-weight:700;color:var(--text);}
 .sq p{margin:0 0 10px;font-size:14px;line-height:1.5;color:var(--text2);}.sq.done p{margin:0;}.sq p b{color:var(--text);}
 .sq-b{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.rn-b .sq p+.sq-b{margin-top:12px;}
 .sq-b button{min-height:58px;padding:8px 4px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer;}
 .sq-b b{display:block;font-size:14.5px;}.sq-b span{display:block;margin-top:2px;font-size:12px;color:var(--text2);}
 .sq-b.two{grid-template-columns:repeat(2,minmax(0,1fr));}.sq-b button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);}
@@ -1440,16 +1441,6 @@ input,textarea,select{user-select:text;-webkit-user-select:text;}
 .rd-main-text{flex:1;min-width:0;}
 .rd-verb{font-family:var(--rounded);font-size:36px;font-weight:800;letter-spacing:-1.2px;line-height:1.02;color:var(--st);text-wrap:balance;}
 .rd-summary{font-size:12.5px;font-weight:600;color:var(--text2);margin-top:7px;}
-.rd-ring{position:relative;width:84px;height:84px;flex-shrink:0;}
-.rd-ring svg{width:100%;height:100%;transform:rotate(-90deg);display:block;}
-.rd-ring-arc{transition:stroke-dashoffset 0.8s cubic-bezier(0.22,1,0.36,1);}
-.rd-ring-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--rounded);font-size:27px;font-weight:800;letter-spacing:-1px;color:var(--text);font-variant-numeric:tabular-nums;line-height:1;}
-.rd-ring-num small{font-family:-apple-system,system-ui,sans-serif;font-size:8px;font-weight:800;color:var(--text3);margin-top:3px;}
-.rd-scale{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:14px 0 5px;}
-.rd-scale i{height:5px;border-radius:3px;background:var(--surface2);}
-.rd-scale i.on{background:var(--st);}
-.rd-scale-lbls{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:11px;font-weight:700;color:var(--text3);}
-.rd-scale-lbls span.on{color:var(--st);}
 .rd-driver{display:flex;gap:9px;align-items:flex-start;font-size:13.5px;font-weight:600;color:var(--text);margin-top:12px;line-height:1.4;}
 .rd-driver::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--st);margin-top:6px;flex-shrink:0;}
 .rd-flag{margin-top:10px;font-size:12.5px;font-weight:600;color:var(--text);background:color-mix(in srgb,var(--st-recover) 10%,transparent);border:1px solid color-mix(in srgb,var(--st-recover) 32%,transparent);border-radius:12px;padding:9px 11px;line-height:1.45;}
@@ -1469,10 +1460,6 @@ input,textarea,select{user-select:text;-webkit-user-select:text;}
 .rd-band{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--band);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--st-ready) 25%,transparent);}
 .rd-dot{position:absolute;top:50%;width:12px;height:12px;border-radius:50%;transform:translate(-50%,-50%);background:var(--rc);border:2px solid var(--surface);box-shadow:0 1px 3px rgba(0,0,0,0.2);}
 .rd-trendmark{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:1px;background:var(--text2);opacity:0.55;transform:translateX(-50%);}
-.rd-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;}
-.rd-edit,.rd-toggle{border:none;background:none;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;padding:6px 0;}
-.rd-edit{color:var(--accent2);}
-.rd-toggle{color:var(--text3);}
 .rd-empty-title{font-family:var(--rounded);font-size:28px;font-weight:800;letter-spacing:-0.8px;margin-top:6px;color:var(--text);}
 .rd-empty-desc{font-size:13px;font-weight:500;color:var(--text2);line-height:1.5;margin:6px 0 14px;}
 .rd-cta{width:100%;padding:14px;border:none;border-radius:14px;background:var(--accent);color:var(--on-accent);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 8px 20px -10px var(--accent);}
@@ -1485,7 +1472,6 @@ input,textarea,select{user-select:text;-webkit-user-select:text;}
 .rd-wk-bar span{display:block;width:100%;border-radius:8px 8px 0 0;}
 .rd-wk-num{font-size:11px;font-weight:800;color:var(--text2);font-variant-numeric:tabular-nums;}
 .rd-wk-lbl{font-size:9px;font-weight:800;color:var(--text3);}
-@media (prefers-reduced-motion: reduce){.rd-ring-arc{transition:none;}}
 
 /* Today's plan, full width under the hero, carrying the readiness call for the session */
 .today-plan-cell{margin-bottom:10px;padding:15px 16px 14px;box-shadow:var(--card-shadow);}
@@ -2474,9 +2460,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 #page-today .tp-acts button{flex:1 1 auto;white-space:nowrap;padding:11px 8px;border:0;border-radius:0;background:none;color:var(--text);font-family:inherit;font-size:12.5px;font-weight:700;line-height:1.2;cursor:pointer;}
 #page-today .tp-acts button+button{border-left:1px solid var(--border);}
 #page-today .tp-acts button:active{background:color-mix(in srgb,var(--text) 8%,transparent);}
-#page-today .rd-edit{padding:7px 14px;border-radius:999px;border:1px solid var(--border);background:color-mix(in srgb,var(--text) 5%,var(--surface));color:var(--text);font-family:inherit;font-size:12.5px;font-weight:700;line-height:1.2;cursor:pointer;}
-#page-today .rd-edit:active{transform:scale(0.97);}
-#page-today .rd-foot{margin-top:12px;}
 .fold-v.wrap{white-space:normal;line-height:1.35;}
 #page-today .rd-info{padding:6px 12px;font-size:12px;border-radius:999px;}
 
@@ -2644,15 +2627,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 .ri-fs em{font-style:normal;color:var(--text3);font-size:11.5px;text-align:right;}
 .ri-fs.best em{color:var(--c-gold);font-weight:700;}
 .ri-fine{font-size:11px;color:var(--text3);margin-top:10px;line-height:1.4;}
-/* Garmin stage 5: readiness version 2 on trial */
-.rd-v2{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--surface2);display:grid;gap:5px;}
-.rd-v2-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
-.rd-v2-h span{font-family:var(--display);font-weight:800;font-size:12.5px;color:var(--text3);}
-.rd-v2-h b{font-family:var(--display);font-weight:800;font-size:15px;white-space:nowrap;}
-.rd-v2-p{font-size:12px;line-height:1.45;color:var(--text2);}
-.rd-v2-bb{font-size:12px;color:var(--text2);}
-.rd-v2-bb b{color:var(--text);}
-.rd-v2-bb span{color:var(--text3);margin-left:4px;}
+/* Readiness, once you've checked in: the run box's shape, in the morning card's colour */
+.rd-now .rn-b>.rd-flag,.rd-now .rn-b>.rd-calib{margin:14px 0 0;border-top:0;}.rd-now .rd-flag+.rn-t,.rd-now .rd-calib+.rn-t,.rd-now .rd-flag+.rd-contribs,.rd-now .rd-calib+.rd-contribs{border-top:0;}.rd-now .rd-contribs{margin:0 0 12px;}.rd-now .rn-go{margin-top:14px;}.rd-now .rd-contribs:not([hidden])+.rn-go{margin-top:0;}
+.rd-links{display:flex;justify-content:space-between;margin-top:6px;}.rn-b>.rd-links{border-top:0;padding:0;}
+.rd-links button{min-height:44px;padding:0;border:0;background:none;color:var(--text2);font:700 16px/1 var(--display);text-decoration:underline;text-underline-offset:4px;cursor:pointer;}
 /* Garmin stage 3: steps and walks */
 .gm-hs{display:flex;flex-direction:column;gap:3px;margin-top:3px;}
 .gm-hs span{font-size:10.5px;font-weight:700;color:var(--text3);font-variant-numeric:tabular-nums;}
@@ -12578,6 +12556,7 @@ function _gmAct(a){
     if(a.locationName)o.place=String(a.locationName).slice(0,40);
     const wk=(Array.isArray(a.splitSummaries)?a.splitSummaries:[]).find(x=>x&&x.splitType==='RWD_WALK');
     if(wk&&n(wk.duration))o.walk={secs:Math.round(+wk.duration),m:Math.round(+wk.distance||0)};
+    if(n(a.maxSpeed))o.top=Math.round(1000/+a.maxSpeed);   // quickest moment, in seconds a km
     const fs={};[['k1',1000],['mi',1609],['k5',5000],['k10',10000],['half',21098],['full',42195]].forEach(([k,m])=>{if(n(a['fastestSplit_'+m]))fs[k]=Math.round(+a['fastestSplit_'+m]);});
     if(Object.keys(fs).length)o.fs=fs;
   }
@@ -13088,9 +13067,11 @@ function _garminFill(a){
   set('run-km',a.km,true);set('run-time',_gmDur(a.secs),true);set('run-starttime',a.start);if(a.hr)set('run-hr',a.hr);
   const n=document.getElementById('gm-fill-note');
   if(n)n.innerHTML=`Filled from your Garmin. Check it, pick the effort if it's wrong, then Save.${/treadmill|indoor/i.test(a.type)?' <b>Treadmill run:</b> check the distance against the treadmill’s display.':''}`;
+  const j=_gmJump(a);if(n&&j)n.innerHTML+=`<br><b>One km says ${fmtMS(j.t)}.</b> That's the GPS, not you. It was probably about ${fmtKm(j.km)} km. <button type="button" class="yg-link" onclick="_gmUseKm(${j.km})">Use ${fmtKm(j.km)}</button>`;
   const ch=document.getElementById('gm-fill-choices');if(ch)ch.innerHTML='';
   haptic('light');
 }
+function _gmUseKm(km){const e=document.getElementById('run-km');if(!e)return;e.value=km;e.dispatchEvent(new Event('input'));haptic('light');toastMsg(`Set to ${fmtKm(km)} km`);}
 // Fill from Garmin, on the run form: the day being logged
 async function garminFillRun(){
   const ds=_runLogDate||dk(today()),btn=document.getElementById('gm-fill-btn');
@@ -17155,12 +17136,28 @@ function _tmplQuality(T,phase,n,runs,C){
 }
 // Which of a week's runs were its hard sessions, and how they went: {kind,how,gk,run}. `how` is the runner's own
 // answer (good, ok, cut); with no answer a session that was run counts as good. null: not run.
+// "Had more in me" climbs like "On target". What it adds: two running, with a heart rate that agrees, bring a 5K test forward
+const _howOf=r=>!r.how||r.how==='more'?'good':r.how;
+function _moreAgrees(r){
+  if(!(+r.hr>0))return true;const mx=getHrMax();if(mx&&mx.v&&r.hr>mx.v*0.88)return false;
+  const p=_runEffPct(r,loadRunData());return p==null||p>-3;
+}
+// The Mondays of the weeks a test comes forward to: the one after the second in a row
+function _earlyTests(from){
+  const R=loadRunData().filter(r=>r.date>=from).sort((a,b)=>a.date.localeCompare(b.date)),out=[];let prev=null;
+  R.filter(r=>r.how&&r.hk&&!/long|check/.test(r.hk)).forEach(r=>{
+    if(r.how!=='more'||!_moreAgrees(r)){prev=null;return;}
+    if(!prev||(new Date(r.date)-new Date(prev.date))/864e5>28){prev=r;return;}
+    prev=null;const m=dk(addDays(getMonday(new Date(r.date+'T12:00:00')),7)),a=dk(addDays(new Date(m+'T12:00:00'),-21));
+    if(!R.some(q=>q.date>=a&&q.date<m&&(q.test||q.fullEffort||_tlEffortKey(q.effort)==='Race')))out.push(m);});
+  return out;
+}
 function _sessMatch(q,longGoal,R){
   const hard=R.filter(r=>r.test||r.fullEffort||['Tempo','Intervals'].includes(_tlEffortKey(r.effort))||(r.how&&r.hk&&r.hk!=='long')),out=[];
   const take=f=>{const i=hard.findIndex(f);return i<0?null:hard.splice(i,1)[0];};
   q.filter(x=>x[0]!=='strides'&&x[0]!=='medium').forEach(x=>{const k=x[0],iv=/hills|intervals|reps/.test(k),run=take(r=>r.hk===k)||(k==='check'?take(r=>r.test||r.fullEffort):null)||take(r=>!r.hk&&(_tlEffortKey(r.effort)==='Intervals')===iv)||take(r=>!r.hk);
-    out.push({kind:k,label:x[1],detail:x[2],gk:_goalKm(x[2]),how:run?(run.how||'good'):null,run});});
-  if(longGoal){const L=[...R].filter(r=>+r.km>=12).sort((a,b)=>b.km-a.km)[0]||null;out.push({kind:'long',label:'Long run',gk:longGoal,how:L?(L.hk==='long'&&L.how||'good'):null,run:L});}
+    out.push({kind:k,label:x[1],detail:x[2],gk:_goalKm(x[2]),how:run?_howOf(run):null,run});});
+  if(longGoal){const L=[...R].filter(r=>+r.km>=12).sort((a,b)=>b.km-a.km)[0]||null;out.push({kind:'long',label:'Long run',gk:longGoal,how:L?(L.hk==='long'&&L.how&&_howOf(L)||'good'):null,run:L});}
   return out;
 }
 // Km at race pace in a session, and km of hard running of any kind
@@ -17239,6 +17236,8 @@ function buildTemplatePlan(id,runner,weeks,_noFlag){
   // Live (a race plan under way): the weeks gone by are what was run, and the plan builds on from
   // there. {past:[{long,km}], longest30, weekKm, jumped, curLong, nextJumped}
   const L=runner.live||null,nPast=L?L.past.length:0;
+  // A 5K test brought forward, unless one is due that week anyway, or the race is too close. The next lighter week's test then waits
+  const early=new Set((L&&L.early||[]).filter(w=>race&&C.goal&&w>=1&&weeks-w>3&&w>testFrom&&lad[w]!=='light'));
   for(let w=1;w<=weeks;w++){
     const left=weeks-w;let phase,long,light=false,check=false,note=null;
     if(race&&left===0)phase='race';
@@ -17247,7 +17246,8 @@ function buildTemplatePlan(id,runner,weeks,_noFlag){
     pn[phase]=(pn[phase]==null?0:pn[phase]+1);
     const lt=race?lad[w]==='light':w%4===0;if(!lt)cn[phase]=(cn[phase]==null?0:cn[phase]+1);
     if(w<=nPast){const a=L.past[w-1];let did=[];
-      if(race&&a.runs&&phase!=='race'){did=lt?(C.goal&&left>3&&w>testFrom?_sessMatch([CHECK_Q],0,a.runs):[]):_sessMatch(qual(w,phase,cn[phase]),w<=quiet?0:longGoal(lad[w]==='medium'?'medium':'big',phase,a.long,Math.max(...hist,L0),left),a.runs);
+      if(race&&a.runs&&early.has(w))did=_sessMatch([CHECK_Q],0,a.runs);
+      else if(race&&a.runs&&phase!=='race'){did=lt?(C.goal&&left>3&&w>testFrom?_sessMatch([CHECK_Q],0,a.runs):[]):_sessMatch(qual(w,phase,cn[phase]),w<=quiet?0:longGoal(lad[w]==='medium'?'medium':'big',phase,a.long,Math.max(...hist,L0),left),a.runs);
         if(!lt)climb(did,w);}
       hist.push(a.long);best=Math.max(best,a.long);out.push({wk:w,phase:lt&&race?'lighter':phase,runs:R.runs,past:true,long:a.long,km:a.km,quality:[],did});continue;}
     if(L&&w===nPast+1){lastBig=L.longest30;wkKm=L.weekKm;}
@@ -17276,9 +17276,10 @@ function buildTemplatePlan(id,runner,weeks,_noFlag){
     if(!light&&phase!=='taper'&&phase!=='race')wkKm=Math.max(wkKm,km);
     const q=check?(race&&!C.goal?[]:[CHECK_Q]):light?[]:qual(w,phase,cn[phase]);
     if(T.aim==='habit'||T.aim==='fitness'){if(!light)q.splice(0,q.length,...(w>2?[['strides','Strides','6 × 20 s quick and relaxed at the end of an easy run']]:[]));if(T.aim==='fitness'&&w>4&&!light&&!check)q.push(['fartlek','Fartlek','8 × 1 min brisk, 1 min easy, inside an easy run']);}
-    out.push({wk:w,phase:light?(check?'lighter · checkpoint':'lighter'):phase,runs:R.runs,long,longNote:note,km,quality:q});
+    if(early.has(w)){q.splice(0,q.length,CHECK_Q);if(_goalKm(note))note=null;}
+    out.push({wk:w,early:early.has(w),phase:light?(check?'lighter · checkpoint':'lighter'):phase,runs:R.runs,long,longNote:note,km,quality:q});
     // Weeks still to come are planned as if they go well; this one uses what's been run and said so far
-    if(race&&!light&&phase!=='race'){const g=_goalKm(note),now=L&&w===nPast+1?_sessMatch(q,g,L.curRuns||[]):null;
+    if(race&&!light&&!early.has(w)&&phase!=='race'){const g=_goalKm(note),now=L&&w===nPast+1?_sessMatch(q,g,L.curRuns||[]):null;
       climb(now?now.map(d=>({...d,how:d.how||'good'})):_sessMatch(q,g,[]).map(d=>({...d,how:'good'})),w);}
   }
   // Too few weeks to build the long run to where it needs to be? Say so, and say how many would.
@@ -17440,7 +17441,7 @@ function _raceWeeks(P){
     // A jump: the week's longest was more than the next safe step from the weeks before it
     const jump=(m,l)=>{const before=Math.max(_longestIn(dk(addDays(m,-30)),dk(addDays(m,-1))),wk(m0,m)*7<30?R.longest:0,3);return l>coachNextLong(before,99,false)+0.5;};
     const lw=addDays(thisMon,-7),curLong=wkOf(thisMon).long;
-    return buildTemplatePlan(P.tmpl,{...R,...coach,runs:nRun,live:{past,curRuns:wkOf(thisMon).runs,longest30,weekKm:Math.round(weekKm),jumped:k0>0&&jump(lw,wkOf(lw).long),curLong,nextJumped:jump(thisMon,curLong)}},n);
+    return buildTemplatePlan(P.tmpl,{...R,...coach,runs:nRun,live:{past,early:_earlyTests(P.start).map(d=>wk(m0,new Date(d+'T00:00:00'))+1),curRuns:wkOf(thisMon).runs,longest30,weekKm:Math.round(weekKm),jumped:k0>0&&jump(lw,wkOf(lw).long),curLong,nextJumped:jump(thisMon,curLong)}},n);
   };
   let T=[],flag=null,gentle=null;
   if(P.never){
@@ -17469,7 +17470,7 @@ function _raceWeeks(P){
     const m=at(w),mk=dk(m),toGo=N-1-w;
     // A race or test in the last three weeks, or another race close by, says as much as a 5K test would
     if((t.quality||[]).some(x=>x[0]==='check')){const a=dk(addDays(m,-21)),b=dk(addDays(m,14));
-      if(runs.some(r=>r.date>=a&&r.date<mk&&(r.test||r.fullEffort||_tlEffortKey(r.effort)==='Race'))||others.some(r=>r.date>=a&&r.date<=b)||t.long<4)t={...t,phase:'lighter',quality:[]};
+      if(runs.some(r=>r.date>=a&&r.date<mk&&(r.test||r.fullEffort||_tlEffortKey(r.effort)==='Race'))||others.some(r=>r.date>=a&&r.date<=b)||T.slice(Math.max(0,w-3),w).some((y,j)=>y.early&&Math.max(0,w-3)+j>=k)||t.long<4)t={...t,phase:'lighter',quality:[]};
       else if(t.long<7)t={...t,long:null};}   // (a hard 5 km with its warm-up is a short runner's longest run that week)
     // Goal pace only when it is the goal's: otherwise it's the race pace within reach
     if(!(gp&&gp.own))t={...t,quality:(t.quality||[]).map(x=>[x[0],x[1].replace('Goal-pace','Race-pace'),...x.slice(2)])};
@@ -17834,7 +17835,7 @@ function _paceSigns(){
     const need=x?x.spec.runs:runsPerWeek();return{need,got:Math.min(need,runs.filter(r=>r.date>=a&&r.date<=b).length)};}).filter(Boolean);
   const need=wks.reduce((a,x)=>a+x.need,0),got=wks.reduce((a,x)=>a+x.got,0);
   const q=runs.filter(r=>r.date>=from&&r.date>(P.at||'')&&['Tempo','Intervals'].includes(r.effort)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-4)
-    .map(r=>{if(r.how)return{good:0,ok:20,cut:40}[r.how];const d=_hardDone(r.date),a=_runSpk(r),t=d&&d.run.loggedAt===r.loggedAt?_sessTargetSpk(d,+r.km):getRunTargetSpk(r.effort);return a&&t?a-t:null;}).filter(x=>x!=null);
+    .map(r=>{if(r.how)return{good:0,more:0,ok:20,cut:40}[r.how];const d=_hardDone(r.date),a=_runSpk(r),t=d&&d.run.loggedAt===r.loggedAt?_sessTargetSpk(d,+r.km):getRunTargetSpk(r.effort);return a&&t?a-t:null;}).filter(x=>x!=null);
   const fm=getFitnessModel(),hr=fm&&fm.vdotAgo!=null?fm.vdot-fm.vdotAgo:null;
   // Two weeks of check-ins: how you say you feel picks up tiredness better than most measurements
   const am=[];for(let i=0;i<14;i++){const r=computeReadiness(_dsAgo(i));if(r&&r.hasMorning&&r.state)am.push(r.state.key);}
@@ -18052,8 +18053,12 @@ function sessAskHtml(ds){
     const x=goalRoute().find(y=>y.mon===dk(getMonday(new Date(ds+'T12:00:00')))),s=t.secs/t.km*5;
     return`<div class="sq done"><p><b>5K test: ${fmtDurationFromSecs(Math.round(s))}.</b> ${x&&(_raceWeeksRace()||{}).goalTime?`That's ${_testWord(s,x.aim)} the ${_roundT(x.aim,5)} we were looking for. ${goalNowLine(_raceWeeksRace())}`:isOpenPlan()?_openTestLine():'Your paces are set from it.'}</p></div>`;
   }
-  const nm=d.kind==='long'?`the last ${d.gk} km`:d.label.toLowerCase();
-  if(!r.how||r.hk!==d.kind)return`<div class="sq"><h4>${d.kind==='long'?`How did ${nm} go?`:/s$/.test(nm)?`How did the ${nm} go?`:`How did the ${nm} go?`}</h4><p>Your answer sets the next one. Skip it and it counts as done.</p><div class="sq-b">${b('good','On target','Hit the paces')}${b('ok','Only just','Hung on')}${b('cut','Too much','Slowed or stopped')}</div></div>`;
+  const nm=d.kind==='long'?`the last ${d.gk} km`:d.label.toLowerCase(),G=activeGoal(),more=d.kind!=='long'&&!!G&&G.kind==='race'&&(/faster/.test(G.P.tmpl)||!!(G.W.race&&G.W.race.goalTime));
+  if(!r.how||r.hk!==d.kind)return`<div class="sq"><h4>${d.kind==='long'?`How did ${nm} go?`:/s$/.test(nm)?`How did the ${nm} go?`:`How did the ${nm} go?`}</h4><p>Your answer sets the next one. Skip it and it counts as done.</p><div class="sq-b${more?' two':''}">${more?b('more','Had more in me','Too easy'):''}${b('good','On target','Hit the paces')}${b('ok','Only just','Hung on')}${b('cut','Too much','Slowed or stopped')}</div></div>`;
+  if(r.how==='more'){
+    const m0=getMonday(new Date(ds+'T12:00:00')),x=G&&G.W&&G.W.list.find(y=>y.mon>dk(m0)&&y.mon<=dk(addDays(m0,14))&&y.spec.q.some(q=>q.kind==='check')),n=_nextLike(d,ds),two=_earlyTests(G&&G.P?G.P.start:'0').includes(dk(addDays(m0,7))),nt=n?` Next time: ${n.txt} in the week of ${_dMon(n.x.mon)}.`:'';
+    return`<div class="sq done"><p><b>Had more in you.</b> ${x?`${two?'Twice running, so there\'s':'There\'s'} a 5K test in the week of ${_dMon(x.mon)}. That sets your paces, so save it for then.`:!_moreAgrees(r)?`Your heart was working hard for it, though, so it goes up one step as normal.${nt}`:G&&G.W&&G.W.N-(_rpWeek(dk(m0))||{wk:0}).wk<=4?`Race day is close, so the paces stay put. Keep it in the tank.`:`Say that again next time and your 5K test comes forward.${nt}`} <button type="button" class="yg-link" onclick="answerSess(${key},'')">Change</button></p></div>`;
+  }
   const n=_nextLike(d,ds),t={good:'On target.',ok:'Only just.',cut:'Too much today, and that happens.'}[r.how],when=n?` in the week of ${_dMon(n.x.mon)}`:'';
   return`<div class="sq done"><p><b>${t}</b> ${n?`${r.how==='good'?'Next time':r.how==='ok'?'It stays at that level. Next time':'We take a step back. Next time'}: ${n.txt}${when}.${r.how==='good'&&n.same?' The same again, because only one kind of session steps up at a time.':''}`:isOpenPlan()?'':'That was the last of these before the race.'} <button type="button" class="yg-link" onclick="answerSess(${key},'')">Change</button></p></div>`;
 }
@@ -18149,7 +18154,8 @@ function _weekWhy(mon){
       :up<-0.4?`A shorter long run this time, ${k(l)} km, between the big ones${pkT}.`
       :`The long run stays at ${k(l)} km so your legs can catch up${pkT}.`;
     const newQ=x.spec.q.length&&(!prev||!prev.spec.q.length);
-    if(newQ)change+=` New this week: ${x.spec.q.map(q=>q.label.toLowerCase()).join(' and ')}.`;
+    if(x.spec.q.some(q=>q.kind==='check'))change+=' Your 5K test has come forward, because you had more in you twice running.';
+    else if(newQ)change+=` New this week: ${x.spec.q.map(q=>q.label.toLowerCase()).join(' and ')}.`;
   }
   change+=_gentleWeek(G.W,x);
   return{what:P[1],change,one:change||P[1],same:x.phase};
@@ -18200,7 +18206,7 @@ function _amtWhy(key,km,x){
     return(km>b+0.2?`${k(km)} km is ${k(km-b)} more than your last big one. Jumping well past what you've run lately is a common way to get hurt, so it grows in small steps.`
       :km<b-0.4?`${k(km)} km is shorter than the last one on purpose, so you're fresh for the next big one.`:`${k(km)} km again, so your body can get used to it before the next step.`)+gl;
   }
-  if(key==='check')return`The ${k(km)} km is the test with an easy warm-up and cool-down. It's in a lighter week, so your legs are fresh and it isn't on top of a hard one.`;
+  if(key==='check')return x.kind==='light'?`The ${k(km)} km is the test with an easy warm-up and cool-down. It's in a lighter week, so your legs are fresh and it isn't on top of a hard one.`:`You said you had more in you twice running, so this finds out how much. It stands in for this week's hard session, and your paces are set from it.`;
   if(key==='pace'){const q=x.spec.q.find(q=>q.kind==='pace'),g=q?_goalKm(q.detail):0,b=L.filter(y=>y.mon<x.mon).flatMap(y=>y.did&&y.did.length?y.did.filter(d=>d.how&&d.gk&&d.kind==='pace').map(d=>d.gk):y.spec.q.filter(q=>q.kind==='pace').map(q=>_goalKm(q.detail))).pop();
     if(g)return`${k(g)} km of the ${k(km)} is at that pace${x.kind==='taper'?', enough to stay sharp':b&&g>b+0.1?`, up from ${k(b)}`:b&&g<b-0.1?`, down from ${k(b)}`:''}. The rest is an easy warm-up and cool-down.`;}
   if(['tempo','cruise','hills','intervals','reps','pace'].includes(key))return`The ${k(km)} km includes an easy warm-up and cool-down. The hard part is short, so you recover from it.`;
@@ -19596,7 +19602,8 @@ let _rdCache={m:null,g:null,r:null,map:{}};
 function _rdCacheMap(){
   let m='',g='',r='';
   try{m=localStorage.getItem('morning_data_v1')||'';g=localStorage.getItem('gym_data_v1')||'';r=localStorage.getItem('run_data_v2')||'';}catch(e){}
-  if(m!==_rdCache.m||g!==_rdCache.g||r!==_rdCache.r)_rdCache={m,g,r,map:{}};
+  const gv=garminOn()?'g'+_gmRev:'';
+  if(m!==_rdCache.m||g!==_rdCache.g||r!==_rdCache.r||gv!==_rdCache.gv)_rdCache={m,g,r,gv,map:{}};
   return _rdCache.map;
 }
 function computeReadiness(ds,override){
@@ -19734,12 +19741,13 @@ function _computeReadiness(ds,override){
     C.push(c);
   }
 
+  const gm=hasMorning?_rdGarmin(ds,end,C,flags):null,W=gm?RD_WEIGHTS_GM:RD_WEIGHTS;
   const scored=C.filter(c=>c.g!=null);
-  const res={ds,hasMorning,contributors:C,flags,score:null,state:null,driver:null,flagNote:null,summary:'',
+  const res={ds,hasMorning,gm,contributors:C,flags,score:null,state:null,driver:null,flagNote:null,summary:'',
     calibrating:C.filter(c=>c.status==='calib').map(c=>c.label),m};
   if(!hasMorning||!scored.length)return res;
-  const wSum=scored.reduce((a,c)=>a+RD_WEIGHTS[c.key],0);
-  const gTot=scored.reduce((a,c)=>a+RD_WEIGHTS[c.key]*c.g,0)/wSum;
+  const wSum=scored.reduce((a,c)=>a+W[c.key],0);
+  const gTot=scored.reduce((a,c)=>a+W[c.key]*c.g,0)/wSum;
   let score=rdScoreFromG(gTot);
   if(flags.length>=3){score=Math.min(score,35);}
   else if(flags.length>=2){score=Math.min(score,49);}
@@ -19761,68 +19769,43 @@ function _computeReadiness(ds,override){
   return res;
 }
 
-// ── READINESS VERSION 2 (Garmin, stage 5: on trial beside the score above) ──
-// The same signals and the same maths, plus what Garmin adds: hours slept against Garmin's
-// sleep need, and stress (overnight and yesterday). Feel steps down to make room. Body
-// Battery stays out of the score: Garmin builds it from HRV, stress and sleep, so it would
-// count one bad night two or three times. It's shown beside the score as a second opinion.
-const RD_WEIGHTS_V2={hrv:0.30,sleep:0.25,rhr:0.15,load:0.15,feel:0.10,stress:0.05};
-function _rdCaps(score,flags,sleep,m){
-  if(flags.length>=3)score=Math.min(score,35);else if(flags.length>=2)score=Math.min(score,49);
-  if(sleep!=null&&sleep<45)score=Math.min(score,55);
-  if(m&&Array.isArray(m.tags)&&m.tags.includes('ill'))score=Math.min(score,35);
-  return score;
-}
+// ── WHAT GARMIN ADDS TO READINESS ──
+// The same signals and the same maths, plus hours slept against Garmin's sleep need, and stress (overnight and yesterday).
+// Feel steps down to make room. On trial beside the old score through December 2026, then became the score (owner, 27 Dec).
+// Days before that keep the score they had: state.rdGm is the first day of the new one. Body Battery stays out of it: Garmin
+// builds it from HRV, stress and sleep, so it would count one bad night two or three times. It's a line under the signals.
+const RD_WEIGHTS_GM={hrv:0.30,sleep:0.25,rhr:0.15,load:0.15,feel:0.10,stress:0.05};
 function _fmtHm(mins){mins=Math.round(mins);return`${Math.floor(mins/60)}h ${String(mins%60).padStart(2,'0')}m`;}
-function computeReadinessV2(ds){
-  ds=ds||dk(today());if(!garminOn())return null;
-  const r=computeReadiness(ds);if(!r.hasMorning||!r.state)return null;
-  const G=gmView().days,g=G[ds]||{},end=new Date(ds+'T12:00:00'),yd=dk(addDays(end,-1));
-  const C=r.contributors.map(c=>({...c})),flags=[...r.flags],extra=[];
-  // Sleep: the score, and the hours against what Garmin says you needed
+function _rdGmFrom(){if(!state.rdGm){if(_asOfDepth)return'9999';state.rdGm=dk(today());saveState();}return state.rdGm;}
+// Changes the sleep signal and adds stress, in place. Null when Garmin has nothing for the day.
+function _rdGarmin(ds,end,C,flags){
+  if(!garminOn()||ds<_rdGmFrom())return null;
+  const G=gmView().days||{},g=G[ds]||{},yd=dk(addDays(end,-1));let used=false;
   const sc=C.find(c=>c.key==='sleep');
   if(sc&&sc.g!=null&&g.sleepSecs>0&&g.sleepNeed>0){
-    const got=g.sleepSecs/60,short=g.sleepNeed-got;
-    const gD=short<=0?Math.min(0.5,-short/120):-Math.min(2.5,short/60);
-    sc.g=0.7*sc.g+0.3*gD;sc.status=rdStatus(sc.g);
-    extra.push(`slept ${_fmtHm(got)} of the ${_fmtHm(g.sleepNeed)} Garmin says you needed`);
+    const got=g.sleepSecs/60,short=g.sleepNeed-got,gD=short<=0?Math.min(0.5,-short/120):-Math.min(2.5,short/60);
+    sc.g=0.7*sc.g+0.3*gD;sc.status=rdStatus(sc.g);sc.note=`Slept ${_fmtHm(got)} of the ${_fmtHm(g.sleepNeed)} Garmin says you needed.`;used=true;
+    if(short>=60&&sc.g<-0.5)sc.driver=`Slept ${_fmtHm(got)}, and Garmin says you needed ${_fmtHm(g.sleepNeed)}`;
     if(short>=90&&!flags.includes('sleep'))flags.push('sleep');
   }
-  // Stress: overnight (from last night's sleep) and yesterday's average, against your usual
   const parts=[g.sleepStress,(G[yd]||{}).stress].filter(v=>v!=null&&v>=0);
   if(parts.length){
-    const sv=parts.reduce((a,b)=>a+b,0)/parts.length;
-    const hist=[];for(let i=2;i<=61;i++){const e=G[dk(addDays(end,-i))];if(e&&e.stress!=null)hist.push(+e.stress);}
-    const B=_rdStats(hist,4),gA=Math.max(-2,Math.min(1,(30-sv)/12));
-    const c={key:'stress',label:'Stress',value:`${Math.round(sv)}`};
+    const sv=parts.reduce((a,b)=>a+b,0)/parts.length,hist=[];for(let i=2;i<=61;i++){const e=G[dk(addDays(end,-i))];if(e&&e.stress!=null)hist.push(+e.stress);}
+    const B=_rdStats(hist,4),gA=Math.max(-2,Math.min(1,(30-sv)/12)),c={key:'stress',label:'Stress',value:`${Math.round(sv)}`};
     c.g=B.n>=7?0.5*gA+0.5*Math.max(-2,Math.min(1,-(sv-B.mean)/B.sd)):gA;c.status=rdStatus(c.g);
-    c.sub=B.n>=7?`Garmin stress, overnight and yesterday · your usual ${Math.round(B.mean)}`:'Garmin stress, overnight and yesterday';
+    c.sub=`Overnight and yesterday${B.n>=7?` · your usual ${Math.round(B.mean)}`:''}`;c.bar={min:0,max:100,lo:B.n>=7?Math.max(0,B.mean-B.sd):15,hi:B.n>=7?B.mean+B.sd:35,val:sv};
+    if(c.g<-0.5)c.driver='Stress has been higher than usual';
     if(sv>=50)flags.push('stress');
-    C.push(c);extra.push(`stress ${Math.round(sv)}`);
+    C.push(c);used=true;
   }
-  const scored=C.filter(c=>c.g!=null&&RD_WEIGHTS_V2[c.key]);
-  const wSum=scored.reduce((a,c)=>a+RD_WEIGHTS_V2[c.key],0);
-  const gTot=scored.reduce((a,c)=>a+RD_WEIGHTS_V2[c.key]*c.g,0)/wSum;
-  const score=_rdCaps(rdScoreFromG(gTot),flags,r.m?_rdNum(r.m.sleep):null,r.m);
-  // Garmin's HRV status as a check on ours
-  const hs=g.hrvStatus?String(g.hrvStatus).toUpperCase():null;
-  const hrvC=C.find(c=>c.key==='hrv');
-  let hrvNote=null;
-  if(hs&&hrvC&&hrvC.g!=null&&(hs==='LOW'||hs==='UNBALANCED'||hs==='POOR')&&hrvC.g>-0.3)hrvNote=`Garmin calls your HRV ${hs.toLowerCase()}, which is more cautious than your own normal suggests.`;
-  // Body Battery: a second opinion, never in the score
-  const bb=g.bbWake!=null?g.bbWake:g.bbHi!=null?g.bbHi:null,st=rdState(score);
-  let bbNote=null;
-  if(bb!=null&&bb>=75&&(st.key==='pace'||st.key==='recover'))bbNote=`Body Battery (${bb}) is more upbeat than this. It leans on rest and stress; readiness leans on HRV against your own normal.`;
-  else if(bb!=null&&bb<=30&&(st.key==='go'||st.key==='ready'))bbNote=`Body Battery (${bb}) is more cautious than this. Worth listening to your legs today.`;
-  return{ds,score,state:st,g:gTot,contributors:C,flags,extra,bb,bbNote,hrvNote,hrvStatus:hs,v1:r.score};
+  return used?{hrv:g.hrvStatus?String(g.hrvStatus).toUpperCase():null,bb:g.bbWake!=null?g.bbWake:g.bbHi!=null?g.bbHi:null}:null;
 }
-function _rdV2Html(r){
-  const v=r&&r.ds?computeReadinessV2(r.ds):null;if(!v)return'';
-  const diff=v.score-v.v1;
-  return`<div class="rd-v2"><div class="rd-v2-h"><span>Version 2 · on trial</span><b style="color:${v.state.col};">${v.score} · ${esc(v.state.label)}</b></div>
-    <div class="rd-v2-p">${esc([...(v.extra.length?[v.extra.join(', ').replace(/^./,ch=>ch.toUpperCase())]:[]),Math.abs(diff)<2?'Same call as the score above.':`${Math.abs(diff)} ${diff>0?'higher':'lower'} than the score above.`].join('. ').replace(/\.\./g,'.'))}</div>
-    ${v.bb!=null?`<div class="rd-v2-bb">Body Battery <b>${v.bb}</b> at wake <span>Garmin's own take, not in the score</span></div>`:''}
-    ${v.bbNote?`<div class="rd-v2-p">${esc(v.bbNote)}</div>`:''}${v.hrvNote?`<div class="rd-v2-p">${esc(v.hrvNote)}</div>`:''}</div>`;
+// Garmin's own opinion, for the signals list, and out loud only when it disagrees
+function _rdGmNote(r){
+  const g=r.gm;if(!g)return'';const k=r.state.key,h=r.contributors.find(c=>c.key==='hrv');
+  if(g.bb!=null&&g.bb>=75&&(k==='pace'||k==='recover'))return`Garmin's Body Battery (${g.bb}) is more upbeat. It leans on rest and stress; this leans on HRV against your own normal.`;
+  if(g.bb!=null&&g.bb<=30&&(k==='go'||k==='ready'))return`Garmin's Body Battery (${g.bb}) is more cautious than this. Listen to your legs today.`;
+  return/LOW|UNBALANCED|POOR/.test(g.hrv||'')&&h&&h.g>-0.3?`Garmin calls your HRV ${g.hrv.toLowerCase()}, which is more cautious than your own normal suggests.`:'';
 }
 
 // Today's call: the readiness state applied to whatever is actually on the plan.
@@ -19895,7 +19878,8 @@ function getDoubleDayOrder(rt,g){
 // ── READINESS HERO ──
 // The top of Today: one state, said as an instruction, with every signal behind it shown
 // against your own normal range - nothing about the score is hidden.
-const RD_SCALE=['recover','pace','ready','go'];
+// The state's colour, the same one the morning card fills the screen with
+const RD_CARD={go:'#d4ff3a',ready:'#6fd3ff',pace:'#ffb03a',recover:'#12153a'};
 function _rdPos(v,min,max){return Math.max(0,Math.min(100,(v-min)/(max-min)*100));}
 function renderRdRow(c){
   const col=RD_STATUS_COL[c.status]||'var(--text3)';
@@ -19913,10 +19897,6 @@ function renderRdRow(c){
     <span class="rd-row-sub">${esc(c.sub||'')}</span>
     ${c.note?`<span class="rd-row-note">${esc(c.note)}</span>`:''}
   </div>`;
-}
-function rdRingSvg(score,col,size){
-  const r=(size/2)-6,circ=2*Math.PI*r,off=circ*(1-Math.max(0,Math.min(100,score))/100);
-  return`<svg viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--surface2)" stroke-width="7"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" class="rd-ring-arc"/></svg>`;
 }
 let _rdShowSignals=true;
 try{_rdShowSignals=localStorage.getItem('rd_signals_open')!=='0';}catch(e){}
@@ -19966,32 +19946,21 @@ function renderReadinessHero(r,baseMonday){
     </div>`;
     return;
   }
-  const st=r.state,idx=RD_SCALE.indexOf(st.key);
+  const st=r.state;
   const calib=r.calibrating.length?`<div class="rd-calib">Still learning your normal for ${esc(r.calibrating.join(' and '))}. ${r.calibrating.length>1?'They join':'It joins'} the score once there's enough history.</div>`:'';
   const allOk=_rdAllOk(r);
   // Folded, the track's Readiness figure stands in for it ("all normal ›"; a tap brings the card back)
   if(allOk&&isFolded('rd',true)){el.innerHTML='';return;}
-  el.innerHTML=`<div class="rd-card" style="--st:${st.col};">
-    <div class="rd-head"><span class="rd-eyebrow">Readiness</span>${allOk?`<button class="fold-btn" onclick="toggleFold('rd',true,event)">Fold ‹</button>`:''}${info}</div>
-    <div class="rd-main">
-      <div class="rd-main-text">
-        <div class="rd-verb">${st.label}</div>
-        <div class="rd-summary">${esc(r.summary)}</div>
-      </div>
-      <div class="rd-ring">${rdRingSvg(r.score,st.col,84)}<div class="rd-ring-num">${tickNum('rd',r.score)}<small>of 100</small></div></div>
-    </div>
-    <div class="rd-scale" aria-hidden="true">${RD_SCALE.map((k,i)=>`<i class="${i===idx?'on':''}"></i>`).join('')}</div>
-    <div class="rd-scale-lbls" aria-hidden="true">${['Recover','Pace','Ready','Go'].map((l,i)=>`<span class="${i===idx?'on':''}">${l}</span>`).join('')}</div>
-    ${r.driver?`<div class="rd-driver">${esc(r.driver)}</div>`:''}
-    ${r.flagNote?`<div class="rd-flag">${esc(r.flagNote)}</div>`:''}
-    ${calib}
-    ${_rdV2Html(r)}
-    <div class="rd-contribs" id="rd-signals"${_rdShowSignals?'':' hidden'}>${r.contributors.map(renderRdRow).join('')}</div>
-    <div class="rd-foot">
-      <button class="rd-edit" onclick="openMorningModal()">Edit check-in</button>
-      <button class="rd-toggle" id="rd-signals-btn" onclick="toggleRdSignals()">${_rdShowSignals?'Hide signals':'Show signals'}</button>
-    </div>
-  </div>`;
+  const note=_rdGmNote(r),bb=r.gm&&r.gm.bb!=null?`<div class="rd-row ok"><span class="rd-row-lbl">Body Battery</span><span></span><span class="rd-row-val">${r.gm.bb}</span><span class="rd-row-sub">Garmin's, at wake. Not in the score</span></div>`:'',low=st.key==='recover';
+  el.innerHTML=`<div class="rn rd-now" style="--st:${st.col};"><div class="rn-h" style="background:${RD_CARD[st.key]};color:${low?'#fff':MO.ink};">
+      <div class="rn-top"><b>${st.label}</b><strong>${tickNum('rd',r.score)}<small>/100</small></strong></div>
+      <div class="rn-s">${esc(r.driver||r.summary)}</div></div>
+    <div class="rn-b">
+      ${r.flagNote?`<div class="rd-flag">${esc(r.flagNote)}</div>`:''}${calib}${note?`<div class="rn-t"><p>${esc(note)}</p></div>`:''}
+      <div class="rd-contribs" id="rd-signals"${_rdShowSignals?'':' hidden'}>${r.contributors.map(renderRdRow).join('')}${bb}</div>
+      <div class="rn-go"><button id="rd-signals-btn" onclick="toggleRdSignals()">${_rdShowSignals?'Hide signals':'Show signals'}</button><button onclick="openMorningModal()">Edit check-in</button></div>
+      <div class="rd-links"><button onclick="openReadinessInfo()">How it works</button>${allOk?`<button onclick="toggleFold('rd',true,event)">Fold away</button>`:''}</div>
+    </div></div>`;
   _runTicks(el);
 }
 // Mornings missed since the last check-in (up to a week back), once there's a habit to
@@ -20050,11 +20019,10 @@ function openReadinessInfo(){
     <div class="rdi-sig"><b>HRV · 30%</b> Last night and its 7-day trend. The trend counts for more, because one low night is usually noise.</div>
     <div class="rdi-sig"><b>Sleep · 25%</b> Garmin's sleep score, on its own terms and against your usual, with a little memory of the last few nights.</div>
     <div class="rdi-sig"><b>Resting HR · 15%</b> Against your usual. About 5 bpm up for no obvious reason is the classic warning.</div>
-    <div class="rdi-sig"><b>Feel · 15%</b> How you say you feel. In the research, this tracks training load as well as any sensor.</div>
+    <div class="rdi-sig"><b>Feel · ${garminOn()?10:15}%</b> How you say you feel. In the research, this tracks training load as well as any sensor.</div>
     <div class="rdi-sig"><b>Load · 15%</b> Your last 7 days of training against your 4-week average. Session load is minutes × effort, for runs and lifts alike.</div>
-    ${garminOn()?`<div class="rdi-sec">Version 2, on trial</div>
-    <p class="rdi-p">With Garmin connected, a second score runs underneath for a week or two, so the two can be compared before one replaces the other. Same maths, three changes: <strong>sleep</strong> also weighs the hours you slept against Garmin's sleep need; <strong>stress</strong> joins at 5% (overnight and yesterday's Garmin stress); <strong>feel</strong> drops from 15% to 10%. Walks of 45 minutes or more already count as light load in both.</p>
-    <p class="rdi-p"><strong>Body Battery</strong> is shown beside it but never counted: Garmin builds it from HRV, stress and sleep, so adding it would count one bad night two or three times.</p>`:''}
+    ${garminOn()?`<div class="rdi-sig"><b>Stress · 5%</b> Garmin's, overnight and yesterday.</div>
+    <p class="rdi-p">With Garmin connected, sleep also counts the hours you slept against the hours it says you needed. <strong>Body Battery</strong> is listed but never counted: Garmin builds it from HRV, stress and sleep, so it would count one bad night two or three times.</p>`:''}
     <div class="rdi-sec">Safety net</div>
     <p class="rdi-p">When two or more signals are clearly off at once, the score is capped at Pace yourself, and at three it drops to Recover. One noisy reading can't do that alone.</p>
     <div class="rdi-sec">Your normal right now</div>
@@ -21570,6 +21538,18 @@ function _runEffPct(run,runs){
   const peers=runs.filter(r=>r!==run&&r.date>=from&&r.date<=run.date&&!(r.date===run.date&&(r.ts||0)>=(run.ts||0))&&(RUN_DEBRIEF_TYPE[r.effort]||'Easy')===type&&r.km>=3).map(_runEff).filter(Boolean);
   return peers.length>=3?Math.round((eff/_median(peers)-1)*100):null;
 }
+// Quicker than the target: a goal that may be too soft if there is one, otherwise what the app does about it
+function _quickSay(){
+  const r=state.race;if(r&&r.goalTime&&r.date&&daysUntil(r.date)>=0)return' If it felt easy, your goal may be conservative.';
+  return!pacesOwned()&&getFitnessModel()?' If it felt easy, your paces will catch up: they follow your heart rate.':'';
+}
+// A hard session's target is one average over fast and easy running together, so say what's in it
+function _blendLine(type,own,tgt){
+  const m=paceModel();if(!m||!tgt||!own&&type!=='Tempo'&&type!=='Intervals')return'';const P=x=>fmtMS(_paceAtPct(m.tvdot,x)),w=`${fmtMS(Math.round(tgt))} is the whole run`;
+  if(!own)return`${w}: half the time at ${type==='Tempo'?'tempo':'interval'} pace (${P(type==='Tempo'?0.88:0.975)}), half easy (${P(0.66)}).`;
+  const gp=activeGoal(),g=gp&&gp.W&&gp.W.gp,f=own.kind==='long'||own.kind==='pace'?g&&fmtMS(g.spk):P(own.kind==='intervals'?PACE_PCT.I:PACE_PCT.T);
+  return f?`${w}: ${own.kind==='long'?`the last ${fmtKm(own.gk)} km`:'the hard part'} at ${f}, the rest easy.`:'';
+}
 function getRunDebrief(run){
   if(!run||!run.km)return null;
   const runs=loadRunData();
@@ -21613,10 +21593,11 @@ function getRunDebrief(run){
         if(ez&&spk>=ez-12){head='That was an easy one';col='var(--st-ready)';retag=run.km>=14?'Long Run':'Easy';
           lines.push({col,text:`Logged as ${type.toLowerCase()}, but ${_fmtSpk(spk)} is your easy pace, so this reads as ${run.km>=14?'a long run':'an easy run'}. If that's what it was, change the tag: the plan, your fitness numbers and the trends all use it.`});}
         else if(Math.abs(d)<=8){head='Nailed it';col='var(--st-go)';lines.push({col,say:'',text:`${tTxt}. Spot on.`});}
-        else if(d<-8){head='A bit keen';col='var(--st-go)';const say=`Strong, but ${type==='Tempo'?'a tempo':'intervals'} should feel controlled rather than raced. If it felt easy, your goal may be conservative.`;lines.push({col:'var(--st-ready)',say,text:`${tTxt}. ${say}`});}
+        else if(d<-8){head='A bit keen';col='var(--st-go)';const say=`Strong, but ${type==='Tempo'?'a tempo':'intervals'} should feel controlled rather than raced.${_quickSay()}`;lines.push({col:'var(--st-ready)',say,text:`${tTxt}. ${say}`});}
         else{head='Not your day';col='var(--st-pace)';const say='One run isn\'t a trend; check sleep and load before reading much into it.';lines.push({col,say,text:`${tTxt}. ${say}`});}
       }
     }
+    if(!retag){const t=_blendLine(type,own,own?st:tgt);if(t)lines.push({col:'var(--text3)',text:t});}
   }
   // Heart rate for pace against recent runs of the same type.
   {
@@ -21685,14 +21666,35 @@ function getRunDebrief(run){
 const GM_ZONE_COL=['var(--text3)','var(--c-easy)','var(--st-ready)','var(--st-pace)','var(--st-recover)'];
 const GM_FS=[['k1','1 km',1],['mi','Mile',1.609],['k5','5K',5],['k10','10K',10],['half','Half',21.0975],['full','Marathon',42.195]];
 function _gmTeWord(te){return te>=5?'overreaching':te>=4?'highly improving':te>=3?'improving':te>=2?'maintaining':te>=1?'minor':'none';}
-// Your fastest stretch at each distance across every Garmin run: the hidden PBs
+// A GPS jump: Garmin's fastest km can't be quicker than the quickest moment of the same run, and when it is, the watch lost
+// itself and drew a straight line. What the run probably was: that km's time at the pace of all the others.
+function _gmJump(a){
+  if(!a||a.kind!=='run'||!a.fs||!(a.fs.k1>0)||!(a.km>=2)||!(a.secs>0)||/treadmill|indoor/i.test(a.type))return null;
+  const t=a.fs.k1,rest=(a.secs-t)/(a.km-1);
+  if(!(t<rest*0.8)||!(a.top?t<a.top*0.97:t<150&&t<rest*0.6))return null;
+  return{t,rest,top:a.top||null,was:a.km,km:Math.round((a.km-1+t/rest)*10)/10};
+}
+// The same for a logged run, until it's been answered or the km changed by hand
+function _runJump(r){
+  if(!r||r.gps)return null;const a=garminForRun(r),j=_gmJump(a);return j&&Math.abs(+r.km-j.was)<=0.05?{...j,id:a.id}:null;
+}
+function gpsAskHtml(r){
+  const j=_runJump(r);if(!j)return'';const key=`'${r.date}',${+r.loggedAt||0}`,secs=parseTimeToSecs(r.time)||0;
+  return`<div class="sq"><h4>One km says ${fmtMS(j.t)}</h4><p>${j.top?`Your quickest moment all run was ${fmtMS(j.top)}/km, so that's the GPS, not you.`:'That\'s the GPS, not you.'} It was probably about ${fmtKm(j.km)} km${secs?`, at ${fmtMS(Math.round(secs/j.km))}/km`:''}.</p><div class="sq-b two"><button type="button" onclick="answerGps(${key},${j.km})"><b>Make it ${fmtKm(j.km)} km</b><span>Judge it on that</span></button><button type="button" onclick="answerGps(${key},0)"><b>Leave it at ${fmtKm(+r.km)}</b><span>I measured it</span></button></div></div>`;
+}
+function answerGps(ds,at,km){
+  const[runs,r]=_sessRun(ds,at);if(!r)return;const j=_runJump(r);if(j)r.garminId=j.id;
+  if(km){r.gpsWas=r.km;r.km=km;r.gps='fixed';}else r.gps='ok';
+  _cwMemo={};_cdCache={k:'',t:0,v:null};_sessSaved(runs);toastMsg(km?`Now ${fmtKm(km)} km`:'Left as it was');
+}
+// Your fastest stretch at each distance across every Garmin run: the hidden PBs (none from a run with a GPS jump in it)
 function garminHiddenPBs(){
-  const out={};Object.values(gmView().acts).forEach(a=>{if(a.kind!=='run'||!a.fs)return;GM_FS.forEach(([k])=>{const v=a.fs[k];if(v&&(!out[k]||v<out[k].secs))out[k]={secs:v,act:a};});});
+  const out={},okd=new Set(loadRunData().filter(r=>r.gps==='ok').map(r=>r.garminId));Object.values(gmView().acts).forEach(a=>{if(a.kind!=='run'||!a.fs||!okd.has(a.id)&&_gmJump(a))return;GM_FS.forEach(([k])=>{const v=a.fs[k];if(v&&(!out[k]||v<out[k].secs))out[k]={secs:v,act:a};});});
   return out;
 }
 function renderRunInsideCard(run){
   const a=garminForRun(run);if(!a)return'';
-  const rows=[];
+  const rows=[],jump=run.gps!=='ok'&&_gmJump(a);
   if(a.z){const t=a.z.reduce((x,y)=>x+y,0);if(t>0){const top=a.z.indexOf(Math.max(...a.z));
     rows.push(`<div class="ri-sec">Heart-rate zones</div><div class="ri-zbar">${a.z.map((v,i)=>v>0?`<i style="width:${(v/t*100).toFixed(1)}%;background:${GM_ZONE_COL[i]};" title="Zone ${i+1}: ${fmtRunDur(_gmDur(v))}"></i>`:'').join('')}</div>
       <div class="ri-zl">${a.z.map((v,i)=>v>=30?`<span><i style="background:${GM_ZONE_COL[i]};"></i>Z${i+1} ${fmtRunDur(_gmDur(v))}</span>`:'').join('')}</div>
@@ -21700,7 +21702,7 @@ function renderRunInsideCard(run){
   const grid=f=>`<div class="ri-facts">${f.map(([l,v,d])=>`<div><span>${l}</span><b>${v}</b><em>${d}</em></div>`).join('')}</div>`;
   const facts=[],secs=parseTimeToSecs(run.time)||a.secs,pace=run.km>0&&secs>0?secs/run.km:null;
   if(a.gain!=null)facts.push(['Climb',`${a.gain}<small> m</small>`,a.loss!=null?`${a.loss} m down`:'']);
-  if(a.gap&&pace&&Math.abs(pace-a.gap)>=3)facts.push(['Hill-adjusted',`${fmtMS(a.gap)}<small>/km</small>`,`what the flat would have been`]);
+  if(a.gap&&!jump&&pace&&Math.abs(pace-a.gap)>=3)facts.push(['Hill-adjusted',`${fmtMS(a.gap)}<small>/km</small>`,`what the flat would have been`]);
   if(a.te)facts.push(['Training effect',`${a.te.toFixed(1)}`,`aerobic, ${_gmTeWord(a.te)}${a.tea>=1?` · anaerobic ${a.tea.toFixed(1)}`:''}`]);
   if(a.mov&&a.secs-a.mov>=60)facts.push(['Moving time',fmtRunDur(_gmDur(a.mov)),`stopped ${fmtRunDur(_gmDur(a.secs-a.mov))}`]);
   if(a.walk&&a.walk.secs>=30)facts.push(['Walk breaks',fmtRunDur(_gmDur(a.walk.secs)),a.walk.m?`${fmtKm(Math.round(a.walk.m/10)/100)} km walked`:'']);
@@ -21711,7 +21713,7 @@ function renderRunInsideCard(run){
   // The fastest stretches only when one is a PB or within about 2% of one: a stretch that's
   // nowhere near says nothing. The data stays either way: it powers the Hidden PB nudges.
   let fsShown=false;
-  if(a.fs){const H=garminHiddenPBs(),pbs=getRunPBs();
+  if(a.fs&&!jump){const H=garminHiddenPBs(),pbs=getRunPBs();
     const fs=GM_FS.filter(([k])=>a.fs[k]).map(([k,l,km])=>{const v=a.fs[k],best=H[k]&&H[k].act.id===a.id,whole=PB_DISTS.find(d=>Math.abs(d.km-km)<0.01),wp=whole&&pbs[whole.key][0];
       const refs=[wp&&wp.secs,H[k]&&H[k].act.id!==a.id?H[k].secs:null].filter(x=>x>0),ref=refs.length?Math.min(...refs):null;
       const beats=wp&&v<wp.secs-1,near=best||(ref&&v<=ref*1.02);
@@ -23917,6 +23919,12 @@ function runCard(run){
   const what=`${who}, ${fmtKm(km)} km${secs?` in ${_wrClock(secs)}`:''}`,same=r=>r===run||(r.date===ds&&r.loggedAt===run.loggedAt&&r.km===run.km),base={n:who,lbl:who,ds};
   // A race is a ticket
   if(type==='Race'&&secs){const r=_raceByDate(ds);if(!r||Math.abs(km-r.km)<=r.km*.15)return{...raceDoneCard(r||{name:(run.note||'').trim(),date:ds,km},run),big:true,ds,mini:['Raced it',_wrClock(secs),'',r&&r.name||`${fmtKm(km)} km`]};}
+  // The GPS jumped: no verdict until the distance is settled
+  const jp=_runJump(run);
+  if(jp)return{...base,k:'gps',bg:MO.paper,share:false,mini:['The GPS jumped',fmtMS(jp.t),'/km','One km of it'],draw(c){
+    c.h2(['The GPS','jumped']);c.num(fmtMS(jp.t),'/km',250,{z:140});c.para(`That's what one km says.${jp.top?` Your quickest moment was ${fmtMS(jp.top)}/km.`:''} Impressive, if it had happened.`,24,300,342);
+    const x=c.x,Y=430,q=c.e(.2,.9);x.strokeStyle=MO.ink;x.lineWidth=7;x.lineJoin=x.lineCap='round';x.beginPath();[[34,Y],[74,Y-22],[104,Y+14],[138,Y-8]].forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](a,b));x.stroke();x.strokeStyle=MO.fire;x.setLineDash([3,13]);x.beginPath();x.moveTo(138,Y-8);x.lineTo(138+118*q,Y-8-44*q);x.stroke();x.setLineDash([]);x.strokeStyle=MO.ink;x.beginPath();[[256,Y-52],[288,Y-24],[318,Y-46],[356,Y-20]].forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](a,b));x.stroke();
+    c.para(`Probably about ${fmtKm(jp.km)} km, not ${fmtKm(km)}. Say which on the run and it gets its verdict.`,24,520,342);}};
   const ach=getRunAchievement(run),pbs=getRunPBs(runs);
   // Quickest yet over a distance
   if(ach&&ach.rank===1&&/^New .* PB$/.test(ach.head)){
@@ -24001,7 +24009,7 @@ function _moShine(c,kind,tl,tr,inside,ft,sub){
 // o.today: Today's version (how it went is one tap away, and the day's gym session is in it); o.others: other runs that day
 function runResult(run,o={}){
   const C=_card(()=>runCard(run))||{k:'bank',bg:MO.sky,mini:['Run logged',run.time?fmtRunDur(run.time):'','','']},[h,n,u]=C.mini,bg=C.k==='ticket'?MO.ticket:C.bg,ink=C.k==='ticket'?MO.ink:C.ink||MO.ink;
-  const db=_card(()=>getRunDebrief(run))||{lines:[]},ach=_card(()=>getRunAchievement(run)),secs=parseTimeToSecs(run.time),km=+run.km||0,pace=secs&&km?`${fmtMS(Math.round(secs/km))}/km`:'',clock=secs?_wrClock(secs):'';
+  const gps=C.k==='gps',db=gps?{lines:[]}:_card(()=>getRunDebrief(run))||{lines:[]},ach=gps?null:_card(()=>getRunAchievement(run)),secs=parseTimeToSecs(run.time),km=+run.km||0,pace=secs&&km?`${fmtMS(Math.round(secs/km))}/km`:'',clock=secs?_wrClock(secs):'';
   const main=u==='km'?[clock,pace]:u==='/km'?[`${fmtKm(km)} km${clock?` in ${clock}`:''}`]:km?[`${fmtKm(km)} km`,pace]:[];
   const sub=[...main,_rcEffort(run).toLowerCase(),run.hr?`${run.hr} bpm`:'',run.fullEffort?'all out':'',run.carbs?`${run.carbs} g carbs`:''].filter(Boolean).join(', ');
   const g=C.g,X=g&&(()=>{const a=Math.min(g.spk,g.lo)-14,b=Math.max(g.spk,g.hi)+14;return v=>((v-a)/(b-a)*100).toFixed(1);})();
@@ -24013,7 +24021,7 @@ function runResult(run,o={}){
   const gyms=o.today?loadGymData().filter(q=>q.date===run.date):[];let next=o.next===false?'':db.tomorrow||'';
   const gy=gyms.map(q=>{const v=getSessionVerdict(q),S=(q.exercises||[]).flatMap(e=>(e.sets||[]).filter(x=>!x.warmup&&+x.reps>0)),vol=S.reduce((a,x)=>a+(+x.weight||0)*(+x.reps||0),0);if(v&&!next&&o.next!==false)next=v.tomorrow||'';
     return row('dumbbell',`${q.type||'Gym'}${v&&v.compared?`: ${v.up} of ${v.compared} lifts up`:' done'}`,[`${_wrS(S.length,'set')}`,vol?`${_wrN(vol)} kg`:'',v&&v.prs?_wrS(v.prs,'PR'):''].filter(Boolean).join(', '),'',"showPage('train');switchTrainTab('gym')");}).join('');
-  const body=[ach?row('medal',mh,ms,'var(--c-gold)'):'',!o.today&&L.length?`<div class="rn-t">${L.map(t=>`<p>${esc(t)}</p>`).join('')}</div>`:'',gy,o.others&&o.others.length?_rnRuns(o.others,'Also that day',!o.today):'',next?`<div class="rn-t rn-n"><p>${esc(next)}</p></div>`:'',sessAskHtml(run.date)].filter(Boolean).join('');
+  const body=[gpsAskHtml(run),ach?row('medal',mh,ms,'var(--c-gold)'):'',!o.today&&L.length?`<div class="rn-t">${L.map(t=>`<p>${esc(t)}</p>`).join('')}</div>`:'',gy,o.others&&o.others.length?_rnRuns(o.others,'Also that day',!o.today):'',next?`<div class="rn-t rn-n"><p>${esc(next)}</p></div>`:'',gps?'':sessAskHtml(run.date)].filter(Boolean).join('');
   const go=o.today?`<button onclick="openTodaysDebrief()">How it went</button>${o.day?`<button onclick="openDayModal('${run.date}')">The day in full</button>`:''}`:`<button onclick="openRunCard('${run.date}')">See the card</button><button onclick="openRunEdit(${_runIdx(run)})">Edit</button>`;
   return`<div class="rn"><div class="rn-h" style="background:${bg};color:${ink};"><div class="rn-top"><b>${esc(h)}</b><strong>${esc(n)}${u?`<small>${esc(u)}</small>`:''}</strong></div><div class="rn-s">${esc(sub)}</div>
       ${g?`<div class="rn-g"><i style="left:${X(g.lo)}%;right:${(100-X(g.hi)).toFixed(1)}%;"></i><b style="left:${X(g.spk)}%;"></b></div><div class="rn-l"><span>Quicker</span><span>${esc(g.lab)}</span><span>Slower</span></div>`:''}</div>
@@ -24068,7 +24076,7 @@ function gymPrCard(prs){
 
 // ── This morning ── the sun is as high as your readiness score
 function morningCard(r,chg){
-  const k=r.state.key,v=r.score,low=k==='recover',ds=r.ds,ill=!!(r.m&&Array.isArray(r.m.tags)&&r.m.tags.includes('ill')),bg={go:MO.volt,ready:MO.sky,pace:MO.amber,recover:MO.navy}[k],ink=low?'#fff':MO.ink,word={go:'Go.',ready:'Steady.',pace:'Ease off.',recover:'Back to bed.'}[k];
+  const k=r.state.key,v=r.score,low=k==='recover',ds=r.ds,ill=!!(r.m&&Array.isArray(r.m.tags)&&r.m.tags.includes('ill')),bg=RD_CARD[k],ink=low?'#fff':MO.ink,word={go:'Go.',ready:'Ready.',pace:'Ease off.',recover:'Back to bed.'}[k];
   const w=_card(()=>getCalendarWeek(0)),day=w&&w.days.find(x=>x.isToday),ctx=_card(()=>getTodayPlanContext())||{},ran=loadRunData().some(q=>q.date===ds),done=ctx.done||ran,R=day?(day.planned||[]).filter(x=>+x.km>0).sort((a,b)=>b.km-a.km)[0]:null,gym=day&&day.gym&&!loadGymData().some(s=>s.date===ds)?day.gym:null,moved=chg&&chg.v==='easy';
   const nm=R&&String(R.title||R.sub||R.type),plan=done?ran?'Already out and back.':'Today\'s is already done.':moved&&!R?gym?`${gym} instead, if you're up to it.`:'No run today.':R&&R.type==='Race'?`${R.title||'Race day'}. Today's the day.`:R?`${nm}, ${fmtKm(+R.km)} km${gym?`, then ${String(gym).toLowerCase()}`:''}.`:gym?`${gym} in the gym today.`:day||ctx.type==='Rest'||ctx.type==='Off'?'Rest day.':'Nothing planned.';
   const why=moved?(chg.to!=null?`The ${chg.was} has moved to ${DAY_NAMES[chg.to]}. The plan has shuffled itself.`:`Today was a ${chg.was}. The plan has let it go.`):done?'Sleep is the next job. You\'re good at that one.':low&&(R||gym)?(ill?'You said you\'re ill, so rest beats all of it. The plan will still be there.':'Only if you must, and gently. Skipping it costs you nothing.'):{go:R||gym?'The numbers are with you. Use them.':'Fully charged, with nowhere to be. Enjoy it.',ready:R||gym?'As planned. Nothing wrong, nothing special.':'Nothing wrong, nothing special.',pace:R||gym?'Do it, but keep something back.':'Good timing, that.',recover:'Exactly what you need.'}[k];

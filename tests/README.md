@@ -69,6 +69,7 @@ questions, a first step on Today for each part ticked (gone once done, or put aw
 
 `parts.js` adds, changes, switches off and brings back parts of the app long after set-up: someone who starts with just
 running, and a phone from before set-up. Each part's page must know if you're new to it, using it or coming back.
+With food off, a meal plan that's still saved mustn't reach Today's headline, and the Fuel line comes back.
 
     node tests/parts.js                      # must print "all good"
 

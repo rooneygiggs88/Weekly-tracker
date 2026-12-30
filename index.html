@@ -6922,9 +6922,9 @@ function dayMeals(d,isToday){
   return{type,label:MEAL_DAY_TYPES[type],training:dayTrainingLabel(d,sess),kcal:tot('kcal'),protein:tot('protein'),carbs:tot('carbs'),fat:tot('fat'),gap,need,eat,out,
     note:[M.type!==type?`Your plan has no ${MEAL_DAY_TYPES[type].toLowerCase()}, so this is your ${MEAL_DAY_TYPES[M.type].toLowerCase()}.`:'',shortNote].filter(Boolean).join(' '),rows:rows.map(r=>r.h).join('')};
 }
-// With a meal plan in, Today's food is the one source for what and when to eat: the Fuel line
+// With a meal plan in (and food switched on), Today's food is the one source for what and when to eat: the Fuel line
 // on the plan card steps aside so the two can't disagree.
-function _mealsCoverToday(){if(!state.mealPlan)return false;const cw=getCalendarWeek(0),d=cw&&cw.days.find(x=>x.isToday);return!!_mealsFor(d?mealDayType(d):'rest');}
+function _mealsCoverToday(){if(!state.mealPlan||!modOn('meals'))return false;const cw=getCalendarWeek(0),d=cw&&cw.days.find(x=>x.isToday);return!!_mealsFor(d?mealDayType(d):'rest');}
 // A perfect day (the track's three lanes closed): the sections that took work from you (today's run or
 // session done, every meal ticked eaten, the habits) wear gold. Nothing passive does.
 function _goldDay(){
@@ -7828,7 +7828,7 @@ function todayHeadline(readiness,_n,pick){
   const habitsLeft=hl.length===1&&hl[0].length<=16?`Just ${hl[0]} to go`:hl.length===2&&(hl[0]+hl[1]).length<=18?`${hl[0]} and ${hl[1]} to go`:`${hl.length} habit${hl.length===1?'':'s'} to go`;
   // The next meal still ahead today, if there's a meal plan
   let meal=null;
-  if(state.mealPlan&&d){try{const F=dayFood(d);if(F)meal=F.L.find(x=>!x.skip&&!x.m.none&&x.m.timing!=='during'&&x.t!=null&&x.t+45>=nowM&&!mealEaten(td,x.slot))||null;}catch(e){}}
+  if(state.mealPlan&&modOn('meals')&&d){try{const F=dayFood(d);if(F)meal=F.L.find(x=>!x.skip&&!x.m.none&&x.m.timing!=='during'&&x.t!=null&&x.t+45>=nowM&&!mealEaten(td,x.slot))||null;}catch(e){}}
   const mLab=meal?(meal.m.recovery||meal.m.timing==='post'?'Recovery food':meal.slot==='dinner'?'Dinner':{breakfast:'Breakfast',lunch:'Lunch',snack:'A snack',evening:'Supper',pre:'A snack'}[meal.m.timing]||'Food'):'';
   const mName=meal&&String(meal.m.name||'').trim().length<=18?String(meal.m.name||'').trim().toLowerCase():'';
   const fk=v=>fmtKm(Math.round(v*10)/10);

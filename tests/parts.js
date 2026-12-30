@@ -51,7 +51,17 @@ let bad=0;const ok=(v,m)=>{if(!v){bad++;console.log('  ✗ '+m);}};const SH='#se
     const p=await open('2026-12-24T18:00:00',{seed:true});ok(!(await p.starts()),'first steps on an old phone');const was=await p.evaluate(()=>{_flushState();return JSON.stringify(getCalendarWeek(0).days.map(d=>d.planned))+gymPerWeek();});
     await p.list();ok(/On now/i.test(await p.sh()),'the list');for(const k of PARTS){await p.part(k);const t=await p.sh();ok(!/undefined|NaN|null/.test(t),k+': '+t);}ok(await p.evaluate(()=>JSON.stringify(getCalendarWeek(0).days.map(d=>d.planned))+gymPerWeek())===was&&!(await p.evaluate(()=>state.app||state.parts||state.gymSet||state.books)),'looking changed something');
     await p.off('Nicotine');await p.part('Nicotine');await p.tap(SH+' button',/^(Bring it back|Just add it)$/);ok(await p.evaluate(()=>modOn('nicotine')&&!state.app),'nicotine back on an old phone');
-    await p.off('Gym');ok(await p.evaluate(()=>gymPerWeek())===0,'gym off');await p.part('Gym');await p.tap(SH+' .su-go');ok(await p.evaluate(()=>gymPerWeek())===2,'gym back at 2');await p.context().close();})()
+    await p.off('Gym');ok(await p.evaluate(()=>gymPerWeek())===0,'gym off');await p.part('Gym');await p.tap(SH+' .su-go');ok(await p.evaluate(()=>gymPerWeek())===2,'gym back at 2');await p.context().close();})(),
+  (async()=>{ // food switched off with a meal plan in: no meals in the headline, and the run card's Fuel line is back
+    const p=await open('2026-12-27T12:30:00',{seed:true}),fuel=()=>p.evaluate(()=>{showPage('today');renderToday();return/Fuel:/.test(document.getElementById('page-today').textContent);});
+    // every headline it could pick
+    const heads=()=>p.evaluate(()=>{const L=[],r=todayHeadline(null,'',a=>{L.push(...a);return a[0];});return[r,...L].join(' | ');}),FOOD=/pizza|dinner|food|snack|supper|lunch/i;
+    await p.evaluate(()=>{state.mealPlan=_parseMealPlan(JSON.stringify({dayTypes:Object.fromEntries(Object.keys(MEAL_DAY_TYPES).map(k=>[k,[{timing:'lunch',name:'Pizza',kcal:700},{timing:'dinner',name:'Pizza',kcal:800}]]))}));
+      const d=getCalendarWeek(0).days.find(x=>x.isToday);state.trainAtToday={ds:d.ds,m:17*60};saveState();});
+    ok(await p.evaluate(()=>getCalendarWeek(0).days.find(x=>x.isToday).planned.some(x=>+x.km>=4)),'this test needs a run planned today');
+    ok(!(await fuel()),'food on: the Fuel line should leave it to the meal plan');await p.off('Food planner');ok(await fuel(),'food off: no Fuel line');
+    await p.evaluate(()=>saveRunData([...loadRunData(),{date:dk(today()),km:14,time:'1:20:00',effort:'Long Run',ts:Date.now(),loggedAt:Date.now()}]));await p.at('2026-12-27T18:00:00');let h=await heads();ok(/done/.test(h)&&!FOOD.test(h),'food off, but the headline says: '+h);
+    await p.part('Food planner');await p.tap(SH+' .su-go');h=await heads();ok(await p.evaluate(()=>modOn('meals')&&!!state.mealPlan)&&FOOD.test(h),'food back on, but the headline says: '+h);await p.context().close();})()
   ].map(x=>x.catch(e=>ok(false,String(e.stack||e.message).split('\n').filter(l=>/Error|waiting|parts\.js/.test(l)).slice(0,4).join(' ')))));
   await b.close();srv.close();console.log(bad?`${bad} problem${bad===1?'':'s'}`:'all good');process.exitCode=bad?1:0;
 })();

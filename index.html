@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="346">
+<meta name="app-version" content="347">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2017,6 +2017,8 @@ body.wr-on{overflow:hidden;}
 .wr-grid button{padding:0;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #2d2c28;}
 .wr-grid canvas{display:block;width:100%;aspect-ratio:9/16;}
 .wr-deck>.wr-lk{display:block;width:100%;}
+/* On Today the goal card above already has it */
+#year-goal-wrap .ys-card .fin-re{display:none;}
 .fold-more.wr-open{background:var(--accent);color:var(--on-accent);text-align:center;}
 .wr-ban{position:relative;overflow:hidden;background:#d4ff3a;color:#0c0c0b;border-radius:var(--radius);padding:18px;margin-bottom:12px;}
 .wr-ban i{position:absolute;right:-14px;top:14px;font:800 190px/.8 var(--display);letter-spacing:-5px;transform:rotate(-7deg);opacity:.12;}
@@ -13230,7 +13232,7 @@ function renderYearCard(){
       <div data-mod="gym"><strong>${y.gym}</strong><span>gym sessions</span></div>
       <div><strong>${y.prs}</strong><span>new PRs</span></div>
     </div>
-    ${_yrNumbersBtn(y.year)}
+    ${_finBtn(y.year)}${_yrNumbersBtn(y.year)}
   </div>`;
 }
 // Straight to the year in figures, without going through the cards
@@ -15580,7 +15582,7 @@ function renderYearStoryCard(){
     <div class="ys-h">Every day of ${y}</div>
     ${yearHeatmap(y)}
     <button class="fold-more wr-open" onclick="openYearStory(${y})">Watch your ${y} →</button>
-    ${_yrNumbersBtn(y)}
+    ${_finBtn(y)}${_yrNumbersBtn(y)}
     ${rec&&rec.from>`${y}-01-07`?`<p class="ys-note">The app's log starts ${fmtD(rec.from)}; the ${fk(done)} km counts what you'd run before too.</p>`:''}
   </div>`;
 }
@@ -15877,7 +15879,7 @@ function goalMilestones(p){
   const sEv=fin?null:_stageEvent(p);
   if(sEv){_markCelebrated(sEv.key);fx.unshift(sEv);msgs.unshift(`🚩 ${sEv.label}`);}
   if(msgs.length){setTimeout(()=>{
-    if(fin&&fx.length)setTimeout(openFinishCard,0);   // the picture, once the fireworks are done
+    if(fin&&fx.length)setTimeout(()=>openFinishCard(),0);   // the picture, once the fireworks are done
     if(fx.length){fx[0].extra=extra;if(_gfxPlay(fx))return;}   // reduced motion: the toast below instead
     celebrate();if(big)setTimeout(celebrate,700);toastMsg(msgs.join(' · '),3600);},400);}
 }
@@ -16223,7 +16225,7 @@ function renderYearGoalCard(){
     <div class="year-goal-head"><span>${p.year} running goal</span><span>${fmt(p.g.targetKm)} km</span></div>
     ${finalLapHtml(p)}
     ${complete
-      ?`<div class="year-goal-big" style="color:var(--green);">Done.</div><div class="year-goal-sub">${fmt(p.done)}km run this year${p.done>p.g.targetKm?`, ${fmt(p.done-p.g.targetKm)}km over target`:''}.</div><button class="su-pill" style="margin:10px 0 4px;" onclick="event.stopPropagation();openFinishCard()">Your picture to share</button>`
+      ?`<div class="year-goal-big" style="color:var(--green);">Done.</div><div class="year-goal-sub">${fmt(p.done)}km run this year${p.done>p.g.targetKm?`, ${fmt(p.done-p.g.targetKm)}km over target`:''}.</div><button class="su-pill" style="margin:10px 0 4px;" onclick="event.stopPropagation();replayFinish(${p.year})">Watch the finish again</button>`
       :goalBigHtml(p.remaining)}
     <div class="year-goal-trackw">
       <div class="year-goal-track"><div class="year-goal-fill" style="width:${p.pct.toFixed(1)}%;"></div></div>
@@ -23937,7 +23939,7 @@ function nyCardHtml(){
   const R=_yearRuns(o),G=loadGymData().filter(q=>(q.date||'').startsWith(String(o))).length,done=p?p.done:sum(R),T=g&&g.year===o?g.targetKm:0,off=T-done,now=sum(_yearRuns(y)),seen=state.wrSeen===String(o);
   const how=!T?'':off<=0.5?`The ${n(T)} km goal: done.`:off<=15?`${n(Math.max(1,off))} km short of ${n(T)}. We'll call that a rounding error.`:`${n(off)} km short of ${n(T)}. It still happened, and it still counts.`;
   return`<div class="ny"><div class="ny-a"><i aria-hidden="true">${o}</i><span>That was ${o}</span><h3>${done>=1?`${n(done)}<small> km</small>`:`${G}<small> gym session${G===1?'':'s'}</small>`}</h3>
-      <p>${[R.length?_wrS(R.length,'run'):'',G&&done>=1?_wrS(G,'gym session'):''].filter(Boolean).join(', ')}${R.length||G&&done>=1?'. ':''}${how}</p><button class="go" onclick="openYearStory(${o})">${seen?'Watch it again':`Watch your ${o}`}</button>${T&&off<=0.05?`<button class="ny-pic" onclick="openFinishCard()">Your finish picture</button>`:''}</div>
+      <p>${[R.length?_wrS(R.length,'run'):'',G&&done>=1?_wrS(G,'gym session'):''].filter(Boolean).join(', ')}${R.length||G&&done>=1?'. ':''}${how}</p><button class="go" onclick="openYearStory(${o})">${seen?'Watch it again':`Watch your ${o}`}</button>${T&&off<=0.05?`<button class="ny-pic" onclick="replayFinish(${o})">Watch the finish again</button>`:''}</div>
     <div class="ny-b"><span>Now, ${y}</span><h3>${now>=0.05?`${fmtKm(Math.round(now*10)/10)}<small> km already</small>`:`0<small> km${today().getDate()===1?', same as everyone':' so far'}</small>`}</h3>${whatsNextCard(p,true)}<button class="ny-x" onclick="nyShut()">Not now</button></div></div>`;
 }
 function nyShut(){const y=today().getFullYear();state.nyShut=y;state.wrShut=String(y-1);saveState();renderToday();toastMsg(`Further down Today when you want it. Your ${y-1} is in Trends`,3500);}
@@ -23953,7 +23955,7 @@ function wrShut(){const N=_wrNow();if(!N)return;state.wrShut=N.id;saveState();re
 // Trends: the years before this one that have a story
 function renderPastYears(){
   const now=today().getFullYear(),Y=[...new Set([...loadRunData(),...loadGymData()].map(r=>+(r.date||'').slice(0,4)))].filter(y=>y>2000&&y<now&&_wrHas(y)).sort((a,b)=>b-a);
-  return Y.map(y=>`<div class="chart-card yr-card" onclick="openYearStory(${y})" role="button" tabindex="0"><div class="chart-card-header" style="margin-bottom:0;"><span class="chart-card-title">Your ${y}</span></div><button class="fold-more wr-open" onclick="event.stopPropagation();openYearStory(${y})">Watch your ${y} →</button>${_yrNumbersBtn(y)}</div>`).join('');
+  return Y.map(y=>`<div class="chart-card yr-card" onclick="openYearStory(${y})" role="button" tabindex="0"><div class="chart-card-header" style="margin-bottom:0;"><span class="chart-card-title">Your ${y}</span></div><button class="fold-more wr-open" onclick="event.stopPropagation();openYearStory(${y})">Watch your ${y} →</button>${_finBtn(y)}${_yrNumbersBtn(y)}</div>`).join('');
 }
 
 // ── THE FINISH, AS A PICTURE ──
@@ -23982,8 +23984,16 @@ function finishCard(p,pic){
     c.text("John o' Groats",LX,E[1]-8,29,{c:V,max:166});
   }};
 }
-async function openFinishCard(){
-  const p=getYearGoalProgress();if(!p||p.remaining>0)return;
+// A year's goal if it was finished: the one set now, or one kept from before a new goal took over
+function _finGoal(y){
+  const p=getYearGoalProgress();if(p&&(!y||p.year===y))return p.remaining>0?null:p;
+  const h=(state.goalHistory||[]).filter(x=>x.year===y&&x.done!=null).pop();return h&&h.done>=h.targetKm-.05?{year:y,g:{targetKm:h.targetKm}}:null;
+}
+// The whole finish again, whenever you like: the fireworks, then the picture and how it was done
+function replayFinish(y){const p=_finGoal(y);if(!p)return;haptic('light');_gfxPlay([{k:'finish',year:p.year,km:p.g.targetKm,label:'You did it'}]);openFinishCard(p.year);}
+function _finBtn(y){return _finGoal(y)?`<button class="fold-more fin-re" onclick="event.stopPropagation();replayFinish(${y})">Watch the finish again →</button>`:'';}
+async function openFinishCard(y){
+  const p=_finGoal(y);if(!p)return;
   const pic=state.profilePic?await _loadImg(state.profilePic).catch(()=>null):null,C=_card(()=>finishCard(p,pic));
   // Then how it was done: the claw back, and the month you ran most
   const D=_card(()=>_wrData(p.year)),more=D?WR_CARDS.filter(q=>(q.k==='claw'||q.k==='often')&&_card(()=>q.up(D))).sort((a,b)=>a.k<b.k?-1:1).map(q=>({...q,solo:true})):[];

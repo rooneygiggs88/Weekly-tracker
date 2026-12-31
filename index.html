@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="353">
+<meta name="app-version" content="354">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2006,6 +2006,11 @@ body.wr-on{overflow:hidden;}
 .wr-foot button{pointer-events:auto;}
 .wr-foot span{display:flex;align-items:center;gap:18px;}
 .wr .wr-go{font-family:var(--display);font-weight:700;font-size:18px;min-height:46px;padding:0 20px;border-radius:24px;background:var(--b1);color:var(--b2);display:flex;gap:8px;align-items:center;}
+.wr-pick{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;}
+.wr-pick>div{width:100%;max-width:480px;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:10px;}
+.wr .wr-pick button{display:flex;align-items:center;gap:18px;min-height:78px;padding:12px 20px;border-radius:20px;background:#f5f3ec;color:#0c0c0b;text-align:left;}
+.wr-pick i{flex:none;width:28px;border:3px solid #0c0c0b;border-radius:5px;}
+.wr-pick b{display:block;font:800 26px/1 var(--display);}.wr-pick em{display:block;font:500 14px/1.3 Inter,-apple-system,sans-serif;margin-top:4px;}.wr-pick span{display:block;}
 .wr-go svg{width:16px;height:16px;stroke-width:2;}
 .wr .wr-lk{font-family:var(--display);font-weight:700;font-size:18px;min-height:46px;text-decoration:underline;text-underline-offset:4px;}
 .wr-deck{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#0c0c0b;color:#f5f3ec;padding:calc(14px + env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom));}
@@ -23661,7 +23666,7 @@ function _wrPersona(D,min=WR_MIN){   // min: fewest runs worth a verdict
 // ── The pen ── every card draws in a space 390 wide and about 612 tall
 function _wrPen(x,t,ink){
   const F=(z,o)=>o.sans?`${o.w||500} ${z}px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif`:o.mono?`${o.w||500} ${z}px ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace`:`${o.it?'italic ':''}${o.w||800} ${z}px "Barlow Condensed","Arial Narrow",sans-serif`;
-  const c={x,t,ink,log:[],
+  const c={x,t,ink,log:[],pad:0,
     e:(d,u=.7)=>{const p=Math.max(0,Math.min(1,(t-d)/u));return 1-Math.pow(1-p,3);},
     wid(s,z,o={}){x.font=F(z,o);return x.measureText(s).width;},
     // o: w weight, c colour, a align, max widest it may be (shrinks to fit), sans, mono, it, free (left out of the layout check)
@@ -23670,7 +23675,7 @@ function _wrPen(x,t,ink){
     // Wrapped small print; gives back the last baseline
     para(s,px,py,max,o={}){const z=o.z||15,lh=o.lh||21,W=String(s).split(' ');o={sans:1,...o};let line='',y=py;const put=()=>{c.text(line,o.a==='center'?px+max/2:px,y,z,o);};
       W.forEach(w=>{const q=line?line+' '+w:w;if(line&&c.wid(q,z,o)>max){put();y+=lh;line=w;}else line=q;});put();return y;},
-    h2(lines,o={}){const z=o.z||46;let y=(o.y||0)+z*.78;lines.forEach((l,i)=>{if(i)y+=z*.94;c.text(l,24,y,z,{max:342});});return y;},
+    h2(lines,o={}){const z=o.z||46;let y=(o.y||0)+z*.78;lines.forEach((l,i)=>{if(i)y+=z*.94;c.text(l,24-c.pad,y,z,{max:342+2*c.pad});});return y;},
     // A huge number, counting up when n is given, with its unit; shrinks to fit
     num(v,unit,y,o={}){let z=o.z||176;const S=typeof v==='string'?v:_wrN(v),uz=o.uz||44,u=unit?c.wid(unit,uz)+9:0,w=c.wid(S,z),max=(o.max||342)-u;if(w>max)z*=max/w;const now=typeof v==='string'?v:_wrN(v*c.e(.05,.9)),X=o.x||21,w2=c.text(now,X,y,z,{c:o.c});if(unit)c.text(unit,X+w2+9,y,uz,{c:o.c});return y;},
     bar(px,py,w,h,col,r=4){if(w<=0||h<=0)return;x.fillStyle=col;x.beginPath();x.roundRect(px,py,w,h,typeof r==='number'?Math.min(r,w/2,h/2):r);x.fill();},
@@ -23792,15 +23797,15 @@ const WR_CARDS=[
     let y=246;const thin=[];Z.forEach(([n,b,k],i)=>{const h=D.zones[i]/T*316*c.e(.1,.9),H=D.zones[i];x.fillStyle=b;x.fillRect(-1000,y,2400,h+.6);const v=H>=1?`${_wrN(H)} hour${Math.round(H)===1?'':'s'}`:`${Math.round(H*60)} min`,full=D.zones[i]/T*316;
       if(full>=18){const z=full>60?26:17;c.text(n,24,y+h/2+z*.35,z,{w:700,c:k});c.text(v,366,y+h/2+z*.35,z,{w:700,a:'right',c:k});}else if(H>0)thin.push(`${n}: ${v}`);y+=h;});
     if(thin.length)c.para(thin.join('. ')+'.',24,590,342);}},
-  {k:'chase',n:'The chase',bg:'#f2efe7',ink:'#121210',up:D=>D.chase?D.chase.lo.v<-10?Math.min(90,50-D.chase.lo.v/3):54:0,draw(c,D){
+  {k:'chase',n:'The chase',wide:true,bg:'#f2efe7',ink:'#121210',up:D=>D.chase?D.chase.lo.v<-10?Math.min(90,50-D.chase.lo.v/3):54:0,draw(c,D){
     const C=D.chase,x=c.x,low=C.lo.v<-10,left=D.target-D.goalKm,end=C.fin?`${C.fin.ds===D.last&&!D.over?'finished today':`finished on ${_wrDate(C.fin.ds,1)}`}`:D.over?`ended the year ${_wrN(left)} km short`:`have ${_wrN(Math.ceil(left))} km to go`;
     // Finished, after a proper hole: the flat line is where you needed to be, the jagged one where you were, and the gap is measured
     const gap=-C.lo.v,hi=Math.max(0,C.hi.v);if(C.fin&&gap>=80&&hi<gap*.12&&C.lo.i/C.N>.45&&C.fin.i-C.lo.i>14){
-      const z=236,s=322/gap,X=i=>i/C.N*390,X0=X(C.lo.i),Y0=z+gap*s,big=`${_wrN(gap)} km`;let q=66;for(;q>30;q-=4){const L=X0-16-c.wid(big,q)-6;if(Math.min(...C.P.filter(p=>X(p.i)>=L&&X(p.i)<=X0).map(p=>-p.v*s))>q+34)break;}
-      if(q>30){c.h2([`You were ${big} behind`,'where you needed to',`be in ${WR_MONTHS[+C.lo.ds.slice(5,7)-1]}`]);const P=C.P.slice(0,Math.max(2,Math.ceil(C.P.length*c.e(.15,1.4)))),area=(col,a,b)=>{x.save();x.beginPath();x.rect(0,a,390,b-a);x.clip();x.fillStyle=col;x.beginPath();x.moveTo(X(P[0].i),z);P.forEach(p=>x.lineTo(X(p.i),z-p.v*s));x.lineTo(X(P[P.length-1].i),z);x.fill();x.restore();};
+      const p0=c.pad,full=c.full||0,L0=24-p0,R0=366+p0,z=236,s=322/gap,X=i=>-full+i/C.N*(390+2*full),X0=X(C.lo.i),Y0=z+gap*s,big=`${_wrN(gap)} km`;let q=p0?96:66;for(;q>30;q-=4){const L=X0-16-c.wid(big,q)-6;if(Math.min(...C.P.filter(p=>X(p.i)>=L&&X(p.i)<=X0).map(p=>-p.v*s))>q+34)break;}
+      if(q>30){c.h2([`You were ${big} behind`,'where you needed to',`be in ${WR_MONTHS[+C.lo.ds.slice(5,7)-1]}`],p0?{z:58}:{});const P=C.P.slice(0,Math.max(2,Math.ceil(C.P.length*c.e(.15,1.4)))),area=(col,a,b)=>{x.save();x.beginPath();x.rect(-300,a,1000,b-a);x.clip();x.fillStyle=col;x.beginPath();x.moveTo(X(P[0].i),z);P.forEach(p=>x.lineTo(X(p.i),z-p.v*s));x.lineTo(X(P[P.length-1].i),z);x.fill();x.restore();};
         area('#1f8a4c',0,z);area('#ff6a3d',z,900);x.strokeStyle='#121210';x.lineWidth=2.5;x.lineJoin='round';x.beginPath();P.forEach((p,i)=>x[i?'lineTo':'moveTo'](X(p.i),z-p.v*s));x.stroke();x.lineWidth=5;x.beginPath();x.moveTo(-300,z);x.lineTo(700,z);x.stroke();
-        const ly=z-Math.max(14,hi*s+7);c.text('Where you needed to be',24,ly,20,{w:700});if(X(C.fin.i)>330)c.text('Finished',366,ly,20,{w:700,a:'right'});
-        const ww=c.wid('Where you were',20,{w:700}),wy=z+Math.max(...C.P.filter(p=>X(p.i)<=30+ww).map(p=>-p.v*s))+34;if(wy<596)c.text('Where you were',24,wy,20,{w:700});
+        const ly=z-Math.max(14,hi*s+7);c.text('Where you needed to be',L0,ly,20,{w:700});if(X(C.fin.i)>330)c.text('Finished',R0,ly,20,{w:700,a:'right'});
+        const ww=c.wid('Where you were',20,{w:700}),wy=z+Math.max(...C.P.filter(p=>X(p.i)<=L0+6+ww).map(p=>-p.v*s))+34;if(wy<596)c.text('Where you were',L0,wy,20,{w:700});
         if(P.length>=C.lo.i-C.P[0].i){const g=c.e(1,.5),wk=Math.round((C.N-C.lo.i)/7);x.lineWidth=5;x.beginPath();x.moveTo(X0,z);x.lineTo(X0,z+(Y0-z)*g);x.stroke();x.fillStyle='#121210';x.beginPath();x.arc(X0,Y0,8,0,7);x.fill();x.globalAlpha=g;c.text(big,X0-14,z+q+16,q,{a:'right'});x.globalAlpha=1;
           c.text(_wrDate(C.lo.ds),X0-18,Y0+6,24,{a:'right'});if(wk>1)c.text(`${wk} weeks left`,X0-18,Y0+28,18,{w:700,a:'right'});}
         return;}}
@@ -23811,17 +23816,17 @@ const WR_CARDS=[
     area('#1f8a4c',0,z);area('#ff6a3d',z,900);x.strokeStyle='#121210';x.lineWidth=2.5;x.lineJoin='round';x.beginPath();P.forEach((p,i)=>x[i?'lineTo':'moveTo'](X(p.i),z-p.v*s));x.stroke();x.lineWidth=2;x.beginPath();x.moveTo(-300,z);x.lineTo(700,z);x.stroke();
     if(low&&n>=C.lo.i-C.P[0].i){const X0=X(C.lo.i),Y0=z-C.lo.v*s,l=X0+14+c.wid(`${_wrN(-C.lo.v)} km behind`,22,{w:700})>366;x.fillStyle='#121210';x.beginPath();x.arc(X0,Y0,6,0,7);x.fill();c.text(`${_wrN(-C.lo.v)} km behind`,l?Math.min(366,X0-12):Math.max(24,X0+12),Y0+24,22,{w:700,a:l?'right':'left'});}
     [0,3,6,9].forEach(m=>c.text(WR_MONTHS[m].slice(0,3),24+m*30,604,17,{w:700}));}},
-  {k:'claw',n:'The claw back',bg:'#ff6a3d',up:D=>D.claw?Math.min(95,72+D.claw.km/28):0,draw(c,D){
-    const W=D.claw,x=c.x;c.h2(['You ran']);c.num(W.km,'km',170,{z:154});c.text(`in ${W.wks} weeks`,24,216,48,{max:342});
+  {k:'claw',n:'The claw back',wide:true,bg:'#ff6a3d',up:D=>D.claw?Math.min(95,72+D.claw.km/28):0,draw(c,D){
+    const W=D.claw,x=c.x;p0=c.pad,L0=24-p0,R0=366+p0,LW=342+2*p0;c.h2(['You ran']);c.num(W.km,'km',p0?190:170,{z:p0?206:154,x:L0-3,max:LW,uz:p0?60:44});c.text(`in ${W.wks} weeks`,L0,p0?242:216,p0?54:48,{max:LW});
     // In something anyone can picture; shorter ways back count in halves or 10Ks
-    const [u,d]=[['marathons',42.195],['half marathons',21.0975],['10Ks',10]].find(q=>W.km/q[1]>=3)||['5Ks',5];c.text("That's the same as",24,250,24,{w:700});c.text(`${Math.floor(W.km/d)} ${u}`,24,294,46,{max:342});
+    const [u,d]=[['marathons',42.195],['half marathons',21.0975],['10Ks',10]].find(q=>W.km/q[1]>=3)||['5Ks',5];const mar=`${Math.floor(W.km/d)} ${u}`;if(p0){c.text("That's the same as",L0,286,30,{w:700});c.text(mar,L0+c.wid("That's the same as",30,{w:700})+10,286,44,{max:LW-c.wid("That's the same as",30,{w:700})-10});}else{c.text("That's the same as",24,250,24,{w:700});c.text(mar,24,294,46,{max:342});}
     // Seven days a bar, counted back from the finish, so the last ones are the way back
-    const B=[];for(let i=W.e.i;i>=0;i-=7)B.unshift({km:D.days.slice(Math.max(0,i-6),i+1).reduce((a,q)=>a+q.km,0),on:i-3>W.lo.i});const mx=Math.max(...B.map(b=>b.km),1),w=342/B.length,k=B.findIndex(b=>b.on);
-    B.forEach((b,i)=>{const h=b.km/mx*224*c.e(b.on?.8+(i-k)*.08:.1+i*.012);x.globalAlpha=b.on?1:.28;c.bar(24+i*w,540-h,w-1.6,h,'#0c0c0b',[2,2,0,0]);x.globalAlpha=1;});
+    const B=[];for(let i=W.e.i;i>=0;i-=7)B.unshift({km:D.days.slice(Math.max(0,i-6),i+1).reduce((a,q)=>a+q.km,0),on:i-3>W.lo.i});const mx=Math.max(...B.map(b=>b.km),1),w=LW/B.length,k=B.findIndex(b=>b.on);
+    B.forEach((b,i)=>{const h=b.km/mx*224*c.e(b.on?.8+(i-k)*.08:.1+i*.012);x.globalAlpha=b.on?1:.28;c.bar(L0+i*w,540-h,w-1.6,h,'#0c0c0b',[2,2,0,0]);x.globalAlpha=1;});
     // The trend: your average week before, then the kick up to your average week after
-    if(k>0&&W.now>W.was*1.15){const p=c.e(1.3,1),sx=24+k*w,y1=540-W.was/mx*224,y2=540-W.now/mx*224,r=Math.min(w*2.2,16);x.save();x.beginPath();x.rect(0,280,24+342*p+6,280);x.clip();x.lineCap=x.lineJoin='round';
-      [['#ff6a3d',10],['#fff8ec',5]].forEach(([q,l])=>{x.strokeStyle=q;x.lineWidth=l;x.beginPath();x.moveTo(26,y1);x.lineTo(sx-r,y1);x.bezierCurveTo(sx,y1,sx,y2,sx+r,y2);x.lineTo(364,y2);x.stroke();});x.fillStyle='#fff8ec';x.beginPath();x.arc(364,y2,8,0,7);x.fill();x.restore();}
-    const side=(v,t,X)=>{const n=_wrN(v),f=c.wid(n,58)+8,p=X?366-f-c.wid('km a week',19,{w:700}):24;c.text(n,p,594,58);c.text('km a week',p+f,574,19,{w:700});c.text(t,p+f,594,19,{w:700});};side(W.was,'before');side(W.now,'after',1);}},
+    if(k>0&&W.now>W.was*1.15){const p=c.e(1.3,1),sx=L0+k*w,y1=540-W.was/mx*224,y2=540-W.now/mx*224,r=Math.min(w*2.2,16);x.save();x.beginPath();x.rect(L0-20,280,LW*p+26,280);x.clip();x.lineCap=x.lineJoin='round';
+      [['#ff6a3d',10],['#fff8ec',5]].forEach(([q,l])=>{x.strokeStyle=q;x.lineWidth=l;x.beginPath();x.moveTo(L0+2,y1);x.lineTo(sx-r,y1);x.bezierCurveTo(sx,y1,sx,y2,sx+r,y2);x.lineTo(R0-2,y2);x.stroke();});x.fillStyle='#fff8ec';x.beginPath();x.arc(R0-2,y2,8,0,7);x.fill();x.restore();}
+    const side=(v,t,X)=>{const n=_wrN(v),f=c.wid(n,58)+8,p=X?R0-f-c.wid('km a week',19,{w:700}):L0;c.text(n,p,594,58);c.text('km a week',p+f,574,19,{w:700});c.text(t,p+f,594,19,{w:700});};side(W.was,'before');side(W.now,'after',1);}},
   {k:'lifted',n:'Lifting',bg:'#b88cff',up:D=>D.tonnes>=1&&D.gym>=5?D.gym>=30?64:42:0,draw(c,D){
     const T=D.tonnes,mx=Math.max(...D.lift),x=c.x,cmp=T>=25?`About ${_wrN(T/12.5)} double-decker buses, though not all at once.`:T>=12?`About ${_wrN(T/6)} elephants, though not all at once.`:`About ${_wrN(T/1.4)} small cars, though not all at once.`;
     c.h2(['You lifted']);c.num(T>=10?T:T.toFixed(1),'tonnes',172,{uz:40});c.para(`Across ${_wrS(D.gym,'session')}. ${cmp}`,24,206,342);
@@ -23877,7 +23882,7 @@ const WR_CARDS=[
       if(me){x.strokeStyle='#0c0c0b';x.lineWidth=4;x.beginPath();x.roundRect(X+2,Y+2,162.5,114,10);x.stroke();}});}},
   {k:'sum',n:'Your year',bg:'#0c0c0b',ink:'#f5f3ec',up:()=>100,draw(c,D){
     const x=c.x,V='#d4ff3a',G='#b9b5a9',mx=Math.max(.1,...D.days.map(q=>q[D.day])),run=D.km>=1,fin=D.target&&D.goalKm>=D.target-0.05;c.bar(24,0,342,596,'#161614',20);x.save();x.beginPath();x.roundRect(24,0,342,40,[20,20,0,0]);x.clip();x.fillStyle=V;for(let i=0;i<19;i++)x.fillRect(24+i*19,0,13,12);x.restore();
-    c.text(D.name?`${D.name}'s ${D.y}`:`My ${D.y}`,44,62,40,{max:302});c.num(run?D.km:D.gym,'',178,{z:134,c:V,max:302,x:42});c.text((run?'km run':'gym sessions')+(fin?', and a goal finished':D.over?'':', so far'),44,214,22,{w:700});
+    c.text(c.own?`${D.y}`:D.name?`${D.name}'s ${D.y}`:`My ${D.y}`,44,62,40,{max:302});c.num(run?D.km:D.gym,'',178,{z:134,c:V,max:302,x:42});c.text((run?'km run':'gym sessions')+(fin?', and a goal finished':D.over?'':', so far'),44,214,22,{w:700});
     D.days.forEach((q,i)=>{const v=q[D.day];if(!v)return;const h=62*v/mx*c.e(.1+i/700);x.fillStyle=v===mx?'#ff6a3d':'#f5f3ec';x.fillRect(44+i*302/D.days.length,296-h,1.1,h);});
     const hrs=D.runs.reduce((s,r)=>s+r.secs,0)/3600,S=[D.ran&&[_wrN(D.ran),D.ran===1?'day running':'days running'],D.longest&&[fmtKm(D.longest.km),'km, longest run'],D.tonnes>=10?[_wrN(D.tonnes),'tonnes lifted']:D.gym&&run?[_wrN(D.gym),'gym sessions']:null,D.gain>=300&&[_wrN(D.gain),'metres climbed'],hrs>=1&&[_wrN(hrs),'hours running'],!run&&D.sets&&[_wrN(D.sets),'working sets'],!run&&D.prs&&[_wrN(D.prs),D.prs===1?'new PR':'new PRs'],D.tro.length&&[_wrN(D.tro.length),'trophies won']].filter(Boolean).slice(0,4);
     S.forEach(([v,l],i)=>{const X=44+(i%2)*158,Y=364+Math.floor(i/2)*92;c.text(v,X,Y,60,{max:140});c.text(l,X,Y+21,14,{sans:1,c:G,max:142});});
@@ -23897,12 +23902,16 @@ function _wrPrint(D){
 let _wr=null;
 const _wrBg=(C,D)=>typeof C.bg==='function'?C.bg(D):C.bg;
 // Draws one card into a canvas w × h pixels wide. top and bottom are kept clear (in the card's own units); own puts the name on it.
+// Shapes to share: a post is 4:5 (what a feed shows whole), a story fills the phone. A card marked wide draws out to the sides of a
+// post (c.pad, the extra room each side); the rest sit in the middle. No name on either: a caption can say that
+const WR_SHAPES={post:[1080,1350,24,44],story:[1080,1920,34,52]};
 function _wrPaint(cv,C,D,w,h,t,top,bottom,own){
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
-  const x=cv.getContext('2d'),k=w/390,H=h/k,s=Math.min(1,(H-top-bottom)/612),y=top+Math.max(0,H-top-bottom-612*s)*.45,c=_wrPen(x,t,C.ink||'#0c0c0b');
-  x.setTransform(k,0,0,k,0,0);x.fillStyle=_wrBg(C,D);x.fillRect(0,0,390,H+1);x.save();x.translate(195-195*s,y);x.scale(s,s);C.draw(c,D);x.restore();
-  if(own&&C.k!=='sum'){const col=C.foot||C.ink||'#0c0c0b',n=c.log.length;c.text('FORM.',24,H-22,24,{it:1,c:col});if(!C.solo)c.text(D.own||(D.name?`${D.name}'s ${D.y}`:`My ${D.y}`),366,H-22,20,{w:700,a:'right',c:col,max:220});c.log.length=n;}
-  return c;
+  const x=cv.getContext('2d'),k=w/390,H=h/k,s=Math.min(1,(H-top-bottom)/612),y=top+Math.max(0,H-top-bottom-612*s)*.45,c=_wrPen(x,t,C.ink||'#0c0c0b'),side=195-195*s;
+  c.own=!!own;c.pad=own&&C.wide&&s<.9?(side+24*s-24)/s:0;c.full=c.pad?side/s:0;
+  x.setTransform(k,0,0,k,0,0);x.fillStyle=_wrBg(C,D);x.fillRect(0,0,390,H+1);x.save();x.translate(side,y);x.scale(s,s);C.draw(c,D);x.restore();
+  if(own&&C.k!=='sum'){const col=C.foot||C.ink||'#0c0c0b',n=c.log.length,post=s<.9,X=post&&!c.pad?side+24*s:24,Y=H-(post?17:22);c.text('FORM.',X,Y,post?20:24,{it:1,c:col});if(!C.solo&&D.own)c.text(D.own,390-X,Y,post?16:20,{w:700,a:'right',c:col,max:220});c.log.length=n;}
+  c.view={s,side,y,H};return c;
 }
 function _wrPick(D){
   const S=WR_CARDS.map((C,i)=>({C,i,s:_card(()=>C.up(D))||0})).filter(q=>q.s),must=S.filter(q=>q.s>=100),more=S.filter(q=>q.s>0&&q.s<100).sort((a,b)=>b.s-a.s).slice(0,WR_STORY-must.length);
@@ -23929,7 +23938,7 @@ function _wrUp(S,label){
   // Tap the right to go on and the left to go back; a swipe turns the card too, and isn't also a tap
   let x0=null,sw=false;el.querySelectorAll('.wr-zone').forEach(z=>{z.addEventListener('pointerdown',v=>{x0=v.clientX;sw=false;z.setPointerCapture(v.pointerId);});z.addEventListener('pointerup',v=>{const d=x0==null?0:v.clientX-x0;x0=null;if(Math.abs(d)>45){sw=true;_wrGo(d<0?1:-1);}});z.addEventListener('click',()=>{if(!sw)_wrGo(+z.dataset.go,true);sw=false;});});
 }
-function _wrKey(e){if(!_wr||_wr.busy)return;if(e.key==='Escape')_wrX();else if(_wr.deck)return;else if(e.key==='ArrowRight')_wrGo(1);else if(e.key==='ArrowLeft')_wrGo(-1);}
+function _wrKey(e){if(!_wr||_wr.busy)return;if(document.querySelector('.wr-pick')){if(e.key==='Escape')_wrPickX();return;}if(e.key==='Escape')_wrX();else if(_wr.deck)return;else if(e.key==='ArrowRight')_wrGo(1);else if(e.key==='ArrowLeft')_wrGo(-1);}
 function _wrSize(){if(_wr&&!_wr.busy&&!_wr.deck)_wrShow(true);}
 function _wrGo(d,tap){
   if(!_wr||_wr.busy)return;const M=_wr.M,i=_wr.i+d;if(i<0)return;
@@ -23965,9 +23974,14 @@ function _wrClose(){
   if(S.back&&S.back.isConnected)S.back.focus({preventScroll:true});
   if(S.M&&S.M.done)S.M.done();
 }
-async function _wrShare(){
-  const S=_wr;if(!S||S.sharing)return;S.sharing=true;document.body.classList.add('wr-sh');const C=S.list[S.i],cv=document.createElement('canvas');
-  try{_wrPaint(cv,C,S.D,1080,1920,99,34,52,true);await _shareCanvas(cv,S.M?`${C.k}.png`:`${S.y}-${C.k}.png`,S.M?S.M.label:`My ${S.y}`);}finally{S.sharing=false;}
+function _wrShare(){
+  const S=_wr;if(!S||S.sharing)return;_wrPickX();haptic('light');const d=document.createElement('div');d.className='wr-pick';d.setAttribute('role','dialog');d.setAttribute('aria-label','Share as');d.onclick=e=>{e.stopPropagation();if(e.target===d)_wrPickX();};
+  d.innerHTML=`<div><button onclick="_wrSend('post')"><i style="height:35px"></i><span><b>Post</b><em>Fits the Instagram feed</em></span></button><button onclick="_wrSend('story')"><i style="height:50px"></i><span><b>Story</b><em>Fills the whole screen</em></span></button></div>`;S.el.appendChild(d);d.querySelector('button').focus({preventScroll:true});
+}
+function _wrPickX(){const d=document.querySelector('.wr-pick');if(d)d.remove();return!!d;}
+async function _wrSend(shape){
+  const S=_wr;_wrPickX();if(!S||S.sharing)return;S.sharing=true;document.body.classList.add('wr-sh');const C=S.list[S.i],cv=document.createElement('canvas'),[w,h,a,b]=WR_SHAPES[shape],nm=(S.M?C.k:`${S.y}-${C.k}`)+(shape==='story'?'-story':'');
+  try{_wrPaint(cv,C,S.D,w,h,99,a,b,true);await _shareCanvas(cv,nm+'.png',S.M?S.M.label:`My ${S.y}`);}finally{S.sharing=false;}
 }
 // A drawn picture to the phone's share sheet, or saved where sharing files isn't supported
 async function _shareCanvas(c,name,title){

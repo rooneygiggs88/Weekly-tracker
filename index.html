@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="352">
+<meta name="app-version" content="353">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -5767,7 +5767,7 @@ function _getCalendarWeek(weekOffset){
   const tType=[0,1,2,3,4,5,6].map(i=>tRun[i]?(wdo[i]!==undefined?wdo[i]:weekOffset===0?runTypeThisWeek(i):getWeekPlanRunType(i)):null);
   const rawG=i=>tmpl?(tmpl[i]==='Run'?(state.weekPlanGym||[])[i]:tmpl[i]):null;
   const ovT=i=>{const o=weekOffset===0?getPlanOverride():null;return o&&o.types&&o.types[i]!=null;};
-  const tGym=[0,1,2,3,4,5,6].map(i=>!tmpl?null:_isAutoGym(rawG(i))&&!ovT(i)?'Gym':weekOffset===0?gymTypeThisWeek(i):GYM_PLAN_TYPES.has(tmpl[i])?tmpl[i]:tmpl[i]==='Run'?getWeekPlanGym(i):null);
+  const tGym=[0,1,2,3,4,5,6].map(i=>!tmpl||(_gymOff()&&!ovT(i))?null:_isAutoGym(rawG(i))&&!ovT(i)?'Gym':weekOffset===0?gymTypeThisWeek(i):GYM_PLAN_TYPES.has(tmpl[i])?tmpl[i]:tmpl[i]==='Run'?getWeekPlanGym(i):null);
   const days=[0,1,2,3,4,5,6].map(i=>{const ds=dk(addDays(mon,i));return{i,ds,past:ds<td,isToday:ds===td,done:runs.filter(r=>r.date===ds),planned:[],gym:null,note:''};});
   // A race last week (on Sunday) or earlier this week sets up recovery days.
   const raceBefore=getRaces().filter(r=>r.date<monK&&r.date>=dk(addDays(mon,-3)))[0];
@@ -5945,6 +5945,8 @@ function _uwDay(i){
   const gym=t==='Run'?((state.weekPlanGym||[])[i]||null):(_UW_GYM.includes(t)||t==='Custom'?t:null);
   return{run,gym};
 }
+// Gym days stay saved while gym is off, but aren't shown
+function _uwShow(i){const u=_uwDay(i);if(_gymOff())u.gym=null;return u;}
 function getWeekPlanRunTypeRaw(i){return(state.weekPlanRunType&&state.weekPlanRunType[i])||getWeekPlanRunType(i);}
 function setUsualDay(i,kind,val,e){
   if(e)e.stopPropagation();
@@ -6046,7 +6048,7 @@ function renderUsualWeek(){
   }
   const has=Array.isArray(state.weekPlan);
   const chips=nm.map((n,i)=>{
-    const u=has?_uwDay(i):{run:null,gym:null};
+    const u=has?_uwShow(i):{run:null,gym:null};
     const main=u.run?(u.run==='Intervals'?'Ints':u.run==='Auto'?'Run':u.run):u.gym?(u.gym==='Gym'?'Gym':u.gym):'Rest';
     const cls=u.run?(u.run==='Auto'?'easy':u.run.toLowerCase()):u.gym?'gym':'rest';
     const sub=u.run==='Auto'?'coach picks':u.run&&u.gym?`+ ${u.gym==='Gym'?'gym':u.gym.toLowerCase()}`:u.gym==='Gym'&&!u.run?'auto':'';
@@ -6059,7 +6061,7 @@ function renderUsualWeek(){
     ed=`<div class="uw-ed" onclick="event.stopPropagation()">
       <div class="uw-ed-h">${DAY_NAMES[i]}s</div>
       <div class="uw-ed-row"><span>Run</span>${seg('run',[[null,'None'],['Auto','Coach picks'],..._UW_RUN.map(x=>[x,x==='Intervals'?'Ints':x])],u.run)}</div>
-      <div class="uw-ed-row"><span>Gym</span>${seg('gym',[[null,'None'],['Gym','Coach picks'],['Strength','Strength'],['Size','Size'],['Pump','Pump'],...(['Push','Pull','Legs','Core'].includes(u.gym)?[[u.gym,u.gym]]:[])],u.gym)}</div>
+      ${_gymOff()?'':`<div class="uw-ed-row"><span>Gym</span>${seg('gym',[[null,'None'],['Gym','Coach picks'],['Strength','Strength'],['Size','Size'],['Pump','Pump'],...(['Push','Pull','Legs','Core'].includes(u.gym)?[[u.gym,u.gym]]:[])],u.gym)}</div>`}
     </div>`;
   }
   const runs=has?state.weekPlan.filter(t=>t==='Run').length:0;
@@ -12536,7 +12538,7 @@ function buildCoachSummary(){
   if(yg&&yg.isCurrentYear)L.push(`Year running goal: ${Math.round(yg.done)} of ${yg.g.targetKm} km, ${Math.round(yg.remaining)} to go.`);
   const imp=getHabitImpacts().filter(f=>!f.pending&&f.size!=='none');
   if(imp.length)L.push(`\nHabit patterns (next-morning readiness): ${imp.map(f=>`${f.label} ${f.better?'better':'worse'}${f.size==='possible'?' (possible)':''}`).join('; ')}.`);
-  if(Array.isArray(state.weekPlan))L.push(`\nWeekly plan Mon-Sun: ${state.weekPlan.map((t,i)=>t==='Run'?`Run (${getWeekPlanRunType(i)})${getWeekPlanGym(i)?' + '+getWeekPlanGym(i):''}`:(t||'Rest')).join(', ')}.`);
+  if(Array.isArray(state.weekPlan))L.push(`\nWeekly plan Mon-Sun: ${state.weekPlan.map((t,i)=>t==='Run'?`Run (${getWeekPlanRunType(i)})${getWeekPlanGym(i)?' + '+getWeekPlanGym(i):''}`:_gymOff()&&(t==='Gym'||GYM_PLAN_TYPES.has(t))?'Rest':(t||'Rest')).join(', ')}.`);
   return L.join('\n');
 }
 function copyCoachSummary(){
@@ -20589,7 +20591,7 @@ function _planWeekKey(){return dk(getMonday(today()));}
 function getPlanOverride(){return(state.planOverrides&&state.planOverrides[_planWeekKey()])||null;}
 // Double days: a Run day can also carry a gym session (state.weekPlanGym[i]), so the plan
 // can say "Tempo + Push". gymTypeThisWeek is the gym session planned that day either way.
-function getWeekPlanGym(i){const t=state.weekPlanGym&&state.weekPlanGym[i];return t==='Gym'?_coachGymType():GYM_PLAN_TYPES.has(t)?t:null;}
+function getWeekPlanGym(i){if(_gymOff())return null;const t=state.weekPlanGym&&state.weekPlanGym[i];return t==='Gym'?_coachGymType():GYM_PLAN_TYPES.has(t)?t:null;}
 // A "coach picks" gym day reads as the session the gym coach scores highest right now
 // (muscle sets short, days since, lift momentum), so everything that asks "what's the
 // gym session" gets a real answer. Cached briefly: it's asked a lot per render.
@@ -20664,7 +20666,9 @@ function _coachDays(offset){
   }):null;
   _cdCache={k,t:Date.now(),v};return v;
 }
-function planTypeThisWeek(i){const c=_coachDays(0);if(c)return c[i].type;const o=getPlanOverride();const t=o&&o.types&&o.types[i]!=null?o.types[i]:Array.isArray(state.weekPlan)?state.weekPlan[i]||null:null;return t==='Gym'?_coachGymType():t;}
+function planTypeThisWeek(i){const c=_coachDays(0);if(c)return c[i].type;const o=getPlanOverride(),own=o&&o.types&&o.types[i]!=null,t=own?o.types[i]:Array.isArray(state.weekPlan)?state.weekPlan[i]||null:null;if(!own&&_gymOff()&&(t==='Gym'||GYM_PLAN_TYPES.has(t)))return'Rest';return t==='Gym'?_coachGymType():t;}
+// Gym part off, or on with no target ("log it whenever you like"): a usual week from before must not still ask for gym
+function _gymOff(){return gymPerWeek()===0;}
 function runTypeThisWeek(i){const c=_coachDays(0);if(c)return c[i].runType||'Easy';const o=getPlanOverride();if(o&&o.runTypes&&o.runTypes[i]!=null)return o.runTypes[i];return getWeekPlanRunType(i);}
 let _planUndo=null;
 function swapPlanDaysThisWeek(i,j){
@@ -20851,7 +20855,7 @@ function _gcPlanDay(n){
   if(j>=0&&j<7)return{type:planTypeThisWeek(j),runType:runTypeThisWeek(j),gym:gymTypeThisWeek(j),day:DAY_NAMES[j]};
   const k=((j%7)+7)%7;
   const t=Array.isArray(state.weekPlan)?state.weekPlan[k]||null:null;
-  const tt=t==='Gym'?_coachGymType():t;
+  const tt=_gymOff()&&(t==='Gym'||GYM_PLAN_TYPES.has(t))?'Rest':t==='Gym'?_coachGymType():t;
   return{type:tt,runType:getWeekPlanRunType(k),gym:GYM_PLAN_TYPES.has(tt)?tt:tt==='Run'?getWeekPlanGym(k):null,day:DAY_NAMES[k]};
 }
 // The upper-body day that's waited longest - offered when legs would clash with running.
@@ -21891,7 +21895,7 @@ function renderWeekPlanSection(){
       <button class="btn-secondary" style="width:100%;" onclick="openUsualWeek()">Edit on Today</button></div>`;
   }
   const has=Array.isArray(state.weekPlan);
-  const row=has?nm.map((n,i)=>{const u=_uwDay(i);const m=u.run?(u.run==='Intervals'?'Ints':u.run):u.gym||'Rest';return`<div class="uw-chip ${u.run?u.run.toLowerCase():u.gym?'gym':'rest'}" style="cursor:default;"><span>${n}</span><b>${m}</b><em>${u.run&&u.gym?'+ '+(u.gym==='Gym'?'gym':u.gym.toLowerCase()):''}</em></div>`;}).join(''):'';
+  const row=has?nm.map((n,i)=>{const u=_uwShow(i);const m=u.run?(u.run==='Intervals'?'Ints':u.run):u.gym||'Rest';return`<div class="uw-chip ${u.run?u.run.toLowerCase():u.gym?'gym':'rest'}" style="cursor:default;"><span>${n}</span><b>${m}</b><em>${u.run&&u.gym?'+ '+(u.gym==='Gym'?'gym':u.gym.toLowerCase()):''}</em></div>`;}).join(''):'';
   return`<div class="chart-card" style="margin-bottom:10px;"><div class="chart-card-header"><span class="chart-card-title">Your usual week</span></div>
     ${has?`<div class="uw-row" style="margin-bottom:10px;">${row}</div>`:''}
     <p style="font-size:13px;line-height:1.5;color:var(--text2);margin:0 0 10px;">Your week now lives on the Plan card on Today: set your run days, long and tempo days and gym days there, and the coach plans the distances around them.</p>

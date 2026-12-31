@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="348">
+<meta name="app-version" content="350">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -2773,7 +2773,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}
 html.mod-off-gym [data-mod~="gym"],html.mod-off-habits [data-mod~="habits"],html.mod-off-meals [data-mod~="meals"],
 html.mod-off-nicotine [data-mod~="nicotine"],html.mod-off-body [data-mod~="body"]{display:none!important;}
 html.mod-off-gym .ql-big{grid-template-columns:1fr;}
-#goal-stack:not(:has(.goal-chip)){display:none;}
+#goal-stack:not(:has(.goal-chip,.hab-paused)){display:none;}
 html.mod-off-gym .me-stats{grid-template-columns:repeat(3,1fr);}
 html.mod-off-gym .yr-teaser{grid-template-columns:repeat(2,1fr);}
 .ql-small{grid-template-columns:repeat(auto-fit,minmax(0,1fr));}
@@ -2919,6 +2919,7 @@ html.mod-off-books [data-mod~="books"]{display:none!important;}
 .tr-t b{font-size:19px;font-weight:700;}.tr-t i{font-weight:500;color:var(--text2);}.tc-next-top b{font-size:18px;font-weight:700;}.tc-n{font-size:14px;font-weight:600;}
 .tc-chip,.tw-off,.rd-info,.me-share,.ap-change,.gpc-off .on,.wd-t{font-family:var(--display);font-weight:700;font-size:15px;}.tc-chip,.rd-info,.me-share,.ap-change{border:0;background:var(--surface2);color:var(--text);}.tc-chip.on{background:var(--accent);color:var(--on-accent);}.tw-off{border:0;font-size:18px;}
 .gpc-ss button{border:0;font:700 15px/1.2 var(--display);}.me-avatar{font-family:var(--display);}
+.hab-paused{display:flex;align-items:center;justify-content:space-between;gap:12px;font:700 17px/1.2 var(--display);color:var(--text2);}
 .mini-b{flex-shrink:0;border:0;border-radius:16px;padding:7px 13px;background:var(--surface2);color:var(--text);font:700 15px/1.2 var(--display);cursor:pointer;}
 .rd-run-hint span,.today-plan-advice{color:inherit;}
 .rl-day{padding:6px 2px!important;}
@@ -3092,6 +3093,7 @@ html.mod-off-books [data-mod~="books"]{display:none!important;}
     <label class="modal-label">Count from</label>
     <input class="modal-input" id="goal-effective-from" type="date">
     <button class="btn-primary" onclick="saveGoal()" style="margin-bottom:10px;">Save goal</button>
+    <button class="btn-secondary" style="width:100%;margin-bottom:10px;" id="goal-pause-btn" onclick="const g=(state.customGoals||[]).find(x=>x.id===editingGoalId);if(g){closeModal('goal-modal');pauseHabits(g.id,!_pausedNow(g));}">Pause it</button>
     <button class="btn-ghost" style="width:100%;" id="goal-delete-btn" onclick="deleteGoal()" style="display:none;">Delete goal</button>
     <button class="btn-ghost" style="width:100%;" onclick="closeModal('goal-modal')">Cancel</button>
   </div>
@@ -3981,7 +3983,25 @@ function goalDone(ds,g){
   }
   return getSessionDone(ds,g.id);
 }
-function goalsActiveOn(ds){return allDailyGoals().filter(g=>!g.effectiveFrom||g.effectiveFrom<=ds);}
+function goalsActiveOn(ds){return allDailyGoals().filter(g=>(!g.effectiveFrom||g.effectiveFrom<=ds)&&!_habPaused(g,ds));}
+// ── Pausing a habit ── pauses are {from,to} days, to left out while it's still paused. A paused day isn't asked for and isn't
+// missed: scores, streaks and trends all step over it. One you ticked anyway still counts. Steps are built in, so theirs live apart
+function _pauses(g){return(g.id==='steps'?(state.habPause||{}).steps:g.pauses)||[];}
+function _inPause(g,ds){return _pauses(g).some(p=>ds>=p.from&&(!p.to||ds<=p.to));}
+function _habPaused(g,ds){return _pauses(g).length>0&&_inPause(g,ds)&&!goalDone(ds,g);}
+function _pausedNow(g){return _pauses(g).find(p=>!p.to)||null;}
+function _pausable(){return[...(stepsOn()?BUILTIN_DAILY:[]),...(state.customGoals||[])];}
+function _setPause(g,on){
+  const now=_pausedNow(g);if(!!now===on)return;let L=_pauses(g).slice();
+  if(on)L.push({from:dk(today())});
+  else{const y=dk(addDays(today(),-1));L=L.filter(p=>p!==now);if(now.from<=y)L.push({from:now.from,to:y});}   // paused and back the same day: never happened
+  if(g.id==='steps')state.habPause={...(state.habPause||{}),steps:L};else{const c=(state.customGoals||[]).find(x=>x.id===g.id);if(c)c.pauses=L;}
+}
+function pauseHabits(ids,on){   // ids: one habit's, or 'all'
+  const G=_pausable().filter(g=>(ids==='all'||g.id===ids)&&!!_pausedNow(g)!==on);if(!G.length)return;
+  const ticked=on&&G.some(g=>goalDone(dk(today()),g));G.forEach(g=>_setPause(g,on));saveState();haptic(on?'light':'success');
+  const w=G.length===1?G[0].name:'Habits';toastMsg(on?`${w} paused${ticked?' from tomorrow':''}. Your streak${G.length===1?'':'s'} will wait`:`${w} ${G.length===1?'is':'are'} back`,3000);renderToday();refreshActivePage();
+}
 // Current consecutive-day streak for a daily goal, counted back from today. If today isn't
 // logged yet the streak still counts from yesterday - the day isn't over, so an unfinished
 // today shouldn't read as a broken streak.
@@ -3993,26 +4013,28 @@ function getGoalStreak(g){return getGoalStreakInfo(g).streak;}
 // missing it would end the streak (yesterday was already missed, or this week's skip is
 // gone); skipUsed when this week's skip has been spent but today is safely done.
 function getGoalStreakInfo(g){
-  const now=today();
+  // The day before, stepping over any it was paused
+  const back=d=>{let p=addDays(d,-1);for(let n=0;n<3650&&_habPaused(g,dk(p));n++)p=addDays(p,-1);return p;};
+  const now=today(),yest=back(now);
   const doneToday=goalDone(dk(now),g);
-  let d=doneToday?now:addDays(now,-1);
+  let d=doneToday?now:yest;
   let streak=0;
   const skipped={};
   while(streak<3650){
     const ds=dk(d);
     if(g.effectiveFrom&&g.effectiveFrom>ds)break;
     if(!goalDone(ds,g)){
-      const wk=dk(getMonday(d)),prev=addDays(d,-1);
-      if(streak===0&&ds!==dk(addDays(now,-1)))break;
+      const wk=dk(getMonday(d)),prev=back(d);
+      if(streak===0&&ds!==dk(yest))break;
       if(skipped[wk]||!goalDone(dk(prev),g)||(g.effectiveFrom&&g.effectiveFrom>dk(prev)))break;
       skipped[wk]=true;d=prev;continue;
     }
     streak++;
-    d=addDays(d,-1);
+    d=back(d);
   }
   const skipThisWeek=!!skipped[dk(getMonday(now))];
-  const yesterdayMissed=!goalDone(dk(addDays(now,-1)),g);
-  const atRisk=streak>0&&!doneToday&&(skipThisWeek||yesterdayMissed);
+  const yesterdayMissed=!goalDone(dk(yest),g);
+  const atRisk=streak>0&&!doneToday&&!_habPaused(g,dk(now))&&(skipThisWeek||yesterdayMissed);
   return{streak,atRisk,skipUsed:streak>0&&skipThisWeek&&!atRisk};
 }
 function streakChipHtml(g,ds){
@@ -4034,7 +4056,7 @@ function getWeekScore(){
 // plus any custom weekly goals) hit its target - same target logic as getWeeklyQuota,
 // just replayed backwards week by week instead of only the current week.
 function getWeeklyQuotaForWeek(mon){
-  const goals=allSessionGoals();
+  const goals=allSessionGoals().filter(g=>![0,1,2,3,4,5,6].some(i=>_inPause(g,dk(addDays(mon,i)))));
   return goals.map(g=>{
     const target=(state.builtinTargets&&state.builtinTargets[g.id])||g.weeklyTarget||3;
     let done=0;
@@ -4088,7 +4110,7 @@ function getWeekVsAverage(){
 }
 function getWeeklyQuota(){
   const now=today();const mon=getMonday(now);
-  const goals=allSessionGoals();
+  const goals=allSessionGoals().filter(g=>!_pausedNow(g));
   return goals.map(g=>{
     const target=(state.builtinTargets&&state.builtinTargets[g.id])||g.weeklyTarget||3;
     let done=0;
@@ -5258,8 +5280,8 @@ function renderTodayRings(readiness){
   // the readiness card); the score itself is the number underneath. A score can't be raised
   // during the day, so it can't be a lane you fill.
   const rcCol=R.recover.cta?'var(--ring-recover)':(R.recover.col||'var(--ring-recover)');
-  // Habits switched off on this phone: a two-lane track
-  const rings=[{k:'train',col:'var(--ring-train)',d:R.train},{k:'recover',col:rcCol,d:R.recover},{k:'habits',col:'var(--ring-habits)',d:R.habits}].filter(x=>x.k!=='habits'||modOn('habits'));
+  // Habits switched off on this phone, or all paused: a two-lane track
+  const rings=[{k:'train',col:'var(--ring-train)',d:R.train},{k:'recover',col:rcCol,d:R.recover},{k:'habits',col:'var(--ring-habits)',d:R.habits}].filter(x=>x.k!=='habits'||modOn('habits')&&(R.habits.t||!allDailyGoals().length));
   // Each lane fills from where it last showed (empty on opening), overshoots a touch and
   // settles; one that hasn't moved stays still.
   const lanes=rings.map((x,i)=>{const [lx,ly,w,h]=TRACK_BIG[i],rx=h/2,c=2*(w-h)+Math.PI*h,off=c*(1-x.d.pct),k='ring-'+x.k,was=_shownNums[k]!=null?_shownNums[k]:0;_shownNums[k]=x.d.pct;
@@ -7971,6 +7993,7 @@ function renderToday(){
     if(!msg&&(rk==='recover'||rk==='pace')&&habitScore<50)msg=pickMsg(rk==='recover'?[
       `Easy does it today${_n}.`,`Recovery day${_n}. Doing less is the job.`,`Go gently today${_n}.`,`Rest is part of the plan${_n}.`]:[
       `Steady today${_n}.`,`Nothing heroic today${_n}.`,`Gentle does it${_n}.`,`Keep it civil today${_n}.`]);
+    if(!msg&&!goalsActiveOn(dk(now)).length)msg=pickMsg([`Morning${_n}.`,`Afternoon${_n}.`,`Evening${_n}.`].map((h,i)=>i===_tod?[`${h} Nothing on the list.`,`${h} The day is all yours.`]:[])[_tod]);
     if(!msg){const t=habitScore===100?'perfect':habitScore>=75?'strong':habitScore>=50?'halfway':habitScore>0?'started':'zero';msg=pickMsg(_msgs[t][_tod]);}
     habitsEl.textContent=msg;
   }
@@ -8268,7 +8291,8 @@ function _orderToday(r,viewingToday){
 function _habMany(){return goalsActiveOn(dk(today())).length>6;}
 function _habFold(){return _habMany()&&isFolded('habits',true);}
 function _habHead(stack,ds){
-  const gs=goalsActiveOn(ds);if(!gs.length)return;
+  const gs=goalsActiveOn(ds);
+  if(!gs.length){if(ds===dk(today())&&_pausable().some(g=>g.type==='daily'&&_pausedNow(g))&&modOn('habits'))stack.innerHTML='<div class="hab-paused"><span>Habits are paused</span><button class="mini-b" onclick="pauseHabits(\'all\',false)">Resume</button></div>';return;}
   const N=gs.length,n=gs.filter(g=>goalDone(ds,g)).length,now=ds===dk(today()),left=N-n,W=['','One','Two','Three','Four','Five','Six'];
   const all=n===N,track=now&&!!document.querySelector('#today-rings .rings-card.closed');
   const h=document.createElement('div');h.className='habits-h';
@@ -13289,7 +13313,7 @@ function getHabitImpacts(from,to){   // the last 180 days, unless told otherwise
     test:r=>Array.isArray(r.m.tags)?r.m.tags.includes(t.key):undefined}));
   // Daily habits done the day before.
   allDailyGoals().forEach(g=>factors.push({key:'goal-'+g.id,label:g.name,kind:'Habit',
-    test:r=>(r.prev>=todayStr||(g.effectiveFrom&&g.effectiveFrom>r.prev))?undefined:goalDone(r.prev,g)}));
+    test:r=>(r.prev>=todayStr||(g.effectiveFrom&&g.effectiveFrom>r.prev)||_habPaused(g,r.prev))?undefined:goalDone(r.prev,g)}));
   // Training that finishes after 7pm vs earlier training (rest days excluded, so it's
   // about timing). A run finishes at its start plus its time; a gym session is saved when
   // it's done, so its timestamp is roughly its finish.
@@ -14806,17 +14830,19 @@ function renderCustomGoalsList(){
   if(!modOn('habits'))return'';
   const cg=(state.customGoals||[]);
   const allG=[...(stepsOn()?BUILTIN_DAILY:[]),...BUILTIN_SESSIONS.filter(g=>g.id!=='gym'||modOn('gym')),...cg];
+  const P=g=>g.id==='run'||g.id==='gym'?null:_pausedNow(g),can=_pausable(),going=can.some(g=>!_pausedNow(g));
   const row=(g,editable)=>`<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);">
     ${goalAvatarInline(g.name,34)}
-    <div style="flex:1;min-width:0;">
+    <div style="flex:1;min-width:0;${P(g)?'opacity:.55;':''}"${editable&&P(g)?` onclick="openGoalModal('${esc(g.id)}')"`:''}>
       <div class="row-b" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(g.name)}</div>
-      <div style="font-size:13px;color:var(--text2);margin-top:1px;">${g.type==='daily'?'Daily · '+(g.inputStyle==='check'?'Checkbox':'Note'):g.id==='gym'?_gymGoalLine():g.id==='run'?`The coach plans it · ${(state.builtinTargets||{}).run||g.weeklyTarget}+ a week keeps your streak`:'Weekly · '+g.weeklyTarget+'× per week'}</div>
+      <div style="font-size:13px;color:var(--text2);margin-top:1px;">${P(g)?`Paused since ${_wrDate(P(g).from)}`:g.type==='daily'?'Daily · '+(g.inputStyle==='check'?'Checkbox':'Note'):g.id==='gym'?_gymGoalLine():g.id==='run'?`The coach plans it · ${(state.builtinTargets||{}).run||g.weeklyTarget}+ a week keeps your streak`:'Weekly · '+g.weeklyTarget+'× per week'}</div>
     </div>
-    ${editable?`<button class="mini-b" onclick="openGoalModal('${esc(g.id)}')">Edit</button>`:g.id==='steps'?`<button class="mini-b" onclick="setSteps(${!stepsOn()})">${stepsOn()?'Hide':'Show'}</button>`:g.id==='gym'?`<button class="mini-b" onclick="openGymSheet('card')">Edit</button>`:`<span style="font-size:10px;font-weight:700;color:var(--text3);padding:3px 8px;border-radius:8px;background:var(--surface2);flex-shrink:0;">Always on</span>`}
+    ${P(g)?`<button class="mini-b" onclick="pauseHabits('${esc(g.id)}',false)">Resume</button>`:editable?`<button class="mini-b" onclick="openGoalModal('${esc(g.id)}')">Edit</button>`:g.id==='steps'?`${stepsOn()?`<button class="mini-b" onclick="pauseHabits('steps',true)">Pause</button>`:''}<button class="mini-b" onclick="setSteps(${!stepsOn()})">${stepsOn()?'Hide':'Show'}</button>`:g.id==='gym'?`<button class="mini-b" onclick="openGymSheet('card')">Edit</button>`:`<span style="font-size:10px;font-weight:700;color:var(--text3);padding:3px 8px;border-radius:8px;background:var(--surface2);flex-shrink:0;">Always on</span>`}
   </div>`;
   return`<div id="me-goals" class="chart-card" style="margin-bottom:10px;">
     <div class="chart-card-header"><span class="chart-card-title">Goals</span><button class="mini-b" onclick="openGoalModal()">+ Add</button></div>
     ${allG.map(g=>row(g,!!(state.customGoals||[]).find(c=>c.id===g.id))).join('')}${stepsOn()?'':`<div style="opacity:0.5;">${BUILTIN_DAILY.map(g=>row(g,false)).join('')}</div>`}${booksOn()?`<div style="display:flex;align-items:center;gap:12px;padding:12px 0;">${goalAvatarInline('Books',34)}<div style="flex:1;min-width:0;"><div style="font-size:14px;font-weight:700;">${_pl(state.books.target,'book')} in ${state.books.year}</div><div style="font-size:11px;color:var(--text3);margin-top:1px;">${state.books.nights} ${_bkU()}s a week · ${_pl(state.books.min,'page')} counts</div></div><button class="mini-b" onclick="openBookPlan()">Edit</button></div>`:''}
+    ${can.length>1?`<button class="fold-more" onclick="pauseHabits('all',${going})">${going?'Pause all habits':'Resume all habits'}</button>`:''}
   </div>`;
 }
 function setSteps(v){if(state.app)state.app.steps=v;else _setMod('steps',v);_cwMemo={};saveState();haptic('light');refreshActivePage();toastMsg(v?'Steps are back':'Steps hidden. Show them again from this list');}
@@ -14837,6 +14863,7 @@ function openGoalModal(id){
   document.getElementById('goal-modal-title').textContent=existing?'Edit goal':'Add a goal';
   document.getElementById('goal-name-input').value=existing?existing.name:'';
   document.getElementById('goal-delete-btn').style.display=existing?'block':'none';
+  {const b=document.getElementById('goal-pause-btn');b.style.display=existing?'block':'none';b.textContent=existing&&_pausedNow(existing)?'Resume it':'Pause it';}
   const t=existing?existing.inputStyle||existing.type:'check';
   goalTypeState=existing?(existing.type==='weekly'?'weekly':(existing.inputStyle||'check')):'check';
   setGoalType(goalTypeState,true);
@@ -14884,7 +14911,7 @@ function saveGoal(){
 
 function deleteGoal(){
   if(!editingGoalId)return;
-  if(!confirm('Delete this goal?'))return;
+  if(!confirm('Delete this goal? Its history goes too. Pause it instead to keep both.'))return;
   state.customGoals=(state.customGoals||[]).filter(g=>g.id!==editingGoalId);
   saveState();closeModal('goal-modal');toastMsg('Goal deleted');
   renderToday();refreshActivePage();
@@ -19154,7 +19181,7 @@ function buildWeekReview(mon){
   // Habits: daily check goals, counted over the days each was active
   const habits=allDailyGoals().filter(g=>g.inputStyle==='check'||!g.inputStyle).map(g=>{
     let done=0,days=0;
-    for(let i=0;i<7;i++){const ds=dk(addDays(mon,i));if(ds>dk(today()))break;if(g.effectiveFrom&&g.effectiveFrom>ds)continue;days++;if(goalDone(ds,g))done++;}
+    for(let i=0;i<7;i++){const ds=dk(addDays(mon,i));if(ds>dk(today()))break;if(g.effectiveFrom&&g.effectiveFrom>ds||_habPaused(g,ds))continue;days++;if(goalDone(ds,g))done++;}
     return{name:g.name,done,days};
   }).filter(h=>h.days>0);
   // Verdict + one focus line, from the weakest area
@@ -20206,7 +20233,7 @@ function getAnomalyAlerts(){
   const thisWeekScore=getWeekScore();
   const lastMon=addDays(getMonday(now),-7);
   let lastWeekTotal=0,lastWeekDone=0;
-  for(let i=0;i<7;i++){const d=addDays(lastMon,i);const dds=dk(d);allGoals().forEach(g=>{lastWeekTotal++;if(goalDone(dds,g))lastWeekDone++;});}
+  for(let i=0;i<7;i++){const d=addDays(lastMon,i);const dds=dk(d);allGoals().forEach(g=>{if(_habPaused(g,dds))return;lastWeekTotal++;if(goalDone(dds,g))lastWeekDone++;});}
   const lastWeekScore=lastWeekTotal?Math.round(lastWeekDone/lastWeekTotal*100):0;
   if(lastWeekScore>0&&thisWeekScore<lastWeekScore-25){
     alerts.push({id:`score_drop_${ds}`,type:'alert-score',icon:'📉',title:'Score dip',desc:`This week ${thisWeekScore}% vs last week ${lastWeekScore}% (−${lastWeekScore-thisWeekScore}pts)`});
@@ -20368,7 +20395,7 @@ function _dayLanes(ds){
 }
 function _dmTrackHtml(ds,fx){
   const L=_dayLanes(ds),gs=goalsActiveOn(ds),hp=gs.length?gs.filter(g=>goalDone(ds,g)).length/gs.length:0;
-  const pcts=[L[0]?1:0,L[1]?1:0,hp],cols=['var(--ring-train)','var(--ring-recover)','var(--ring-habits)'];
+  const pcts=[L[0]?1:0,L[1]?1:0,hp].slice(0,!gs.length&&allDailyGoals().length?2:3),cols=['var(--ring-train)','var(--ring-recover)','var(--ring-habits)'];
   const all=pcts.every(x=>x>=0.999),fin=!!(fx&&fx.finale);
   const lanes=pcts.map((pc,i)=>{const [lx,ly,w,h]=TRACK_LANES[i],c=2*(w-h)+Math.PI*h,off=c*(1-pc),from=fin&&i===2?c:off,os=Math.max(0,off-c*0.05);
     return`<rect x="${lx}" y="${ly}" width="${w}" height="${h}" rx="${h/2}" fill="none" stroke="${cols[i]}" stroke-opacity="0.18" stroke-width="9"/>
@@ -23576,7 +23603,7 @@ function _wrData(y){
   D.eff=[...eff.filter(f=>f.v>0).sort((a,b)=>b.v-a.v).slice(0,3),...eff.filter(f=>f.v<0).sort((a,b)=>b.v-a.v).slice(-3)];
   // Habits: the longest unbroken run of one, and the days every one was ticked
   D.streak=null;D.perfect=0;const past=days.filter(x=>x.ds<=last);
-  allDailyGoals().forEach(g=>{let n=0;past.forEach((x,i)=>{if(goalDone(x.ds,g)){n++;if(!D.streak||n>D.streak.n)D.streak={name:g.name,n,to:x.ds,from:past[i-n+1].ds};}else n=0;});});
+  allDailyGoals().forEach(g=>{let n=0,from='';past.forEach(x=>{if(goalDone(x.ds,g)){if(!n++)from=x.ds;if(!D.streak||n>D.streak.n)D.streak={name:g.name,n,to:x.ds,from};}else if(!_habPaused(g,x.ds))n=0;});});
   past.forEach(x=>{const A=goalsActiveOn(x.ds);if(A.length&&A.every(g=>goalDone(x.ds,g)))D.perfect++;});
   // Races, with what you were after
   D.races=_wrRaces(D.runs,inY);
@@ -23745,16 +23772,10 @@ const WR_CARDS=[
     if(!S.G.length){c.para(`A hill is a hill. Scafell Pike is ${_wrN(978-g)} m further.`,24,196,342);
       [['Scafell Pike',978],['You',g]].forEach(([n,v],j)=>{const X=130+j*130,h=v/978*236*c.e(.15+j*.12,.8);x.globalAlpha=j?1:.28;x.fillStyle=j?V:'#f2efe7';x.beginPath();x.moveTo(X-56,524);x.lineTo(X,524-h);x.lineTo(X+56,524);x.fill();x.globalAlpha=1;c.text(n,X,524-h-27,18,{w:700,a:'center'});c.text(_wrN(v),X,524-h-9,17,{w:700,a:'center'});});
       _wrFeet(c,D,572);return;}
-    const times=n=>n<2?'':n===2?' twice':` ${n} times`,[A,...R]=S.G,rest=R.map((q,i)=>(i?', then ':', with ')+q.n+times(q.x)+(i?'':' on top')).join('');
-    c.para(`${A.n}${times(A.x)}${rest||' from the sea'}.${S.left?` And ${_wrN(S.left)} m left over.`:''}`,24,196,342);
-    // The mountains it adds up to, each standing on the last one's summit, to scale
-    const Y=528,k=238/g,X=184;let up=0,j=0,min=1e9;
-    S.G.forEach(q=>{const from=up;for(let i=0;i<q.x;i++){const h=q.v*k,w=92*Math.sqrt(q.v/S.G[0].v),e=c.e(.15+j++*.22,.5),y=Y-up*k,H=h*e;up+=q.v;
-        x.fillStyle=V;x.beginPath();x.moveTo(X-w,y);x.lineTo(X,y-H);x.lineTo(X+w,y);x.fill();const f=.3;x.fillStyle='#f2efe7';x.beginPath();x.moveTo(X-w*f,y-H*(1-f));x.lineTo(X,y-H);x.lineTo(X+w*f,y-H*(1-f));x.lineTo(X+w*f*.35,y-H*(1-f*1.25));x.lineTo(X,y-H*(1-f*.8));x.lineTo(X-w*f*.4,y-H*(1-f*1.3));x.fill();}
-      const y=Math.min(Y-(from+up)/2*k+6,min-20);min=y;c.text(q.n+(q.x>1?` ×${q.x}`:''),252,y,18,{w:700,max:72});c.text(_wrN(q.v),366,y,18,{w:700,a:'right',max:40});});
-    const T=Y-g*k;x.globalAlpha=c.e(.2+j*.22,.4);x.fillStyle='#f2efe7';x.fillRect(X-1,T-24,2,24+S.left*k);x.fillStyle='#ff6a3d';x.beginPath();x.moveTo(X+1,T-24);x.lineTo(X+20,T-17);x.lineTo(X+1,T-10);x.fill();x.globalAlpha=1;c.text('You',X-8,T-8,20,{a:'right',c:V});
-    // About where airliners cruise
-    if(g>=11500){const y=Y-11000*k;x.save();x.strokeStyle='#f2efe7';x.globalAlpha=.6;x.lineWidth=1.5;x.setLineDash([4,4]);x.beginPath();x.moveTo(24,y);x.lineTo(104,y);x.stroke();x.restore();c.text('Planes fly here',24,y-7,16,{w:700,max:80});c.text('11,000 m',24,y+18,16,{w:700,max:80});}
+    // Side by side, to scale, smallest first. The words only say they're all yours
+    const G=[...S.G].reverse(),many=G.some(q=>q.x>1),step=G.length>3?86:104,X0=195-(G.length-1)*step/2,k=236/G[G.length-1].v;
+    c.para(`That's ${G.length>1?many?'all of these':['both','all three','all four'][G.length-2]+' of these':many?`${G[0].n}, ${G[0].x===2?'twice':`${G[0].x} times`}`:`${G[0].n}, from the sea`}${S.left?`, and ${_wrN(S.left)} m more`:''}.`,24,196,342);
+    G.forEach((q,j)=>{const X=X0+j*step,h=q.v*k*c.e(.15+j*.14,.8);x.fillStyle=V;x.beginPath();x.moveTo(X-40,518);x.lineTo(X,518-h);x.lineTo(X+40,518);x.fill();c.text(q.x>1?`${q.x} × ${q.n}`:q.n,X,518-h-27,18,{w:700,a:'center',max:84});c.text(_wrN(q.v),X,518-h-9,17,{w:700,a:'center'});});
     _wrFeet(c,D,572);}},
   {k:'steps',n:'Steps',bg:'#0b88b5',ink:'#fff',up:D=>D.steps>=2e5&&!(D.gain>=300)?52:0,draw(c,D){
     const m=D.steps>=1e6,hi=D.stepM.indexOf(Math.max(...D.stepM));c.h2(['You took']);c.num(m?(D.steps/1e6).toFixed(1):_wrN(D.steps),m?'million steps':'steps',165,{z:158,uz:38});

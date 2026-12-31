@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="347">
+<meta name="app-version" content="348">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -23740,10 +23740,21 @@ const WR_CARDS=[
     [a,b].forEach(p=>{x.fillStyle=V;x.strokeStyle='#1f3bff';x.lineWidth=3;x.beginPath();x.arc(X(p.m),Y(p.s),9,0,7);x.fill();x.stroke();});
     c.text(_wrClock(a.s),24,286,34);c.text(WR_MONTHS[a.m],24,308,17,{w:700});c.text(_wrClock(b.s),366,564,34,{a:'right'});c.text(WR_MONTHS[b.m],366,584,17,{w:700,a:'right'});}},
   {k:'climb',n:'Climbing',bg:'#0f4a37',ink:'#f2efe7',up:D=>D.gain>=300?D.gain>=8849?80:50:0,draw(c,D){
-    const g=D.gain,x=c.x,V='#d4ff3a',P=[['Scafell Pike',978],['Snowdon',1085],['Ben Nevis',1345],['Mont Blanc',4806],['Everest',8849]];let i=P.findIndex(p=>p[1]>g);if(i<0)i=P.length;const S=P.slice(Math.max(0,Math.min(i-2,P.length-3))).slice(0,3),mx=Math.max(g,...S.map(p=>p[1])),ev=g/8849;
-    c.h2(['You climbed']);c.num(g,'m',160,{z:158,c:V});
-    c.para(ev>=2?`Everest from the sea, ${Math.floor(ev)} times over. No oxygen.`:ev>=1?`Everest from the sea, with ${_wrN(g-8849)} m to spare. No oxygen.`:i?`More than ${P[i-1][0]}, from the sea. ${P[i][0]} is ${_wrN(P[i][1]-g)} m further.`:'A hill is a hill. They all count.',24,196,342);
-    [...S,['You',g]].forEach(([n,v],j)=>{const X=66+j*86,h=v/mx*236*c.e(.15+j*.12,.8),me=j===3;x.globalAlpha=me?1:.28;x.fillStyle=me?V:'#f2efe7';x.beginPath();x.moveTo(X-40,524);x.lineTo(X,524-h);x.lineTo(X+40,524);x.fill();x.globalAlpha=1;c.text(n,X,524-h-27,18,{w:700,a:'center',max:84});c.text(_wrN(v),X,524-h-9,17,{w:700,a:'center'});});
+    const g=Math.round(D.gain),x=c.x,V='#d4ff3a',S=_wrStack(g);c.h2(['You climbed']);c.num(g,'m',160,{z:158,c:V});
+    // Not a mountain yet: next to the nearest one
+    if(!S.G.length){c.para(`A hill is a hill. Scafell Pike is ${_wrN(978-g)} m further.`,24,196,342);
+      [['Scafell Pike',978],['You',g]].forEach(([n,v],j)=>{const X=130+j*130,h=v/978*236*c.e(.15+j*.12,.8);x.globalAlpha=j?1:.28;x.fillStyle=j?V:'#f2efe7';x.beginPath();x.moveTo(X-56,524);x.lineTo(X,524-h);x.lineTo(X+56,524);x.fill();x.globalAlpha=1;c.text(n,X,524-h-27,18,{w:700,a:'center'});c.text(_wrN(v),X,524-h-9,17,{w:700,a:'center'});});
+      _wrFeet(c,D,572);return;}
+    const times=n=>n<2?'':n===2?' twice':` ${n} times`,[A,...R]=S.G,rest=R.map((q,i)=>(i?', then ':', with ')+q.n+times(q.x)+(i?'':' on top')).join('');
+    c.para(`${A.n}${times(A.x)}${rest||' from the sea'}.${S.left?` And ${_wrN(S.left)} m left over.`:''}`,24,196,342);
+    // The mountains it adds up to, each standing on the last one's summit, to scale
+    const Y=528,k=238/g,X=184;let up=0,j=0,min=1e9;
+    S.G.forEach(q=>{const from=up;for(let i=0;i<q.x;i++){const h=q.v*k,w=92*Math.sqrt(q.v/S.G[0].v),e=c.e(.15+j++*.22,.5),y=Y-up*k,H=h*e;up+=q.v;
+        x.fillStyle=V;x.beginPath();x.moveTo(X-w,y);x.lineTo(X,y-H);x.lineTo(X+w,y);x.fill();const f=.3;x.fillStyle='#f2efe7';x.beginPath();x.moveTo(X-w*f,y-H*(1-f));x.lineTo(X,y-H);x.lineTo(X+w*f,y-H*(1-f));x.lineTo(X+w*f*.35,y-H*(1-f*1.25));x.lineTo(X,y-H*(1-f*.8));x.lineTo(X-w*f*.4,y-H*(1-f*1.3));x.fill();}
+      const y=Math.min(Y-(from+up)/2*k+6,min-20);min=y;c.text(q.n+(q.x>1?` ×${q.x}`:''),252,y,18,{w:700,max:72});c.text(_wrN(q.v),366,y,18,{w:700,a:'right',max:40});});
+    const T=Y-g*k;x.globalAlpha=c.e(.2+j*.22,.4);x.fillStyle='#f2efe7';x.fillRect(X-1,T-24,2,24+S.left*k);x.fillStyle='#ff6a3d';x.beginPath();x.moveTo(X+1,T-24);x.lineTo(X+20,T-17);x.lineTo(X+1,T-10);x.fill();x.globalAlpha=1;c.text('You',X-8,T-8,20,{a:'right',c:V});
+    // About where airliners cruise
+    if(g>=11500){const y=Y-11000*k;x.save();x.strokeStyle='#f2efe7';x.globalAlpha=.6;x.lineWidth=1.5;x.setLineDash([4,4]);x.beginPath();x.moveTo(24,y);x.lineTo(104,y);x.stroke();x.restore();c.text('Planes fly here',24,y-7,16,{w:700,max:80});c.text('11,000 m',24,y+18,16,{w:700,max:80});}
     _wrFeet(c,D,572);}},
   {k:'steps',n:'Steps',bg:'#0b88b5',ink:'#fff',up:D=>D.steps>=2e5&&!(D.gain>=300)?52:0,draw(c,D){
     const m=D.steps>=1e6,hi=D.stepM.indexOf(Math.max(...D.stepM));c.h2(['You took']);c.num(m?(D.steps/1e6).toFixed(1):_wrN(D.steps),m?'million steps':'steps',165,{z:158,uz:38});
@@ -23832,6 +23843,8 @@ const WR_CARDS=[
     const hrs=D.runs.reduce((s,r)=>s+r.secs,0)/3600,S=[D.ran&&[_wrN(D.ran),D.ran===1?'day running':'days running'],D.longest&&[fmtKm(D.longest.km),'km, longest run'],D.tonnes>=10?[_wrN(D.tonnes),'tonnes lifted']:D.gym&&run?[_wrN(D.gym),'gym sessions']:null,D.gain>=300&&[_wrN(D.gain),'metres climbed'],hrs>=1&&[_wrN(hrs),'hours running'],!run&&D.sets&&[_wrN(D.sets),'working sets'],!run&&D.prs&&[_wrN(D.prs),D.prs===1?'new PR':'new PRs'],D.tro.length&&[_wrN(D.tro.length),'trophies won']].filter(Boolean).slice(0,4);
     S.forEach(([v,l],i)=>{const X=44+(i%2)*158,Y=364+Math.floor(i/2)*92;c.text(v,X,Y,60,{max:140});c.text(l,X,Y+21,14,{sans:1,c:G,max:142});});
     x.fillStyle='#2d2c28';x.fillRect(44,506,302,1);c.text(D.persona?D.persona.name:'Same again?',44,556,28,{max:210});c.text('FORM.',346,556,26,{it:1,a:'right',c:V});}}];
+// Metres climbed as mountains, the biggest that fits each time: G the mountains (n name, v height, x how many), left the rest
+function _wrStack(g){const G=[];let left=Math.round(g);[['Everest',8849],['Mont Blanc',4806],['Ben Nevis',1345],['Snowdon',1085],['Scafell Pike',978]].forEach(([n,v])=>{const k=Math.floor(left/v);if(k){G.push({n,v,x:k});left-=k*v;}});return{G,left};}
 function _wrFeet(c,D,y){if(!D.steps)return;const m=D.steps>=1e6,Q=[[m?`${(D.steps/1e6).toFixed(1)} million`:_wrN(D.steps),'steps'],D.walks&&[`${_wrN(D.walkKm)} km`,'walked'],D.walks&&[_wrN(D.walks),D.walks===1?'walk':'walks']].filter(Boolean);Q.forEach(([v,l],i)=>{const X=[24,186,300][i];c.text(v,X,y,32,{max:[152,104,66][i]});c.text(l,X,y+20,14,{sans:1});});}
 function _wrPrint(D){
   if(D.print)return D.print;const R=D.runs,T=R.filter(r=>r.start!=null),hm=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`,t=T.map(r=>r.start),L=[],add=(a,b,ok)=>{if(ok&&L.length<10)L.push([a,b]);};

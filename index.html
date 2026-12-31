@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="350">
+<meta name="app-version" content="351">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -19351,7 +19351,7 @@ function renderMonthReviewCard(){
   const L=_mrLastMonth(),key=_mrRange(L.y,L.m).key;
   if(state.monthReviewDone===key){wrap.innerHTML='';return;}
   const M=buildMonthReview(L.y,L.m);if(!M){wrap.innerHTML='';return;}
-  wrap.innerHTML=`<div class="wr-card">${_moMonthOk(M)?`<button class="mo-strip month" onclick="openMonthCards(${L.y},${L.m})"><span><b>Your ${M.label}</b><em>In cards. The numbers are below.</em></span><strong>Watch it</strong></button>`:''}<div class="wr-head"><span>Month in review · ${M.label}</span><span style="display:flex;gap:6px;"><button onclick="dismissMonthReview('${key}')">Done ✓</button></span></div>${renderMonthReviewBody(M)}</div>`;
+  wrap.innerHTML=`${_moMonthOk(M)?`<button class="mo-strip month" onclick="openMonthCards(${L.y},${L.m})"><span><b>Your ${M.label}</b><em>In cards. The numbers are below.</em></span><strong>Watch it</strong></button>`:''}<div class="chart-card" style="margin-bottom:12px;"><div class="chart-card-header"><span class="chart-card-title">Month in review · ${M.label}</span><button class="mini-b" onclick="dismissMonthReview('${key}')">Done ✓</button></div>${renderMonthReviewBody(M)}</div>`;
 }
 function dismissMonthReview(key){state.monthReviewDone=key;saveState();haptic('success');renderMonthReviewCard();}
 // Trends > All: past months, newest first, each opening to its full review

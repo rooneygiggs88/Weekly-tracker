@@ -91,6 +91,11 @@ then picking a distance, "Not now", and a phone with nothing to look back on.
 
     node tests/new-year.js                   # must print "all good"   (--shots DIR saves the screens)
 
+`finish.js` logs the run that finishes the year goal: the fireworks, then the picture to share with every race on it, also after
+midnight, once only, and not when the goal's still a km short. And a week with no plan never says "Behind".
+
+    node tests/finish.js                     # must print "all good"   (--shots DIR saves the picture)
+
 `everyday.js` taps through the everyday pages: Today's headline after a run or a gym session with nothing planned, today's run
 above the trophy, the run form first on Log and landing on how it went after saving, every page opening at its top, the one-tap
 way to the year's numbers, the track (always today's, and bright only once all three lanes close), the week card, the morning card (how you feel, then readiness, then the plan), and labels that fit (the long run chart with 2 to 130 runs, the last towns of the year).

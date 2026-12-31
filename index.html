@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Form">
-<meta name="app-version" content="345">
+<meta name="app-version" content="346">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <style>
@@ -23582,7 +23582,12 @@ function _wrData(y){
   D.pred=[];{const F=getFitnessModel(),E=vo2RunEstimates(all),raw=F?_vo2At(E,td):null;if(raw)WR_MONTHS.forEach((_,m)=>{const e=dk(new Date(y,m+1,0,12)),ds=e<last?e:last;if(m>D.nowM)return;const v=_vo2At(E,ds);if(v)D.pred.push({m,s:Math.round(timeForVdot(v*F.vdot/raw,5))});});}
   // Ahead of or behind the goal, day by day, from the first run logged
   D.chase=null;if(D.target&&D.runs.length){const N=days.length,own={};all.forEach(r=>{if(inY(r.date))own[r.date]=(own[r.date]||0)+goalKm(r);});let c=D.goalKm-Object.values(own).reduce((a,b)=>a+b,0);const f=days.findIndex(x=>x.km>0),P=[];past.forEach((x,i)=>{c+=own[x.ds]||0;if(i>=f)P.push({i,ds:x.ds,v:c-D.target*(i+1)/N,c});});
-    const lo=P.reduce((a,b)=>b.v<a.v?b:a),hi=P.reduce((a,b)=>b.v>a.v?b:a),back=P.find(q=>q.i>lo.i&&q.v>=0)||null,fin=P.find(q=>q.c>=D.target-0.05)||null;if(P.length>=30)D.chase={P,lo,hi,back,fin,N};}
+    const lo=P.reduce((a,b)=>b.v<a.v?b:a),hi=P.reduce((a,b)=>b.v>a.v?b:a),back=P.find(q=>q.i>lo.i&&q.v>=0)||null,fin=P.find(q=>q.c>=D.target-0.05)||null;if(P.length>=30){D.chase={P,lo,hi,back,fin,N};
+      // The way back from the lowest point, to the finish or to today: km, runs, and a week's km before and after
+      const e=fin||P[P.length-1],n=e.i-lo.i;if(lo.v<=-40&&n>=21&&e.v-lo.v>=40)D.claw={lo,e,fin:!!fin,km:e.c-lo.c,wks:Math.round(n/7),n:D.runs.filter(r=>r.ds>lo.ds&&r.ds<=e.ds).length,was:lo.c/(lo.i+1)*7,now:(e.c-lo.c)/n*7};}}
+  // The month you ran most often, and the longest stretch of other months it beats put together
+  D.often=null;{const N=WR_MONTHS.map((_,m)=>D.runs.filter(r=>+r.ds.slice(5,7)-1===m).length),n=Math.max(...N),m=N.lastIndexOf(n);if(n>=12){let beat=null;
+    for(let a=0;a<=D.nowM;a++)for(let b=a,t=0;b<=D.nowM&&b!==m&&N[b]&&(t+=N[b])<n;b++)if(b>a&&(!beat||b-a>=beat.b-beat.a))beat={a,b};D.often={m,n,days:days.filter(x=>x.m===m&&x.km>0).length,beat};}}
   D.tro=getTrophies().filter(t=>t.earned&&inY(t.earned)).sort((a,b)=>TROPHY_RANK[b.tier]-TROPHY_RANK[a.tier]||b.earned.localeCompare(a.earned));
   D.persona=_wrPersona(D);
   return D;
@@ -23683,10 +23688,18 @@ const WR_CARDS=[
     const X=66+(top.d-1)*9.7,lab=race?(race.name||'Race'):`${fmtKm(mx)} km`,w=Math.min(120,c.wid(lab,16,{w:700}));c.text(lab,X+11+w>366?X-5-w:X+11,124+top.m*38-26,16,{w:700,max:120,free:1});
     const g=D.gap,o='One bar a day, taller for further.';
     c.para(g&&g.n>=10?`${o} The flat bit in ${WR_MONTHS[+g.from.slice(5,7)-1]} is ${g.n} days off. ${D.isIll(g.from,g.back)?'You were ill. Allowed.':'No questions asked.'}`:g?`${o} You never went more than ${_wrS(g.n,'day')} without one.`:o,24,572,342);}},
-  {k:'month',n:'Biggest month',bg:'#ff6a3d',up:D=>D.months.filter(Boolean).length>=3?56:0,draw(c,D){
+  {k:'month',n:'Biggest month',bg:'#ff6a3d',up:D=>D.months.filter(Boolean).length<3?0:D.often&&D.often.m===D.months.indexOf(Math.max(...D.months))?30:56,draw(c,D){
     const hi=D.months.indexOf(Math.max(...D.months)),w=D.weeks.reduce((a,b)=>b.km>a.km?b:a);
     c.h2(['Your biggest month']);c.text(WR_MONTHS[hi],21,143,118,{max:342});c.text(`${_wrN(D.months[hi]*c.e(.1,.8))} km`,24,192,40);
     c.para(`Biggest week: ${_wrN(w.km)} km, from ${_wrDate(w.ds)}.`,24,220,342);_wrMonthBars(c,D.months,D.nowM,hi,'#0c0c0b');}},
+  {k:'often',n:'Most runs in a month',bg:'#0f4a37',ink:'#f2efe7',up:D=>D.often?Math.min(89,48+D.often.n*1.5):0,draw(c,D){
+    const O=D.often,x=c.x,V='#d4ff3a',Q=D.days.filter(q=>q.m===O.m),mx=Math.max(...Q.map(q=>q.km)),off=_wrDow(Q[0].ds),B=O.beat;
+    c.h2(['You ran']);c.num(O.n,'times',166,{z:150,c:V});c.text(`in ${WR_MONTHS[O.m]}`,24,210,44,{max:342});
+    c.para(`${_wrN(D.months[O.m])} km, on ${O.days} of its ${Q.length} days.${B?` More runs than ${WR_MONTHS[B.a]} ${B.b>B.a+1?'to':'and'} ${WR_MONTHS[B.b]} put together.`:''}`,24,240,342);
+    'MTWTFSS'.split('').forEach((d,i)=>c.text(d,45+i*50,300,16,{w:700,a:'center'}));
+    Q.forEach((q,i)=>{const X=45+(i+off)%7*50,Y=331+Math.floor((i+off)/7)*50,e=c.e(.1+i*.03,.5);if(q.km){x.fillStyle=V;x.beginPath();x.arc(X,Y,(13+9*Math.sqrt(q.km/mx))*e,0,7);x.fill();c.text(Math.max(1,Math.round(q.km)),X,Y+7,20,{a:'center',c:'#0c0c0b'});}
+      else{x.globalAlpha=q.ds>D.last?.15:.4;x.fillStyle='#f2efe7';x.beginPath();x.arc(X,Y,3.5,0,7);x.fill();x.globalAlpha=1;}});
+    if(Math.ceil((off+Q.length)/7)<6)c.text('The number is that day\'s km.',24,604,13,{sans:1});}},
   {k:'dow',n:'Your day',bg:'#ffcf3f',up:D=>D.runs.length>=20?48+Math.min(20,Math.max(...D.wd)/D.wd.reduce((a,b)=>a+b,0)*40):0,draw(c,D){
     const mx=Math.max(...D.wd),hi=D.wd.indexOf(mx),lo=D.wd.indexOf(Math.min(...D.wd)),x=c.x;c.h2(['You belong',`to ${WR_DAYS[hi]}s`]);
     D.wd.forEach((v,i)=>{const h=Math.max(12,v/mx*400*c.e(.1+i*.06,.8)),X=45+i*50;x.save();x.translate(X,566);x.scale(1,h/46.2);c.text('MTWTFSS'[i],0,0,66,{a:'center',free:1});x.restore();c.text(_wrN(v),X,566-h-8,18,{w:700,a:'center'});});
@@ -23750,6 +23763,13 @@ const WR_CARDS=[
     area('#1f8a4c',0,z);area('#ff6a3d',z,900);x.strokeStyle='#121210';x.lineWidth=2.5;x.lineJoin='round';x.beginPath();P.forEach((p,i)=>x[i?'lineTo':'moveTo'](X(p.i),z-p.v*s));x.stroke();x.lineWidth=2;x.beginPath();x.moveTo(-300,z);x.lineTo(700,z);x.stroke();
     if(low&&n>=C.lo.i-C.P[0].i){const X0=X(C.lo.i),Y0=z-C.lo.v*s,l=X0+14+c.wid(`${_wrN(-C.lo.v)} km behind`,22,{w:700})>366;x.fillStyle='#121210';x.beginPath();x.arc(X0,Y0,6,0,7);x.fill();c.text(`${_wrN(-C.lo.v)} km behind`,l?Math.min(366,X0-12):Math.max(24,X0+12),Y0+24,22,{w:700,a:l?'right':'left'});}
     [0,3,6,9].forEach(m=>c.text(WR_MONTHS[m].slice(0,3),24+m*30,604,17,{w:700}));}},
+  {k:'claw',n:'The claw back',bg:'#ff6a3d',up:D=>D.claw?Math.min(95,72+D.claw.km/28):0,draw(c,D){
+    const W=D.claw,x=c.x;c.h2([this.solo?'You ran':'Then you ran']);c.num(W.km,'km',170,{z:154});c.text(`in ${W.wks} weeks`,24,216,48,{max:342});
+    const pc=Math.round(W.km/D.goalKm*100);c.para(`From ${_wrN(-W.lo.v)} km behind on ${_wrDate(W.lo.ds)} to ${W.fin?`finished on ${_wrDate(W.e.ds)}`:W.e.v>=0?'back on pace':`${_wrN(-W.e.v)} km behind now`}. ${_wrS(W.n,'run')}, and ${pc}% of ${D.over||W.fin?'the whole year\'s':'your'} distance.`,24,248,342);
+    // Seven days a bar, counted back from the finish, so the last ones are the way back
+    const B=[];for(let i=W.e.i;i>=0;i-=7)B.unshift({km:D.days.slice(Math.max(0,i-6),i+1).reduce((a,q)=>a+q.km,0),on:i-3>W.lo.i});const mx=Math.max(...B.map(b=>b.km),1),w=342/B.length;
+    B.forEach((b,i)=>{x.globalAlpha=b.on?1:.28;c.bar(24+i*w,566-b.km/mx*230*c.e(.15+i*.018),w-1.6,b.km/mx*230*c.e(.15+i*.018),'#0c0c0b',[2,2,0,0]);x.globalAlpha=1;});
+    c.text(`${_wrN(W.was)} km a week before`,24,594,21,{w:700,max:165});c.text(`${_wrN(W.now)} km a week after`,366,594,21,{w:700,a:'right',max:165});}},
   {k:'lifted',n:'Lifting',bg:'#b88cff',up:D=>D.tonnes>=1&&D.gym>=5?D.gym>=30?64:42:0,draw(c,D){
     const T=D.tonnes,mx=Math.max(...D.lift),x=c.x,cmp=T>=25?`About ${_wrN(T/12.5)} double-decker buses, though not all at once.`:T>=12?`About ${_wrN(T/6)} elephants, though not all at once.`:`About ${_wrN(T/1.4)} small cars, though not all at once.`;
     c.h2(['You lifted']);c.num(T>=10?T:T.toFixed(1),'tonnes',172,{uz:40});c.para(`Across ${_wrS(D.gym,'session')}. ${cmp}`,24,206,342);
@@ -23947,7 +23967,7 @@ function _roadName(r){
 function finishCard(p,pic){
   const T=p.g.targetKm,km=r=>+r.km||0,R=_yearRuns(p.year).sort((a,b)=>a.date.localeCompare(b.date)||(a.ts||0)-(b.ts||0)),sum=R.reduce((a,r)=>a+km(r),0)||1,thou=Math.abs(T-1609.3)<15;
   let cum=0;const races=R.map(r=>{cum+=km(r);return{r,f:cum/sum};}).filter(q=>q.r.effort==='Race').sort((a,b)=>km(b.r)-km(a.r)).slice(0,14).sort((a,b)=>a.f-b.f);
-  return{k:'finish',n:'You did it',lbl:'FORM.',solo:true,go:'Done',bg:'#0c0c0b',ink:'#f5f3ec',btn:['#d4ff3a','#0c0c0b'],draw(c){
+  return{k:'finish',n:'You did it',lbl:'FORM.',solo:true,bg:'#0c0c0b',ink:'#f5f3ec',btn:['#d4ff3a','#0c0c0b'],draw(c){
     const x=c.x,V='#d4ff3a',Y0=590,Y1=244,k=(Y0-Y1)/(58.64-50.07),P=WR_LAT.map(([la,lo])=>[52+(lo+5.72)*k*.588,Y0-(la-50.07)*k]),E=P[P.length-1],LX=200;
     c.text(thou?'1,000':_wrN(T),20,112,158,{c:V,max:342});c.text(`${thou?'miles':'km'} in ${p.year}.`,24,176,46,{max:342});
     x.save();x.lineCap=x.lineJoin='round';x.shadowColor='rgba(212,255,58,.55)';x.shadowBlur=26;x.strokeStyle=V;x.lineWidth=6;x.beginPath();x.moveTo(...P[0]);
@@ -23965,7 +23985,9 @@ function finishCard(p,pic){
 async function openFinishCard(){
   const p=getYearGoalProgress();if(!p||p.remaining>0)return;
   const pic=state.profilePic?await _loadImg(state.profilePic).catch(()=>null):null,C=_card(()=>finishCard(p,pic));
-  if(C)openMoment([C],{label:'You did it'});
+  // Then how it was done: the claw back, and the month you ran most
+  const D=_card(()=>_wrData(p.year)),more=D?WR_CARDS.filter(q=>(q.k==='claw'||q.k==='often')&&_card(()=>q.up(D))).sort((a,b)=>a.k<b.k?-1:1).map(q=>({...q,solo:true})):[];
+  if(C)openMoment([C,...more],{label:'You did it',D:D||{}});
 }
 // ── MOMENTS ──
 // One card, or a few, for something that just happened: a run worth it, a new PR, this morning, last month, a race. Same pen and
@@ -23981,7 +24003,7 @@ async function openMoment(list,o={}){
   if(_wr||_gfxOn||_gfxQ.length||document.querySelector('.modal-overlay.open')){setTimeout(()=>openMoment(list,o),350);return;}
   _wr={busy:true};
   try{await Promise.all(['800 40px','700 40px','italic 800 40px'].map(f=>document.fonts.load(`${f} "Barlow Condensed"`)));}catch(e){}
-  _wr=null;_wrUp({D:{own:o.own||''},all:list,story:list,M:{label:o.label||'',done:o.done}},o.label||list[0].n);_wrShow();
+  _wr=null;_wrUp({D:{...(o.D||{}),own:o.own||''},all:list,story:list,M:{label:o.label||'',done:o.done}},o.label||list[0].n);_wrShow();
 }
 // Words that fit across: as few lines as it takes, up to two
 function _moLines(c,s,z,max){
